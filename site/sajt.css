@@ -1,6 +1,6 @@
 @import url("/v2/site/brand/palette.css");
 /* Vindex — javni sajt (Website V2).
- * Topla crna je odluka samo za javni sajt; aplikacijski tokeni ostaju odvojeni.
+ * Zajednička grafitna paleta; postojeći svetli odeljci ostaju svetli.
  * Sve klase su pod `.sajt` (body), da se ne sudaraju ni sa jednim drugim stilom. */
 
 :root {
@@ -480,7 +480,6 @@ body.sajt {
   background: var(--bg); color: var(--text-1);
 }
 .sajt .zaglavlje { background: var(--g-sidebar); }
-#pozadina { display: none; }
 .sajt .uvod::before, .sajt .odeljak--zavrsni::before { background: none; }
 .sajt .kartica { background: var(--bg-sheet); }
 .sajt .tok--pokret::after { background: var(--line-strong); }

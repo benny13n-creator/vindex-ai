@@ -190,7 +190,7 @@ def stranica(reg: dict, izvor: str, ruta: str, naslov: str, opis: str) -> str:
 <meta name="description" content="{e(opis)}">
 <link rel="canonical" href="{url}">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#11100F">
+<meta name="theme-color" content="#141516">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="sr_RS">
 <meta property="og:site_name" content="Vindex">
