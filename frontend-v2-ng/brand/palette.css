@@ -1,0 +1,162 @@
+/* Vindex graphite palette. Shared by the existing app, legacy, PWA and site.
+ * Steel is an accent, never the only status signal. Decorative borders are
+ * quiet; control borders and text use the stronger, contrast-tested tokens.
+ * Logo assets are deliberately untouched. */
+@import url("../fonts/ibm-plex-sans/400.css");
+@import url("../fonts/ibm-plex-sans/500.css");
+@import url("../fonts/ibm-plex-sans/600.css");
+@import url("../fonts/source-serif-4/400.css");
+@import url("../fonts/source-serif-4/500.css");
+@import url("../fonts/source-serif-4/600.css");
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url("../fonts/source-sans-3-variable.ttf") format("truetype");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("../fonts/jetbrains-mono-variable.ttf") format("truetype");
+}
+:root {
+  --g-font-serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --g-font-ui: "Source Sans 3", "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --g-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", monospace;
+  --g-dark-page: #141516;
+  --g-dark-surface: #191b1d;
+  --g-dark-elevated: #222528;
+  --g-dark-sidebar: #17191b;
+  --g-dark-text: #e5ded2;
+  --g-dark-secondary: #beb8ae;
+  --g-dark-muted: #aaa69e;
+  --g-dark-border: #3e4348;
+  --g-dark-control-border: #818a92;
+  --g-dark-accent: #68747d;
+  --g-dark-accent-text: #b8c8d1;
+  --g-dark-selected: #303a42;
+  --g-dark-focus: #aabdc9;
+  --g-dark-success: #a3bea8;
+  --g-dark-warning: #d4bd87;
+  --g-dark-danger: #e1a39e;
+  --g-dark-info: #adc0cf;
+  --g-dark-success-bg: #253229;
+  --g-dark-warning-bg: #373024;
+  --g-dark-danger-bg: #382729;
+  --g-dark-info-bg: #28343d;
+  --g-light-page: #f1eee8;
+  --g-light-surface: #fbf8f2;
+  --g-light-elevated: #fffdf8;
+  --g-light-sidebar: #e8e4dc;
+  --g-light-text: #25292c;
+  --g-light-secondary: #4c5358;
+  --g-light-muted: #596168;
+  --g-light-border: #d6d1c9;
+  --g-light-control-border: #707c83;
+  --g-light-accent: #566b79;
+  --g-light-accent-text: #415c6d;
+  --g-light-selected: #e0e7eb;
+  --g-light-focus: #4e6372;
+  --g-light-success: #376047;
+  --g-light-warning: #715717;
+  --g-light-danger: #9a403d;
+  --g-light-info: #405d73;
+  --g-light-success-bg: #e6eee6;
+  --g-light-warning-bg: #f1ead7;
+  --g-light-danger-bg: #f4e5e2;
+  --g-light-info-bg: #e3ebf0;
+}
+:root, :root[data-theme="dark"] {
+  --g-logo-ink: var(--g-dark-text);
+  --g-color-scheme: dark;
+  --g-page: var(--g-dark-page);
+  --g-surface: var(--g-dark-surface);
+  --g-elevated: var(--g-dark-elevated);
+  --g-sidebar: var(--g-dark-sidebar);
+  --g-text: var(--g-dark-text);
+  --g-secondary: var(--g-dark-secondary);
+  --g-muted: var(--g-dark-muted);
+  --g-border: var(--g-dark-border);
+  --g-control-border: var(--g-dark-control-border);
+  --g-accent: var(--g-dark-accent);
+  --g-accent-text: var(--g-dark-accent-text);
+  --g-selected: var(--g-dark-selected);
+  --g-hover: var(--g-dark-elevated);
+  --g-focus: var(--g-dark-focus);
+  --g-primary: var(--g-dark-text);
+  --g-on-primary: var(--g-dark-page);
+  --g-success: var(--g-dark-success);
+  --g-warning: var(--g-dark-warning);
+  --g-danger: var(--g-dark-danger);
+  --g-info: var(--g-dark-info);
+  --g-success-bg: var(--g-dark-success-bg);
+  --g-warning-bg: var(--g-dark-warning-bg);
+  --g-danger-bg: var(--g-dark-danger-bg);
+  --g-info-bg: var(--g-dark-info-bg);
+  --g-overlay: rgba(0, 0, 0, .62);
+  --g-shadow: rgba(0, 0, 0, .22);
+}
+:root[data-theme="light"], body.light-theme,
+.sajt .odeljak:not(.odeljak--zavrsni) {
+  --g-logo-ink: #000;
+  --g-color-scheme: light;
+  --g-page: var(--g-light-page);
+  --g-surface: var(--g-light-surface);
+  --g-elevated: var(--g-light-elevated);
+  --g-sidebar: var(--g-light-sidebar);
+  --g-text: var(--g-light-text);
+  --g-secondary: var(--g-light-secondary);
+  --g-muted: var(--g-light-muted);
+  --g-border: var(--g-light-border);
+  --g-control-border: var(--g-light-control-border);
+  --g-accent: var(--g-light-accent);
+  --g-accent-text: var(--g-light-accent-text);
+  --g-selected: var(--g-light-selected);
+  --g-hover: var(--g-light-sidebar);
+  --g-focus: var(--g-light-focus);
+  --g-primary: var(--g-light-text);
+  --g-on-primary: var(--g-light-surface);
+  --g-success: var(--g-light-success);
+  --g-warning: var(--g-light-warning);
+  --g-danger: var(--g-light-danger);
+  --g-info: var(--g-light-info);
+  --g-success-bg: var(--g-light-success-bg);
+  --g-warning-bg: var(--g-light-warning-bg);
+  --g-danger-bg: var(--g-light-danger-bg);
+  --g-info-bg: var(--g-light-info-bg);
+  --g-overlay: rgba(20, 21, 22, .34);
+  --g-shadow: rgba(20, 21, 22, .12);
+}
+
+/* Preserve the original alpha/geometry; only the logo ink follows the theme.
+ * Ivory in dark UI, black in light UI. The source PNGs remain unchanged. */
+:where(.wordmark, .sajt .logo, .vx-logo-mark, .vx-topbar-logo-mobile, .vxp-logo, .portal-logo) {
+  position: relative;
+  --g-logo-height: 40px;
+}
+:where(.sajt .logo, .vxp-logo) { --g-logo-height: 48px; }
+:where(.vx-logo-mark) { --g-logo-height: 38px; }
+:where(.vx-topbar-logo-mobile) { --g-logo-height: 34px; }
+:where(.portal-logo) { --g-logo-height: 44px; }
+:where(.vx-auth__brand .vxp-logo) { --g-logo-height: 40px; }
+:where(.wordmark, .sajt .logo, .vx-logo-mark, .vx-topbar-logo-mobile, .vxp-logo, .portal-logo) > img {
+  opacity: 0;
+}
+:where(.wordmark, .sajt .logo, .vx-logo-mark, .vx-topbar-logo-mobile, .vxp-logo, .portal-logo)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: var(--g-logo-ink);
+  -webkit-mask-image: url("./vindex-logo-final-tamna.png");
+  mask-image: url("./vindex-logo-final-tamna.png");
+  -webkit-mask-position: left center;
+  mask-position: left center;
+  -webkit-mask-size: auto var(--g-logo-height);
+  mask-size: auto var(--g-logo-height);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}

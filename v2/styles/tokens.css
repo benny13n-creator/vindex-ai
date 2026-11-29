@@ -1,3 +1,4 @@
+@import url("/v2/site/brand/palette.css");
 /* Vindex V2 — tokeni.
  *
  * Jedini sloj u kome sme da postoji boja kao vrednost. Svaki drugi V2 fajl
@@ -12,39 +13,39 @@
 
 :root {
   /* ── Podloge ─────────────────────────────────────────────────────────── */
-  --v2-crna:            #12110F;   /* scena: zaglavlje ljuske */
-  --v2-crna-2:          #1C1A17;   /* jedina druga povrsina u crnoj sceni    */
-  --v2-papir:           #F6F3ED;   /* scena: registar                        */
-  --v2-papir-2:         #EFEBE3;   /* jedina druga povrsina u papir sceni    */
+  --v2-crna: var(--g-dark-page);   /* scena: zaglavlje ljuske */
+  --v2-crna-2: var(--g-dark-elevated);   /* jedina druga povrsina u crnoj sceni    */
+  --v2-papir: var(--g-light-surface);   /* scena: registar                        */
+  --v2-papir-2: var(--g-light-page);   /* jedina druga povrsina u papir sceni    */
 
   /* ── Tekst na papiru ─────────────────────────────────────────────────── */
-  --v2-tx-1:            #191814;   /* primarni  — 15.4:1 na papiru           */
-  --v2-tx-2:            #3D3A34;   /* sekundarni — 9.6:1                     */
-  --v2-tx-3:            #605B52;   /* metapodatak — 5.6:1  (AA za 14px)      */
+  --v2-tx-1: var(--g-light-text);   /* primarni  — 15.4:1 na papiru           */
+  --v2-tx-2: var(--g-light-secondary);   /* sekundarni — 9.6:1                     */
+  --v2-tx-3: var(--g-light-muted);   /* metapodatak — 5.6:1  (AA za 14px)      */
 
   /* ── Tekst na crnom ──────────────────────────────────────────────────── */
-  --v2-tx-1-crna:       #F2EEE7;   /* 15.0:1 na crnoj                        */
-  --v2-tx-2-crna:       #C6C0B6;   /* 9.7:1                                  */
-  --v2-tx-3-crna:       #948D82;   /*  4.9:1  — samo >=14px                  */
+  --v2-tx-1-crna: var(--g-dark-text);   /* 15.0:1 na crnoj                        */
+  --v2-tx-2-crna: var(--g-dark-secondary);   /* 9.7:1                                  */
+  --v2-tx-3-crna: var(--g-dark-muted);   /*  4.9:1  — samo >=14px                  */
 
   /* ── Vlasaste linije (ustav §7, S-3: jedan tip separatora) ───────────── */
-  --v2-linija:          rgba(25, 24, 20, 0.14);
-  --v2-linija-jaca:     rgba(25, 24, 20, 0.26);
-  --v2-linija-crna:     rgba(242, 238, 231, 0.16);
+  --v2-linija: var(--g-light-border);
+  --v2-linija-jaca: var(--g-light-control-border);
+  --v2-linija-crna: var(--g-dark-border);
 
   /* ── Brend akcenat: duboka kontrolisana crvena (oxblood) ─────────────
    * Koristi se OSKUDNO i samo gde ima hijerarhijsku funkciju:
    *   1. prsten fokusa
    *   2. oznaka aktivnog odeljka
    * Nikad kao boja teksta sadrzaja, nikad kao status (ustav §9.3, BA-1).     */
-  --v2-brend:           #6E1B22;   /*  9.1:1 na papiru — dovoljno za fokus    */
-  --v2-brend-na-crnoj:  #C08C8C;   /*  6.0:1 na crnoj — ista uloga, druga scena */
+  --v2-brend: var(--g-light-focus);   /*  9.1:1 na papiru — dovoljno za fokus    */
+  --v2-brend-na-crnoj: var(--g-dark-focus);   /*  6.0:1 na crnoj — ista uloga, druga scena */
 
   /* ── Semantika stanja — nikad jedini signal (ustav §10) ──────────────── */
-  --v2-st-aktivno:      #1F5D3F;   /*  6.3:1 na papiru */
-  --v2-st-mirovanje:    #605B52;   /*  5.6:1           */
-  --v2-st-zavrseno:     #3D3A34;   /*  9.6:1           */
-  --v2-st-greska:       #8A2318;   /*  7.4:1           */
+  --v2-st-aktivno: var(--g-light-success);   /*  6.3:1 na papiru */
+  --v2-st-mirovanje: var(--g-light-muted);   /*  5.6:1           */
+  --v2-st-zavrseno: var(--g-light-secondary);   /*  9.6:1           */
+  --v2-st-greska: var(--g-light-danger);   /*  7.4:1           */
 
   /* ── Ritam ───────────────────────────────────────────────────────────── */
   --v2-r-1: 4px;   --v2-r-2: 8px;   --v2-r-3: 12px;

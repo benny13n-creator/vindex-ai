@@ -1,16 +1,15 @@
-/* Vindex V2 NG — PRIVREMENI design tokeni (prototip 001).
- *
- * Nisu konačno odobren design system. Postoje da bi jedan ekran mogao da
- * se pregleda; svaka vrednost je kandidat dok founder ne potvrdi pravac.
- *
+@import url("../brand/palette.css");
+/* Vindex — shared graphite visual tokens.
+ * Palette values live in brand/palette.css; existing component names and
+ * layout/typography scales remain stable across all application views.
  * Pravilo: komponente čitaju SAMO ove tokene. Promena teme menja tokene,
  * nikad komponente — zato tema ne može da poništi stanje interfejsa.
  */
 
 :root {
-  /* Tipografija — privremena zamena za Tiempos Headline / Söhne (vidi README) */
+  /* Existing serif / UI roles, with the bundled offline sans fallback. */
   --font-serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
-  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Source Sans 3", "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
 
   /* Refinement 01: radni tekst 14→14,5, sekundarni 13→13,5, najmanji 12→13
    * (stavke panela i demo napomene su relevantan tekst, ne ukras). */
@@ -44,75 +43,31 @@
   --dur: 160ms;
 }
 
-/* ── DARK (podrazumevana) ─────────────────────────────────────────────── */
-:root,
-:root[data-theme="dark"] {
-  color-scheme: dark;
 
-  --bg-shell: #0d0e10;        /* sloj sa teksturom */
-  --bg-sheet: #131417;        /* radna površina — čista */
-  --bg-panel: #16181b;        /* sekundarni panel */
-  --bg-hover: #1b1d21;
-  --bg-selected: #1e2229;
-  --bg-input: #0f1012;
-
-  --line: #24272c;
-  --line-strong: #33373e;
-
-  --text-1: #e8e6e1;          /* topla bela, ne čista */
-  --text-2: #a9acb2;
-  --text-3: #8a8e95;          /* ≥ 4.5:1 na svim površinama */
-
-  --accent: #7aa2dc;          /* Vindex plava — samo akcenat */
-  --accent-strong: #98b8e8;
-  --accent-quiet: rgba(122, 162, 220, 0.12);
-  --focus: #98b8e8;
-
-  --state-active: #8fb59a;
-  --state-waiting: #c9ad72;
-  --state-closed: #8a8e95;
-  --attention: #d0a35f;       /* oznaka bliskog datuma, ne alarm */
-
-  --demo-bg: rgba(201, 173, 114, 0.10);
-  --demo-line: rgba(201, 173, 114, 0.32);
-  --demo-text: #d4bb86;
-
-  --dot-rgb: 196, 210, 232;
-  --dot-alpha-max: 0.34;
+:root {
+  --bg-shell: var(--g-page);
+  --bg-sheet: var(--g-surface);
+  --bg-panel: var(--g-elevated);
+  --bg-hover: var(--g-hover);
+  --bg-selected: var(--g-selected);
+  --bg-input: var(--g-surface);
+  --line: var(--g-border);
+  --line-strong: var(--g-control-border);
+  --text-1: var(--g-text);
+  --text-2: var(--g-secondary);
+  --text-3: var(--g-muted);
+  --accent: var(--g-accent-text);
+  --accent-strong: var(--g-accent-text);
+  --accent-quiet: var(--g-selected);
+  --focus: var(--g-focus);
+  --state-active: var(--g-success);
+  --state-waiting: var(--g-warning);
+  --state-closed: var(--g-muted);
+  --attention: var(--g-warning);
+  --demo-bg: var(--g-warning-bg);
+  --demo-line: var(--g-warning);
+  --demo-text: var(--g-warning);
+  --dot-alpha-max: 0;
 }
-
-/* ── LIGHT (alternativa) ──────────────────────────────────────────────── */
-:root[data-theme="light"] {
-  color-scheme: light;
-
-  --bg-shell: #ecebe7;
-  --bg-sheet: #fbfaf8;
-  --bg-panel: #f4f3ef;
-  --bg-hover: #f1f0ec;
-  --bg-selected: #e8edf5;
-  --bg-input: #ffffff;
-
-  --line: #dedbd4;
-  --line-strong: #c9c5bc;
-
-  --text-1: #1b1c1f;
-  --text-2: #4c5058;
-  --text-3: #62666d;
-
-  --accent: #2c5a9c;
-  --accent-strong: #1f4682;
-  --accent-quiet: rgba(44, 90, 156, 0.09);
-  --focus: #2c5a9c;
-
-  --state-active: #3d6e4b;
-  --state-waiting: #85641f;
-  --state-closed: #62666d;
-  --attention: #8a5a14;
-
-  --demo-bg: rgba(133, 100, 31, 0.08);
-  --demo-line: rgba(133, 100, 31, 0.30);
-  --demo-text: #6e5218;
-
-  --dot-rgb: 60, 70, 88;
-  --dot-alpha-max: 0.16;
-}
+:root, :root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }

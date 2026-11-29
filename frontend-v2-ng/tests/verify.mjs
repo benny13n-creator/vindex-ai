@@ -57,13 +57,13 @@ for (const [w, h] of [[1440, 900], [1280, 800]]) {
     zapisi(g, "bez horizontalnog skrola stranice", await nemaHorizontalnogSkrola(p));
     zapisi(g, "fontovi učitani: serif + sans, latinica sa dijakriticima", await p.evaluate(() =>
       document.fonts.check('500 26px "Source Serif 4"', "Aktivni predmeti ĆčŽšĐ") &&
-      document.fonts.check('400 14px "IBM Plex Sans"', "Predmet čćžšđ")));
+      document.fonts.check('400 14px "Source Sans 3"', "Predmet čćžšđ")));
     // Ćirilica se ne prikazuje na ekranu, pa se njen podskup učitava na zahtev i proverava da postoji.
     zapisi(g, "ćirilični podskup fontova postoji i učitava se", await p.evaluate(async () => {
       const a = await document.fonts.load('500 26px "Source Serif 4"', "Ћирилица ђжћџ");
-      const b = await document.fonts.load('400 14px "IBM Plex Sans"', "Ћирилица ђжћџ");
+      const b = await document.fonts.load('400 14px "Source Sans 3"', "Ћирилица ђжћџ");
       return a.some(x => x.status === "loaded") && b.some(x => x.status === "loaded") &&
-        document.fonts.check('500 26px "Source Serif 4"', "Ћирилица") && document.fonts.check('400 14px "IBM Plex Sans"', "Ћирилица");
+        document.fonts.check('500 26px "Source Serif 4"', "Ћирилица") && document.fonts.check('400 14px "Source Sans 3"', "Ћирилица");
     }));
     await snimi(p, `01-${w}x${h}-${tema}`);
     await p.context().close();

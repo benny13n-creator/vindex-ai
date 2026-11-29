@@ -1,0 +1,200 @@
+/* Existing component contracts, fed by the shared graphite palette. */
+@import url("/v2/site/brand/palette.css");
+/* Re-evaluate inherited aliases at the theme boundary. */
+:root, body.light-theme {
+  --accent: var(--g-accent-text);
+  --auth-hover: var(--g-elevated);
+  --auth-input: var(--g-elevated);
+  --auth-ok: var(--g-success);
+  --auth-selected: var(--g-elevated);
+  --auth-warning: var(--g-warning);
+  --bd-1: var(--g-control-border);
+  --bd-2: var(--g-control-border);
+  --bd-3: var(--g-control-border);
+  --bd-blue: var(--g-accent-text);
+  --bd-teal: var(--g-control-border);
+  --blue: var(--g-accent-text);
+  --blue-hi: var(--g-accent-text);
+  --blue-lo: var(--g-accent-text);
+  --blue-md: var(--g-accent-text);
+  --border-1: var(--g-border);
+  --border-2: var(--g-border);
+  --border-blue: var(--g-border);
+  --color-danger: var(--g-danger);
+  --color-success: var(--g-success);
+  --color-warning: var(--g-warning);
+  --danger: var(--g-danger);
+  --deep: var(--g-elevated);
+  --emerald: var(--g-success);
+  --emerald2: var(--g-success);
+  --gold: var(--g-warning);
+  --icon-nav: var(--g-elevated);
+  --icon-nav-active: var(--g-primary);
+  --icon-nav-hover: var(--g-elevated);
+  --icon-ui: var(--g-elevated);
+  --s0: var(--g-selected);
+  --s1: var(--g-selected);
+  --s2: var(--g-selected);
+  --s3: var(--g-selected);
+  --surface: var(--g-elevated);
+  --surface-0: var(--g-hover);
+  --surface-1: var(--g-hover);
+  --surface-2: var(--g-hover);
+  --teal: var(--g-primary);
+  --teal-lo: var(--g-selected);
+  --tx-1: var(--g-text);
+  --tx-2: var(--g-secondary);
+  --tx-3: var(--g-muted);
+  --tx-4: var(--g-muted);
+  --tx-blue: var(--g-accent-text);
+  --void: var(--g-elevated);
+  --vp: var(--g-primary);
+  --vp-accent: var(--g-accent-text);
+  --vp-accent-dim: var(--g-selected);
+  --vp-accent-hover: var(--g-selected);
+  --vp-border: var(--g-border);
+  --vp-border-md: var(--g-border);
+  --vp-border-strong: var(--g-border);
+  --vp-dim: var(--g-selected);
+  --vp-hover: var(--g-selected);
+  --vp-surface: var(--g-hover);
+  --vp-surface-2: var(--g-hover);
+  --vp-t1: var(--g-text);
+  --vp-t2: var(--g-secondary);
+  --vp-t3: var(--g-muted);
+  --vp-txt-1: var(--g-text);
+  --vp-txt-2: var(--g-secondary);
+  --vp-txt-3: var(--g-muted);
+  --vx-accent: var(--g-accent-text);
+  --vx-accent-dim: var(--g-primary);
+  --vx-accent-glow: var(--g-selected);
+  --vx-accent-glow-soft: var(--g-selected);
+  --vx-bg-elevated: var(--g-elevated);
+  --vx-bg-primary: var(--g-elevated);
+  --vx-bg-secondary: var(--g-elevated);
+  --vx-border: var(--g-control-border);
+  --vx-border-strong: var(--g-control-border);
+  --vx-card-bg: var(--g-hover);
+  --vx-card-border: var(--g-border);
+  --vx-danger: var(--g-danger);
+  --vx-input-bg: var(--g-hover);
+  --vx-input-border: var(--g-border);
+  --vx-modal-bg: var(--g-page);
+  --vx-panel-bg: var(--g-page);
+  --vx-panel-border: var(--g-border);
+  --vx-success: var(--g-success);
+  --vx-text-primary: var(--g-accent-text);
+  --vx-text-secondary: var(--g-accent-text);
+  --vx-warning: var(--g-warning);
+  --vxp-accent: var(--g-accent-text);
+  --vxp-bg: var(--g-elevated);
+  --vxp-line: var(--g-control-border);
+  --vxp-line-strong: var(--g-control-border);
+  --vxp-sheet: var(--g-elevated);
+  --vxp-t1: var(--g-text);
+  --vxp-t2: var(--g-secondary);
+  --vxp-t3: var(--g-muted);
+  --warn: var(--g-warning);
+}
+:root, body.light-theme {
+  --void: var(--g-page);
+  --deep: var(--g-surface);
+  --surface: var(--g-surface);
+  --blue: var(--g-accent-text);
+  --blue-lo: var(--g-hover);
+  --blue-md: var(--g-selected);
+  --blue-hi: var(--g-selected);
+  --gold: var(--g-warning);
+  --emerald: var(--g-success);
+  --emerald2: var(--g-success);
+  --danger: var(--g-danger);
+  --warn: var(--g-warning);
+  --tx-1: var(--g-text);
+  --tx-2: var(--g-secondary);
+  --tx-3: var(--g-muted);
+  --tx-4: var(--g-muted);
+  --tx-blue: var(--g-accent-text);
+  --bd-1: var(--g-border);
+  --bd-2: var(--g-border);
+  --bd-3: var(--g-control-border);
+  --bd-blue: var(--g-border);
+  --s0: var(--g-surface);
+  --s1: var(--g-surface);
+  --s2: var(--g-hover);
+  --s3: var(--g-selected);
+  --vx-panel-bg: var(--g-surface);
+  --vx-panel-border: var(--g-border);
+  --vx-modal-bg: var(--g-elevated);
+  --vx-success: var(--g-success);
+  --vx-danger: var(--g-danger);
+  --vx-warning: var(--g-warning);
+  --vx-card-bg: var(--g-surface);
+  --vx-card-border: var(--g-border);
+  --vx-input-bg: var(--g-surface);
+  --vx-input-border: var(--g-control-border);
+  --vx-bg-primary: var(--g-page);
+  --vx-bg-secondary: var(--g-surface);
+  --vx-bg-elevated: var(--g-elevated);
+  --vx-border: var(--g-border);
+  --vx-border-strong: var(--g-control-border);
+  --vx-text-primary: var(--g-text);
+  --vx-text-secondary: var(--g-secondary);
+  --vx-accent: var(--g-accent-text);
+  --vx-accent-dim: var(--g-control-border);
+  --vx-accent-glow: var(--g-selected);
+  --vx-accent-glow-soft: var(--g-selected);
+  --font-ui: var(--g-font-ui);
+  --font-serif: var(--g-font-serif);
+  --font-brand: var(--g-font-serif);
+  --font-mono: var(--g-font-mono);
+  color-scheme: var(--g-color-scheme);
+}
+body.light-theme { color-scheme: light; }
+body { background: var(--g-page); color: var(--g-text); font-family: var(--g-font-ui); }
+html, body { cursor: auto; }
+a { color: var(--g-accent-text); }
+:is(.vxp, .vx-auth),
+body.light-theme :is(.vx-landing.vxp, .vx-auth) {
+  --vxp-bg: var(--g-page); --vxp-sheet: var(--g-surface);
+  --vxp-line: var(--g-border); --vxp-line-strong: var(--g-control-border);
+  --vxp-t1: var(--g-text); --vxp-t2: var(--g-secondary); --vxp-t3: var(--g-muted);
+  --vxp-accent: var(--g-accent-text);
+  --auth-input: var(--g-surface); --auth-hover: var(--g-hover);
+  --auth-selected: var(--g-selected); --auth-ok: var(--g-success);
+  --auth-warning: var(--g-warning);
+}
+:is(button, input, select, textarea) { font-family: var(--g-font-ui); }
+:is(input, select, textarea) { accent-color: var(--g-accent); }
+:is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  color: var(--g-text) !important; background-color: var(--g-surface) !important;
+}
+:is(input:not([type="hidden"]), select, textarea) { border-color: var(--g-control-border) !important; }
+:is(input, select, textarea)[aria-invalid="true"] { border-color: var(--g-danger) !important; }
+:is(input, textarea)::placeholder { color: var(--g-muted); opacity: 1; }
+:focus-visible { outline: 2px solid var(--g-focus) !important; outline-offset: 3px; }
+::selection { background: var(--g-selected); color: var(--g-text); }
+#cv, #kc-bg-canvas, #cursor, #cursor-ring { display: none !important; }
+:is(.vx-btn-primary, .strat-submit-btn) {
+  background: var(--g-primary) !important; color: var(--g-on-primary) !important;
+  border-color: var(--g-primary) !important; box-shadow: none !important;
+}
+:is(.vx-btn, .settings-btn, button) { white-space: normal; overflow-wrap: anywhere; }
+:is(.vx-card, .crm-panel, .vx-modal, .settings-modal, .intake-panel) {
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+@media (max-width: 600px) {
+  .vx-topbar { height: auto !important; min-height: 44px !important;
+    flex-wrap: wrap !important; padding-block: 8px !important; overflow: visible; }
+  .vx-topbar-actions { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; margin-left: 0; }
+  .vx-topbar .vx-btn-new { margin-left: 0 !important; white-space: normal !important; max-width: 100%; }
+  .vx-topbar .nav-user { min-width: 0; max-width: 100%; }
+  .vx-topbar .nav-user-email { white-space: normal; overflow-wrap: anywhere; }
+  :is(button, input:not([type="checkbox"]):not([type="radio"]), select) { min-height: 44px; }
+  :is(.vx-modal, .settings-modal, .vx-compare-modal) { max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow: auto; }
+  :is(.crm-panel, .intake-panel) { max-width: 100vw; }
+  :is(.vx-btn, .vx-modal-footer, .vx-modal-header) { height: auto; min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
