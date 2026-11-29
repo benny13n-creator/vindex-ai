@@ -18,6 +18,7 @@ body {
 }
 
 button, input { font: inherit; color: inherit; }
+a { color: var(--g-accent-text); }
 svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor;
       stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 svg .fill { fill: currentColor; stroke: none; }
@@ -68,19 +69,18 @@ svg .fill { fill: currentColor; stroke: none; }
   width: calc(var(--nav-w) - var(--sp-5) - var(--sp-4));
   display: flex; align-items: center;
 }
-/* Kanonski logo (Website V3, odluka osnivača 2026-10-21): logo A2 izdvojen 1:1 iz slike osnivača.
- * Datoteke se prikazuju bez ikakve obrade — bez filtera, providnosti, senke,
- * maske, isecanja ili izobličenja; samo visina, širina sledi izvornu razmeru.
- * Tamna tema: V i slova u boji kosti, stub i lovor u zlatu. Svetla tema:
- * originalne boje — crno V i slova, zlatni stub i lovor. Bira se samo CSS-om. */
+/* Postojeći logo: bez isecanja, izobličenja ili promene izvornog fajla.
+ * Samo visina je zadana; širina sledi izvornu razmeru.
+ * Tamna tema koristi izvorni providni logo. Svetla koristi isti izvor i
+ * crnu siluetu: alpha i razmera ostaju isti, bez ugrađene tamne pozadine. */
 .wordmark__logo { display: block; flex: none; width: auto; }
 .wordmark__logo--tamna { height: 40px; }
-.wordmark__logo--svetla { height: 40px; display: none; }
+.wordmark__logo--svetla { height: 40px; display: none; filter: brightness(0); }
 :root[data-theme="light"] .wordmark__logo--tamna { display: none; }
 :root[data-theme="light"] .wordmark__logo--svetla { display: block; }
 /* Founder odluka NS003 (opcija 3): svetla gornja traka je #F6F7F8. Novi logo
  * je providan, pa boja trake ostaje ista. Menja se SAMO pozadina .topbar u svetloj temi. */
-:root[data-theme="light"] .topbar { background: #F6F7F8; }
+:root[data-theme="light"] .topbar { background: var(--g-surface); }
 :root[data-nav="skupljena"] .wordmark { width: auto; }
 
 .topbar__end { margin-left: auto; display: flex; align-items: center; gap: var(--sp-2); }
@@ -303,8 +303,8 @@ th[aria-sort="descending"] .sort__mark::before { content: "↓"; }
 }
 .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 
-.scrim { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, 0.45); }
-:root[data-theme="light"] .scrim { background: rgba(20, 22, 26, 0.28); }
+.scrim { position: fixed; inset: 0; z-index: 20; background: var(--g-overlay); }
+:root[data-theme="light"] .scrim { background: var(--g-overlay); }
 
 /* ── Uži ekrani ──────────────────────────────────────────────────────────
  * Panel obaveza postaje fioka da ne sabija listu; centralni sadržaj ostaje
@@ -420,9 +420,9 @@ th[aria-sort="descending"] .sort__mark::before { content: "↓"; }
   width: min(440px, calc(100vw - 32px)); max-width: 440px; max-height: min(80vh, 640px);
   margin: auto; padding: var(--sp-5); overflow: auto;
   color: var(--text-1); background: var(--bg-sheet); border: 1px solid var(--line-strong);
-  border-radius: var(--radius); box-shadow: 0 18px 56px rgba(0, 0, 0, .32);
+  border-radius: var(--radius); box-shadow: none;
 }
-.install-dialog::backdrop { background: rgba(8, 9, 12, .68); }
+.install-dialog::backdrop { background: var(--g-overlay); }
 .install-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); }
 .install-dialog__head h2 { margin: 0; font: 500 1.35rem/1.25 var(--font-serif); }
 .install-dialog > p { margin: var(--sp-4) 0; }
@@ -433,14 +433,14 @@ th[aria-sort="descending"] .sort__mark::before { content: "↓"; }
 .install-dialog #install-app-native p { margin: 0 0 var(--sp-2); }
 .install-dialog .field__help { margin-top: var(--sp-4); }
 .notice { margin: 0; padding: var(--sp-2) 0 var(--sp-2) var(--sp-3); border-left: 2px solid var(--line-strong); color: var(--text-2); max-width: 64ch; }
-.notice[data-stanje="greska"] { border-left-color: var(--attention); color: var(--text-1); }
+.notice[data-stanje="greska"] { border-left-color: var(--g-danger); color: var(--text-1); }
 .notice[data-stanje="nepoznato"] { border-left-color: var(--attention); color: var(--text-1); }
-.notice[data-stanje="uspeh"] { border-left-color: var(--accent); }
+.notice[data-stanje="uspeh"] { border-left-color: var(--g-success); }
 .matter__tools { display: flex; justify-content: flex-end; margin: 0 0 var(--sp-3); }
 #pregled-poruka { margin-bottom: var(--sp-4); }
 .matter__section--first { margin-top: 0; }
 .list-state { margin: var(--sp-4) 0 0; color: var(--text-2); }
-.list-state[data-stanje="greska"] { padding-left: var(--sp-3); border-left: 2px solid var(--attention); color: var(--text-1); }
+.list-state[data-stanje="greska"] { padding-left: var(--sp-3); border-left: 2px solid var(--g-danger); color: var(--text-1); }
 .notes { list-style: none; margin: var(--sp-5) 0 0; padding: 0; border-top: 1px solid var(--line); }
 .note { padding: 12px 0; border-bottom: 1px solid var(--line); }
 .note__text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
@@ -658,7 +658,7 @@ a.chrono__text, a.people__name { color: var(--text-1); }
 .doc__title { margin: 0 0 var(--sp-4); font-family: var(--font-serif); font-weight: 500; font-size: var(--fs-heading); line-height: var(--lh-tight); overflow-wrap: anywhere; }
 .facts--doc { max-width: 640px; }
 .doc__state { margin-top: var(--sp-5); padding-left: var(--sp-3); border-left: 2px solid var(--line-strong); color: var(--text-2); }
-.doc__state[data-stanje="greska"] { border-left-color: var(--attention); }
+.doc__state[data-stanje="greska"] { border-left-color: var(--g-danger); }
 .doc__text {
   margin: var(--sp-5) 0 0; max-width: 78ch; white-space: pre-wrap; overflow-wrap: anywhere;
   font-family: var(--font-serif); font-size: 1rem; line-height: 1.65; color: var(--text-1);
@@ -777,8 +777,8 @@ a.text-btn { text-decoration: none; }
   padding: 0; background: var(--bg-sheet); color: var(--text-1);
   border: 1px solid var(--line-strong); border-radius: var(--radius);
 }
-.prijava::backdrop { background: rgba(0, 0, 0, 0.45); }
-:root[data-theme="light"] .prijava::backdrop { background: rgba(20, 22, 26, 0.28); }
+.prijava::backdrop { background: var(--g-overlay); }
+:root[data-theme="light"] .prijava::backdrop { background: var(--g-overlay); }
 .prijava__forma { display: grid; gap: var(--sp-4); padding: var(--sp-6); }
 .prijava__forma h2 { margin: 0; font-family: var(--font-serif); font-weight: 500; font-size: var(--fs-heading); }
 .prijava__napomena { margin: 0; color: var(--text-2); font-size: var(--fs-meta); line-height: var(--lh-body); }
@@ -794,10 +794,10 @@ a.text-btn { text-decoration: none; }
 .prijava__polje select:focus-visible, .prijava__polje textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .prijava__polje [aria-invalid="true"] { border-color: var(--attention); }
 .prijava__pomoc { margin: 0; color: var(--text-3); font-size: var(--fs-small); }
-.prijava__greska { margin: 0; color: var(--attention); font-size: var(--fs-small); }
+.prijava__greska { margin: 0; color: var(--g-danger); font-size: var(--fs-small); }
 .prijava__ishod { padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line-strong); border-radius: var(--radius); font-size: var(--fs-meta); }
 .prijava__ishod--uspeh { border-left: 3px solid var(--state-active); }
-.prijava__ishod--greska { border-left: 3px solid var(--attention); }
+.prijava__ishod--greska { border-left: 3px solid var(--g-danger); }
 .prijava__dno { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
 .prijava__dno .text-btn { min-height: 40px; }
 @media (max-width: 640px) {
@@ -818,3 +818,32 @@ a.text-btn { text-decoration: none; }
 [data-pn-sekcija] > .field, #pn-kanc-naziv-forma > .field, #pn-satnica-forma > .field { max-width: 480px; }
 .pn-izbor-teme { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); }
 .pn-izbor-teme legend { width: 100%; padding: 0; margin-bottom: var(--sp-2); }
+
+/* Graphite: quiet, opaque working surfaces. Navigation and controls keep their
+ * existing destinations and states; no decorative canvas over the workspace. */
+#pozadina { display: none; }
+.topbar, .sidenav { background: var(--g-sidebar); }
+.topbar { color: var(--g-text); }
+.sidenav__item[aria-current="page"] { background: var(--g-selected); }
+.sidenav__item[aria-current="page"]::before { background: var(--g-accent); }
+:is(input, textarea, select) { accent-color: var(--g-accent); }
+:is(input, textarea, select)::placeholder { color: var(--g-muted); opacity: 1; }
+:is(button, input, textarea, select, a) { -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: not-allowed; }
+.text-btn, .icon-btn { min-height: 36px; }
+@media (pointer: coarse), (max-width: 600px) {
+  :is(button, .text-btn, .icon-btn, .sidenav__item) { min-height: 44px; }
+  .topbar { gap: 8px; }
+  .topbar__end { gap: 4px; }
+}
+@media (max-width: 600px) {
+  .shell { grid-template-rows: auto minmax(0, 1fr); }
+  .topbar { flex-wrap: wrap; padding-block: 8px; }
+  .topbar__end { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+  .icon-btn, .install-app-btn { min-width: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important; transition-duration: .01ms !important;
+    scroll-behavior: auto !important; }
+}

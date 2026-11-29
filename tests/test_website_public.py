@@ -688,16 +688,22 @@ def test_pocetna_copy_ne_sadrzi_neodobrene_promotivne_tvrdnje(klijent):
     zabranjeno = re.compile(r"\b(beta|rani pristup|early access|waitlist|uskoro dostupno|coming soon)\b", re.I)
     assert not zabranjeno.search(pocetna), "homepage ne treba da promoviše rani pristup"
 
-def test_sajt_je_topla_crna_bez_dekorativne_pozadine(klijent):
+def test_sajt_je_grafitni_bez_dekorativne_pozadine(klijent):
     for ruta in STRANICE:
         telo = _tekst(klijent, ruta)
         assert "<canvas" not in telo.lower(), ruta
         assert "potpis.js" not in telo, ruta
-        assert 'content="#11100F"' in telo
+        assert 'content="#141516"' in telo
     stil = klijent.get("/v2/site/sajt.css").text
-    assert "--bg: #11100F" in stil and "--bg-sheet: #191715" in stil
-    assert "--line: #36312C" in stil
-    assert "--bg: #f2eee6" in stil and "--text-1: #141414" in stil
+    assert '@import url("/v2/site/brand/palette.css")' in stil
+    odgovor = klijent.get("/v2/site/brand/palette.css")
+    assert odgovor.status_code == 200 and "text/css" in odgovor.headers["content-type"]
+    paleta = odgovor.text
+    for token in ("--g-dark-page: #141516", "--g-dark-surface: #191b1d", "--g-dark-text: #e5ded2",
+                  "--g-light-page: #f1eee8", "--g-light-text: #25292c"):
+        assert token in paleta
+    assert "--bg: var(--g-page)" in stil and "--line: var(--g-border)" in stil
+    assert '.sajt .odeljak:not(.odeljak--zavrsni)' in stil and "--text-1: var(--g-text)" in stil
     assert "#pozadina" not in stil and ".sajt.pokret .otkrij" in stil
     assert "overflow-x: hidden" in stil
 
@@ -932,7 +938,8 @@ def test_pwa_service_worker_updates_assets_without_clearing_other_origin_caches(
     r = klijent.get("/sw.js")
     assert r.status_code == 200
     sw = r.text
-    assert 'const CACHE_NAME = "vindex-v166";' in sw
+    cache = re.search(r'const CACHE_NAME = "vindex-v(\d+)";', sw)
+    assert cache and int(cache.group(1)) >= 167
     assert '"/manifest.json"' in sw
     for ruta in _PWA_ICON_DIMS:
         assert f'"{ruta}"' in sw

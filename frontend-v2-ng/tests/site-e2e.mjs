@@ -99,7 +99,7 @@ for (const [ek, w, h] of EKRANI) {
     const g = `${ime(put)}@${ek}`;
     const losKontrast = r.kontrast.filter(b => kontrast(b.c, b.bg) < 4.5);
     zapisi(g, "200, jedan h1 u Source Serif 4, V2 fontovi učitani", odg.status() === 200 && r.h1 === 1 && r.h1font.includes("Source Serif 4")
-      && r.fontovi.includes("IBM Plex Sans") && r.fontovi.includes("Source Serif 4"));
+      && r.fontovi.includes("Source Sans 3") && r.fontovi.includes("Source Serif 4"));
     zapisi(g, "bez horizontalnog preliva i bez teksta van ekrana", !r.preliv && r.izvanEkrana.length === 0, r.izvanEkrana.join(" | "));
     zapisi(g, "najmanji vidljiv tekst ≥ 12 px; tekst ≥ 4,5:1 na svojoj površini", r.najmanji >= 12 && losKontrast.length === 0,
       `min ${r.najmanji}px ${losKontrast.slice(0, 2).map(b => b.t + " " + kontrast(b.c, b.bg).toFixed(2)).join(" | ")}`);
@@ -176,22 +176,23 @@ for (const rm of ["reduce", "no-preference"]) {
     signatureScript: [...document.scripts].some(s => s.src.includes("potpis.js")),
     bodyBackground: getComputedStyle(document.body).backgroundColor,
   }));
-  zapisi("pozadina", rm + ": nema dekorativnog canvasa/skripta, topla crna pozadina",
-    !stanje.canvas && !stanje.signatureScript && stanje.bodyBackground === "rgb(17, 16, 15)", JSON.stringify(stanje));
+  zapisi("pozadina", rm + ": nema dekorativnog canvasa/skripta, grafitna pozadina",
+    !stanje.canvas && !stanje.signatureScript && stanje.bodyBackground === "rgb(20, 21, 22)", JSON.stringify(stanje));
   await ctx.close();
 }
-// ── Website V3: otkrivanje odeljaka — sa pokretom se sve otkrije, bez pokreta je odmah vidljivo ──
+// ── Website V3: katalog ima .otkrij odeljke; početna stranica ih nema.
+// Sa pokretom se svi odeljci otkriju, bez pokreta su odmah vidljivi. ──
 for (const [rm, sPokretom] of [["no-preference", true], ["reduce", false]]) {
   const { ctx } = await kontekst({ viewport: { width: 1440, height: 900 }, reducedMotion: rm });
   const p = await ctx.newPage();
-  await p.goto(BASE + "/");
+  await p.goto(BASE + "/funkcionalnosti");
   const pre = await p.evaluate(() => ({ pokret: document.body.classList.contains("pokret"),
     skriveno: [...document.querySelectorAll(".otkrij")].filter(e => getComputedStyle(e).opacity === "0").length, ukupno: document.querySelectorAll(".otkrij").length }));
   for (let y = 0; y < 30; y++) { await p.mouse.wheel(0, 700); await p.waitForTimeout(60); }
   await p.waitForTimeout(800);
   const posle = await p.evaluate(() => [...document.querySelectorAll(".otkrij")].filter(e => getComputedStyle(e).opacity !== "1").length);
   zapisi("pokret", `${rm}: ${sPokretom ? "odeljci skriveni pa otkriveni pri skrolovanju" : "bez klase pokret, sve odmah vidljivo"}`,
-    pre.pokret === sPokretom && (sPokretom ? pre.skriveno > 0 : pre.skriveno === 0) && posle === 0, JSON.stringify({ ...pre, posle }));
+    pre.ukupno > 0 && pre.pokret === sPokretom && (sPokretom ? pre.skriveno > 0 : pre.skriveno === 0) && posle === 0, JSON.stringify({ ...pre, posle }));
   await ctx.close();
 }
 
@@ -286,12 +287,22 @@ for (const tema of ["dark", "light"]) {
     zapisi(g, "bez zastarelih tvrdnji (847 zakona, 10 sekundi, AES-256, podsetnici, ograničen broj mesta, besplatno, Pravo na dohvat ruke)",
       !/847|10 sekundi|AES|obaveštenja 7|ograničen broj|besplatno|dohvat ruke|Operativni Sistem/i.test(r.tekst), r.tekst.slice(0, 120));
     zapisi(g, "tekst ≥ 4,5:1 i ≥ 12 px", los.length === 0 && r.najmanji >= 12, los.slice(0, 2).map(b => b.t + " " + kontrast(b.c, b.bg).toFixed(2)).join(" | ") + ` min ${r.najmanji}`);
+    if (tema === "light") zapisi(g, "logo koristi providni izvor i crnu siluetu bez tamnog pravougaonika", await p.$eval("#vx-landing .vxp-logo img", e =>
+      e.getAttribute("src") === "/v2/site/brand/vindex-logo-final-tamna.png" && getComputedStyle(e).filter === "brightness(0)" && e.checkVisibility() && e.naturalWidth === 398 && e.naturalHeight === 287));
     if (ek === "1440" || tema === "dark") await p.screenshot({ path: join(OUT, `pre-auth-${tema}-${ek}.png`) });
     if (tema === "dark" && ek === "1440") {
+      zapisi(g, "modal prijave je zatvoren pre korisničke radnje", await p.$eval("#auth-modal", e => e instanceof HTMLDialogElement && !e.open));
       await p.click(".vxp-akcije button");
-      const modal = await p.evaluate(() => ({ otvoren: document.getElementById("auth-modal").classList.contains("open"), naslov: document.getElementById("auth-modal-title").innerText, pod: document.getElementById("auth-modal-sub").innerText }));
-      zapisi(g, "„Prijavite se“ otvara postojeći modal prijave; početni tekst modala odgovara prijavi", modal.otvoren && modal.naslov === "Dobrodošli." && modal.pod === "Prijavite se na vaš nalog.", JSON.stringify(modal));
+      const modal = await p.evaluate(() => {
+        const e = document.getElementById("auth-modal");
+        return { otvoren: e instanceof HTMLDialogElement && e.open && e.matches(":modal") && e.checkVisibility(),
+          fokus: document.activeElement === document.querySelector("#auth-login-form input"),
+          naslov: document.getElementById("auth-modal-title").innerText, pod: document.getElementById("auth-modal-sub").innerText };
+      });
+      zapisi(g, "„Prijavite se“ otvara postojeći modal prijave; početni tekst modala odgovara prijavi", modal.otvoren && modal.fokus && modal.naslov === "Dobrodošli." && modal.pod === "Prijavite se na svoj Vindex nalog.", JSON.stringify(modal));
       await p.screenshot({ path: join(OUT, `pre-auth-modal-1440.png`) });
+      await p.keyboard.press("Escape");
+      zapisi(g, "Escape zatvara native modal i vraća fokus na prijavu", await p.$eval("#auth-modal", e => !e.open) && await p.$eval(".vxp-akcije button", e => e === document.activeElement));
     }
     const plutajuci = () => p.evaluate(() => [...document.querySelectorAll("body *")].filter(e => !e.closest("#vx-landing") && e.id !== "cv" && !e.closest("#auth-modal")
       && ["fixed", "sticky"].includes(getComputedStyle(e).position) && e.checkVisibility({ opacityProperty: true, visibilityProperty: true })

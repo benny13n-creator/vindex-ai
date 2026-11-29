@@ -22,17 +22,17 @@
 
 <style>
   :root {
-    --vx-bg-primary:     #010308;
-    --vx-bg-secondary:   #0a1220;
-    --vx-bg-elevated:    #0d1117;
-    --vx-border:         rgba(255,255,255,0.08);
-    --vx-border-strong:  rgba(255,255,255,0.16);
-    --vx-text-primary:   rgba(255,255,255,0.92);
-    --vx-text-secondary: rgba(255,255,255,0.55);
-    --vx-accent:         #00d4ff;
-    --vx-success:        #4ade80;
-    --vx-danger:         #f87171;
-    --vx-warning:        #f0b429;
+    --vx-bg-primary:     var(--g-page);
+    --vx-bg-secondary:   var(--g-selected);
+    --vx-bg-elevated:    var(--g-page);
+    --vx-border:         var(--g-border);
+    --vx-border-strong:  var(--g-border);
+    --vx-text-primary:   var(--g-text);
+    --vx-text-secondary: var(--g-muted);
+    --vx-accent:         var(--g-accent-text);
+    --vx-success:        var(--g-success);
+    --vx-danger:         var(--g-danger);
+    --vx-warning:        var(--g-warning);
     --vx-radius-sm:      2px;
     --vx-radius-md:      3px;
     --vx-radius-lg:      4px;
@@ -64,8 +64,8 @@
   #view-login.active { display: flex; }
   .vx-label { font-size: 0.68rem; color: var(--vx-text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
   .vx-input {
-    background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(255,255,255,0.10);
+    background: var(--g-hover);
+    border: 1px solid var(--g-border);
     border-radius: var(--vx-radius-sm);
     color: var(--vx-text-primary);
     padding: var(--vx-space-3) var(--vx-space-4);
@@ -76,7 +76,7 @@
   .vx-input:focus { outline: none; border-color: var(--vx-accent); }
 
   .vx-btn {
-    background: rgba(0,212,255,0.10);
+    background: var(--g-selected);
     border: 1px solid var(--vx-accent);
     color: var(--vx-accent);
     border-radius: var(--vx-radius-sm);
@@ -87,7 +87,7 @@
     font-family: inherit;
     transition: background 150ms ease;
   }
-  .vx-btn:hover { background: rgba(0,212,255,0.18); }
+  .vx-btn:hover { background: var(--g-selected); }
   .vx-btn:disabled { opacity: 0.4; cursor: not-allowed; }
   .vx-btn-ghost {
     background: transparent;
@@ -117,8 +117,8 @@
   #suggestions { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: var(--vx-space-3); }
 
   .vx-card {
-    background: rgba(255,255,255,0.03);
-    border: 1px solid rgba(255,255,255,0.07);
+    background: var(--g-hover);
+    border: 1px solid var(--g-border);
     border-left: 3px solid var(--vx-border-strong);
     border-radius: var(--vx-radius-md);
     padding: var(--vx-space-4);
@@ -150,6 +150,7 @@
     padding: var(--vx-space-6) 0;
   }
 </style>
+<link rel="stylesheet" href="/static/graphite-components.css">
 </head>
 <body>
 <div id="app">

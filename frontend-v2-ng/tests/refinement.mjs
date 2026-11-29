@@ -23,8 +23,10 @@ function zapisi(grupa, naziv, prolazi, detalj = "") {
 }
 
 /* ── Stres-podaci (samo test) ──────────────────────────────────────────── */
-const DUG_LAT = "Utvrđenje ništavosti ugovora o kupoprodaji nepokretnosti zaključenog pod prinudom, uz naknadu štete zbog neosnovanog obogaćenja tuženog i troškova";
-const DUG_CIR = "Накнада нематеријалне штете због повреде права личности и душевних болова услед објављивања нетачних информација у електронском медију";
+// Namerno duže od dva reda i u najširoj testiranoj koloni sa Source Sans 3.
+// Font ili raspored ne smeju se sužavati samo da bi stres-primer bio odsečen.
+const DUG_LAT = "Utvrđenje ništavosti ugovora o kupoprodaji nepokretnosti zaključenog pod prinudom, uz naknadu štete zbog neosnovanog obogaćenja tuženog i troškova — sintetički stres-primer sa veoma dugim nazivom radi provere preloma, skraćivanja i dostupnosti celog teksta putem pristupačnog imena, naslova i pretrage";
+const DUG_CIR = "Накнада нематеријалне штете због повреде права личности и душевних болова услед објављивања нетачних информација у електронском медију — синтетички стрес-пример са веома дугим називом ради провере прелома, скраћивања и доступности целог текста путем приступачног имена, наслова и претраге";
 const STRES = `
 ;(function () {
   var d = window.VX_DEMO;
@@ -83,8 +85,10 @@ const bezHorizontalnog = p => p.evaluate(() => document.documentElement.scrollWi
   // NS003: identitet je kanonski logo (slika u linku), pa se prikazuje imenom linka.
   const tekst = await p.$$eval(".topbar > :not(.topbar__end), .topbar__end > *", es => es.filter(e => e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== "none")
     .map(e => e.classList.contains("wordmark") ? "[logo] " + e.getAttribute("aria-label") : e.textContent.trim().replace(/\s+/g, " ")).filter(Boolean));
-  zapisi("gornja traka", "samo identitet, demo oznaka i sistemske kontrole", JSON.stringify(tekst) === JSON.stringify(["[logo] Vindex — Aktivni predmeti", "Demonstracioni podaci Demo", "Svetla tema", "Demo nalog"]) ||
-    JSON.stringify(tekst) === JSON.stringify(["[logo] Vindex — Aktivni predmeti", "Demonstracioni podaciDemo", "Svetla tema", "Demo nalog"]), tekst.join(" | "));
+  zapisi("gornja traka", "samo identitet, demo oznaka i sistemske kontrole, uključujući postojeću instalaciju", JSON.stringify(tekst) === JSON.stringify(["[logo] Vindex — Aktivni predmeti", "Demonstracioni podaci Demo", "Instaliraj", "Svetla tema", "Demo nalog"]) ||
+    JSON.stringify(tekst) === JSON.stringify(["[logo] Vindex — Aktivni predmeti", "Demonstracioni podaciDemo", "Instaliraj", "Svetla tema", "Demo nalog"]), tekst.join(" | "));
+  zapisi("gornja traka", "kontrola instalacije ima tačno pristupačno ime i vezu sa postojećim dijalogom", await p.$eval("#install-app-btn", e =>
+    e.checkVisibility() && e.getAttribute("aria-label") === "Instaliraj Vindex na uređaj" && e.getAttribute("aria-controls") === "install-app-dialog" && e.getAttribute("aria-haspopup") === "dialog" && document.getElementById("install-app-dialog") instanceof HTMLDialogElement));
   zapisi("gornja traka", "pretraga ostaje u radnoj površini, ne u gornjoj traci", await p.$eval("#pretraga", e => !!e.closest("#glavni")));
   // NS003: tekstualni wordmark je zamenjen kanonskim logom — isti ugovor, nov oblik.
   const wm = await p.$eval(".wordmark", e => { const s = getComputedStyle(e); const i = [...e.querySelectorAll("img")].find(x => getComputedStyle(x).display !== "none");
@@ -101,7 +105,9 @@ const bezHorizontalnog = p => p.evaluate(() => document.documentElement.scrollWi
   zapisi("wordmark", "link: isto odredište (#glavni) i ime „Vindex — Aktivni predmeti“, bez dupliranog „Vindex“ za čitač ekrana",
     wm.href === "#glavni" && wm.ime === "Vindex — Aktivni predmeti" && wm.tekst === "" && wm.alt === "");
   const stablo = await p.locator(".topbar").ariaSnapshot();
-  zapisi("wordmark", "stablo pristupačnosti: jedan link „Vindex — Aktivni predmeti“, nijedna slika, „Vindex“ jednom", /link "Vindex — Aktivni predmeti"/.test(stablo) && !/\bimg\b/.test(stablo) && (stablo.match(/Vindex/g) || []).length === 1, stablo.split("\n").slice(0, 3).join(" / "));
+  const logoStablo = await p.locator(".wordmark").ariaSnapshot();
+  // „Instaliraj Vindex na uređaj“ je zasebna sistemska kontrola, ne dupliran logo.
+  zapisi("wordmark", "stablo pristupačnosti: jedan logo-link, nijedna slika, ime brenda jednom unutar logo-linka", (stablo.match(/link "Vindex — Aktivni predmeti"/g) || []).length === 1 && !/\bimg\b/.test(stablo) && (logoStablo.match(/Vindex/g) || []).length === 1 && /button "Instaliraj Vindex na uređaj"/.test(stablo), logoStablo.trim());
   // Od početka strane: „Preskoči…“, (dugme navigacije ako je vidljivo), pa logo-link.
   await p.evaluate(() => document.activeElement && document.activeElement.blur());
   const redosled = [];
@@ -131,13 +137,21 @@ for (const tema of ["dark", "light"]) {
   });
   const g = `tipografija ${tema}`;
   zapisi(g, "naslov strane 28–30px, Source Serif 4", t.h1.px >= 28 && t.h1.px <= 30 && t.h1.fam.includes("Source Serif 4"), `${t.h1.px}px`);
-  zapisi(g, "naziv predmeta 15–16px, IBM Plex Sans", t.naziv.px >= 15 && t.naziv.px <= 16 && t.naziv.fam.includes("IBM Plex Sans"), `${t.naziv.px}px`);
+  zapisi(g, "naziv predmeta 15–16px, Source Sans 3 kao primarni UI font", t.naziv.px >= 15 && t.naziv.px <= 16 && t.naziv.fam.split(",")[0].replaceAll('"', "").trim() === "Source Sans 3", `${t.naziv.px}px ${t.naziv.fam}`);
   zapisi(g, "radni tekst 14,5–15px (broj, navigacija, pretraga)", [t.telo, t.nav, t.input].every(x => x.px >= 14.5 && x.px <= 15), [t.telo, t.nav, t.input].map(x => x.px).join("/"));
   zapisi(g, "sekundarni podaci 13,5–14px", t.meta.every(x => x.px >= 13.5 && x.px <= 14), t.meta.map(x => x.px).join("/"));
   zapisi(g, "line-height osnovnog teksta 1,4–1,5", t.body.lh >= 1.4 && t.body.lh <= 1.5, t.body.lh.toFixed(2));
   const min = await najmanjiFont(p);
   zapisi(g, "nijedan vidljiv tekst ispod 13px", min.px >= 13, `najmanji: ${min.px}px ${min.el}`);
   zapisi(g, "bez velikih slova kao sistema i bez širokog praćenja", t.velika === 0 && t.sirokoPracenje === 0, `uppercase ${t.velika}, praćenje ${t.sirokoPracenje}`);
+  const logoInk = await p.$eval('.wordmark', e => { const s = getComputedStyle(e, '::after'); return { color: s.backgroundColor, mask: s.maskImage,
+    size: s.maskSize, pointerEvents: s.pointerEvents, sourceOpacity: getComputedStyle([...e.querySelectorAll('img')].find(i => getComputedStyle(i).display !== 'none')).opacity }; });
+  zapisi("logo " + tema, "izvorna alpha silueta, slonovača u tamnoj i crna u svetloj temi, bez promene klikova", logoInk.color === (tema === "dark" ? "rgb(229, 222, 210)" : "rgb(0, 0, 0)") && logoInk.mask.includes("vindex-logo-final-tamna.png") && logoInk.size === "auto 40px" && logoInk.pointerEvents === "none" && logoInk.sourceOpacity === "0", JSON.stringify(logoInk));
+  if (tema === "light") {
+    const logo = await p.locator('.wordmark img:visible').evaluate(e => ({ src: e.getAttribute("src"), filter: getComputedStyle(e).filter,
+      w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height, nw: e.naturalWidth, nh: e.naturalHeight }));
+    zapisi("logo svetla", "isti providni V + VINDEX izvor, crna silueta i izvorna razmera bez tamne pozadine", logo.src === "brand/vindex-logo-final-tamna.png" && logo.filter === "brightness(0)" && logo.nw === 398 && logo.nh === 287 && logo.h === 40 && Math.abs(logo.w - logo.h * 398 / 287) <= 0.5, JSON.stringify(logo));
+  }
   await p.context().close();
 }
 
@@ -149,18 +163,25 @@ for (const [w, h] of [[1440, 900], [1280, 800], [1200, 800]]) {
     const as = [...document.querySelectorAll(".case__name")];
     const redova = a => Math.round(a.getBoundingClientRect().height / parseFloat(getComputedStyle(a).lineHeight));
     const nadji = t => as.find(a => a.textContent === t);
-    return { max: Math.max(...as.map(redova)), lat: nadji(lat) && { r: redova(nadji(lat)), odsecen: nadji(lat).scrollHeight > nadji(lat).clientHeight + 1, title: nadji(lat).title === lat },
-      cir: nadji(cir) && { r: redova(nadji(cir)), title: nadji(cir).title === cir }, duzine: [lat.length, cir.length],
+    const prirodnihRedova = a => {
+      const kopija = a.cloneNode(true);
+      Object.assign(kopija.style, { display: "block", overflow: "visible", webkitLineClamp: "unset", lineClamp: "unset" });
+      a.parentElement.appendChild(kopija);
+      const n = redova(kopija); kopija.remove(); return n;
+    };
+    return { max: Math.max(...as.map(redova)), lat: nadji(lat) && { r: redova(nadji(lat)), odsecen: nadji(lat).scrollHeight > nadji(lat).clientHeight + 1, title: nadji(lat).title === lat, prirodno: prirodnihRedova(nadji(lat)) },
+      cir: nadji(cir) && { r: redova(nadji(cir)), odsecen: nadji(cir).scrollHeight > nadji(cir).clientHeight + 1, title: nadji(cir).title === cir, prirodno: prirodnihRedova(nadji(cir)) }, duzine: [lat.length, cir.length],
       prelivanje: document.getElementById("registry").scrollWidth > document.getElementById("registry").clientWidth };
   }, [DUG_LAT, DUG_CIR]);
   zapisi(g, `stres-nazivi ≥ 120 znakova (${r.duzine.join(" i ")})`, r.duzine.every(n => n >= 120));
   zapisi(g, "u listi najviše 2 reda po nazivu", r.max <= 2, `najviše ${r.max}`);
-  zapisi(g, "dugi naziv je vizuelno skraćen, a podatak ceo (DOM + title)", r.lat && r.lat.r === 2 && r.lat.odsecen && r.lat.title && r.cir && r.cir.title);
+  zapisi(g, "stres-primeri zaista zahtevaju više od 2 reda bez skraćivanja", r.lat && r.lat.prirodno > 2 && r.cir && r.cir.prirodno > 2, JSON.stringify({ latinica: r.lat, cirilica: r.cir }));
+  zapisi(g, "dugi naziv je vizuelno skraćen, a podatak ceo (DOM + title)", r.lat && r.lat.r === 2 && r.lat.odsecen && r.lat.title && r.cir && r.cir.r === 2 && r.cir.odsecen && r.cir.title);
   zapisi(g, "tabela ne izlazi iz radne površine", !r.prelivanje);
   if (w === 1440) {
     await p.screenshot({ path: putanja("05-dugi-nazivi-1440-dark") });
-    zapisi("ćirilica", "Plex Sans i Source Serif 4 imaju ćirilične glifove (bez zamenskog fonta)", await p.evaluate(async t => {
-      for (const f of ['500 15px "IBM Plex Sans"', '400 13.5px "IBM Plex Sans"', '500 28px "Source Serif 4"']) {
+    zapisi("ćirilica", "Source Sans 3 i Source Serif 4 imaju ćirilične glifove (bez zamenskog fonta)", await p.evaluate(async t => {
+      for (const f of ['500 15px "Source Sans 3"', '400 13.5px "Source Sans 3"', '500 28px "Source Serif 4"']) {
         const l = await document.fonts.load(f, t);
         if (!l.length || !l.every(x => x.status === "loaded") || !document.fonts.check(f, t)) return false;
       }

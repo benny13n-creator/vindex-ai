@@ -203,7 +203,7 @@ export function montirajPredmete(kontejner, kontekst) {
   // sekcijaDeljenihPredmeta -- vraca null za prazno/palo), da vecina naloga
   // bez saradnje ne vidi stalno prazan blok.
   const deljeniMesto = el("div");
-  unutra.insertBefore(deljeniMesto, sekcija);
+  unutra.appendChild(deljeniMesto);
   (async () => {
     let d;
     try {

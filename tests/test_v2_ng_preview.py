@@ -218,9 +218,9 @@ def test_preview_ne_zaklanja_api(ukljucen):
     assert ukljucen["/api/predmeti"]["status"] == 401
 
 
-def test_brand_sadrzi_samo_dva_kanonska_fajla_bajt_identicna_paketu():
+def test_brand_sadrzi_dva_kanonska_logoa_i_zajednicku_paletu():
     fajlovi = sorted(p.name for p in (NG / "brand").iterdir())
-    assert fajlovi == sorted(KANONSKI_LOGO), fajlovi
+    assert fajlovi == sorted([*KANONSKI_LOGO, "palette.css"]), fajlovi
     for ime, sha in KANONSKI_LOGO.items():
         assert _sha(NG / "brand" / ime) == sha, ime
 
