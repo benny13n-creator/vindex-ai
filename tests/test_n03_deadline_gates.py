@@ -864,7 +864,9 @@ def test_FD5_rucni_rok_bez_potvrde_ne_ide_u_ics(http):
     k, b = http
     _dodaj(b, "r-rucni", "2025-03-18", "Rok za uplatu takse", izvor="HUMAN_DIRECT")
     _dodaj(b, "r-nedeklarisan", "2025-03-19", "Rok bez vrste", izvor="HUMAN_DIRECT", vrsta=None)
-    telo = _ics(k).text
+    odgovor = _ics(k)
+    assert odgovor.status_code == 200, odgovor.text
+    telo = odgovor.text
     assert "20250318" not in telo and "20250319" not in telo
 
 
@@ -872,14 +874,82 @@ def test_FD5_rucni_rok_posle_potvrde_ide_u_ics(http):
     k, b = http
     _dodaj(b, "r-rucni", "2025-03-18", "Rok za uplatu takse", izvor="HUMAN_DIRECT")
     assert k.post("/api/rokovi/r-rucni/potvrdi", json={}, headers=zaglavlje("A")).status_code == 200
-    assert "20250318" in _ics(k).text
+    odgovor = _ics(k)
+    assert odgovor.status_code == 200, odgovor.text
+    assert "20250318" in odgovor.text and "Rok za uplatu takse" in odgovor.text
+
+
+@pytest.mark.parametrize("pocetak_brojaca", [1, 2, 500])
+def test_FD5_audit_seq_ne_zavisi_od_redosleda_testova(http, monkeypatch, pocetak_brojaca):
+    """Seed-ovani audit redovi i novi upis moraju imati razlicite seq vrednosti.
+
+    Sveza simulacija (brojac=1) je ranije potvrdjivala rok sa seq=2, vec
+    zauzetim u fixture-u; strogi citac je zatim opravdano odbijao ICS sa 503.
+    """
+    from itertools import count
+    import tests.ns005_harness as h5
+
+    k, b = http
+    monkeypatch.setattr(h5, "_brojac", count(pocetak_brojaca))
+    ranije = [r["seq"] for r in b.tabele["audit_immutable"]]
+    _dodaj(b, "r-rucni", "2025-03-18", "Rok za uplatu takse", izvor="HUMAN_DIRECT")
+    potvrda = k.post("/api/rokovi/r-rucni/potvrdi", json={}, headers=zaglavlje("A"))
+    assert potvrda.status_code == 200, potvrda.text
+    seq = [r["seq"] for r in b.tabele["audit_immutable"]]
+    assert seq[:-1] == ranije and seq[-1] > max(ranije), seq
+    assert len(seq) == len(set(seq)), seq
+    odgovor = _ics(k)
+    assert odgovor.status_code == 200, odgovor.text
+    assert "20250318" in odgovor.text
+
+
+def test_FD5_vise_audit_upisa_i_odvojene_baze_cuvaju_seed(monkeypatch):
+    from copy import deepcopy
+    from itertools import count
+    import tests.ns005_harness as h5
+
+    seed = [{"seq": 7, "entry_hash": "a" * 64, "action": "rok_odbijen", "user_id": "uid-A"},
+            {"seq": 41, "entry_hash": "b" * 64, "action": "rok_potvrdjen", "user_id": "uid-A"}]
+    baza_a, baza_b = h5.Baza({"audit_immutable": seed}), h5.Baza({"audit_immutable": seed})
+    pre = deepcopy(seed)
+    monkeypatch.setattr(h5, "_brojac", count(1))
+    # Isti sled po bazi uprkos preplitanju i nepovezanim _rb upisima.
+    for baza in (baza_a, baza_b, baza_b, baza_a):
+        baza.table("nepovezano").insert({"oznaka": "sinteticki"}).execute()
+        baza.table("audit_immutable").insert({"action": "rok_potvrdjen", "user_id": "uid-A"}).execute()
+    sledovi = []
+    for baza in (baza_a, baza_b):
+        redovi = baza.tabele["audit_immutable"]
+        assert redovi[:2] == pre and seed == pre
+        sled = [r["seq"] for r in redovi]
+        assert len(sled) == len(set(sled)) == 4 and sled[2] > 41 and sled[3] > sled[2]
+        sledovi.append(sled)
+    assert sledovi[0] == sledovi[1]
+
+
+@pytest.mark.parametrize("seq", [2, "3", None, True], ids=["duplikat", "tekst", "null", "bool"])
+def test_FD5_eksplicitno_neispravan_seq_ostaje_i_blokira_ics(http, seq):
+    from copy import deepcopy
+
+    k, b = http
+    pre = deepcopy(b.tabele["audit_immutable"])
+    b.table("audit_immutable").insert({"seq": seq, "action": "rok_potvrdjen", "resource_type": "rok",
+                                       "resource_id": "r-potvrdjen", "user_id": "uid-A"}).execute()
+    assert b.tabele["audit_immutable"][:len(pre)] == pre
+    assert b.tabele["audit_immutable"][-1]["seq"] == seq
+    odgovor = _ics(k)
+    assert odgovor.status_code == 503, odgovor.text
+    assert "BEGIN:VCALENDAR" not in odgovor.text and "20250326" not in odgovor.text
 
 
 def test_FD5_odbijanje_posle_potvrde_gasi_izvoz(http):
     k, b = http
     assert k.post("/api/rokovi/r-potvrdjen/odbij", json={}, headers=zaglavlje("A")).status_code == 200
+    b.tabele["rocista"].append({"id": "roc-A", "user_id": "uid-A", "predmet_id": PA,
+                                "datum": "2025-03-21", "status": "zakazano", "sud": "Sinteticki sud"})
     r = _ics(k)
-    assert "20250326" not in r.text
+    assert r.status_code == 200, r.text
+    assert "20250321" in r.text and "20250326" not in r.text
 
 
 def test_FD5_rociste_zadrzava_izvoz_i_nije_rok(http):

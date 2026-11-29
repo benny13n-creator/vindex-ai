@@ -18,6 +18,7 @@ import sys
 import itertools
 import os
 import socket
+import threading
 import types
 import uuid
 from datetime import datetime, timezone
@@ -269,7 +270,8 @@ class _Upit:
                 if self.t == "timer_sessions":  # kao DEFAULT now() / DEFAULT TRUE iz 003_billing.sql
                     r.setdefault("start_at", r["created_at"]); r.setdefault("aktivan", True)
                 if self.t == "audit_immutable":  # seq je BIGSERIAL (redosled lanca odluka)
-                    r.setdefault("seq", next(_brojac))
+                    if "seq" not in r:
+                        r["seq"] = self.b.sledeci_audit_seq()
                 # NULL u ključu se ne sudara (Postgres UNIQUE; delimični indeksi 144/145 `WHERE … IS NOT NULL`).
                 for kljuc, ime_ogr in ([(self.b.jedinstveno.get(self.t), self.b.ime_jedinstvenog.get(self.t, ""))]
                                        + self.b.jedinstveno_dodatno.get(self.t, [])):
@@ -353,6 +355,8 @@ class Baza:
 
     def __init__(self, tabele=None):
         self.tabele = copy.deepcopy(tabele or {})
+        self._audit_seq = 0
+        self._audit_seq_lock = threading.Lock()
         self.dnevnik = []
         self.greske = {}
         # Jedinstvenost koju baza sprovodi (migracija 134: PRIMARY KEY (user_id, idempotency_key)).
@@ -374,6 +378,17 @@ class Baza:
         self.rpc_impl.update(RPC_NS4)
         self.podrazumevano = {}   # {tabela: {kolona: DEFAULT}} — kao DEFAULT u šemi
         self.storage = _Skladiste()
+
+    def sledeci_audit_seq(self):
+        # Fixture redovi predstavljaju vec postojecu bazu sa pomerenom sekvencom.
+        # Globalni _brojac sluzi drugim tabelama i ne zna za njihove seed vrednosti.
+        # Ne popravljamo eksplicitno neispravne seq vrednosti: citac ih mora odbiti.
+        with self._audit_seq_lock:
+            self._audit_seq = max([self._audit_seq] + [
+                r["seq"] for r in self.tabele.get("audit_immutable", [])
+                if type(r.get("seq")) is int
+            ]) + 1
+            return self._audit_seq
 
     def table(self, ime):
         return _Upit(self, ime)
