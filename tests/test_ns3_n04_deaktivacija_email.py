@@ -77,7 +77,7 @@ def test_neuspeo_odgovor_ne_tvrdi_deaktivaciju(status, telo):
     s = _pokreni(status=status, telo=telo)
     assert s["pozivi"] == [{"url": "/email-notif/profil", "metod": "DELETE"}]
     assert s["poruka"] != USPEH, f"HTTP {status} prikazan kao uspešna deaktivacija"
-    assert s["poruka"] and s["boja"] == "#f87171"
+    assert s["poruka"] and s["boja"] == "var(--g-danger)"
 
 
 def test_detalj_servera_se_prikazuje():
@@ -92,7 +92,7 @@ def test_uspeh_i_dalje_potvrdjen_i_stanje_ponovo_ucitano():
 
 def test_mrezna_greska_nije_uspeh():
     s = _pokreni(mreza=True)
-    assert s["poruka"] != USPEH and s["boja"] == "#f87171"
+    assert s["poruka"] != USPEH and s["boja"] == "var(--g-danger)"
 
 
 def test_neuspeh_ponovo_ucitava_stvarno_stanje():

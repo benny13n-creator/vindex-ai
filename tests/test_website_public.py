@@ -938,7 +938,8 @@ def test_pwa_service_worker_updates_assets_without_clearing_other_origin_caches(
     r = klijent.get("/sw.js")
     assert r.status_code == 200
     sw = r.text
-    assert 'const CACHE_NAME = "vindex-v166";' in sw
+    cache = re.search(r'const CACHE_NAME = "vindex-v(\d+)";', sw)
+    assert cache and int(cache.group(1)) >= 167
     assert '"/manifest.json"' in sw
     for ruta in _PWA_ICON_DIMS:
         assert f'"{ruta}"' in sw

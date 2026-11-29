@@ -212,14 +212,22 @@ def test_digital_twin_has_persistent_ai_disclosure():
     """Final Beta Gate F22 (HIGH): twinSimulirajPokreni/twinStaAkoPokreni rendered scenario
     probabilities/strategy with only a transient loading string, no persistent AI-disclosure --
     unlike every other AI surface (CIO, Court Predictor, Genome)."""
+    import re
+
     marker1 = "async function twinSimulirajPokreni() {"
     assert marker1 in VINDEX_JS
-    block1 = VINDEX_JS.split(marker1, 1)[1][:3000]
+    # Match the complete top-level function, not a character window whose
+    # boundary moves when literal colors become longer semantic tokens.
+    match1 = re.search(re.escape(marker1) + r"(.*?)^\}", VINDEX_JS, re.S | re.M)
+    assert match1, "twinSimulirajPokreni function boundary missing"
+    block1 = match1.group(1)
     assert "AI simulacija, procena verovatnoće nije garancija ishoda." in block1
 
     marker2 = "async function twinStaAkoPokreni() {"
     assert marker2 in VINDEX_JS
-    block2 = VINDEX_JS.split(marker2, 1)[1][:3000]
+    match2 = re.search(re.escape(marker2) + r"(.*?)^\}", VINDEX_JS, re.S | re.M)
+    assert match2, "twinStaAkoPokreni function boundary missing"
+    block2 = match2.group(1)
     assert "AI simulacija, procena verovatnoće nije garancija ishoda." in block2
 
 

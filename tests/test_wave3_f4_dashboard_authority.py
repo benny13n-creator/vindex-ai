@@ -259,8 +259,10 @@ def test_frontend_unconfirmed_marked_as_proposal_not_operational():
     from the red "Hitni rokovi" section) -- it must say so explicitly, not
     render identically to a confirmed deadline."""
     src = _read_vindex_js()
-    idx = src.index("function portfolio_render")
-    body = src[idx:idx + 4000]
+    import re
+    match = re.search(r"^function portfolio_render\([^\n]*\) \{(.*?)^\}", src, re.S | re.M)
+    assert match, "portfolio_render function boundary missing"
+    body = match.group(1)
     assert "stanje_odluke" in body
     assert "UNCONFIRMED" in body
     assert "čeka potvrdu" in body

@@ -121,9 +121,11 @@ def test_legacy_pisma_nisu_u_v2(dokument):
     Cormorant Garamond i Plus Jakarta Sans su legacy i zabranjeni u V2."""
     assert "Cormorant" not in dokument
     assert "Jakarta" not in dokument
-    assert "Source+Serif+4" in dokument
-    assert "Source+Sans+3" in dokument
-    assert "JetBrains+Mono" in dokument
+    assert "fonts.googleapis.com" not in dokument
+    odgovor = klijent.get("/v2/site/brand/palette.css")
+    assert odgovor.status_code == 200 and "text/css" in odgovor.headers["content-type"]
+    for porodica in ("Source Serif 4", "Source Sans 3", "JetBrains Mono"):
+        assert f'"{porodica}"' in odgovor.text
 
 
 # ─── Verzionisani asseti ─────────────────────────────────────────────────────
