@@ -16,6 +16,10 @@ class StaticChecks(unittest.TestCase):
         self.assertGreater(len(sources()), 15)
         for item in manifest():
             self.assertEqual(hashlib.sha256((ROOT / item['path']).read_bytes()).hexdigest(), item['sha256'])
+        names = [p.name for p in sources()]
+        rollout = next(i for i, p in enumerate(names) if p.startswith('128_'))
+        for prefix in ['069_', '070_', '071_']:
+            self.assertLess(next(i for i, p in enumerate(names) if p.startswith(prefix)), rollout)
 
     def test_no_auth_or_database_test_double(self):
         source = (runner.HERE / 'app_entry.py').read_text()
