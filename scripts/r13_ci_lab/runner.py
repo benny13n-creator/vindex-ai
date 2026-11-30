@@ -156,7 +156,8 @@ def prepare(cycle, upstream):
     db = services['db']
     db['volumes'] = ['db-data:/var/lib/postgresql/data', 'db-config:/etc/postgresql-custom'] + [
         str(upstream / 'docker/volumes/db' / file) + ':' + target + ':ro'
-        for file, target in [('roles.sql', '/docker-entrypoint-initdb.d/init-scripts/99-roles.sql'),
+        for file, target in [('webhooks.sql', '/docker-entrypoint-initdb.d/init-scripts/98-webhooks.sql'),
+                             ('roles.sql', '/docker-entrypoint-initdb.d/init-scripts/99-roles.sql'),
                              ('jwt.sql', '/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql'),
                              ('_supabase.sql', '/docker-entrypoint-initdb.d/migrations/97-_supabase.sql')]]
     db['ports'] = ['127.0.0.1:55434:5432']

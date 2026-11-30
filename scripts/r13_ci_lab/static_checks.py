@@ -84,5 +84,10 @@ class StaticChecks(unittest.TestCase):
         self.assertIn('if not result.wasSuccessful(): break', text)
         self.assertIn("'not_executed': sorted(EXPECTED", text)
 
+    def test_platform_role_dependency_is_not_omitted(self):
+        lock = json.loads((runner.HERE / 'sources.json').read_text())
+        self.assertIn('docker/volumes/db/webhooks.sql', lock['files'])
+        self.assertIn('/docker-entrypoint-initdb.d/init-scripts/98-webhooks.sql', (runner.HERE / 'runner.py').read_text())
+
 
 if __name__ == '__main__': unittest.main(verbosity=2)
