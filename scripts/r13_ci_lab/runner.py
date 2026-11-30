@@ -360,7 +360,8 @@ def execute():
     run(['docker', 'build', '-f', str(dockerfile), '-t', app_tag(),
          '--label', 'vindex.r13.run=' + os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT'],
          '--build-arg', 'GIT_SHA=' + os.environ['GITHUB_SHA'], '.'], timeout=1200)
-    run(['docker', 'run', '--rm', '--network', 'none', app_tag(), 'python', 'scripts/r13_ci_lab/sdk_probe.py'])
+    sdk = run(['docker', 'run', '--rm', '--network', 'none', app_tag(), 'python', 'scripts/r13_ci_lab/sdk_probe.py'])
+    save('offline-sdk-tokenizer.json', {'exit': sdk.returncode, 'stdout': sdk.stdout.strip(), 'network': 'none'})
     code = 0
     frozen = None
     for cycle in [1, 2]:
@@ -409,6 +410,7 @@ def execute():
             # acceptance.py emits only its sanitized per-node result, never requests/tokens.
             print(test.stdout, end='', flush=True)
             original = test.returncode
+            if original: startup_diagnostics(s)
             cp = compose(s, 'cp', 'app:/lab/control/acceptance.json', str(RESULTS / f'acceptance-c{cycle}.json'), check=False)
             if cp.returncode and original == 0: original = 3
             compose(s, 'cp', 'app:/lab/control/acceptance.xml', str(RESULTS / f'acceptance-c{cycle}.xml'), check=False)

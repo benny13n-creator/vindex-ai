@@ -10,6 +10,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import time
 import unittest
 import uuid
@@ -35,6 +36,13 @@ def req(method, url, *, token=None, admin=False, **kwargs):
     r = httpx.request(method, url, headers=headers, timeout=35, **kwargs)
     TRACE.append({'method': method, 'path': url.split(':8000')[-1].split('?')[0], 'status': r.status_code,
                   'caller': 'setup_service_role' if admin else ('auth_user' if token else 'anonymous')})
+    if r.status_code >= 400:
+        try:
+            error = r.json()
+            detail = error.get('detail', error)
+            code = detail.get('code') if isinstance(detail, dict) else None
+            if isinstance(code, str) and re.fullmatch('[A-Z0-9_]{1,60}', code): TRACE[-1]['error_code'] = code
+        except (ValueError, AttributeError): pass
     return r
 
 
@@ -108,6 +116,9 @@ class Acceptance(unittest.TestCase):
             cls.actors.append(actor)
             ok(rest('POST', 'profiles', admin=True, json={'id': user['id'], 'email': email,
                                                        'subscription_type': 'professional'}))
+            # Bounded synthetic test allowance, not a privilege or paid resource.
+            ok(rest('PATCH', 'user_credits?user_id=eq.' + user['id'], admin=True,
+                    json={'credits_remaining': 200}))
             firm = ok(rest('POST', 'kancelarije', admin=True, headers={'Prefer': 'return=representation'},
                           json={'naziv': 'SYNTHETIC OFFICE ' + label, 'admin_uid': user['id']})).json()[0]
             actor['firm'] = firm['id']
@@ -408,7 +419,11 @@ if __name__ == '__main__':
     data = {'execution_class': 'REAL_AUTH_POSTGREST_POSTGRES_STORAGE_WITH_APP',
             'expected_nodes': sorted(EXPECTED), 'tests': result.testsRun, 'nodes': result.nodes,
             'failures': len(result.failures), 'errors': len(result.errors), 'skips': len(result.skipped),
-            'requests': TRACE, 'external_effects': {'real_model_vector_calls': 0},
+            'requests': TRACE, 'external_effects': {
+                'real_provider_execution': 'NOT_AUTHORIZED_NOT_RUN',
+                'double_calls': {kind: len([b for b in boundary() if b['kind'] == kind])
+                                 for kind in ['MODEL_DOUBLE', 'VECTOR_DOUBLE']},
+                'network_isolation': 'owned internal network verified in target evidence'},
             'phase_results': phase_results,
             'not_executed': sorted(EXPECTED - {n['id'].split('.')[-1] for n in result.nodes}),
             'remaining': ['production configuration parity', 'all privileged production worker paths not generalized from source-function probe',
