@@ -29,6 +29,7 @@ BASE = Path(os.environ.get('RUNNER_TEMP', '/tmp')) / 'vindex-r13-ci'
 RESULTS = BASE / 'results'
 RESULTS.mkdir(parents=True, exist_ok=True)
 CHILDREN = []
+REDACT = set()
 
 
 def app_tag():
@@ -85,7 +86,30 @@ def jwt_key(secret, role):
 
 
 def mask(value):
+    REDACT.add(value)
     print('::add-mask::' + value, flush=True)
+
+
+def sanitized(text):
+    for value in REDACT:
+        text = text.replace(value, '[LAB_SECRET_REDACTED]')
+    text = re.sub(r'(postgres(?:ql)?://[^: /]+:)[^@ ]+', r'\1[REDACTED]', text)
+    return re.sub(r'eyJ[A-Za-z0-9_.-]{8,}', '[JWT_REDACTED]', text)
+
+
+def startup_diagnostics(s):
+    ids = compose(s, 'ps', '-aq', check=False).stdout.split()
+    result = []
+    for cid in ids:
+        inspected = run(['docker', 'inspect', cid], check=False)
+        if inspected.returncode: continue
+        item = json.loads(inspected.stdout)[0]
+        if item['Config']['Labels'].get('vindex.r13.owner') != s['project']: continue
+        logs = run(['docker', 'logs', '--tail', '60', cid], check=False)
+        result.append({'service': item['Config']['Labels']['com.docker.compose.service'],
+                       'state': item['State']['Status'], 'exit': item['State'].get('ExitCode'),
+                       'startup_tail': sanitized((logs.stdout + logs.stderr)[-5000:])})
+    save(f"startup-diagnostics-c{s['cycle']}.json", result)
 
 
 def expand(value, env):
@@ -383,6 +407,7 @@ def execute():
             original = 2
             save(f'failure-c{cycle}.json', {'type': type(exc).__name__, 'message': str(exc)})
             print(f'R13 cycle {cycle} FAIL: {type(exc).__name__}: {exc}', flush=True)
+            startup_diagnostics(s)
         finally:
             test_exit = original
             try: clean = cleanup(s)
