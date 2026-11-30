@@ -51,15 +51,15 @@ def install():
     retrieval.retrieve_documents = lambda *a, **kw: []
     # Startup warming and any accidental external connection remain blocked by
     # Docker internal networking; this double is only the model/vector boundary.
-    from storage3._sync.file_api import SyncBucket
-    original = SyncBucket.upload
+    from storage3._sync.file_api import SyncBucketProxy
+    original = SyncBucketProxy.upload
     barrier = threading.Barrier(2, timeout=20)
     def upload(self, *a, **kw):
         if (CONTROL / 'overlap-on').exists():
             record('STORAGE_BARRIER_ENTER')
             barrier.wait()
         return original(self, *a, **kw)
-    SyncBucket.upload = upload
+    SyncBucketProxy.upload = upload
     from shared.intake_worker import IntakeWorker
     download = IntakeWorker._download_and_decrypt
     async def worker_download(self, path):

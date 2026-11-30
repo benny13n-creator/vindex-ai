@@ -312,6 +312,7 @@ def execute():
     run(['docker', 'build', '-f', str(dockerfile), '-t', app_tag(),
          '--label', 'vindex.r13.run=' + os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT'],
          '--build-arg', 'GIT_SHA=' + os.environ['GITHUB_SHA'], '.'], timeout=1200)
+    run(['docker', 'run', '--rm', '--network', 'none', app_tag(), 'python', 'scripts/r13_ci_lab/sdk_probe.py'])
     code = 0
     frozen = None
     for cycle in [1, 2]:
