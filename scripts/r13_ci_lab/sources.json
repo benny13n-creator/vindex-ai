@@ -12,6 +12,11 @@
     "docker/volumes/api/envoy/lds.template.yaml": "a99cebcc882f5da41baa94a8a632d7ac9e7ad7e0074685267095f1af6e6535fc",
     "docker/volumes/db/webhooks.sql": "05a61316b899374253891cbba66ce073d9273f33983c3f47961eda3aa26c2823"
   },
+  "tokenizer": {
+    "name": "cl100k_base",
+    "url": "https://openaipublic.blob.core.windows.net/encodings/cl100k_base.tiktoken",
+    "sha256": "223921b76ee99bde995b7ff738513eef100fb51d18c93597a113bcffe865b2a7"
+  },
   "checkout_action": "11d5960a326750d5838078e36cf38b85af677262",
   "setup_python_action": "a26af69be951a213d495a4c3e4e4022e16d87065"
 }

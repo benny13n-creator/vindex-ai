@@ -352,7 +352,11 @@ def execute():
     assert original_dockerfile.startswith('FROM python:3.11-slim\n')
     dev_pin = next(x for x in (ROOT / 'requirements-dev.txt').read_text().splitlines() if x.startswith('pytest-asyncio=='))
     dockerfile.write_text(original_dockerfile.replace('FROM python:3.11-slim\n', 'FROM ' + base_ref + '\n', 1) +
-                          '\nRUN pip install --no-cache-dir ' + dev_pin + '\n')
+                          '\nRUN pip install --no-cache-dir ' + dev_pin + '\n' +
+                          'ENV TIKTOKEN_CACHE_DIR=/opt/vindex-r13-tokenizer\n' +
+                          'RUN python -c "import json,tiktoken; from tiktoken.load import read_file_cached; '
+                          "s=json.load(open('scripts/r13_ci_lab/sources.json'))['tokenizer']; "
+                          "read_file_cached(s['url'],s['sha256']); tiktoken.get_encoding(s['name'])" + '"\n')
     run(['docker', 'build', '-f', str(dockerfile), '-t', app_tag(),
          '--label', 'vindex.r13.run=' + os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT'],
          '--build-arg', 'GIT_SHA=' + os.environ['GITHUB_SHA'], '.'], timeout=1200)
