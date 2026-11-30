@@ -396,15 +396,21 @@ if __name__ == '__main__':
     assert {t._testMethodName for t in collected} == EXPECTED
     # Runtime phase 6 (connected flow + persistence) precedes phase 7 negatives
     # and phase 8 deliberate outages/concurrency. No pytest global fixtures.
-    order = [1, 13, 2, 3, 4, 5, 6, 7, 8, 9, 15, 16, 17, 10, 11, 12, 14]
     names = {int(n[5:7]): n for n in EXPECTED}
-    suite = unittest.TestSuite(Acceptance(names[i]) for i in order)
-    result = Result(); suite.run(result)
+    phases = [(6, [1, 13]), (7, [2, 3, 4, 5, 6, 7, 8, 9, 15, 16, 17]),
+              (8, [10, 11, 12, 14])]
+    result = Result(); phase_results = []
+    for phase, numbers in phases:
+        unittest.TestSuite(Acceptance(names[i]) for i in numbers).run(result)
+        phase_results.append({'task': phase, 'status': 'PASS' if result.wasSuccessful() else 'FAIL'})
+        if not result.wasSuccessful(): break
     passed = result.wasSuccessful() and result.testsRun == len(EXPECTED) and not result.skipped
     data = {'execution_class': 'REAL_AUTH_POSTGREST_POSTGRES_STORAGE_WITH_APP',
             'expected_nodes': sorted(EXPECTED), 'tests': result.testsRun, 'nodes': result.nodes,
             'failures': len(result.failures), 'errors': len(result.errors), 'skips': len(result.skipped),
             'requests': TRACE, 'external_effects': {'real_model_vector_calls': 0},
+            'phase_results': phase_results,
+            'not_executed': sorted(EXPECTED - {n['id'].split('.')[-1] for n in result.nodes}),
             'remaining': ['production configuration parity', 'all privileged production worker paths not generalized from source-function probe',
                           'real provider quality', 'N07 approval', 'P production', 'recovery'],
             'status': 'LAB_ACCEPTANCE_PASS' if passed else 'LAB_ACCEPTANCE_FAIL'}

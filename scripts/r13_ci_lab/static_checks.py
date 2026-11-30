@@ -79,5 +79,10 @@ class StaticChecks(unittest.TestCase):
         self.assertIn("b['HostIp'] == '127.0.0.1'", text)
         self.assertIn("'OWNERSHIP_MISMATCH_NO_DELETE'", text)
 
+    def test_runtime_phase_fail_prevents_next_phase(self):
+        text = (runner.HERE / 'acceptance.py').read_text()
+        self.assertIn('if not result.wasSuccessful(): break', text)
+        self.assertIn("'not_executed': sorted(EXPECTED", text)
+
 
 if __name__ == '__main__': unittest.main(verbosity=2)
