@@ -24,9 +24,13 @@ No application, migration, production configuration, dependency or existing
 workflow changes. Public commits start from the public base; private local
 snapshot ancestry and evidence directories must not be published.
 
-Source SQL is applied verbatim in `schema.py` order, including necessary existing
+Source SQL is applied in `schema.py` order, including necessary existing
 profile, feature-registry, intake, document and tombstone migrations. Actual
 owner/BYPASSRLS/RPC metadata is captured from this lab, never asserted from names.
+Complete files are applied except migration 147: its exact section 3 worker RPC
+statements are selected without modification. Full-source and executed-section
+hashes are both recorded. Unrelated view/V2 portions are not claimed as tested;
+they are not replaced with toy definitions to satisfy the migration.
 The source-function worker probe is not generalized into all production worker
 paths. Production configuration parity remains separately UNKNOWN.
 

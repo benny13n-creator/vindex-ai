@@ -248,10 +248,21 @@ class Acceptance(unittest.TestCase):
             self.assertIn(r.status_code, [401, 403, 404])
         unchanged = ok(rest('GET', 'user_credits?user_id=eq.' + self.a['id'], admin=True)).json()[0]['credits_remaining']
         self.assertEqual(before, unchanged)
+        claim = {'p_from_status': '__synthetic_no_jobs__', 'p_to_status': 'preprocessing'}
+        self.assertEqual(ok(rest('POST', 'rpc/claim_intake_job', admin=True, json=claim)).json(), [])
+        jobs_before = ok(rest('GET', 'intake_jobs?select=id', admin=True)).json()
+        for token in [self.ta, self.tb, None]:
+            self.assertIn(rest('POST', 'rpc/claim_intake_job', token=token, json=claim).status_code, [401, 403])
+            enqueue = {'p_source': 'api', 'p_content_sha256': 'synthetic',
+                       'p_storage_path': 'SYNTHETIC never admitted', 'p_uploaded_by': self.a['id']}
+            self.assertIn(rest('POST', 'rpc/enqueue_intake_job', token=token, json=enqueue).status_code, [401, 403])
+        self.assertEqual(ok(rest('GET', 'intake_jobs?select=id', admin=True)).json(), jobs_before)
 
     def test_10_storage_failure_no_downstream_and_sentinel(self):
         sentinel, raw = self.document()
         before = ok(rest('GET', 'predmet_dokumenti?select=id', admin=True)).json()
+        credits_before = ok(rest('GET', 'user_credits?user_id=eq.' + self.a['id'], admin=True)).json()[0]['credits_remaining']
+        usage_before = ok(rest('GET', 'feature_usage?user_id=eq.' + self.a['id'] + '&order=id', admin=True)).json()
         effects = len(boundary())
         service_request('storage', 'stop')
         try:
@@ -264,6 +275,8 @@ class Acceptance(unittest.TestCase):
             service_request('storage', 'start')
         after = ok(rest('GET', 'predmet_dokumenti?select=id', admin=True)).json()
         self.assertEqual(len(before), len(after))
+        self.assertEqual(ok(rest('GET', 'user_credits?user_id=eq.' + self.a['id'], admin=True)).json()[0]['credits_remaining'], credits_before)
+        self.assertEqual(ok(rest('GET', 'feature_usage?user_id=eq.' + self.a['id'] + '&order=id', admin=True)).json(), usage_before)
         self.assertEqual(ok(self.download(sentinel)).content, raw)
         self.document(label='positive after failure')
 

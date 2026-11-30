@@ -21,7 +21,7 @@ import socket
 import xml.etree.ElementTree as ET
 import urllib.request
 import yaml
-from schema import ROOT, manifest, sources
+from schema import ROOT, manifest, sources, statement_text
 
 HERE = Path(__file__).resolve().parent
 LOCK = json.loads((HERE / 'sources.json').read_text())
@@ -384,7 +384,7 @@ def execute():
             save(f'operational-c{cycle}.json', {'status': 'LAB_OPERATIONAL', 'project': s['project']})
             for source in sources():
                 try:
-                    sql(s, source.read_text(encoding='utf-8-sig'))
+                    sql(s, statement_text(source))
                 except Exception:
                     save(f'schema-source-c{cycle}.json', {'failed_source': str(source.relative_to(ROOT))})
                     raise

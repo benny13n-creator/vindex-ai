@@ -8,7 +8,7 @@ import re
 import unittest
 import yaml
 import runner
-from schema import ROOT, manifest, sources
+from schema import ROOT, manifest, sources, statement_text
 
 
 class StaticChecks(unittest.TestCase):
@@ -20,6 +20,11 @@ class StaticChecks(unittest.TestCase):
         rollout = next(i for i, p in enumerate(names) if p.startswith('128_'))
         for prefix in ['069_', '070_', '071_']:
             self.assertLess(next(i for i, p in enumerate(names) if p.startswith(prefix)), rollout)
+        lockdown = next(p for p in sources() if p.name.startswith('147_'))
+        exact = statement_text(lockdown)
+        self.assertIn(exact, lockdown.read_text(encoding='utf-8-sig'))
+        self.assertEqual(exact.count('REVOKE ALL ON FUNCTION'), 6)
+        self.assertNotIn('CREATE OR REPLACE', exact)
 
     def test_no_auth_or_database_test_double(self):
         source = (runner.HERE / 'app_entry.py').read_text()
