@@ -235,17 +235,36 @@ def ready(s):
                 for x in items]})
             raise TimeoutError('Actual service health did not converge')
         time.sleep(2)
-    for service, url in [('auth', 'http://127.0.0.1:54321/auth/v1/health')]:
-        deadline = time.monotonic() + 150
-        while True:
-            try:
-                conf = json.loads(Path(s['compose']).read_text())
-                anon = conf['services']['app']['environment']['SUPABASE_ANON_KEY']
-                request = urllib.request.Request(url, headers={'apikey': anon})
-                if urllib.request.urlopen(request, timeout=3).status == 200: break
-            except Exception: pass
-            if time.monotonic() > deadline: raise TimeoutError('Readiness: ' + service)
-            time.sleep(2)
+    # The tested app and gateway communicate on the owned internal network.
+    # A published host port is not its readiness oracle (internal Docker bridges
+    # can reject host forwarding). Keep the host result as diagnostic evidence.
+    conf = json.loads(Path(s['compose']).read_text())
+    anon = conf['services']['app']['environment']['SUPABASE_ANON_KEY']
+    host = {}
+    try:
+        request = urllib.request.Request('http://127.0.0.1:54321/auth/v1/health', headers={'apikey': anon})
+        host['status'] = urllib.request.urlopen(request, timeout=3).status
+    except Exception as exc:
+        host = {'error_type': type(exc).__name__, 'status': getattr(exc, 'code', None)}
+    probe = '''import json,os,time,urllib.request
+end=time.monotonic()+90
+while True:
+    try:
+        req=urllib.request.Request(os.environ['SUPABASE_URL']+'/auth/v1/health',headers={'apikey':os.environ['SUPABASE_ANON_KEY']})
+        status=urllib.request.urlopen(req,timeout=3).status
+        if status==200:
+            print(json.dumps({'status':status,'path':'owned_internal_network'})); break
+    except Exception as exc:
+        error={'error_type':type(exc).__name__,'status':getattr(exc,'code',None)}
+    if time.monotonic()>end:
+        print(json.dumps(error)); raise SystemExit(2)
+    time.sleep(2)
+'''
+    p = compose(s, 'run', '--rm', '--no-deps', 'app', 'python', '-c', probe, check=False, timeout=110)
+    internal = json.loads(p.stdout.strip().splitlines()[-1]) if p.stdout.strip() else {'exit': p.returncode}
+    save(f"readiness-c{s['cycle']}.json", {'host_diagnostic': host, 'internal_auth': internal})
+    if p.returncode or internal.get('status') != 200:
+        raise RuntimeError('Actual Auth gateway not ready on owned application network')
 
 
 def cleanup(s):
