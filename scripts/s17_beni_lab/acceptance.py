@@ -272,10 +272,18 @@ class Acceptance(unittest.TestCase):
             self.assertEqual((hidden['items'], hidden['count'], hidden['unread_count']), ([], 0, 0))
             self.assertNotIn(matter, json.dumps(hidden))
         finally: ok(rest('PATCH', 'predmeti?id=eq.' + matter, admin=True, json={'user_id': self.a['id']}))
-        before = model_count(); self.upload()
+        before_upload = model_count(); self.upload()
+        # Upload retains its existing classification/model steps. The derived
+        # reconciliation boundary must not rerun those or create business jobs.
+        before = model_count()
+        tasks_before = ok(rest('GET', 'staging_memory?user_id=eq.' + self.a['id'] + '&tip=eq.priprema_zadatka&select=id', admin=True)).json()
         reconciled = ok(self.app('POST', '/api/beni/reconcile'), (200,)).json()
         self.assertEqual((reconciled['status'], reconciled['business_jobs_started']), ('SYNCHRONIZED', 0))
         self.assertEqual(model_count(), before)
+        tasks_after = ok(rest('GET', 'staging_memory?user_id=eq.' + self.a['id'] + '&tip=eq.priprema_zadatka&select=id', admin=True)).json()
+        self.assertEqual({r['id'] for r in tasks_after}, {r['id'] for r in tasks_before})
+        PROOF['source_change_effects'] = {'existing_upload_model_double_calls': before-before_upload,
+            'reconciliation_model_calls': 0, 'new_business_jobs': 0}
         stale = ok(self.app('GET', '/api/beni'), (200,)).json()
         for family, row in self.results.items():
             current = ok(self.app('GET', '/api/staging/' + row['id']), (200,)).json()
@@ -404,6 +412,7 @@ class Acceptance(unittest.TestCase):
             self.assertEqual(self.app('GET', '/api/beni').status_code, 503)
             with self.assertRaises(RuntimeError): SupabaseRepository(native()).list(self.a['id'])
             with self.assertRaises(RuntimeError): asyncio.run(beni.supported_tasks(native(), self.a['id']))
+            self.assertEqual(asyncio.run(beni.refresh_matter(native(), self.a['id'], self.a['cases'][0])), {'status': 'REFRESH_REQUIRED'})
         finally: service_request('rest', 'cap1000')
         complete = ok(self.app('GET', '/api/beni'), (200,)).json(); self.assertEqual(complete['coverage'], 'COMPLETE_SUPPORTED_SCOPE')
         forged_payload = {'user_id': self.b['id'], 'predmet_id': self.a['cases'][0], 'naziv_fajla': 'SYNTHETIC forged parent control',

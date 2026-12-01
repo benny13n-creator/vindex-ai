@@ -232,8 +232,8 @@ async def reconcile(supa,uid,matter=None):
 async def refresh_matter(supa,uid,matter):
     if not enabled():return {'status':'DISABLED'}
     try:
-        rows=await asyncio.to_thread(lambda:supa.table('staging_memory').select('id').eq('user_id',uid).eq('predmet_id',matter).eq('tip','priprema_zadatka').execute())
-        results=[await refresh_task(supa,uid,r['id']) for r in rows.data or []]
+        rows=await supported_tasks(supa,uid,matter)
+        results=[await refresh_task(supa,uid,r['id']) for r in rows]
         return {'status':'SYNCHRONIZED' if all(r['status']=='SYNCHRONIZED' for r in results) else 'REFRESH_REQUIRED'}
     except Exception:
         logger.warning('Beni supported-source refresh failed; completeness unknown.')

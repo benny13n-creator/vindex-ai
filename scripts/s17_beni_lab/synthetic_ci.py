@@ -33,7 +33,15 @@ def run():
         for label,scenario,kind in scenarios:
             cmd=[sys.executable,'-B','scripts/sprint16/run_browser.py','--session',str(r),'--evidence',str(e),label,'--scenario',scenario,'--kind',kind]
             p=subprocess.run(cmd,cwd=ROOT)
-            if p.returncode:rc=p.returncode;break
+            if p.returncode:
+                rc=p.returncode
+                # Fixed harness diagnostics only; no server stream, session or
+                # arbitrary evidence export. Preserve the concrete failed edge.
+                log=e/(label+'-browser.log')
+                lines=log.read_text(encoding='utf-8').splitlines() if log.exists() else []
+                safe=[line[:700] for line in lines if line.startswith(('FAIL  ','RUNTIME  '))]
+                print('S17_SYNTHETIC_FAILURE '+json.dumps({'scenario':scenario,'kind':kind,'diagnostic':safe[-4:]}),flush=True)
+                break
         if rc==0:
             (e/'FLOW-PROOF-INDEX.json').write_text(json.dumps({k:k+'-browser' for k in ['client','expert','court']}))
             rc=subprocess.run([sys.executable,'-B','scripts/sprint16/run_checks.py','--session',str(r),'--evidence',str(e),'docx','scripts/s17_beni_lab/check_synthetic_docx.py'],cwd=ROOT).returncode

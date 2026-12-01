@@ -107,3 +107,37 @@ def test_supported_tasks_validates_source_identity_and_bounded_complete_read(mon
     assert wire.calls[0]['count']=='exact' and wire.calls[0]['limit']==501
     for wrong in ({**value,'user_id':'B'},{**value,'tip':'other'},{**value,'predmet_id':'other'}):
         with pytest.raises(beni.SourceUnavailable):asyncio.run(beni.supported_tasks(Wire(response([wrong],1)),'A','matter'))
+
+
+@pytest.mark.parametrize('count',[None,3])
+def test_matter_refresh_refuses_incomplete_source_scope_before_any_projection(monkeypatch,count):
+    from shared import beni
+    from routers import multi_agent
+    monkeypatch.setenv('VINDEX_BENI_ENABLED','1')
+    async def allowed(*args):pass
+    monkeypatch.setattr(multi_agent,'_zahtevaj_predmet',allowed)
+    calls=[]
+    async def refresh(supa,uid,sid):
+        calls.append((uid,sid));return {'status':'SYNCHRONIZED'}
+    monkeypatch.setattr(beni,'refresh_task',refresh)
+    values=[{'id':sid,'user_id':'A','predmet_id':'matter','tip':'priprema_zadatka'} for sid in ('task1','task2')]
+    outcome=asyncio.run(beni.refresh_matter(Wire(response(values,count)),'A','matter'))
+    assert outcome=={'status':'REFRESH_REQUIRED'}
+    assert calls==[]
+
+
+def test_matter_refresh_complete_permitted_source_scope_updates_exact_tasks(monkeypatch):
+    from shared import beni
+    from routers import multi_agent
+    monkeypatch.setenv('VINDEX_BENI_ENABLED','1');permissions=[];calls=[]
+    async def allowed(supa,uid,matter):permissions.append((uid,matter))
+    monkeypatch.setattr(multi_agent,'_zahtevaj_predmet',allowed)
+    async def refresh(supa,uid,sid):
+        calls.append((uid,sid));return {'status':'SYNCHRONIZED'}
+    monkeypatch.setattr(beni,'refresh_task',refresh)
+    values=[{'id':sid,'user_id':'A','predmet_id':'matter','tip':'priprema_zadatka'} for sid in ('task1','task2')]
+    wire=Wire(response(values,2))
+    assert asyncio.run(beni.refresh_matter(wire,'A','matter'))=={'status':'SYNCHRONIZED'}
+    assert calls==[('A','task1'),('A','task2')]
+    assert permissions==[('A','matter')]*3
+    assert wire.calls[0]['count']=='exact' and wire.calls[0]['limit']==501

@@ -8,6 +8,11 @@ session,evidence=owned(a.session,a.evidence);temp=session/(a.gate+'-browser-'+uu
 shots=evidence/(a.gate+'-browser');shots.mkdir();env=env_for(temp,evidence)
 module=Path(importlib.util.find_spec('playwright').origin).parent/'driver'/'package'/'index.mjs'
 assert module.is_file()
+# CI installs Chromium into its explicitly owned run/attempt directory. Preserve
+# that one runtime path through the existing sanitized child environment.
+if browser_path:=__import__('os').environ.get('PLAYWRIGHT_BROWSERS_PATH'):
+    assert Path(browser_path).is_dir()
+    env['PLAYWRIGHT_BROWSERS_PATH']=browser_path
 env.update(VX_PLAYWRIGHT_MODULE=module.as_uri(),VX_PYTHON=sys.executable,VX_N10_SCREENSHOTS=str(shots),VX_SPRINT04='1',VX_BROWSER_DOWNLOADS=str(temp/'downloads'),VX_S15_RESOURCE_RECORD=str(shots/'resources.json'),SYSTEMDRIVE='C:')
 if os_channel:=__import__('os').environ.get('VX_BROWSER_CHANNEL'):
     assert os_channel in ('chrome','msedge');env['VX_BROWSER_CHANNEL']=os_channel
