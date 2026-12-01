@@ -564,15 +564,47 @@ def execute():
                     # successful renders and proof remain mandatory.
                     if copied.returncode and name != 'application-failure.png' and original == 0: original = 3
             if original == 0:
-                regression = compose(s, 'exec', '-T', 'app', 'python', '-m', 'pytest',
+                # These are MockTransport unit regressions, not native DB
+                # acceptance. Give only this child inert test configuration;
+                # the running API keeps its real lab identity. Keep the
+                # production-DB guard enabled rather than bypassing it.
+                transport_root = Path(s['folder']) / 'control' / 'transport-runtime'
+                transport_root.mkdir()
+                unit_env = {
+                    'SUPABASE_URL': 'https://fake.supabase.co',
+                    'SUPABASE_SERVICE_KEY': 's17-synthetic-disabled',
+                    'SUPABASE_ANON_KEY': 's17-synthetic-disabled',
+                    'SUPABASE_KEY': 's17-synthetic-disabled',
+                    'SUPABASE_JWT_SECRET': 's17-synthetic-disabled',
+                    'SUPABASE_DB_URL': '', 'DATABASE_URL': '',
+                    'OPENAI_API_KEY': 'sk-s17-synthetic-disabled',
+                    'PINECONE_API_KEY': 's17-synthetic-disabled',
+                    'PYTEST_DISABLE_PLUGIN_AUTOLOAD': '1', 'PYTHON_DOTENV_DISABLED': '1',
+                    'VINDEX_TEST_ALLOW_PROD_DB': '0', 'VINDEX_TEST_ALLOW_NETWORK': '0',
+                    'TEMP': '/lab/control/transport-runtime',
+                    'TMP': '/lab/control/transport-runtime', 'TMPDIR': '/lab/control/transport-runtime',
+                }
+                env_args = [arg for key, value in unit_env.items() for arg in ('-e', key + '=' + value)]
+                regression = compose(s, 'exec', '-T', '--user', f'{os.getuid()}:{os.getgid()}',
+                    *env_args, 'app', 'python', '-m', 'pytest',
                     'tests/test_release_storage_sdk_semantics.py', 'tests/test_intake_original_file_storage.py',
-                    '-q', '-p', 'no:randomly', '--junitxml=/lab/control/regression.xml',
+                    '-q', '-p', 'anyio', '-p', 'tests.n09_no_external_network',
+                    '--basetemp=/lab/control/transport-runtime/pytest',
+                    '-o', 'cache_dir=/lab/control/transport-runtime/cache',
+                    '--junitxml=/lab/control/regression.xml',
                     check=False, timeout=180)
                 # These unchanged tests use synthetic transport and are never
                 # reclassified as live Storage/Auth evidence.
-                print(regression.stdout[-2000:], flush=True)
+                print(sanitized(regression.stdout + regression.stderr)[-4000:], flush=True)
                 original = regression.returncode
-                compose(s, 'cp', 'app:/lab/control/regression.xml', str(RESULTS / f'regression-c{cycle}.xml'), check=False)
+                save(f'transport-regression-c{cycle}.json', {
+                    'class': 'SYNTHETIC_MOCKTRANSPORT_NOT_NATIVE_BACKEND',
+                    'native_api_environment_changed': False, 'production_guard_bypassed': False,
+                    'network_guard': 'existing N09 loopback-only plugin', 'exit': original})
+                copied = compose(s, 'cp', 'app:/lab/control/regression.xml', str(RESULTS / f'regression-c{cycle}.xml'), check=False)
+                if copied.returncode:
+                    if original == 0: original = 3
+                    raise RuntimeError('Transport regression did not produce mandatory JUnit; child exit=' + str(regression.returncode))
                 junit = ET.parse(RESULTS / f'regression-c{cycle}.xml')
                 cases = list(junit.iter('testcase'))
                 if (len(cases) < 15 or any(c.find(t) is not None for c in cases for t in ['skipped', 'failure', 'error'])) and original == 0:

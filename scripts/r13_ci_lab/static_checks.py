@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import unittest
 import yaml
 import runner
@@ -12,6 +13,20 @@ from schema import ROOT, manifest, sources, statement_text
 
 
 class StaticChecks(unittest.TestCase):
+    def test_transport_regression_keeps_production_guard_enabled(self):
+        tree = ast.parse((runner.HERE / 'runner.py').read_text())
+        settings = next(ast.literal_eval(n.value) for n in ast.walk(tree)
+                        if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'unit_env' for t in n.targets))
+        guard = runpy.run_path(str(ROOT / 'tests/prod_db_guard.py'))['proveri_konfiguraciju']
+        self.assertEqual(guard(settings), [])
+        self.assertEqual(settings['VINDEX_TEST_ALLOW_PROD_DB'], '0')
+        self.assertEqual(settings['VINDEX_TEST_ALLOW_NETWORK'], '0')
+        self.assertTrue(guard({'SUPABASE_URL': 'http://api-gw:8000'}))
+        text = (runner.HERE / 'runner.py').read_text()
+        self.assertIn("'tests.n09_no_external_network'", text)
+        self.assertIn("'--basetemp=/lab/control/transport-runtime/pytest'", text)
+        self.assertNotIn('os.environ.update(unit_env)', text)
+
     def test_authoritative_sql_sources_exist_and_hash(self):
         self.assertGreater(len(sources()), 15)
         for item in manifest():

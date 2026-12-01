@@ -93,6 +93,15 @@ cleanup on failure, unchanged failure exit and explicit two fresh cycles are
 retained. The tested node list must actually run; static launcher checks alone
 are only READY_FOR_CI, not target-backend verification.
 
+The unchanged MockTransport Storage regressions run in a separate child
+with inert synthetic URL/keys and the existing production-DB guard enabled.
+They do not inherit the real lab API's SDK credentials, bypass that guard,
+or change the running native application environment. The existing N09
+network plugin remains enabled; temporary pytest paths are owned children
+of the control directory. Their result is explicitly synthetic transport
+regression evidence, separate from real-service acceptance. Missing JUnit
+remains a failure with the child diagnostics preserved.
+
 The bounded native forged-parent probe also checks the existing matter
 workspace reached by a Beni action, before its synthetic foreign row is
 removed. Its RED exposed a service-client document query scoped only to the
