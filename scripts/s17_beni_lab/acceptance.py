@@ -543,6 +543,54 @@ class Acceptance(unittest.TestCase):
                 db.execute("NOTIFY pgrst, 'reload schema'")
 
 
+    def test_14_foreign_document_has_no_matter_revision_or_publication_effect(self):
+        matter_a, matter_b = self.a['cases'][1], self.b['cases'][0]
+        own_source = self.upload(matter_a)
+        task = self.task(matter=matter_a)
+        state = self.answer(task['staging_id'], {'poruka_klijenta': 'SYNTHETIC R4: pregled dozvoljenog izvora.'})
+        self.assertEqual(state['state'], 'READY_FOR_REVIEW')
+        sid = state['result_id']
+        draft = ok(self.app('GET', '/api/staging/' + sid), (200,)).json()
+        raw_draft = ok(rest('GET', 'staging_memory?id=eq.' + sid, admin=True)).json()[0]
+        self.assertEqual(draft['client_reply']['stanje_izvora'], 'AKTUELNI_SNAPSHOT')
+        def revisions():
+            return {r['id']: r['n06_source_revision'] for r in ok(rest('GET',
+                'predmeti?select=id,n06_source_revision&id=in.(' + matter_a + ',' + matter_b + ')', admin=True)).json()}
+        before = revisions()
+        payload = {'user_id': self.b['id'], 'predmet_id': matter_a,
+            'naziv_fajla': 'SYNTHETIC R4 foreign owner', 'tekst_sadrzaj': 'SYNTHETIC R4 EXCLUDED SOURCE.',
+            'storage_path': 'synthetic-r4-forged-only', 'pinecone_namespace': 'synthetic-r4-forged-only'}
+        attempt = rest('POST', 'predmet_dokumenti', token=self.tb, headers={'Prefer': 'return=representation'}, json=payload)
+        self.assertIn(attempt.status_code, (200, 201, 401, 403))
+        inserted = attempt.json() if attempt.status_code in (200, 201) else []
+        try:
+            after = revisions()
+            workspace = ok(self.app('GET', '/api/predmeti/' + matter_a), (200,)).json()
+            source_ids = {r['id'] for r in workspace['dokumenti']}
+            refreshed = ok(self.app('GET', '/api/staging/' + sid), (200,)).json()
+            result = native().rpc('n06_publish_client_reply_if_current', {
+                'p_actor_id': self.a['id'], 'p_predmet_id': matter_a,
+                'p_expected_source_revision': before[matter_a], 'p_staging_row': raw_draft}).execute().data
+            PROOF['R4_foreign_source'] = {'insert_status': attempt.status_code,
+                'inserted_ids': [r['id'] for r in inserted], 'matter_a': matter_a, 'matter_b': matter_b,
+                'source_revision_before': before, 'source_revision_after': after,
+                'read_source_ids': sorted(source_ids), 'legitimate_source_id': own_source['id'],
+                'draft_id': sid, 'draft_source_state_before': draft['client_reply']['stanje_izvora'],
+                'draft_source_state_after': refreshed['client_reply']['stanje_izvora'],
+                'publication_outcome': result[0]['outcome'],
+                'publication_probe': 'real service RPC using exact app-produced draft/source snapshot; no Beni card seed',
+                'historical_13_4': 'UNCHANGED; row-policy is not repaired by new source protocol'}
+            self.assertTrue({r['id'] for r in inserted}.isdisjoint(source_ids))
+            self.assertIn(own_source['id'], source_ids)
+            self.assertEqual(after[matter_a], before[matter_a], 'R4 forged source changed matter A revision')
+            self.assertEqual(after[matter_b], before[matter_b])
+            self.assertEqual(refreshed['client_reply']['stanje_izvora'], 'AKTUELNI_SNAPSHOT')
+            self.assertEqual(result[0]['outcome'], 'published')
+        finally:
+            for row in inserted:
+                ok(rest('DELETE', 'predmet_dokumenti?id=eq.' + row['id'], admin=True))
+
+
 EXPECTED = {
     'test_01_actual_tasks_project_without_beni_get', 'test_02_confirmed_rule_and_real_manual_intake',
     'test_03_native_ce_k_supplements_revisions_and_docx', 'test_04_personal_api_read_and_native_cross_denial',
@@ -551,6 +599,7 @@ EXPECTED = {
     'test_09_persistent_event_replay_and_conflicting_identity', 'test_10_restart_reads_disk_before_any_replay',
     'test_11_projection_insert_failure_preserves_primary_and_reconciles', 'test_12_exact_caps_and_historical_forged_parent_containment',
     'test_13_release_blocks_new_approval_even_with_historical_rpc',
+    'test_14_foreign_document_has_no_matter_revision_or_publication_effect',
 }
 
 
@@ -569,7 +618,7 @@ class Result(unittest.TestResult):
 
 if __name__ == '__main__':
     collected = unittest.defaultTestLoader.loadTestsFromTestCase(Acceptance)
-    assert {test._testMethodName for test in collected} == EXPECTED and len(EXPECTED) == 13
+    assert {test._testMethodName for test in collected} == EXPECTED and len(EXPECTED) == 14
     result = Result(); collected.run(result)
     passed = result.wasSuccessful() and result.testsRun == len(EXPECTED) and not result.skipped
     data = {'execution_class': 'REAL_AUTH_POSTGREST_POSTGRES_STORAGE_WITH_APP', 'status': 'S17_NATIVE_ACCEPTANCE_PASS' if passed else 'S17_NATIVE_ACCEPTANCE_FAIL',
