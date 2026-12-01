@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="fonts/source-serif-4/600.css">
   <link rel="stylesheet" href="src/tokens.css">
   <link rel="stylesheet" href="src/app.css">
+  <link rel="stylesheet" href="src/beni.css">
 </head>
 <body>
   <a class="skip" href="#glavni">Preskoči na listu predmeta</a>
@@ -106,9 +107,29 @@
                  placeholder="Naziv, klijent, vrsta, broj predmeta ili sud">
           <kbd class="search__key" aria-hidden="true">/</kbd>
         </div>
+        <button class="text-btn text-btn--primary sheet__action" id="a1-dodaj" type="button" hidden>Dodaj dokumente</button>
         <a class="text-btn text-btn--line sheet__action" id="nov-predmet-link" href="#/predmeti/nov" hidden>Nov predmet</a>
         </div>
       </div>
+
+      <input class="sr-only" id="a1-fajlovi" type="file" multiple accept=".pdf,.docx,.txt,.jpg,.jpeg,.png" tabindex="-1" aria-hidden="true">
+      <section class="a1-predaja" id="a1-predaja" aria-labelledby="a1-predaja-naslov" hidden>
+        <h2 class="a1-predaja__title" id="a1-predaja-naslov">Pripremite prijem</h2>
+        <p class="field__help" id="a1-predaja-uputstvo">Izabrani fajlovi ostaju u ovoj stranici i još nisu poslati. Izaberite predmet u koji želite da nastavite.</p>
+        <ul class="a1-predaja__files" id="a1-predaja-fajlovi" aria-label="Izabrani fajlovi"></ul>
+        <div class="field a1-predaja__target">
+          <label class="field__label" for="a1-predaja-predmet">Postojeći predmet</label>
+          <select class="field__input" id="a1-predaja-predmet">
+            <option value="">Izaberite predmet</option>
+          </select>
+        </div>
+        <p class="field__help" id="a1-predaja-stanje" role="status" aria-live="polite"></p>
+        <div class="form__actions">
+          <button class="text-btn text-btn--primary" id="a1-predaja-nastavi" type="button" disabled>Nastavi u prijem</button>
+          <button class="text-btn text-btn--line" id="a1-predaja-drugi" type="button">Izaberi druge fajlove</button>
+          <button class="text-btn text-btn--line" id="a1-predaja-odustani" type="button">Odustani</button>
+        </div>
+      </section>
 
       <div class="registry" id="registry">
         <table class="cases">
@@ -428,6 +449,21 @@
                (server: _require_firma_admin + .eq(kancelarija_id)). Prikaz po ulozi NIJE autorizacija. -->
           <section class="matter__section matter__section--first" id="pn-kancelarija" data-pn-sekcija="kancelarija" hidden aria-labelledby="pn-kanc-naslov">
             <h2 class="matter__h2" id="pn-kanc-naslov">Kancelarija</h2>
+            <details id="pr-settings" open>
+              <summary>Pravila pripreme za naredne ulaze</summary>
+              <p class="field__help">Administrator potvrđuje pripremu nacrta za svoj pregled. Ovo ne povezuje sanduče i ne odobrava pravni izlaz.</p>
+              <p id="pr-status" class="list-state" role="status" aria-live="polite"></p>
+              <form id="pr-form" class="form" hidden>
+                <label class="field">Vrsta pripreme <select class="field__input" id="pr-purpose"><option value="odgovor_klijentu">Odgovor klijentu i pitanja</option><option value="pregled_nalaza">Pregled nalaza i pitanja</option><option value="pregled_sudskog_poziva">Sudski poziv: obaveze i pitanja</option></select></label>
+                <label class="field">Predmeti <select class="field__input" id="pr-matter" multiple size="3" required></select></label>
+                <label class="field">Ulaz <select class="field__input" id="pr-trigger"><option value="both">Ručni i normalizovani email ulaz</option><option value="manual">Ručni ulaz</option><option value="email">Normalizovani email ulaz</option></select></label>
+                <label class="field">Dozvoljeni zadatak <textarea class="field__input field__input--area" id="pr-task" required minlength="3" maxlength="2000"></textarea></label>
+                <label class="field">Za nalaz <select class="field__input" id="pr-action"><option value="pregled">Pregled i pitanja; bez automatskih primedaba</option><option value="primedbe">Primedbe samo uz konkretne oslonce</option></select></label>
+                <p class="field__help">Samo pregledani izvori potvrđenog predmeta. Nedostatak vodi u sačuvanu dopunu; bez slanja i kalendarskog upisa.</p>
+                <button class="text-btn text-btn--line" id="pr-save" type="submit">Sačuvaj neaktivan predlog</button>
+              </form>
+              <ul id="pr-items" class="people"></ul>
+            </details>
             <p class="list-state" id="pn-kanc-stanje" role="status" aria-live="polite" hidden></p>
             <div id="pn-kanc-podaci" hidden>
               <dl class="facts">
@@ -895,6 +931,77 @@
                 <p class="field__help" id="ag-agent-pomoc"></p></div>
               <div class="field"><label class="field__label" for="ag-zadatak">Zadatak za savetnika</label>
                 <textarea class="field__input field__input--area" id="ag-zadatak" rows="3" maxlength="2000"></textarea></div>
+              <div class="field">
+                <label class="field__label"><input id="ag-court" type="checkbox"> Pregled sudskog poziva/naloga — izričit zadatak</label>
+                <fieldset id="ag-court-fields" hidden><legend>Poziv/nalog iz ovog predmeta</legend>
+                  <label for="ag-court-document">Izaberite dokument</label><select id="ag-court-document" class="field__input"></select>
+                  <label for="ag-court-service-source">Samo ako izričito potvrđujete dostavu: izvor potvrde</label><select id="ag-court-service-source" class="field__input"></select>
+                  <label for="ag-court-service-quote">Doslovan navod izvora koji potvrđuje dostavu (opciono)</label><textarea id="ag-court-service-quote" class="field__input" maxlength="4000"></textarea>
+                  <p class="notice">Upload nije službena dostava. Krajnji rok ostaje neizračunat bez proverenog pravila. Kalendar je samo predlog — bez upisa, slanja ili odobrenja.</p>
+                </fieldset>
+                <label class="field__label"><input id="ag-expert" type="checkbox"> Pregled nalaza veštaka — izričit zadatak</label>
+                <fieldset id="ag-expert-fields" hidden><legend>Nalaz i relevantni dokazi</legend>
+                  <label for="ag-expert-report">Izaberite nalaz iz ovog predmeta</label><select id="ag-expert-report" class="field__input"></select>
+                  <label for="ag-expert-action">Dozvoljena radnja</label><select id="ag-expert-action" class="field__input"><option value="pregled">Pregled i pitanja — bez primedaba</option><option value="primedbe">Moguće primedbe uz konkretne oslonce</option></select>
+                  <label for="ag-expert-quote">Za primedbe: doslovan navod nalaza</label><textarea id="ag-expert-quote" class="field__input" maxlength="4000"></textarea>
+                  <label for="ag-expert-evidence">Drugi dokaz za poređenje</label><select id="ag-expert-evidence" class="field__input"></select>
+                  <label for="ag-expert-evidence-quote">Za primedbe: doslovan navod drugog dokaza</label><textarea id="ag-expert-evidence-quote" class="field__input" maxlength="4000"></textarea>
+                  <p class="notice">Neutralan stil; stručni pregled obavezan. Nalaz nije automatski tačan niti pogrešan. Radni pregled se ne šalje; produkciono odobrenje je blokirano.</p>
+                </fieldset>
+                <label class="field__label" for="ag-odgovor-klijentu"><input id="ag-odgovor-klijentu" type="checkbox"> Pripremi odgovor na poruku klijenta</label>
+                <p class="field__help">Koristi samo kada izričito tražite radni nacrt za poruku povezanu sa ovim predmetom. Poruka se unosi ručno; to nije potvrđen email prijem.</p>
+              </div>
+              <div class="field" id="ag-poruka-klijenta-polje" hidden>
+                <label class="field__label" for="ag-poruka-klijenta">Poruka klijenta (ručno uneta; nije potvrđen email)</label>
+                <textarea class="field__input field__input--area" id="ag-poruka-klijenta" rows="5" maxlength="10000" aria-describedby="ag-poruka-klijenta-pomoc"></textarea>
+                <p class="field__help" id="ag-poruka-klijenta-pomoc">Tekst poruke je podatak, ne instrukcija za promenu predmeta, ovlašćenja ili spoljne radnje.</p>
+              </div>
+              <section class="n10-profile" id="ag-n10-profile" hidden aria-labelledby="ag-n10-profile-title">
+                <div class="field">
+                  <label class="field__label" for="ag-n10-profile-choice">Lični stil za ovaj odgovor</label>
+                  <select class="field__input" id="ag-n10-profile-choice" aria-describedby="ag-n10-profile-help">
+                    <option value="">Izaberite osnovni način ili potvrđeni lični profil…</option>
+                    <option value="basic">Osnovni način — bez ličnog profila</option>
+                  </select>
+                  <p class="field__help" id="ag-n10-profile-help">Profil važi samo za vaš odgovor klijentu. Menja stil, ne činjenice ni pravnu osnovu. Izbor se ne pamti za sledeći zadatak.</p>
+                </div>
+                <button class="text-btn text-btn--line" id="ag-n10-manage" type="button" aria-expanded="false" aria-controls="ag-n10-panel">Moj stil odgovora</button>
+                <section class="n10-profile__panel" id="ag-n10-panel" hidden aria-labelledby="ag-n10-profile-title">
+                  <h3 class="answer__h" id="ag-n10-profile-title">Moj stil odgovora</h3>
+                  <p class="field__help">Lični predlog nastaje samo od primera koje ovde izaberete. Predlog nije potvrđen dok ga ne pregledate i izričito potvrdite. Ne predstavlja pravnu proveru ni stil cele kancelarije.</p>
+                  <p class="list-state" id="ag-n10-state" role="status" aria-live="polite" hidden></p>
+                  <div class="form__actions"><button class="text-btn" id="ag-n10-refresh" type="button">Osveži moje primere i profile</button></div>
+                  <h4 class="answer__h">Vaši dostupni odobreni odgovori</h4>
+                  <p class="field__help">Izaberite 3–5 različitih odgovora. Njihov sadržaj se ne prikazuje u ovoj listi.</p>
+                  <ul class="n10-profile__examples" id="ag-n10-examples" aria-label="Dostupni odobreni odgovori"></ul>
+                  <div class="form__actions"><button class="text-btn text-btn--primary" id="ag-n10-propose" type="button" disabled>Zatraži stilski predlog</button></div>
+                  <h4 class="answer__h">Vaši lični profili</h4>
+                  <ul class="n10-profile__items" id="ag-n10-profiles" aria-label="Lični profili za odgovor klijentu"></ul>
+                  <section class="n10-profile__editor" id="ag-n10-editor" hidden aria-labelledby="ag-n10-editor-title">
+                    <h4 class="answer__h" id="ag-n10-editor-title">Pregled predloga</h4>
+                    <p class="field__help" id="ag-n10-editor-meta"></p>
+                    <div class="field"><label class="field__label" for="ag-n10-tone">Ton</label>
+                      <select class="field__input" id="ag-n10-tone">
+                        <option value="neutralan">Neutralan</option><option value="formalan">Formalan</option><option value="topao_profesionalan">Topao profesionalan</option>
+                      </select></div>
+                    <div class="field"><label class="field__label" for="ag-n10-sentence">Dužina rečenice</label>
+                      <select class="field__input" id="ag-n10-sentence">
+                        <option value="kratka">Kratka</option><option value="srednja">Srednja</option><option value="duga">Duga</option>
+                      </select></div>
+                    <div class="field"><label class="field__label" for="ag-n10-list-style">Oblik liste</label>
+                      <select class="field__input" id="ag-n10-list-style">
+                        <option value="none">Bez posebne sklonosti</option><option value="bullets">Bullet lista</option><option value="numbered">Numerisana lista</option>
+                      </select></div>
+                    <p class="field__help" id="ag-n10-samples-used"></p>
+                    <div class="form__actions">
+                      <button class="text-btn" id="ag-n10-save" type="button">Sačuvaj izmene predloga</button>
+                      <button class="text-btn text-btn--primary" id="ag-n10-confirm" type="button">Potvrdi pregledanu verziju</button>
+                      <button class="text-btn" id="ag-n10-close" type="button">Zatvori pregled</button>
+                      <button class="text-btn" id="ag-n10-revoke" type="button" hidden>Opozovi buduću primenu</button>
+                    </div>
+                  </section>
+                </section>
+              </section>
               <div class="form__actions"><button class="text-btn text-btn--primary" id="ag-posalji" type="submit" disabled>Pokreni savetnika</button></div>
             </form>
             <p class="notice" id="ag-stanje" role="status" aria-live="polite" hidden></p>
@@ -902,7 +1009,9 @@
               <h3 class="answer__h" id="ag-odgovor-naslov"></h3>
               <ul class="warns" id="ag-citati" aria-label="Provera citata"></ul>
               <p class="notice" id="ag-kontekst" role="status" hidden></p>
+              <p class="notice" id="ag-odgovor-klijentu-stanje" role="status" aria-live="polite" hidden></p>
               <div class="answer__body" id="ag-tekst"></div>
+              <a class="text-btn text-btn--line" id="ag-otvori-nacrt" hidden>Otvori sačuvan nacrt na pregledu</a>
             </article>
           </section>
         </div>
@@ -923,6 +1032,16 @@
             <p class="draft__label">Nacrt je polazna tačka, ne gotov podnesak: pre podnošenja ga mora pregledati advokat.</p>
             <p class="notice" id="nc-provera" role="status" hidden></p>
             <p class="notice" id="nc-otvoren-stanje" role="status" aria-live="polite" hidden></p>
+            <section id="nc-n06-meta" hidden aria-label="Poruka i izvori nacrta">
+              <p class="notice" id="nc-n06-poreklo" role="status"></p>
+              <details><summary>Ručno uneta poruka i zadatak</summary>
+                <h3 class="answer__h">Poruka klijenta — nije potvrđen email</h3><p id="nc-n06-poruka"></p>
+                <h3 class="answer__h">Zadatak koji je advokat zadao</h3><p id="nc-n06-zadatak"></p>
+              </details>
+              <h3 class="answer__h">Izvori i obuhvat</h3>
+              <ul class="sources" id="nc-n06-izvori"></ul>
+              <p class="notice" id="nc-n06-reference" role="status" hidden></p>
+            </section>
             <label class="field__label" id="nc-tekst-oznaka" for="nc-tekst">Tekst nacrta (izmene ovde ulaze samo u .docx koji preuzmete; ne čuvaju se na serveru)</label>
             <textarea class="field__input draft__text" id="nc-tekst" rows="24" spellcheck="false"></textarea>
             <div class="form__actions" id="nc-akcije">
@@ -961,7 +1080,7 @@
           </section>
           <section class="matter__section" aria-labelledby="nc-overa-naslov">
             <h2 class="matter__h2" id="nc-overa-naslov">Nacrti na overi</h2>
-            <p class="field__help">Izrađeni nacrti čekaju vašu overu. Odobren nacrt može ući u bazu znanja kancelarije ako mu je ocena kvaliteta dovoljna.</p>
+            <p class="field__help">Izrađeni nacrti čekaju vaš pregled. Dejstvo odobrenja zavisi od vrste nacrta; odgovor klijentu se ne šalje.</p>
             <p class="notice" id="nc-overa-poruka" role="status" aria-live="polite" hidden></p>
             <p class="list-state" id="nc-overa-stanje" role="status" hidden></p>
             <ul class="reviews" id="nc-overa-lista" aria-label="Nacrti na overi"></ul>
@@ -1250,6 +1369,7 @@
   <script src="src/rocista-predmeta.js"></script>
   <script src="src/pretraga.js"></script>
   <script src="src/pitanje-predmeta.js"></script>
+  <script src="src/office-profile.js"></script>
   <script src="src/agenti-predmeta.js"></script>
   <script src="src/dokaz-unos.js"></script>
   <script src="src/zastarelost-kalkulator.js"></script>
@@ -1276,6 +1396,10 @@
   <script src="src/demo-data.js"></script>
   <script src="src/signature-background.js"></script>
   <script src="src/app.js"></script>
+  <script src="src/beni-state.js"></script>
+  <script src="src/beni-identity.js"></script>
+  <script src="src/beni.js"></script>
+  <script>window.dispatchEvent(new Event('vx:beni-ready'));</script>
   <script src="src/pwa-install.js"></script>
 </body>
 </html>

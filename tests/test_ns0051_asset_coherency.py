@@ -202,7 +202,9 @@ def test_c_inventar_js_css_fontovi_brand(html_b):
              "fontovi": [v for v in izvor if v.startswith("fonts/")],
              "brand": [v for v in izvor if v.startswith("brand/")]}
     assert len(vrste["js"]) == len(list((NG / "src").glob("*.js"))), "svaki src/*.js se učitava kroz index.html"
-    assert "src/app.js" in vrste["js"] and set(vrste["css"]) == {"src/tokens.css", "src/app.css"}
+    assert "src/app.js" in vrste["js"] and set(vrste["css"]) == {"src/tokens.css", "src/app.css", "src/beni.css"}
+    assert {"src/beni-identity.js", "src/beni-state.js", "src/beni.js"}.issubset(vrste["js"])
+    assert "src/beni-voice.js" not in vrste["js"]
     assert len(vrste["fontovi"]) >= 6 and len(vrste["brand"]) == 2
     assert sum(map(len, vrste.values())) == len(izvor)
     assert _fontovi(TOK_B), "CSS fontova mora referencirati woff2 fajlove"

@@ -1,0 +1,99 @@
+"""CI-only entrypoint. No Auth/DB/PostgREST/Storage replacements.
+
+Only external AI/vector boundaries are deterministic test doubles. The real
+Storage upload/download wrappers add observability/barriers, never responses.
+Not imported by production and never enabled by an application feature flag.
+"""
+from pathlib import Path
+import asyncio
+import json
+import os
+import threading
+import time
+from types import SimpleNamespace as N
+
+CONTROL = Path('/lab/control')
+CONTROL.mkdir(parents=True, exist_ok=True)
+LOCK = threading.Lock()
+
+
+def record(kind, **data):
+    from shared.ai_provenance import current_correlation_id
+    data['correlation_id'] = current_correlation_id()
+    with LOCK:
+        with (CONTROL / 'boundary.jsonl').open('a') as f:
+            f.write(json.dumps({'kind': kind, **data}) + '\n')
+
+
+def install():
+    assert os.getenv('R13_CI_LAB') == '1'
+    assert os.environ['SUPABASE_URL'] == 'http://api-gw:8000'
+    import openai
+    class Model:
+        def __init__(self, *a, **kw):
+            self.chat = N(completions=N(create=self.create))
+        def create(self, **kw):
+            record('MODEL_DOUBLE')
+            messages = kw.get('messages') or []
+            system = '\n'.join(str(x.get('content', '')) for x in messages if x.get('role') == 'system')
+            user = '\n'.join(str(x.get('content', '')) for x in messages if x.get('role') == 'user')
+            # Only the declared external-model response is synthetic. Matter,
+            # source lookup, quote validation, task dispatch and storage are real.
+            if 'vindex.expert_review.s05.v1' in system:
+                data = json.loads(user.split('\nDOSTAVLJENI PODACI:', 1)[0])
+                text = json.dumps({'tvrdnje': [{'dokument_id': data['nalaz_id'], 'citat': 'SYNTHETIC BENI SOURCE.'}],
+                    'pitanja': ['Proverite sintetički izvor.'], 'ogranicenja': ['Sintetička laboratorijska provera; stručni pregled obavezan.'], 'primedbe': []})
+            elif 'vindex.court_notice.s06.v1' in system:
+                data = json.loads(user.split('\nDOSTAVLJENI PODACI:', 1)[0])
+                text = json.dumps({'klasa': 'poziv_nalog', 'cinjenice': [{'vrsta': 'organ',
+                    'dokument_id': data['sudski_dokument_id'], 'citat': 'SYNTHETIC BENI SOURCE.', 'atribucija': 'tekst_dokumenta'}]})
+            elif 'odgovor' in system.lower() or 'klijent' in system.lower():
+                text = 'Poštovani, dokumentacija je primljena. Potrebna je stručna provera dostavljenih podataka. Ovo je sintetički nacrt za pregled.'
+            else:
+                text = '{}'
+            return N(choices=[N(message=N(content=text), finish_reason='stop')], usage=N(prompt_tokens=0, completion_tokens=0, total_tokens=0))
+    openai.OpenAI = Model
+    class AsyncModel(Model):
+        async def create(self, **kw):
+            return super().create(**kw)
+    openai.AsyncOpenAI = AsyncModel
+    import uploaded_doc.ingest as ingest
+    def ingest_double(manifest, session_id, **kw):
+        record('VECTOR_DOUBLE', namespace=kw.get('namespace_override'),
+               predmet_id=kw.get('extra_metadata', {}).get('predmet_id'),
+               chunks=manifest.total_chunks)
+        return manifest.total_chunks
+    ingest.ingest_session = ingest_double
+    import app.services.retrieve as retrieval
+    retrieval.retrieve_documents = lambda *a, **kw: []
+    # Startup warming and any accidental external connection remain blocked by
+    # Docker internal networking; this double is only the model/vector boundary.
+    from storage3._sync.file_api import SyncBucketProxy
+    original = SyncBucketProxy.upload
+    barrier = threading.Barrier(2, timeout=20)
+    def upload(self, *a, **kw):
+        if (CONTROL / 'overlap-on').exists():
+            record('STORAGE_BARRIER_ENTER')
+            barrier.wait()
+        return original(self, *a, **kw)
+    SyncBucketProxy.upload = upload
+    from shared.intake_worker import IntakeWorker
+    download = IntakeWorker._download_and_decrypt
+    async def worker_download(self, path):
+        if (CONTROL / 'worker-pause').exists():
+            (CONTROL / 'worker-entered').write_text('entered')
+            deadline = time.monotonic() + 30
+            while not (CONTROL / 'worker-release').exists():
+                if time.monotonic() > deadline:
+                    raise TimeoutError('Controlled worker barrier timeout')
+                await asyncio.sleep(.05)
+        return await download(self, path)
+    IntakeWorker._download_and_decrypt = worker_download
+
+
+if __name__ == '__main__':
+    install()
+    import api
+    import uvicorn
+    assert not api.app.dependency_overrides
+    uvicorn.run(api.app, host='0.0.0.0', port=8000, log_level='error', access_log=False)

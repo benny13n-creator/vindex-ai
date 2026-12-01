@@ -151,3 +151,129 @@ def sha256_text(text: Optional[str]) -> Optional[str]:
     if not text:
         return None
     return hashlib.sha256(text.encode("utf-8", errors="replace")).hexdigest()
+
+
+# P09: opt-in server/test context, deliberately NOT a production-private mode.
+# No HTTP field, document or environment flag creates this policy.
+from dataclasses import dataclass
+from typing import Callable
+from urllib.parse import urlsplit
+import ipaddress
+
+class ProcessingDenied(RuntimeError):
+    """Content-free failure; deliberately not a provider/retry exception."""
+    def __init__(self, reason):super().__init__('P_PROCESSING_DENIED:'+reason)
+
+@dataclass(frozen=True)
+class ProcessingPolicy:
+    user_id:str
+    tenant_id:str
+    scope_key:str
+    allowed:frozenset[tuple[str,str]]
+    is_current:Callable[[],bool]
+    revision:str='synthetic-v1'
+    mode:str='P_CANDIDATE_SYNTHETIC'
+    classification:str='SYNTHETIC'
+
+_processing_ctx=contextvars.ContextVar('processing_policy',default=None)
+_processing_binding=contextvars.ContextVar('processing_actor_binding',default=None)
+
+def processing_active():return _processing_ctx.get() is not None or _processing_binding.get() is not None
+def _processing_policy():
+    p=_processing_ctx.get()
+    if not isinstance(p,ProcessingPolicy) or p.mode!='P_CANDIDATE_SYNTHETIC' or p.classification!='SYNTHETIC':raise ProcessingDenied('UNKNOWN_POLICY_OR_CLASSIFICATION')
+    if not all(isinstance(v,str) and v for v in (p.user_id,p.tenant_id,p.scope_key,p.revision)) or not p.scope_key.startswith(('matter:','intake:','office:')) or not p.scope_key.split(':',1)[1] or not isinstance(p.allowed,frozenset):raise ProcessingDenied('MISSING_SCOPE')
+    try:current=p.is_current() is True
+    except Exception:current=False
+    if not current:raise ProcessingDenied('REVOKED_OR_UNKNOWN_RIGHTS')
+    return p
+
+@contextmanager
+def processing_context(policy):
+    token=_processing_ctx.set(policy);binding=_processing_binding.set(None)
+    try:
+        _processing_policy()
+        yield policy
+    finally:
+        _processing_binding.reset(binding);_processing_ctx.reset(token)
+
+def bind_processing_scope(user_id,tenant_id,scope_key):
+    if not processing_active():return
+    p=_processing_policy();ctx=current_context()
+    if (p.user_id,p.tenant_id,p.scope_key)!=(user_id,tenant_id,scope_key) or ctx.get('user_id')!=user_id:raise ProcessingDenied('ACTOR_OR_SCOPE_MISMATCH')
+    _processing_binding.set((user_id,tenant_id,scope_key))
+
+async def bind_processing_actor(supa,user_id,scope_key):
+    if not processing_active():return
+    from shared.kancelarija_utils import get_kancelarija_id
+    office=await get_kancelarija_id(supa,user_id)
+    bind_processing_scope(user_id,office or 'user_'+user_id,scope_key)
+
+def processing_partition():
+    if not processing_active():return None
+    p=_processing_policy();ctx=current_context()
+    if _processing_binding.get()!=(p.user_id,p.tenant_id,p.scope_key) or ctx.get('user_id')!=p.user_id:raise ProcessingDenied('CONTEXT_MISSING_OR_CHANGED')
+    if ctx.get('tenant_id') and ctx['tenant_id']!=p.tenant_id:raise ProcessingDenied('TENANT_CONTEXT_MISMATCH')
+    if p.scope_key.startswith('matter:') and ctx.get('predmet_id') and p.scope_key!='matter:'+str(ctx['predmet_id']):raise ProcessingDenied('MATTER_CONTEXT_MISMATCH')
+    return (p.mode,p.classification,p.user_id,p.tenant_id,p.scope_key,p.revision)
+
+def require_processor(operation,destination):
+    if not processing_active():return  # Legacy is NOT claimed confidential/protected.
+    p=_processing_policy();processing_partition();target=str(destination).rstrip('/')
+    if operation not in {'model','embedding','vector','ocr','rerank','audit','telemetry','database'}:raise ProcessingDenied('PROCESSOR_TYPE_UNKNOWN')
+    if operation=='ocr' and target=='local:tesseract':local=True
+    else:
+        try:
+            u=urlsplit(target)
+            local=u.scheme in ('http','https') and ipaddress.ip_address(u.hostname or '').is_loopback and u.port is not None and not (u.username or u.password or u.query or u.fragment)
+        except (ValueError,TypeError):local=False
+    if not local or (operation,target) not in p.allowed:raise ProcessingDenied('PROCESSOR_NOT_APPROVED')
+
+def processing_sdk_boundary(resource,operation='model'):
+    if not processing_active():return
+    require_processor(operation,str(getattr(getattr(resource,'_client',None),'base_url','')))
+
+def processing_error(exc):
+    if isinstance(exc,ProcessingDenied):raise exc
+    if processing_active():raise ProcessingDenied('PROCESSOR_UNAVAILABLE') from None
+
+def processing_log_value(value):return '[P_CONTENT_REDACTED]' if processing_active() else value
+
+def processing_audit_allowed(destination):
+    try:require_processor('audit',destination);return True
+    except ProcessingDenied:return False
+
+class _ScopedVectorIndex:
+    """Only wraps the existing vector transport in the opt-in synthetic context."""
+    def __init__(self,index):self._index=index
+    def __getattr__(self,name):
+        if name not in {'query','fetch','upsert','delete','describe_index_stats','list','list_paginated'}:raise ProcessingDenied('VECTOR_OPERATION_UNKNOWN')
+        def invoke(*a,**kw):
+            if a:raise ProcessingDenied('VECTOR_POSITIONAL_ARGUMENTS_NOT_SCOPED')
+            if name=='delete' and kw.get('filter'):raise ProcessingDenied('VECTOR_DELETE_FILTER_NOT_APPROVED')
+            target=str(getattr(getattr(self._index,'_config',None),'host',''))
+            require_processor('vector',target)
+            p=_processing_policy();ns=kw.get('namespace','')
+            if name=='describe_index_stats':raise ProcessingDenied('UNSCOPED_VECTOR_METADATA')
+            if ns.startswith(('user_','kancelarija_')):
+                if ns not in {'user_'+p.user_id,'kancelarija_'+p.tenant_id}:raise ProcessingDenied('VECTOR_NAMESPACE_SCOPE')
+                if name=='query':
+                    allowed=(kw.get('filter') or {}).get('predmet_id')
+                    matter=p.scope_key.removeprefix('matter:')
+                    if not p.scope_key.startswith('matter:') or allowed not in (matter,{'$in':[matter]},{'$eq':matter}):raise ProcessingDenied('VECTOR_MATTER_SCOPE')
+                scope=p.scope_key.removeprefix('matter:')
+                if not p.scope_key.startswith('matter:'):raise ProcessingDenied('VECTOR_MATTER_SCOPE')
+                if name=='upsert' and any((v.get('metadata') or {}).get('predmet_id')!=scope or not str(v.get('id','')).startswith(scope+'__') for v in kw.get('vectors',[])):raise ProcessingDenied('VECTOR_MATTER_SCOPE')
+                if name in {'fetch','delete'} and (kw.get('delete_all') or not kw.get('ids') or any(not str(i).startswith(scope+'__') for i in kw['ids'])):raise ProcessingDenied('VECTOR_ID_SCOPE')
+                if name in {'list','list_paginated'} and not str(kw.get('prefix','')).startswith(scope+'__'):raise ProcessingDenied('VECTOR_ID_SCOPE')
+            elif ns.startswith('tmp_'):
+                if p.scope_key!='intake:'+ns.removeprefix('tmp_'):raise ProcessingDenied('VECTOR_TEMP_SCOPE')
+            elif ns in {'zakoni_rs','sudska_praksa','misljenja'}:
+                if name!='query':raise ProcessingDenied('PUBLIC_CORPUS_WRITE_NOT_APPROVED')
+            else:raise ProcessingDenied('VECTOR_NAMESPACE_UNKNOWN')
+            try:result=getattr(self._index,name)(*a,**kw)
+            except Exception as exc:processing_error(exc);raise
+            require_processor('vector',target);return result
+        return invoke
+
+def scoped_vector_index(index):return _ScopedVectorIndex(index) if processing_active() else index

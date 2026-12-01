@@ -1,0 +1,146 @@
+"""Offline launcher/publication checks, explicitly NOT real-service evidence."""
+import ast
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import unittest
+import yaml
+import runner
+from schema import ROOT, manifest, sources, statement_text
+
+
+class StaticChecks(unittest.TestCase):
+    def test_authoritative_sql_sources_exist_and_hash(self):
+        self.assertGreater(len(sources()), 15)
+        for item in manifest():
+            self.assertEqual(hashlib.sha256((ROOT / item['path']).read_bytes()).hexdigest(), item['sha256'])
+        names = [p.name for p in sources()]
+        rollout = next(i for i, p in enumerate(names) if p.startswith('128_'))
+        for prefix in ['069_', '070_', '071_']:
+            self.assertLess(next(i for i, p in enumerate(names) if p.startswith(prefix)), rollout)
+        lockdown = next(p for p in sources() if p.name.startswith('147_'))
+        exact = statement_text(lockdown)
+        self.assertIn(exact, lockdown.read_text(encoding='utf-8-sig'))
+        self.assertEqual(exact.count('REVOKE ALL ON FUNCTION'), 6)
+        self.assertNotIn('CREATE OR REPLACE', exact)
+
+    def test_no_auth_or_database_test_double(self):
+        source = (runner.HERE / 'app_entry.py').read_text()
+        for forbidden in ['dependency_overrides[', 'PermissionService.require =', '_verify_token =', '_get_supa =', '_encrypt =']:
+            self.assertNotIn(forbidden, source)
+        self.assertIn('return original(self, *a, **kw)', source)
+        self.assertIn('return await download(self, path)', source)
+
+    def test_ci_is_readonly_standard_public_runner(self):
+        p = ROOT / '.github/workflows/r13-auth-db-storage-lab.yml'
+        d = yaml.safe_load(p.read_text())
+        self.assertEqual(d['permissions'], {'contents': 'read'})
+        self.assertEqual(d['jobs']['lab']['runs-on'], 'ubuntu-24.04')
+        text = p.read_text()
+        for forbidden in ['secrets.', 'pull_request_target', 'self-hosted', 'upload-artifact', 'actions/cache', 'cache:']:
+            self.assertNotIn(forbidden, text)
+        self.assertIn('persist-credentials: false', text)
+        self.assertIn('head.repo.full_name == github.repository', text)
+        self.assertIn('if: always()', text)
+
+    def test_actions_and_upstream_are_immutable_refs(self):
+        d = json.loads((runner.HERE / 'sources.json').read_text())
+        self.assertRegex(d['upstream_commit'], r'^[a-f0-9]{40}$')
+        for key in ['checkout_action', 'setup_python_action']:
+            self.assertRegex(d[key], r'^[a-f0-9]{40}$')
+        for sha in d['files'].values(): self.assertRegex(sha, r'^[a-f0-9]{64}$')
+
+    def test_nested_official_variables(self):
+        self.assertEqual(runner.expand('${A:-${B}}', {'B': 'value'}), 'value')
+        self.assertEqual(runner.expand('${A:-${B}}', {'A': 'override', 'B': 'value'}), 'override')
+
+    def test_preserves_primary_failure_after_cleanup(self):
+        tree = ast.parse((runner.HERE / 'runner.py').read_text())
+        text = ast.unparse(tree)
+        self.assertIn('if not clean and original == 0:', text)
+        self.assertIn('if original:', text)
+        self.assertNotIn('system prune', text)
+
+    def test_source_model_boundary_is_explicit(self):
+        text = (runner.HERE / 'app_entry.py').read_text()
+        self.assertIn('MODEL_DOUBLE', text)
+        self.assertIn('VECTOR_DOUBLE', text)
+        self.assertIn("os.environ['SUPABASE_URL'] == 'http://api-gw:8000'", text)
+
+    def test_acceptance_has_explicit_nonempty_expected_nodes(self):
+        source = (runner.HERE / 'acceptance.py').read_text()
+        tree = ast.parse(source)
+        actual = {n.name for node in tree.body if isinstance(node, ast.ClassDef) and node.name == 'Acceptance'
+                  for n in node.body if isinstance(n, ast.FunctionDef) and n.name.startswith('test_')}
+        expected = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)
+                        and any(isinstance(t, ast.Name) and t.id == 'EXPECTED' for t in n.targets))
+        self.assertEqual(actual, expected)
+        self.assertEqual(len(actual), 17)
+        self.assertNotIn('@unittest.skip', source)
+        self.assertNotIn('expectedFailure', source)
+
+    def test_loopback_and_internal_network_declared(self):
+        text = (runner.HERE / 'runner.py').read_text()
+        self.assertIn("'internal': True", text)
+        self.assertIn("'127.0.0.1:54321:8000'", text)
+        self.assertIn("b['HostIp'] == '127.0.0.1'", text)
+        self.assertIn("'OWNERSHIP_MISMATCH_NO_DELETE'", text)
+
+    def test_runtime_phase_fail_prevents_next_phase(self):
+        text = (runner.HERE / 'acceptance.py').read_text()
+        self.assertIn('if not result.wasSuccessful(): break', text)
+        self.assertIn("'not_executed': sorted(EXPECTED", text)
+
+    def test_beni_target_is_explicit_not_legacy_relabel(self):
+        text = (runner.HERE / 'runner.py').read_text()
+        self.assertIn("'R13_LAB_SUITE', 'legacy'", text)
+        self.assertIn("'scripts/s17_beni_lab/acceptance.py'", text)
+        self.assertIn("['run', '--rm', '--no-deps']", text)
+        self.assertIn("'gate13_4': 'NOT_CLAIMED'", text)
+        self.assertIn("VINDEX_BENI_ENABLED='1'", text)
+        self.assertIn("'127.0.0.1:58017:8000'", text)
+        self.assertIn("'codex/s17-beni-target-backend'", (ROOT / '.github/workflows/r13-auth-db-storage-lab.yml').read_text())
+
+    def test_beni_control_protocol_is_scoped(self):
+        text = (runner.HERE / 'runner.py').read_text()
+        for required in ["'fault-on'", "'fault-off'", "'cap2'", "'cap1000'", "'started_at'", "'host_pid'", "'lab_only': True"]:
+            self.assertIn(required, text)
+        self.assertIn('REVOKE INSERT ON public.beni_projection FROM service_role;', text)
+        self.assertIn('GRANT INSERT ON public.beni_projection TO service_role;', text)
+        self.assertNotIn('GRANT ALL', text)
+        self.assertIn("'rest_original_max_rows_present'", text)
+
+    def test_no_private_control_export(self):
+        text = (runner.HERE / 'runner.py').read_text()
+        self.assertIn("('application-desktop.png', 'application-working-back.png', 'application-390.png')", text)
+        self.assertIn('i:i+24000', text)
+        self.assertNotIn("RESULTS.rglob('*')", text)
+        self.assertIn("for p in sorted(RESULTS.glob('*.json'))", text)
+        self.assertNotIn("print((CONTROL / 'browser-session.json')", text)
+
+    def test_legacy_runtime_nodes_remain_exact_source(self):
+        source = (runner.HERE / 'acceptance.py').read_bytes()
+        self.assertEqual(hashlib.sha256(source).hexdigest(), '2031f456969a69401cdf674a817dc62c2db10c39d65c49ebedc42960b717fc60')
+
+    def test_existing_n07_lab_dependency_is_not_rewritten(self):
+        proposal = ROOT / 'docs/implementation/n07/proposed_n07_atomic_source_decisions.sql'
+        self.assertEqual(hashlib.sha256(proposal.read_bytes()).hexdigest(), '23a7831f8ceb09428868afb7242af4253e156cc77a5f3c6d2a809631f1bbef00')
+        if runner.SUITE == 'beni':
+            names = [p.name for p in sources()]
+            for prefix in ('015_', '045_', '088_', '141_', '151_'):
+                self.assertTrue(any(n.startswith(prefix) for n in names), prefix)
+            firm = next(p for p in sources() if p.name.startswith('045_'))
+            selected = statement_text(firm)
+            self.assertIn(selected, firm.read_text(encoding='utf-8-sig'))
+            self.assertNotIn('CREATE TABLE', selected)
+            self.assertIn('ADD COLUMN IF NOT EXISTS settings', selected)
+
+    def test_platform_role_dependency_is_not_omitted(self):
+        lock = json.loads((runner.HERE / 'sources.json').read_text())
+        self.assertIn('docker/volumes/db/webhooks.sql', lock['files'])
+        self.assertIn('/docker-entrypoint-initdb.d/init-scripts/98-webhooks.sql', (runner.HERE / 'runner.py').read_text())
+
+
+if __name__ == '__main__': unittest.main(verbosity=2)

@@ -61,12 +61,139 @@
   var POCETNI_SMER = { naziv: "asc", broj: "asc", stanje: "asc", izmenjeno: "desc" };
 
   var indeks = [];
+  var a1Predaja = { generacija: 0, naCekanju: null };
+
+  function odbaciA1Predaju(poruka) {
+    a1Predaja.generacija++;
+    a1Predaja.naCekanju = null;
+    if ($("a1-fajlovi")) $("a1-fajlovi").value = "";
+    if ($("a1-predaja-fajlovi")) $("a1-predaja-fajlovi").replaceChildren();
+    if ($("a1-predaja-predmet")) {
+      var izbor = $("a1-predaja-predmet");
+      izbor.replaceChildren(el("option", null, "Izaberite predmet"));
+      izbor.options[0].value = "";
+    }
+    if ($("a1-predaja")) $("a1-predaja").hidden = true;
+    if (poruka && $("a1-predaja-stanje")) $("a1-predaja-stanje").textContent = poruka;
+  }
+
+  function prikaziA1Predaju() {
+    var q = a1Predaja.naCekanju;
+    if (!q || !$("a1-predaja")) return;
+    $("a1-predaja").hidden = false;
+    var lista = $("a1-predaja-fajlovi");
+    lista.replaceChildren();
+    q.fajlovi.forEach(function (f) {
+      var stavka = el("li", null, f.name + " · " + f.size.toLocaleString("sr-Latn-RS") + " B");
+      lista.append(stavka);
+    });
+    var izbor = $("a1-predaja-predmet"), prethodni = izbor.value;
+    izbor.replaceChildren(el("option", null, "Izaberite predmet"));
+    izbor.options[0].value = "";
+    if (izvor.stanje === "podaci") {
+      indeks.forEach(function (x) {
+        var p = x.p, id = String(p && p.id || "");
+        if (!id) return;
+        var naziv = String(p.naziv || "Predmet bez naziva");
+        if (p.broj) naziv += " · " + p.broj;
+        var op = el("option", null, naziv); op.value = id; izbor.append(op);
+      });
+      izbor.value = indeks.some(function (x) { return String(x.p.id) === prethodni; }) ? prethodni : "";
+      $("a1-predaja-stanje").textContent = indeks.length
+        ? "Izaberite predmet iz liste koju je Vindex učitao za ovaj nalog. Izbor fajla sam po sebi ništa ne šalje."
+        : "Nijedan postojeći predmet nije učitan. Fajlovi nisu poslati; možete zatvoriti ovaj izbor ili otvoriti postojeći tok „Nov predmet“.";
+    } else {
+      $("a1-predaja-stanje").textContent = "Predmeti nisu dostupni za izbor dok se lista ne učita. Fajlovi nisu poslati.";
+    }
+    $("a1-predaja-nastavi").disabled = izvor.stanje !== "podaci" || !izbor.value;
+  }
+
+  function inicijalizujA1Predaju() {
+    var dugme = $("a1-dodaj"), input = $("a1-fajlovi");
+    if (!primarni || !dugme || !input || dugme.dataset.povezano === "1") return;
+    dugme.dataset.povezano = "1";
+    function otvoriBirac() {
+      var s = window.VxSesija.stanje();
+      if (s.stanje !== window.VxSesija.STANJA.PRIJAVLJEN || !s.korisnik) return;
+      input.value = "";
+      input.click();
+    }
+    dugme.addEventListener("click", otvoriBirac);
+    $("a1-predaja-drugi").addEventListener("click", otvoriBirac);
+    input.addEventListener("change", function () {
+      var fajlovi = Array.prototype.slice.call(input.files || []);
+      if (!fajlovi.length) return;
+      var s = window.VxSesija.stanje();
+      if (s.stanje !== window.VxSesija.STANJA.PRIJAVLJEN || !s.korisnik) {
+        odbaciA1Predaju("Prijava više nije važeća. Fajlovi nisu poslati.");
+        return;
+      }
+      a1Predaja.generacija++;
+      a1Predaja.naCekanju = { fajlovi: fajlovi, korisnik: s.korisnik, predmetId: null, generacija: a1Predaja.generacija };
+      input.value = "";
+      prikaziA1Predaju();
+      $("a1-predaja-predmet").focus();
+    });
+    $("a1-predaja-predmet").addEventListener("change", prikaziA1Predaju);
+    $("a1-predaja-nastavi").addEventListener("click", function () {
+      var q = a1Predaja.naCekanju, s = window.VxSesija.stanje(), id = $("a1-predaja-predmet").value;
+      var dozvoljen = izvor.stanje === "podaci" && indeks.some(function (x) { return String(x.p.id) === id; });
+      if (!q || !dozvoljen || !id || s.stanje !== window.VxSesija.STANJA.PRIJAVLJEN || s.korisnik !== q.korisnik) {
+        $("a1-predaja-stanje").textContent = "Nije moguće potvrditi prijavu i izabrani predmet. Fajlovi nisu poslati.";
+        if (s.stanje !== window.VxSesija.STANJA.PRIJAVLJEN || s.korisnik !== (q && q.korisnik)) odbaciA1Predaju();
+        return;
+      }
+      q.predmetId = id;
+      q.generacija = a1Predaja.generacija;
+      $("a1-predaja").hidden = true;
+      location.hash = adresaPredmeta(id, "prijem");
+    });
+    $("a1-predaja-odustani").addEventListener("click", function () {
+      odbaciA1Predaju("Izbor je odbačen. Nijedan fajl nije poslat.");
+      dugme.focus();
+    });
+    window.VxSesija.naPromenu(function (novo, staro) {
+      var q = a1Predaja.naCekanju;
+      if (q && (novo.stanje !== window.VxSesija.STANJA.PRIJAVLJEN || novo.korisnik !== q.korisnik))
+        odbaciA1Predaju("Sesija se promenila. Neslati fajlovi su uklonjeni iz ovog prikaza.");
+      var prijavljen = novo.stanje === window.VxSesija.STANJA.PRIJAVLJEN;
+      dugme.hidden = !prijavljen;
+      prikaziA1Predaju();
+    });
+    window.addEventListener("hashchange", function () {
+      var q = a1Predaja.naCekanju;
+      if (!q || !q.predmetId) return;
+      var r = rutaIzAdrese();
+      if (!r || String(r.id || "") !== q.predmetId) odbaciA1Predaju("Odredište se promenilo. Fajlovi nisu poslati.");
+    });
+  }
+
+  function pripremiA1ZaPredmet(predmet) {
+    var q = a1Predaja.naCekanju;
+    if (!q || !q.predmetId) return;
+    var s = window.VxSesija.stanje(), id = String(predmet && predmet.id || "");
+    var potvrden = ruta && ruta.id === id && id === q.predmetId
+      && s.stanje === window.VxSesija.STANJA.PRIJAVLJEN && s.korisnik === q.korisnik
+      && indeks.some(function (x) { return String(x.p.id) === id; });
+    if (!potvrden || q.generacija !== a1Predaja.generacija) {
+      odbaciA1Predaju();
+      if ($("pd-poruka")) { $("pd-poruka").hidden = false; $("pd-poruka").dataset.stanje = "greska";
+        $("pd-poruka").textContent = "Prijava ili pristup izabranom predmetu nisu potvrđeni. Fajlovi nisu poslati."; }
+      return;
+    }
+    var ok = prijemPredmeta && prijemPredmeta.pripremiIzabraneFajlove(q.fajlovi, predmet.naziv);
+    odbaciA1Predaju();
+    if (!ok && $("pd-poruka")) { $("pd-poruka").hidden = false; $("pd-poruka").dataset.stanje = "greska";
+      $("pd-poruka").textContent = "Fajlovi nisu mogli da se pripreme u postojećoj formi. Ništa nije poslato; izaberite ih ponovo."; }
+    if (ok) $("pd-fajlovi").focus();
+  }
   /* Samo za proveru (kao __vxStanje): koliko predmeta ekran drži u memoriji. */
   window.__vxPredmetaUMemoriji = function () { return indeks.length; };
   function postaviPredmete(lista) {
     indeks = lista.map(function (p) {
       return { p: p, tekst: normalizuj([p.naziv, p.klijent, p.broj, p.sud, p.vrsta].concat(p.stranke || []).join(" ")) };
     });
+    prikaziA1Predaju();
   }
 
   function uporedi(a, b) {
@@ -264,6 +391,7 @@
       }
     }
     osvezi();
+    prikaziA1Predaju();
   }
 
   /* ── Panel: zahteva pažnju ─────────────────────────────────────────── */
@@ -377,7 +505,7 @@
     INVALID_RESPONSE: "Odgovor servera nije ispravan. Tekst se ne prikazuje.",
   };
 
-  var detalj = null, ruta = null, detaljPodaci = null, izabraniDok = null, radPredmeta = null, klijentiPredmeta = null, rocistaPredmeta = null, pitanjePredmeta = null, agentiPredmeta = null, dokazUnos = null, zastarelost = null, zadaciPredmeta = null, nacrtPredmeta = null, naplataPredmeta = null, prijemPredmeta = null, analizaPredmeta = null, ziviPregled = null, cekaDokument = null;
+  var detalj = null, ruta = null, detaljPodaci = null, izabraniDok = null, radPredmeta = null, klijentiPredmeta = null, rocistaPredmeta = null, pitanjePredmeta = null, agentiPredmeta = null, dokazUnos = null, zastarelost = null, zadaciPredmeta = null, nacrtPredmeta = null, naplataPredmeta = null, prijemPredmeta = null, analizaPredmeta = null, ziviPregled = null, cekaDokument = null, beniTarget=null;
   /* Samo za proveru: šta ekran detalja drži u memoriji. */
   window.__vxDetaljUMemoriji = function () {
     return { predmet: detaljPodaci ? detaljPodaci.predmet.id : null, dokumenata: detaljPodaci ? detaljPodaci.dokumenti.length : 0,
@@ -542,6 +670,8 @@
     if (zadaciPredmeta) zadaciPredmeta.postavi(v.predmet, !!ruta && ruta.odeljak === "rad");
     if (ziviPregled) ziviPregled.postavi(v.predmet, !!ruta && ruta.odeljak === "pregled");
     prikaziOdeljak();
+    pripremiA1ZaPredmet(v.predmet);
+    if(beniTarget&&beniTarget.predmet_id===v.predmet.id&&beniTarget.actor===window.VxSesija.stanje().korisnik){var bt=beniTarget;beniTarget=null;if(bt.kind==='source'){cekaDokument=bt.document_id;prikaziOdeljak();}else nacrtPredmeta.beniOtvori(bt.predmet_id,bt.target_id);}
   }
 
   function prikaziDokumentStanje(v) {
@@ -641,7 +771,10 @@
     if (v.vrsta === "dokument") { prikaziDokumentTekst(v); return; }
     if (v.stanje === "greska") {
       var g = GRESKA_PREDMETA[v.greska && v.greska.kod] || GRESKA_PREDMETA.SERVER_ERROR;
-      prikaziStanjePredmeta(g[0], g[1], "greska-" + String((v.greska && v.greska.kod) || "nepoznato").toLowerCase());
+      var neuspeoA1 = a1Predaja.naCekanju && ruta && a1Predaja.naCekanju.predmetId === ruta.id;
+      if (neuspeoA1) odbaciA1Predaju();
+      prikaziStanjePredmeta(g[0], g[1] + (neuspeoA1 ? " Fajlovi nisu poslati; pristup izabranom predmetu nije potvrđen." : ""),
+        "greska-" + String((v.greska && v.greska.kod) || "nepoznato").toLowerCase());
     } else {
       var t = STANJE_PREDMETA[v.stanje] || GRESKA_PREDMETA.SERVER_ERROR;
       prikaziStanjePredmeta(t[0], t[1], v.stanje);
@@ -985,9 +1118,17 @@
       var prijavljen = window.VxSesija.stanje().stanje === window.VxSesija.STANJA.PRIJAVLJEN;
       $("nov-predmet-link").hidden = !prijavljen;
       $("pretraga-link").hidden = !prijavljen;
+      if (primarni) $("a1-dodaj").hidden = !prijavljen;
     };
+    inicijalizujA1Predaju();
     window.VxSesija.naPromenu(uskladiNovLink);
     window.addEventListener("hashchange", primeniRutu);
+    window.addEventListener('vx:beni-ready',function(){window.VxBeni.napravi({sesija:window.VxSesija,api:window.VxApi,onClear:function(){beniTarget=null;},navigate:function(a){
+      if(nacrtPredmeta&&!nacrtPredmeta.beniOdlazak())return false;
+      if(ruta&&ruta.id===a.predmet_id){location.hash=adresaPredmeta(a.predmet_id,a.kind==='source'?'dokumenti':'nacrt');if(a.kind==='source'){cekaDokument=a.document_id;prikaziOdeljak();}else nacrtPredmeta.beniOtvori(a.predmet_id,a.target_id);}
+      else{beniTarget=Object.assign({actor:window.VxSesija.stanje().korisnik},a);location.hash=adresaPredmeta(a.predmet_id,a.kind==='source'?'dokumenti':'nacrt');}
+      return true;
+    }});},{once:true});
     $("iz-pdf").addEventListener("click", preuzmiIzvestaj);
 
     kontrolerLive.pokreni();

@@ -707,6 +707,8 @@ app.include_router(interni_router)
 app.include_router(push_router)
 app.include_router(export_router)
 app.include_router(drafting_router)
+from routers.beni import router as beni_router
+app.include_router(beni_router)
 app.include_router(dokument_router)
 app.include_router(komentari_router)
 app.include_router(praksa_router)
@@ -781,6 +783,8 @@ app.include_router(digital_twin_router)
 app.include_router(auto_discovery_router)
 app.include_router(learning_router)
 app.include_router(style_checker_router)
+from routers.office_style import router as office_style_router
+app.include_router(office_style_router)
 app.include_router(knowledge_transfer_router)
 app.include_router(client_twin_router)
 app.include_router(confidence_audit_router)
@@ -1279,6 +1283,28 @@ async def _perf_tracking(request: Request, call_next):
             del _ERR_LOG[:1000]
 
     return resp
+
+
+@app.middleware("http")
+async def _smart_intake_original_no_store(request: Request, call_next):
+    """Prevent caching every outcome of the authenticated original read.
+
+    Route-level headers cover successful downloads, but FastAPI-generated
+    401/404/503 responses can bypass those headers. Keep this narrowly scoped
+    to the exact original endpoint shape so errors cannot be cached across
+    identities either.
+    """
+    response = await call_next(request)
+    parts = request.url.path.split("/")
+    if (request.method == "GET" and len(parts) == 6 and parts[1:4] == ["api", "smart-intake", "jobs"]
+            and bool(parts[4]) and parts[5] == "original"):
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        vary = {value.strip() for value in response.headers.get("Vary", "").split(",") if value.strip()}
+        vary.add("Authorization")
+        response.headers["Vary"] = ", ".join(sorted(vary))
+    return response
 
 
 # ─── Modeli zahteva ───────────────────────────────────────────────────────────

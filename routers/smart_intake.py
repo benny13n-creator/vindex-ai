@@ -44,9 +44,10 @@ import time
 import uuid
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import List
+from typing import Annotated, List
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Request, UploadFile, File
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, Request, UploadFile, File, Form
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from typing import Optional
 
@@ -168,13 +169,35 @@ async def upload_intake_documents(
     request: Request,
     files: List[UploadFile] = File(...),
     user: dict = Depends(get_current_user),
+    receipt_ids: Annotated[Optional[List[str]], Form()] = None,
 ):
     """Batch upload — 202 + job_id po fajlu ODMAH, obrada (OCR/klasifikacija/
     ekstrakcija) u pozadini preko IntakeWorker-a (shared/intake_worker.py).
     Nikad sinhrono čeka tu obradu — to je cela poenta Postgres-backed
     queue-a (ADR-0002)."""
+    from shared.email_ingress_context import intake_source
+    source = intake_source(user["user_id"], receipt_ids)
     if not files:
         raise HTTPException(status_code=422, detail="Nijedan fajl nije poslat.")
+
+    # N02: receipt_ids are opaque per-intake identities, not authorization.
+    # They are accepted only as a one-to-one multipart list and are always
+    # namespaced by the authenticated owner below. Old callers that omit the
+    # field remain explicitly in the temporary legacy content-only mode.
+    receipt_mode = receipt_ids is not None
+    normalized_receipt_ids: list[Optional[str]] = [None] * len(files)
+    if receipt_mode:
+        if len(receipt_ids) != len(files):
+            raise HTTPException(status_code=422, detail="Za svaki fajl mora postojati jedan receipt_id.")
+        try:
+            parsed_receipts = [uuid.UUID(value) for value in receipt_ids]
+            if any(receipt.version != 4 for receipt in parsed_receipts):
+                raise ValueError("receipt_id must be a random UUID v4")
+            normalized_receipt_ids = [str(receipt) for receipt in parsed_receipts]
+        except (ValueError, TypeError, AttributeError):
+            raise HTTPException(status_code=422, detail="Neispravan receipt_id.")
+        if len(set(normalized_receipt_ids)) != len(normalized_receipt_ids):
+            raise HTTPException(status_code=422, detail="receipt_id mora biti jedinstven u okviru prijema.")
 
     from uploaded_doc.extractor import IMAGE_SUFFIXES, PORUKA_NIJE_JPEG_PNG, format_slike_po_sadrzaju
 
@@ -184,6 +207,14 @@ async def upload_intake_documents(
     _preostali: list[str] = []
 
     for _idx, f in enumerate(files):
+        receipt_id = normalized_receipt_ids[_idx]
+
+        def outcome(**values):
+            value = {"filename": f.filename, **values}
+            if receipt_id is not None:
+                value["receipt_id"] = receipt_id
+            return value
+
         # Program Omega, Master Sprint 001 -- large-batch time budget (see
         # _UPLOAD_TIME_BUDGET_S's own docstring above). Checked BEFORE
         # starting a new file, never mid-file -- a file already in progress
@@ -197,32 +228,31 @@ async def upload_intake_documents(
             break
         suffix = Path(f.filename or "").suffix.lower()
         if suffix not in _ALLOWED_UPLOAD_SUFFIXES:
-            results.append({
-                "filename": f.filename, "ok": False,
-                "greska": "Nepodržan format fajla. Podržano: PDF, DOCX, TXT, JPG, PNG.",
-            })
+            results.append(outcome(ok=False, ishod="odbijeno",
+                greska="Nepodržan format fajla. Podržano: PDF, DOCX, TXT, JPG, PNG."))
             continue
 
         raw = await f.read()
         if len(raw) > _MAX_UPLOAD_BYTES:
-            results.append({"filename": f.filename, "ok": False, "greska": "Fajl je prevelik (max 25MB)."})
+            results.append(outcome(ok=False, ishod="odbijeno", greska="Fajl je prevelik (max 25MB)."))
             continue
         if len(raw) < 1:
-            results.append({"filename": f.filename, "ok": False, "greska": "Fajl je prazan."})
+            results.append(outcome(ok=False, ishod="odbijeno", greska="Fajl je prazan."))
             continue
         # NS3-B: fotografija po SADRŽAJU (JPEG/PNG), ne po ekstenziji -- odbijena odmah, bez čuvanja i bez posla.
         if suffix in IMAGE_SUFFIXES and format_slike_po_sadrzaju(raw[:8]) is None:
-            results.append({"filename": f.filename, "ok": False, "greska": PORUKA_NIJE_JPEG_PNG})
+            results.append(outcome(ok=False, ishod="odbijeno", greska=PORUKA_NIJE_JPEG_PNG))
             continue
         # N1 (2026-10-26): isto pravilo za PDF i DOCX. Ranije je npr. tekst pod imenom „ugovor.docx“ bio primljen,
         # šifrovan i sačuvan, pa ga je worker ponavljao kao prolaznu grešku do konačnog „failed“ (minutima).
         # PDF zaglavlje sme biti u prvih 1024 bajta (isto kao čitači PDF-a); DOCX je ZIP paket.
         if suffix in _POTPIS_SADRZAJA and not _POTPIS_SADRZAJA[suffix](raw):
-            results.append({"filename": f.filename, "ok": False, "greska": _PORUKA_SADRZAJ[suffix]})
+            results.append(outcome(ok=False, ishod="odbijeno", greska=_PORUKA_SADRZAJ[suffix]))
             continue
 
         content_sha256 = hashlib.sha256(raw).hexdigest()
-        idempotency_key = f"{user['user_id']}:{content_sha256}"
+        idempotency_key = (f"{user['user_id']}:receipt:v1:{receipt_id}" if receipt_id is not None
+                           else f"{user['user_id']}:{content_sha256}")
 
         # Program Intake Sprint 002 (2026-08-05) -- pre-check PRE storage
         # upload-a, ne posle. Fork C ovog sprinta je dokazao da je stari kod
@@ -238,35 +268,96 @@ async def upload_intake_documents(
         # except bloku ispod).
         try:
             _existing_job = await asyncio.to_thread(
-                lambda: supa.table("intake_jobs").select("id").eq("idempotency_key", idempotency_key).maybe_single().execute()
+                lambda: supa.table("intake_jobs").select("id,content_sha256,storage_path").eq("idempotency_key", idempotency_key).maybe_single().execute()
             )
         except Exception:
             _existing_job = None
         _existing_job_data = _existing_job.data if _existing_job else None
         if _existing_job_data:
-            results.append({"filename": f.filename, "ok": True, "job_id": _existing_job_data["id"], "already_submitted": True})
+            if receipt_id is not None and _existing_job_data.get("content_sha256") != content_sha256:
+                results.append(outcome(ok=False, ishod="odbijeno",
+                    greska="Ovaj prijem je već vezan za drugačiji sadržaj. Započnite novi prijem za izmenjeni fajl."))
+                continue
+            results.append(outcome(ok=True, ishod="prihvaceno", job_id=_existing_job_data["id"], already_submitted=True))
             continue
 
-        storage_key = f"{user['user_id']}/{uuid.uuid4().hex}"
-
+        if receipt_id is not None:
+            # A private deterministic object path is also the durable first-
+            # byte binding for a receipt if Storage accepted an object but the
+            # queue write never happened. The server-owned object metadata is
+            # checked before retry; the authenticated owner remains in the
+            # path and queue key. The receipt ID itself is not authorization.
+            storage_key = f"{user['user_id']}/receipt/{receipt_id}"
+        else:
+            storage_key = f"{user['user_id']}/{uuid.uuid4().hex}"
         try:
             encrypted = await asyncio.to_thread(_encrypt, raw)
             bucket = supa.storage.from_(_STORAGE_BUCKET)
-            await asyncio.to_thread(
-                lambda: bucket.upload(
-                    path=storage_key,
-                    file=encrypted,
-                    file_options={"content-type": "application/octet-stream", "upsert": "false"},
-                )
-            )
         except Exception as exc:
-            logger.error("[SMART_INTAKE] storage upload greška za %s: %s", f.filename, exc)
-            results.append({"filename": f.filename, "ok": False, "greska": "Greška pri čuvanju fajla."})
+            logger.error("[SMART_INTAKE] encryption/storage setup greška za %s: %s", f.filename, exc)
+            results.append(outcome(ok=False, ishod="odbijeno", greska="Fajl nije sačuvan; prijem nije započet."))
             continue
+        receipt_object_exists = False
+        if receipt_id is not None:
+            try:
+                object_info = await asyncio.to_thread(lambda: bucket.info(storage_key))
+            except Exception as exc:
+                if str(getattr(exc, "status", "")) == "404":
+                    object_info = None
+                else:
+                    logger.warning("[SMART_INTAKE] status stabilnog receipt objekta nije poznat (key=%s): %s", storage_key, exc)
+                    results.append(outcome(ok=False, ishod="nepoznato", greska="Ishod prethodnog čuvanja nije poznat. Ponovite isti prijem sa istim receipt_id."))
+                    continue
+            if object_info is not None:
+                object_metadata = object_info.get("metadata") or {}
+                stored_receipt_hash = object_metadata.get("vindex_receipt_sha256")
+                if not stored_receipt_hash:
+                    results.append(outcome(ok=False, ishod="nepoznato", greska="Postojeći objekat prijema nema proverljiv otisak sadržaja."))
+                    continue
+                if stored_receipt_hash != content_sha256:
+                    results.append(outcome(ok=False, ishod="odbijeno", greska="Ovaj receipt_id je već vezan za drugačiji sadržaj."))
+                    continue
+                receipt_object_exists = True
+
+        if not receipt_object_exists:
+            try:
+                await asyncio.to_thread(
+                    lambda: bucket.upload(
+                        path=storage_key,
+                        file=encrypted,
+                        file_options={
+                            "content-type": "application/octet-stream",
+                            "upsert": "false",
+                            **({"metadata": {"vindex_receipt_sha256": content_sha256}} if receipt_id is not None else {}),
+                        },
+                    )
+                )
+            except Exception as exc:
+                logger.error("[SMART_INTAKE] storage upload greška za %s: %s", f.filename, exc)
+                if receipt_id is None:
+                    results.append(outcome(ok=False, ishod="nepoznato", greska="Ishod čuvanja nije potvrđen."))
+                    continue
+                # The object may have been accepted before the error. Query its
+                # server-owned metadata; never overwrite or delete an uncertain
+                # receipt object. Same-hash retries can continue; other bytes
+                # are rejected; an unreadable status remains unknown.
+                try:
+                    after_error = await asyncio.to_thread(lambda: bucket.info(storage_key))
+                    after_hash = ((after_error or {}).get("metadata") or {}).get("vindex_receipt_sha256")
+                except Exception:
+                    after_hash = None
+                if after_hash == content_sha256:
+                    receipt_object_exists = True
+                elif after_hash is not None:
+                    results.append(outcome(ok=False, ishod="odbijeno", greska="Ovaj receipt_id je već vezan za drugačiji sadržaj."))
+                    continue
+                else:
+                    results.append(outcome(ok=False, ishod="nepoznato", greska="Ishod čuvanja nije potvrđen. Ponovite isti prijem sa istim receipt_id."))
+                    continue
 
         try:
             job_id = await intake_queue.enqueue_job(
-                source="dropzone",
+                source=source,
                 content_sha256=content_sha256,
                 storage_path=storage_key,
                 uploaded_by=user["user_id"],
@@ -282,12 +373,76 @@ async def upload_intake_documents(
             # blob ostaje trajno sirotce (INTAKE-002). Best-effort: ako i
             # brisanje padne, samo se loguje -- klijent i dalje dobija istu
             # honest "ok: False" poruku kao pre.
+            if receipt_id is None:
+                try:
+                    await asyncio.to_thread(lambda: bucket.remove([storage_key]))
+                except Exception as _ce:
+                    logger.warning("[SMART_INTAKE] orphan cleanup neuspesan za %s (key=%s): %s", f.filename, storage_key, _ce)
+                results.append(outcome(ok=False, ishod="nepoznato", greska="Ishod prijema nije potvrđen."))
+                continue
+            # The RPC may have committed and only its response may have been
+            # lost. Reconcile by the stable owner-bound receipt key before
+            # describing the request as failed. Never delete an object shown
+            # by the persisted job as its current storage_path.
             try:
-                await asyncio.to_thread(lambda: bucket.remove([storage_key]))
-            except Exception as _ce:
-                logger.warning("[SMART_INTAKE] orphan cleanup neuspesan za %s (key=%s): %s", f.filename, storage_key, _ce)
-            results.append({"filename": f.filename, "ok": False, "greska": "Greška pri prijemu dokumenta."})
+                confirmed = await asyncio.to_thread(
+                    lambda: supa.table("intake_jobs").select("id,content_sha256,storage_path")
+                        .eq("idempotency_key", idempotency_key).maybe_single().execute()
+                )
+                confirmed_job = confirmed.data if confirmed else None
+            except Exception:
+                confirmed_job = None
+            if confirmed_job and confirmed_job.get("content_sha256") == content_sha256:
+                if confirmed_job.get("storage_path") != storage_key:
+                    try:
+                        await asyncio.to_thread(lambda: bucket.remove([storage_key]))
+                    except Exception as cleanup_exc:
+                        logger.warning("[SMART_INTAKE] cleanup neuspelog konkurentnog upload-a nije potvrđen (key=%s): %s", storage_key, cleanup_exc)
+                results.append(outcome(ok=True, ishod="prihvaceno", job_id=confirmed_job["id"], already_submitted=True))
+            elif confirmed_job:
+                try:
+                    await asyncio.to_thread(lambda: bucket.remove([storage_key]))
+                except Exception:
+                    pass
+                results.append(outcome(ok=False, ishod="odbijeno", greska="Ovaj prijem je već vezan za drugačiji sadržaj."))
+            else:
+                # The queue outcome cannot be proven. Keep the object because
+                # a committed row may still reference it; the same receipt ID
+                # is the only safe client retry key.
+                results.append(outcome(ok=False, ishod="nepoznato", greska="Ishod prijema nije potvrđen. Ponovite isti prijem sa istim receipt_id."))
             continue
+
+        if receipt_id is not None:
+            # Do not mutate a pre-existing job's display metadata when an RPC
+            # race/retry returned somebody else's already-accepted job.
+            try:
+                confirmed = await asyncio.to_thread(
+                    lambda: supa.table("intake_jobs").select("id,content_sha256,storage_path")
+                        .eq("idempotency_key", idempotency_key).maybe_single().execute()
+                )
+                confirmed_job = confirmed.data if confirmed else None
+            except Exception:
+                confirmed_job = None
+            if not confirmed_job:
+                results.append(outcome(ok=False, ishod="nepoznato",
+                    greska="Posao je možda primljen, ali njegovo stanje nije potvrđeno. Ponovite isti prijem sa istim receipt_id."))
+                continue
+            if confirmed_job.get("content_sha256") != content_sha256:
+                if confirmed_job.get("storage_path") != storage_key:
+                    try:
+                        await asyncio.to_thread(lambda: bucket.remove([storage_key]))
+                    except Exception:
+                        pass
+                results.append(outcome(ok=False, ishod="odbijeno", greska="Ovaj prijem je već vezan za drugačiji sadržaj."))
+                continue
+            if confirmed_job.get("storage_path") != storage_key:
+                try:
+                    await asyncio.to_thread(lambda: bucket.remove([storage_key]))
+                except Exception as cleanup_exc:
+                    logger.warning("[SMART_INTAKE] cleanup konkurentnog duplikatnog objekta nije potvrđen (key=%s): %s", storage_key, cleanup_exc)
+                results.append(outcome(ok=True, ishod="prihvaceno", job_id=confirmed_job["id"], already_submitted=True))
+                continue
+            job_id = confirmed_job["id"]
 
         # Best-effort follow-up upis (original_filename/mime_type) — NIJE deo
         # atomske enqueue_intake_job RPC transakcije (ADR-0001), namerno: to
@@ -306,7 +461,10 @@ async def upload_intake_documents(
         except Exception as exc:
             logger.warning("[SMART_INTAKE] filename/mime upis neuspešan (non-fatal) za job=%s: %s", job_id[:8], exc)
 
-        results.append({"filename": f.filename, "ok": True, "job_id": job_id})
+        if receipt_id is None:
+            results.append(outcome(ok=True, ishod="prihvaceno", job_id=job_id))
+            continue
+        results.append(outcome(ok=True, ishod="prihvaceno", job_id=confirmed_job["id"]))
 
     logger.info("[SMART_INTAKE] batch upload: %d fajlova, %d uspešno prijavljeno", len(files), sum(1 for r in results if r["ok"]))
     # Program Omega, Master Sprint 001 -- `nastavlja`/`preostali_fajlovi` are
@@ -316,6 +474,7 @@ async def upload_intake_documents(
     # in a follow-up call to THIS SAME endpoint without risking a duplicate
     # job for anything already accepted in this response's own `rezultati`.
     return {
+        "idempotency_mode": "receipt_v1" if receipt_mode else "legacy_content",
         "rezultati": results,
         "ukupno": len(files),
         "nastavlja": bool(_preostali),
@@ -466,6 +625,66 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
             } if d["review"] else None,
         } for d in all_documents],
     }
+
+
+@router.get("/jobs/{job_id}/original")
+@limiter.limit("20/minute")
+async def intake_job_original(job_id: str, request: Request, user: dict = Depends(get_current_user)):
+    """Preuzmi original upravo ovog prijema pre i posle prikačivanja.
+
+    Identitet izvora i storage putanja dolaze isključivo iz posla koji je
+    server pronašao za prijavljenog vlasnika. Klijent šalje samo job ID;
+    original se dešifruje istim worker putem i proverava prema SHA-256 koji
+    je zabeležen pri prijemu. Preuzimanje ne potvrđuje pregled dokumenta.
+    """
+    from urllib.parse import quote as _quote
+
+    uid = user["user_id"]
+    supa = _get_supa()
+    result = await asyncio.to_thread(
+        lambda: supa.table("intake_jobs")
+            .select("id,uploaded_by,storage_path,original_filename,content_sha256")
+            .eq("id", job_id)
+            .eq("uploaded_by", uid)
+            .maybe_single()
+            .execute()
+    )
+    if not result or not result.data:
+        raise HTTPException(status_code=404, detail="Posao nije pronađen.")
+
+    job = result.data
+    storage_path = job.get("storage_path")
+    expected_hash = job.get("content_sha256")
+    if not isinstance(storage_path, str) or not storage_path or not isinstance(expected_hash, str) \
+            or not re.fullmatch(r"[0-9a-f]{64}", expected_hash):
+        raise HTTPException(status_code=404, detail="Original ovog prijema nije dostupan.")
+
+    try:
+        from shared.intake_worker import worker as _intake_worker
+
+        original = await _intake_worker._download_and_decrypt(storage_path)
+        actual_hash = hashlib.sha256(original).hexdigest()
+        if actual_hash != expected_hash:
+            raise ValueError("original hash mismatch")
+    except Exception as exc:
+        logger.warning("[SMART_INTAKE] original nije dostupan za job=%s (%s)", job_id[:8], type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Original trenutno nije moguće preuzeti.")
+
+    name = str(job.get("original_filename") or ("original-" + job_id[:8])).replace("\\", "/").rsplit("/", 1)[-1]
+    name = "".join(ch for ch in name if ord(ch) >= 32 and ord(ch) != 127)[:180].strip() or ("original-" + job_id[:8])
+    ascii_name = name.encode("ascii", "replace").decode("ascii").replace('"', "").replace("\\", "")
+    return StreamingResponse(
+        iter([original]),
+        media_type="application/octet-stream",
+        headers={
+            "Content-Disposition": 'attachment; filename="%s"; filename*=UTF-8\'\'%s' % (ascii_name, _quote(name)),
+            "Content-Length": str(len(original)),
+            "Cache-Control": "private, no-store",
+            "Pragma": "no-cache",
+            "X-Content-Type-Options": "nosniff",
+            "Vary": "Authorization",
+        },
+    )
 
 
 @router.post("/jobs/{job_id}/review/resolve")
@@ -683,7 +902,7 @@ async def correct_entity(
 
     job_res = await asyncio.to_thread(
         lambda: supa.table("intake_jobs")
-            .select("id")
+            .select("id,predmet_id")
             .eq("id", job_id)
             .eq("uploaded_by", user["user_id"])
             .maybe_single()
@@ -719,6 +938,10 @@ async def correct_entity(
     except Exception as ae:
         logger.warning("[SMART_INTAKE] entity_corrected audit log greška: %s", ae)
 
+    if job_res.data.get('predmet_id'):
+        from shared.beni import refresh_matter
+        projection=await refresh_matter(supa,user['user_id'],job_res.data['predmet_id'])
+        if projection['status']!='DISABLED':result['beni_sync']=projection['status']
     return result
 
 
@@ -1115,6 +1338,8 @@ class FinalizeReq(BaseModel):
     # recover afterward. Passing predmet_id attaches this job's document to
     # an already-finalized case instead of creating a new one.
     predmet_id: Optional[str] = Field(default=None, max_length=64)
+    # A pre-existing explicit per-event task bypasses defaults, never permissions.
+    use_preparation_rules: bool = True
 
 
 def _compute_finalize_wait_s(job: dict) -> Optional[float]:
@@ -1148,6 +1373,7 @@ async def finalize_intake_job(
     job_id: str,
     request: Request,
     body: FinalizeReq,
+    background_tasks: BackgroundTasks,
     user: dict = Depends(get_current_user),
 ):
     """Thin HTTP-rate-limited wrapper — see `_finalize_intake_job_core`'s own
@@ -1163,7 +1389,18 @@ async def finalize_intake_job(
     before choosing this design over looping the decorated function
     directly, which would have started failing with 429s partway through
     any batch bigger than 20). Pure extraction — zero logic changed."""
-    return await _finalize_intake_job_core(job_id, request, body, user)
+    result=await _finalize_intake_job_core(job_id, request, body, user)
+    if result.get('ok'):
+        from shared.preparation_rules import record_linkage
+        await record_linkage(_get_supa(),user['user_id'],job_id,result)
+        from shared.beni import refresh_matter
+        projection=await refresh_matter(_get_supa(),user['user_id'],result.get('predmet_id'))
+        if projection['status']!='DISABLED':result['beni_sync']=projection['status']
+    if body.predmet_id and body.use_preparation_rules and result.get('ok'):
+        from routers.multi_agent import AgentReq,run_agent
+        selected=await run_agent(AgentReq(task='',predmet_id=body.predmet_id,prijem_jobovi=[job_id]),request,background_tasks,user=user)
+        result['preparation']=selected
+    return result
 
 
 # ─── S6: identitet i trajnost NEW_CLIENT_LINKED dogadjaja ────────────────────
@@ -1969,7 +2206,7 @@ async def _finalize_intake_job_jezgro(
         # događaja dobija drugi identitet i drugi DOCUMENT_ACCEPTED (PR #62, nezavisni pregled L1).
         if postojeci.get("source_intake_job_id") == job_id:
             vec_prikacenih += 1
-        dokumenti_rezultat.append({"document_id": doc_id, "povezan": True, "razlog": razlog})
+        dokumenti_rezultat.append({"document_id": doc_id, "povezan": True, "razlog": razlog, "predmet_dokument_id": postojeci["id"]})
         logger.info(
             "[SMART_INTAKE] job=%s dok=%s isti sadržaj već postoji u OVOM predmetu (%s) -- bez novog reda (%s).",
             job_id[:8], doc_id[:8], postojeci["id"][:8], razlog,

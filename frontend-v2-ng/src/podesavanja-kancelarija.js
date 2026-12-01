@@ -18,9 +18,72 @@
   var ID = /^[A-Za-z0-9-]{1,64}$/;
   function tekst(v) { return String(v == null ? "" : v).trim(); }
 
+  // A small configuration form inside the existing office settings surface.
+  function preparationSettings(o) {
+    var d=root.document,$=function(id){return d.getElementById(id);},bank=null,epoch=0,editing=null;
+    function message(t){$('pr-status').textContent=t;}
+    function draw(){
+      $('pr-items').replaceChildren();
+      if(!bank)return;
+      bank.items.forEach(function(r){
+        var li=d.createElement('li');li.className='people__item';li.dataset.rule=r.id;
+        var p=d.createElement('p');p.textContent=r.summary.preparation+' · verzija '+r.version+' · '+({DRAFT:'Čeka potvrdu',ACTIVE:'Aktivno',PAUSED:'Pauzirano',SUPERSEDED:'Ranija verzija'}[r.state]||r.state);
+        li.appendChild(p);
+        var names=r.instruction.matter_ids.map(function(id){var op=Array.from($('pr-matter').options).find(function(o){return o.value===id;});return op?op.textContent:'Predmet — proverite dostupnost';});
+        var desc=d.createElement('p');desc.textContent='Predmeti: '+names.join(', ')+'. '+r.summary.task+' '+r.summary.sources+' '+r.summary.stop+' '+r.summary.limit;li.appendChild(desc);
+        $('pr-items').appendChild(li);
+        if(r.state!=='SUPERSEDED'){
+          var edit=d.createElement('button');edit.className='text-btn text-btn--line';edit.textContent='Izmeni uputstvo';edit.dataset.editRule=r.id;
+          edit.onclick=function(){editing=r;$('pr-purpose').value=r.instruction.purpose;Array.from($('pr-matter').options).forEach(function(op){op.selected=r.instruction.matter_ids.includes(op.value);});$('pr-trigger').value=r.instruction.triggers.length===2?'both':r.instruction.triggers[0];$('pr-task').value=r.instruction.task;$('pr-action').value=r.instruction.expert_action;message('Izmena materijalnog sadržaja biće novi neaktivan predlog; potrebna je nova izričita potvrda.');$('pr-form').scrollIntoView();};li.appendChild(edit);
+        }
+        if(r.state==='DRAFT'||r.state==='PAUSED'){
+          var button=d.createElement('button');button.className='text-btn text-btn--line';button.textContent='Potvrdi ovo uputstvo';button.dataset.confirmRule=r.id;
+          button.addEventListener('click',async function(){
+            var gen=epoch;button.disabled=true;
+            var response=await o.api.send('/api/kancelarija/priprema/'+r.id+'/potvrdi',{metod:'POST',token:o.sesija.token(),telo:{expected_revision:bank.revision,version:r.version,sha256:r.sha256}});
+            if(gen!==epoch)return;
+            if(!response.ok){message('Potvrda nije izvršena. Učitajte tačno važeću verziju.');button.disabled=false;return;}
+            bank=response.podaci;draw();
+          });li.appendChild(button);
+        }
+        if(r.state==='ACTIVE'){
+          var pause=d.createElement('button');pause.className='text-btn text-btn--line';pause.textContent='Pauziraj uputstvo';pause.dataset.pauseRule=r.id;
+          pause.addEventListener('click',async function(){var gen=epoch;pause.disabled=true;var result=await o.api.send('/api/kancelarija/priprema/'+r.id+'/pauziraj',{metod:'POST',token:o.sesija.token(),telo:{expected_revision:bank.revision,version:r.version,sha256:r.sha256}});if(gen!==epoch)return;if(result.ok){bank=result.podaci;draw();}else{message('Pauza nije potvrđena. Ponovo učitajte stanje.');pause.disabled=false;}});li.appendChild(pause);
+        }
+      });
+      message(bank.items.length?'Sačuvana uputstva; nepotvrđen predlog ne pokreće pripremu.':'Nema uputstva. Postojeći pojedinačni zadatak ostaje dostupan.');
+    }
+    async function open(){
+      var gen=++epoch;bank=null;editing=null;$('pr-form').hidden=true;$('pr-items').replaceChildren();message('Učitavanje uputstava…');
+      var r=await o.api.get('/api/kancelarija/priprema',{token:o.sesija.token()});
+      if(gen!==epoch)return;
+      if(!r.ok){message('Uputstvima upravlja postojeći administrator kancelarije.');return;}
+      bank=r.podaci;draw();
+      var matters=await o.api.get('/api/predmeti',{token:o.sesija.token()});if(gen!==epoch)return;
+      $('pr-matter').replaceChildren();
+      if(!matters.ok){message('Predmeti nisu učitani; predlog nije moguće sačuvati.');return;}
+      (matters.podaci.predmeti||[]).forEach(function(m){var op=d.createElement('option');op.value=m.id;op.textContent=m.naziv;$('pr-matter').appendChild(op);});
+      draw();
+      $('pr-form').hidden=false;
+    }
+    $('pr-form').addEventListener('submit',async function(e){
+      e.preventDefault();if(!bank)return;var gen=epoch;
+      $('pr-save').disabled=true;message('Čuvanje predloga…');
+      var tr=$('pr-trigger').value;
+      var body={expected_revision:bank.revision,instruction:{purpose:$('pr-purpose').value,task:$('pr-task').value,matter_ids:Array.from($('pr-matter').selectedOptions).map(function(op){return op.value;}),triggers:tr==='both'?['manual','email']:[tr],expert_action:$('pr-action').value}};
+      if(editing){body.version=editing.version;body.sha256=editing.sha256;}
+      var r=await o.api.send('/api/kancelarija/priprema'+(editing?'/'+editing.id:''),{metod:editing?'PATCH':'POST',token:o.sesija.token(),telo:body});
+      if(gen!==epoch)return;$('pr-save').disabled=false;
+      if(!r.ok){message('Predlog nije potvrđen kao sačuvan. Otvorite ponovo stanje.');return;}
+      editing=null;bank=r.podaci;draw();
+    });
+    return {open:open,close:function(){epoch++;bank=null;$('pr-items').replaceChildren();$('pr-form').hidden=true;message('');}};
+  }
+
   function napravi(o) {
     var d = root.document, $ = function (id) { return d.getElementById(id); };
     var sesija = o.sesija, api = o.api, gen = 0, era = 0, kontrola = null, otvoren = false, podaci = null, zauzeto = false, potvrda = null;
+    var priprema=preparationSettings(o);
 
     function el(tag, cls, t) { var e = d.createElement(tag); if (cls) e.className = cls; if (t != null) e.textContent = t; return e; }
     function poruka(id, st, t) { var n = $(id); n.hidden = !st; n.textContent = t || ""; if (st) n.dataset.stanje = st; else delete n.dataset.stanje; }
@@ -29,7 +92,7 @@
     /* `gen` redosled čitanja (svako `ucitaj` ga povećava); `era` se menja SAMO pri čišćenju (promena naloga,
        zatvaranje) — radnja proverava eru, inače bi njeno sopstveno osvežavanje progutalo poruku o ishodu. */
     function ocisti() {
-      era++; gen++; if (kontrola) kontrola.abort(); kontrola = null;
+      priprema.close();era++; gen++; if (kontrola) kontrola.abort(); kontrola = null;
       podaci = null; zauzeto = false; potvrda = null;
       $("pn-kanc-podaci").hidden = true;
       $("pn-kanc-naziv").textContent = ""; $("pn-kanc-uloga").textContent = "";
@@ -182,7 +245,7 @@
 
     function pokreni() {
       if (sesija.stanje().stanje !== sesija.STANJA.PRIJAVLJEN) { poruka("pn-kanc-stanje", "greska", "Prijavite se da biste videli kancelariju."); return; }
-      ucitaj();
+      ucitaj();priprema.open();
     }
     var odjavi = sesija.naPromenu(function (novo, staro) {
       if (novo.korisnik !== staro.korisnik || novo.stanje !== staro.stanje) { ocisti(); if (otvoren) pokreni(); }

@@ -81,7 +81,8 @@ def postavi_solo(monkeypatch):
     ns005_intake_fake.ukljuci(b)
     # `predmeti.case_dna` nema definiciju u migracijama; produkcija (read-only brojanje 2026-10-11): 0 od 148 redova
     # je NULL, 125 je '{}' — nov red dobija '{}'. Bez ovoga lažna baza vraća NULL, čega u produkciji nema.
-    b.podrazumevano.setdefault("predmeti", {}).update({"case_dna": {}, "observation_version": 0})   # 124: NOT NULL DEFAULT 0
+    b.podrazumevano.setdefault("predmeti", {}).update({"case_dna": {}, "observation_version": 0,
+                                                        "n06_source_revision": 0})   # 124 / proposed N07: NOT NULL DEFAULT 0
     import routers.case_dna as cd
     import routers.evidence as ev
     import shared.intake_classify as kl

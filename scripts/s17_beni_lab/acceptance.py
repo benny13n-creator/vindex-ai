@@ -1,0 +1,481 @@
+"""S17 native Beni target qualification; synthetic data, real Auth/PG/REST/Storage.
+
+Run only from the owned r13_ci_lab one-shot driver container. No auth/database
+overrides, manually signed user tokens, projection-card seed or production use.
+The app entrypoint supplies only the declared external model/vector doubles.
+"""
+from pathlib import Path
+import asyncio
+import concurrent.futures
+import copy
+import hashlib
+import io
+import json
+import os
+import re
+import threading
+import time
+import unittest
+import uuid
+import zipfile
+import xml.etree.ElementTree as ET
+
+from docx import Document
+from supabase import create_client
+from scripts.r13_ci_lab import acceptance as base
+from shared.beni_repository import SupabaseRepository, Conflict
+
+APP, GATEWAY, CONTROL = base.APP, base.GATEWAY, base.CONTROL
+req, ok, rest, login, boundary = base.req, base.ok, base.rest, base.login, base.boundary
+TRACE, PROOF = base.TRACE, {}
+
+
+def service_request(service, action):
+    request = {'service': service, 'action': action}
+    response = CONTROL / 'service-response.json'
+    response.unlink(missing_ok=True)
+    (CONTROL / 'service-request.json').write_text(json.dumps(request))
+    base.wait_file('service-response.json', 90)
+    value = json.loads(response.read_text())
+    assert value.get('ok') is True and value.get('request') == request, 'Owned control acknowledgement mismatch'
+    assert value.get('lab_only') is True, 'Control is not explicitly lab scoped'
+    return value
+
+
+def synthetic_docx():
+    document = Document()
+    document.add_paragraph('Organ: SYNTHETIC BENI SOURCE.')
+    document.add_paragraph('Synthetic fixture only; no service date, legal basis or real client facts.')
+    stream = io.BytesIO(); document.save(stream)
+    frozen = io.BytesIO()
+    with zipfile.ZipFile(stream) as original, zipfile.ZipFile(frozen, 'w', zipfile.ZIP_DEFLATED) as target:
+        for name in sorted(original.namelist()):
+            info = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0)); info.compress_type = zipfile.ZIP_DEFLATED
+            target.writestr(info, original.read(name))
+    return frozen.getvalue()
+
+
+def model_count():
+    return len([row for row in boundary() if row.get('kind') == 'MODEL_DOUBLE'])
+
+
+def native():
+    return create_client(GATEWAY, base.ADMIN)
+
+
+def projection(uid, task=None):
+    query = 'beni_projection?user_id=eq.' + uid + '&record_type=eq.item&order=id'
+    if task: query += '&task_id=eq.' + task
+    return ok(rest('GET', query, admin=True)).json()
+
+
+def snapshot(uid):
+    return [{key: row[key] for key in ('id', 'task_id', 'predmet_id', 'version', 'read_version', 'payload')}
+            for row in projection(uid)]
+
+
+def pg():
+    import psycopg
+    # LAB_SETUP catalog/control identity, never the application repository role.
+    assert os.environ.get('R13_CI_LAB') == '1' and os.environ['SUPABASE_URL'] == GATEWAY
+    return psycopg.connect(host='db', dbname='postgres', user='postgres',
+                           password=os.environ['R13_LAB_DB_PASSWORD'], connect_timeout=10)
+
+
+class Acceptance(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if getattr(cls, 'initialized', False): return
+        assert os.environ.get('R13_CI_LAB') == '1' and os.environ.get('VINDEX_BENI_ENABLED') == '1'
+        # Reuse bounded actual GoTrue admin-create/password-login setup. It seeds
+        # only users/profiles/offices/matters, never tasks or Beni projections.
+        base.Acceptance.setUpClass.__func__(cls)
+        cls.tasks = {}; cls.results = {}; cls.documents = []; cls.initialized = True
+
+    def setUp(self):
+        self.ta = login(self.a)['access_token']; self.tb = login(self.b)['access_token']
+
+    def app(self, method, path, **kwargs):
+        return req(method, APP + path, token=kwargs.pop('token', self.ta), **kwargs)
+
+    def task(self, purpose='odgovor_klijentu', matter=None):
+        value = ok(self.app('POST', '/api/agents/run', json={
+            'agent': 'drafting', 'task': 'SYNTHETIC: pregled izvora i konkretna pitanja; bez slanja i pravnog odobrenja.',
+            'namena': purpose, 'predmet_id': matter or self.a['cases'][0], 'sacuvaj_pripremu': True}), (200,)).json()
+        self.assertEqual(value['preparation']['state'], 'WAITING_INPUT')
+        return value
+
+    def parent(self, sid):
+        return ok(self.app('GET', '/api/staging/' + sid), (200,)).json()['preparation']
+
+    def wait_parent(self, sid):
+        end = time.monotonic() + 50
+        while True:
+            value = self.parent(sid)
+            if value['state'] != 'PROCESSING': return value
+            if time.monotonic() > end: raise TimeoutError('Saved native task did not settle')
+            time.sleep(.2)
+
+    def answer(self, sid, values):
+        previous = self.parent(sid)
+        value = ok(self.app('POST', '/api/agents/run', json={
+            'task': '', 'nastavak_id': sid, 'nastavak_rev': previous['rev'], 'dopuna': values}), (200,)).json()
+        return self.wait_parent(value['staging_id'])
+
+    def upload(self, matter=None):
+        matter = matter or self.a['cases'][0]
+        before = {row['id'] for row in ok(rest('GET', 'predmet_dokumenti?predmet_id=eq.' + matter, admin=True)).json()}
+        raw = synthetic_docx()
+        ok(self.app('POST', '/api/predmeti/' + matter + '/upload', files={
+            'file': ('synthetic-beni.docx', raw, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}), (200,))
+        after = ok(rest('GET', 'predmet_dokumenti?predmet_id=eq.' + matter, admin=True)).json()
+        created = [row for row in after if row['id'] not in before]
+        self.assertEqual(len(created), 1); row = created[0]
+        self.assertEqual(row['user_id'], self.a['id'])
+        self.assertIn('SYNTHETIC BENI SOURCE.', row['tekst_sadrzaj'])
+        downloaded = ok(self.app('GET', '/api/predmeti/' + matter + '/dokumenti/' + row['id'] + '/download'), (200,))
+        self.assertEqual(hashlib.sha256(downloaded.content).digest(), hashlib.sha256(raw).digest())
+        self.documents.append(row)
+        return row
+
+    def test_01_actual_tasks_project_without_beni_get(self):
+        empty = ok(self.app('GET', '/api/beni'), (200,)).json()
+        self.assertEqual((empty['items'], empty['count'], empty['coverage']), ([], 0, 'COMPLETE_SUPPORTED_SCOPE'))
+        before = model_count()
+        for family in ('odgovor_klijentu', 'pregled_nalaza', 'pregled_sudskog_poziva'):
+            made = self.task(family); self.tasks[family] = made['staging_id']
+            rows = projection(self.a['id'], made['staging_id'])  # independent REST, not list GET/projector
+            self.assertEqual(len(rows), 1)
+            self.assertEqual((rows[0]['payload']['kind'], rows[0]['payload']['state']), ('clarification', 'WAITING_INPUT'))
+            self.assertEqual(rows[0]['payload']['source']['task_id'], made['staging_id'])
+        self.assertEqual(len(projection(self.a['id'])), 3); self.assertEqual(model_count(), before)
+        first, second = self.upload(), self.upload()
+        self.assertNotEqual(first['id'], second['id']); self.assertNotEqual(first['storage_path'], second['storage_path'])
+        self.assertEqual(first['content_sha256'], second['content_sha256'])
+        PROOF['backend_event_before_beni_get'] = {'task_ids': dict(self.tasks), 'item_ids': [r['id'] for r in projection(self.a['id'])], 'model_calls': 0}
+
+    def test_02_confirmed_rule_and_real_manual_intake(self):
+        path = '/api/kancelarija/priprema'
+        bank = ok(self.app('GET', path), (200,)).json()
+        bank = ok(self.app('POST', path, json={'expected_revision': bank['revision'], 'instruction': {
+            'purpose': 'odgovor_klijentu', 'task': 'SYNTHETIC: pripremi neutralan odgovor i pitanja.',
+            'matter_ids': [self.a['cases'][0]], 'triggers': ['manual']}}), (200,)).json()
+        rule = bank['items'][-1]; self.assertEqual(rule['state'], 'DRAFT')
+        bank = ok(self.app('POST', path + '/' + rule['id'] + '/potvrdi', json={
+            'expected_revision': bank['revision'], 'version': rule['version'], 'sha256': rule['sha256']}), (200,)).json()
+        self.assertEqual(bank['items'][-1]['state'], 'ACTIVE')
+        made = ok(self.app('POST', '/api/smart-intake/documents', files=[('files', (
+            'synthetic-beni-intake.docx', synthetic_docx(), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'))]), (202,)).json()
+        jid = made['rezultati'][0]['job_id']; end = time.monotonic() + 50
+        while True:
+            state = ok(self.app('GET', '/api/smart-intake/jobs/' + jid), (200,)).json()['job']['status']
+            if state in ('completed', 'awaiting_review', 'failed'): break
+            if time.monotonic() > end: raise TimeoutError('Native intake worker did not settle')
+            time.sleep(.2)
+        self.assertIn(state, ('completed', 'awaiting_review'))
+        if state == 'awaiting_review': ok(self.app('POST', '/api/smart-intake/jobs/' + jid + '/review/resolve'), (200,))
+        finalized = ok(self.app('POST', '/api/smart-intake/jobs/' + jid + '/finalize', json={
+            'predmet_id': self.a['cases'][0], 'use_preparation_rules': True}), (200,)).json()
+        prepared = finalized['preparation']; sid = prepared['staging_id']
+        self.assertEqual(prepared['preparation']['state'], 'WAITING_INPUT')
+        self.assertEqual(prepared['preparation']['preparation_rule']['id'], rule['id'])
+        rows = projection(self.a['id'], sid); self.assertEqual(len(rows), 1)
+        self.tasks['rule_question'] = sid
+        PROOF['s15_rule'] = {'rule_id': rule['id'], 'rule_version': rule['version'], 'job_id': jid, 'task_id': sid, 'item_id': rows[0]['id']}
+
+    def test_03_native_ce_k_supplements_revisions_and_docx(self):
+        source = self.documents[-1]['id']
+        for family, values in (
+            ('odgovor_klijentu', {'poruka_klijenta': 'SYNTHETIC: molim neutralan pregled dokumentacije i pitanja.'}),
+            ('pregled_nalaza', {'nalaz_id': source}),
+            ('pregled_sudskog_poziva', {'sudski_dokument_id': source})):
+            sid = self.tasks[family]; state = self.answer(sid, values)
+            if family == 'pregled_sudskog_poziva':
+                self.assertEqual(state['state'], 'WAITING_INPUT')
+                state = self.answer(sid, {'dostava_nepoznata': True})
+            self.assertEqual(state['state'], 'READY_FOR_REVIEW', 'Native supported workpack did not save a draft')
+            row = ok(self.app('GET', '/api/staging/' + state['result_id']), (200,)).json()
+            self.assertEqual(row['predmet_id'], self.a['cases'][0]); self.assertEqual(row['status'], 'pending')
+            texts = [row['tekst']]
+            for suffix in ('\nS17 ADVOKAT: prva izmena; tačno.', '\nS17 ADVOKAT: druga izmena — pitanje?'):
+                text = row['tekst'] + suffix
+                ok(self.app('PATCH', '/api/staging/' + row['id'] + '/tekst', json={'tekst': text, 'rev': row['rev'], 'sha256': row['sha256']}), (200,))
+                row = ok(self.app('GET', '/api/staging/' + row['id']), (200,)).json(); self.assertEqual(row['tekst'], text); texts.append(text)
+            self.assertEqual(row['rev'], 3); self.assertEqual([r['tekst'] for r in row['revisions']], texts)
+            downloaded = ok(self.app('POST', '/api/staging/' + row['id'] + '/docx', json={'rev': 3}), (200,))
+            with zipfile.ZipFile(io.BytesIO(downloaded.content)) as archive:
+                self.assertIsNone(archive.testzip()); xml = archive.read('word/document.xml')
+            ns = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
+            paragraphs = [''.join(t.text or '' for t in p.findall('.//w:t', ns)) for p in ET.fromstring(xml).findall('./w:body/w:p', ns)]
+            self.assertEqual(paragraphs[-len(texts[-1].split('\n')):], texts[-1].split('\n'))
+            if family == 'pregled_nalaza': self.assertEqual(row['expert_review']['structured']['primedbe'], [])
+            if family == 'pregled_sudskog_poziva':
+                self.assertIsNone(row['court_notice']['rok']['krajnji_datum'])
+                self.assertIsNone(row['court_notice']['dostava']['izvor'])
+            self.results[family] = row
+            rows = projection(self.a['id'], sid)
+            self.assertTrue(any(r['payload']['kind'] == 'clarification' and not r['payload']['active'] for r in rows))
+            self.assertTrue(any(r['payload']['kind'] == 'review' and r['payload']['state'] == 'READY_FOR_REVIEW' and r['payload']['source']['result_revision'] == 3 for r in rows))
+            (CONTROL / ('s17-' + family + '.docx')).write_bytes(downloaded.content)
+            PROOF.setdefault('exports', []).append({'family': family, 'task_id': sid, 'result_id': row['id'], 'revision': 3,
+                'docx_sha256': hashlib.sha256(downloaded.content).hexdigest(), 'xml_sha256': hashlib.sha256(xml).hexdigest(),
+                'expected_text_sha256': hashlib.sha256(texts[-1].encode()).hexdigest(), 'exact_full_text_and_both_edits': True})
+
+    def test_04_personal_api_read_and_native_cross_denial(self):
+        data = ok(self.app('GET', '/api/beni'), (200,)).json()
+        self.assertEqual(data['count'], len(data['items'])); self.assertEqual(data['coverage'], 'COMPLETE_SUPPORTED_SCOPE')
+        item = next(r for r in data['items'] if r['task_id'] == self.tasks['rule_question'])
+        self.question = item
+        type(self).question = item
+        self.assertEqual(ok(self.app('GET', '/api/beni/items/' + item['id']), (200,)).json()['id'], item['id'])
+        action = ok(self.app('GET', '/api/beni/items/' + item['id'] + '/action'), (200,)).json()
+        self.assertEqual(action['target_id'], item['task_id']); self.assertIn(item['predmet_id'], action['route'])
+        source = ok(self.app('GET', '/api/beni/items/' + item['id'] + '/action?kind=source'), (200,)).json()
+        self.assertIn(source['document_id'], item['source']['currently_available_document_ids'])
+        read = ok(self.app('POST', '/api/beni/items/' + item['id'] + '/read', json={'version': item['version']}), (200,)).json()
+        self.assertFalse(read['resolved'])
+        after = ok(self.app('GET', '/api/beni/items/' + item['id']), (200,)).json()
+        self.assertTrue(after['active']); self.assertEqual(after['read_version'], item['version'])
+        history = ok(self.app('GET', '/api/beni?history=true'), (200,)).json()
+        self.assertTrue(any(r['state'] == 'RESOLVED' for r in history['items']))
+        before = snapshot(self.a['id'])
+        for path in ('/api/beni/items/' + item['id'], '/api/beni/items/' + item['id'] + '/action'):
+            response = self.app('GET', path, token=self.tb); self.assertIn(response.status_code, (403, 404)); self.assertNotIn(item['predmet_naziv'], response.text)
+        self.assertIn(self.app('POST', '/api/beni/items/' + item['id'] + '/read', token=self.tb, json={'version': item['version']}).status_code, (403, 404))
+        foreign = ok(self.app('GET', '/api/beni?history=true', token=self.tb), (200,)).json()
+        self.assertEqual((foreign['items'], foreign['count'], foreign['unread_count']), ([], 0, 0))
+        self.assertEqual(snapshot(self.a['id']), before)
+
+    def test_05_revoke_same_jwt_and_source_change_preserves_r3(self):
+        item = self.question; matter = self.a['cases'][0]
+        ok(rest('PATCH', 'predmeti?id=eq.' + matter, admin=True, json={'user_id': self.b['id']}))
+        try:
+            for suffix in ('', '/action'):
+                self.assertIn(self.app('GET', '/api/beni/items/' + item['id'] + suffix).status_code, (403, 404))
+            self.assertIn(self.app('POST', '/api/beni/items/' + item['id'] + '/read', json={'version': item['version']}).status_code, (403, 404))
+            hidden = ok(self.app('GET', '/api/beni?history=true'), (200,)).json()
+            self.assertEqual((hidden['items'], hidden['count'], hidden['unread_count']), ([], 0, 0))
+            self.assertNotIn(matter, json.dumps(hidden))
+        finally: ok(rest('PATCH', 'predmeti?id=eq.' + matter, admin=True, json={'user_id': self.a['id']}))
+        before = model_count(); self.upload()
+        reconciled = ok(self.app('POST', '/api/beni/reconcile'), (200,)).json()
+        self.assertEqual((reconciled['status'], reconciled['business_jobs_started']), ('SYNCHRONIZED', 0))
+        self.assertEqual(model_count(), before)
+        stale = ok(self.app('GET', '/api/beni'), (200,)).json()
+        for family, row in self.results.items():
+            current = ok(self.app('GET', '/api/staging/' + row['id']), (200,)).json()
+            self.assertEqual(current['tekst'], row['tekst']); self.assertEqual(current['revisions'], row['revisions'])
+            self.assertTrue(any(i['task_id'] == self.tasks[family] and i['state'] == 'STALE' for i in stale['items']))
+            self.assertEqual(self.app('PATCH', '/api/staging/' + row['id'] + '/tekst', json={'tekst': 'SYNTHETIC stale overwrite', 'rev': 3, 'sha256': row['sha256']}).status_code, 409)
+        self.assertEqual(self.app('POST', '/api/beni/items/' + self.question['id'] + '/read', json={'version': max(1, self.question['version'] - 1)}).status_code, 409)
+
+    def test_06_current_store_failure_is_not_empty_success(self):
+        service_request('rest', 'stop')
+        try:
+            response = self.app('GET', '/api/beni'); self.assertEqual(response.status_code, 503)
+            self.assertNotIn('COMPLETE_SUPPORTED_SCOPE', response.text)
+        finally: service_request('rest', 'start')
+        self.assertGreater(ok(self.app('GET', '/api/beni'), (200,)).json()['count'], 0)
+
+    def test_07_real_schema_service_crud_constraints_and_user_denial(self):
+        from postgrest.exceptions import APIError
+        sdk = native(); repo = SupabaseRepository(sdk); existing = projection(self.a['id'])[0]
+        self.assertEqual(repo.get(self.a['id'], existing['id']), existing)
+        duplicate = {**existing, 'id': str(uuid.uuid4())}
+        self.assertFalse(repo.insert(duplicate))  # different PK, identical semantic decision
+        for changes, code in (({'task_id': str(uuid.uuid4())}, '23503'), ({'payload': {'kind': 'unapproved_kind'}}, '23514')):
+            bad = {**duplicate, **changes}
+            with self.assertRaises(APIError) as caught: repo.insert(bad)
+            self.assertEqual(caught.exception.code, code)
+        for token in (self.ta, self.tb, None):
+            for method, path, kwargs in (
+                ('GET', 'beni_projection?select=id', {}),
+                ('POST', 'beni_projection', {'json': duplicate}),
+                ('PATCH', 'beni_projection?id=eq.' + existing['id'], {'json': {'read_version': existing['version']}}),
+                ('DELETE', 'beni_projection?id=eq.' + existing['id'], {})):
+                self.assertIn(rest(method, path, token=token, **kwargs).status_code, (401, 403))
+        with pg() as connection:
+            privileges = connection.execute("SELECT privilege_type FROM information_schema.role_table_grants WHERE table_schema='public' AND table_name='beni_projection' AND grantee='service_role'").fetchall()
+            self.assertEqual({p[0] for p in privileges}, {'SELECT', 'INSERT', 'UPDATE', 'DELETE'})
+            self.assertEqual(connection.execute("SELECT relrowsecurity FROM pg_class WHERE oid='public.beni_projection'::regclass").fetchone(), (True,))
+        PROOF['schema'] = {'service_role_privileges': ['SELECT', 'INSERT', 'UPDATE', 'DELETE'], 'rls_enabled': True,
+            'semantic_duplicate_denied': True, 'foreign_key_and_kind_denied': True, 'catalog_probe_identity': 'LAB_SETUP_POSTGRES'}
+
+    def test_08_native_cas_and_mark_read_barriers(self):
+        repo = SupabaseRepository(native()); item = repo.get(self.a['id'], self.question['id']); barrier = threading.Barrier(2, timeout=15)
+        def compete():
+            own = SupabaseRepository(native()); barrier.wait(); return own.cas(self.a['id'], item['id'], item['version'], item['payload'])
+        with concurrent.futures.ThreadPoolExecutor(2) as pool: outcomes = list(pool.map(lambda _: compete(), range(2)))
+        self.assertEqual(sorted(outcomes), [False, True]); current = repo.get(self.a['id'], item['id'])
+        self.assertEqual(current['version'], item['version'] + 1)
+        entered, release = threading.Event(), threading.Event()
+        class ReadBarrier(SupabaseRepository):
+            def get(inner, uid, key):
+                value = super().get(uid, key); entered.set()
+                if not release.wait(15): raise TimeoutError('Native read/CAS barrier not released')
+                return value
+        with concurrent.futures.ThreadPoolExecutor(1) as pool:
+            future = pool.submit(ReadBarrier(native()).mark_read, self.a['id'], current['id'], current['version'])
+            try:
+                self.assertTrue(entered.wait(15)); self.assertTrue(repo.cas(self.a['id'], current['id'], current['version'], current['payload']))
+            finally: release.set()
+            with self.assertRaises(Conflict): future.result(timeout=20)
+        after = repo.get(self.a['id'], item['id']); self.assertEqual(after['read_version'], current['read_version'])
+        read = repo.mark_read(self.a['id'], after['id'], after['version'])
+        self.assertEqual(read['read_version'], read['version'])
+        self.assertTrue(repo.cas(self.a['id'], read['id'], read['version'], read['payload']))
+        final = repo.get(self.a['id'], read['id']); self.assertEqual(final['read_version'], read['version'])
+        PROOF['native_concurrency'] = {'two_cas': outcomes, 'read_after_cas': '409_CONFLICT', 'read_before_cas_preserved': True}
+
+    def test_09_persistent_event_replay_and_conflicting_identity(self):
+        from shared import beni
+        from shared.beni_contract import Change, receipt_id
+        # Real app function on real service SDK; this hint contains no ready card.
+        sdk = native(); sid = self.tasks['rule_question']; parent = self.parent(sid)
+        event = Change(event_id='S17-native-replay-' + sid, user_id=self.a['id'], matter_id=self.a['cases'][0], task_id=sid,
+                       source_revision=parent['rev'], kind='TASK_CHANGED')
+        before = model_count(); first = asyncio.run(beni.apply_change(sdk, event))
+        self.assertEqual(first['status'], 'SYNCHRONIZED'); once = snapshot(self.a['id'])
+        self.assertEqual(asyncio.run(beni.apply_change(sdk, event))['status'], 'SYNCHRONIZED')
+        self.assertEqual(snapshot(self.a['id']), once)
+        conflict = event.model_copy(update={'source_revision': event.source_revision + 1})
+        self.assertEqual(asyncio.run(beni.apply_change(sdk, conflict))['status'], 'EVENT_CONFLICT')
+        self.assertIsNotNone(SupabaseRepository(sdk).get(self.a['id'], receipt_id(event)))
+        self.assertEqual(snapshot(self.a['id']), once); self.assertEqual(model_count(), before)
+        disposable = event.model_copy(update={'event_id': event.event_id + ':delete-probe'})
+        self.assertEqual(asyncio.run(beni.apply_change(sdk, disposable))['status'], 'SYNCHRONIZED')
+        disposable_id = receipt_id(disposable)
+        removed = sdk.table('beni_projection').delete(count='exact', returning='representation').eq('id', disposable_id).eq('user_id', self.a['id']).execute()
+        self.assertEqual(removed.count, 1); self.assertEqual([row['id'] for row in removed.data], [disposable_id])
+        self.assertIsNone(SupabaseRepository(sdk).get(self.a['id'], disposable_id))
+        self.assertIsNotNone(SupabaseRepository(sdk).get(self.a['id'], receipt_id(event)))
+        PROOF['events'] = {'event_id': event.event_id, 'receipt_id': receipt_id(event), 'replay_unchanged': True, 'conflict': 'EVENT_CONFLICT',
+            'service_delete_acknowledged_on_separate_app_created_receipt': True}
+
+    def test_10_restart_reads_disk_before_any_replay(self):
+        before = snapshot(self.a['id']); self.assertGreaterEqual(len(before), 2)
+        self.assertTrue(any(row['read_version'] > 0 for row in before)); calls = model_count()
+        database = service_request('db', 'restart'); application = service_request('app', 'restart')
+        for result in (database, application):
+            self.assertNotEqual((result['before']['host_pid'], result['before']['started_at']), (result['after']['host_pid'], result['after']['started_at']))
+        after = snapshot(self.a['id'])  # independent REST before Beni GET/reconcile
+        self.assertEqual(after, before); self.assertEqual(model_count(), calls)
+        PROOF['restart'] = {'database': database, 'application': application, 'read_before_replay': True,
+            'projection_before': before, 'projection_after': after, 'scope': 'owned native lab only; no HA/power-loss claim'}
+
+    def test_11_projection_insert_failure_preserves_primary_and_reconciles(self):
+        before_tasks = ok(rest('GET', 'staging_memory?user_id=eq.' + self.a['id'] + '&tip=eq.priprema_zadatka&select=id', admin=True)).json()
+        calls = model_count(); service_request('projection', 'fault-on')
+        try:
+            made = self.task(matter=self.a['cases'][0]); sid = made['staging_id']
+            self.assertEqual(self.parent(sid)['state'], 'WAITING_INPUT')
+            self.assertEqual(projection(self.a['id'], sid), [])
+        finally: service_request('projection', 'fault-off')
+        limited = ok(self.app('GET', '/api/beni'), (200,)).json(); self.assertEqual(limited['coverage'], 'REFRESH_REQUIRED')
+        reads = {r['id']: r['read_version'] for r in projection(self.a['id'])}
+        fixed = ok(self.app('POST', '/api/beni/reconcile'), (200,)).json()
+        self.assertEqual((fixed['status'], fixed['business_jobs_started']), ('SYNCHRONIZED', 0))
+        self.assertEqual(len(projection(self.a['id'], sid)), 1)
+        after_tasks = ok(rest('GET', 'staging_memory?user_id=eq.' + self.a['id'] + '&tip=eq.priprema_zadatka&select=id', admin=True)).json()
+        self.assertEqual(len(after_tasks), len(before_tasks) + 1); self.assertEqual(model_count(), calls)
+        self.assertTrue(all(r['read_version'] == reads[r['id']] for r in projection(self.a['id']) if r['id'] in reads))
+        type(self).recovery_task = sid
+        PROOF['projection_recovery'] = {'task_id': sid, 'primary_preserved': True, 'business_jobs_started': 0, 'read_state_preserved': True}
+
+    def test_12_exact_caps_and_historical_forged_parent_containment(self):
+        from shared import beni
+        self.assertGreaterEqual(len(projection(self.a['id'])), 3); service_request('rest', 'cap2')
+        try:
+            self.assertEqual(self.app('GET', '/api/beni').status_code, 503)
+            with self.assertRaises(RuntimeError): SupabaseRepository(native()).list(self.a['id'])
+            with self.assertRaises(RuntimeError): asyncio.run(beni.supported_tasks(native(), self.a['id']))
+        finally: service_request('rest', 'cap1000')
+        complete = ok(self.app('GET', '/api/beni'), (200,)).json(); self.assertEqual(complete['coverage'], 'COMPLETE_SUPPORTED_SCOPE')
+        forged_payload = {'user_id': self.b['id'], 'predmet_id': self.a['cases'][0], 'naziv_fajla': 'SYNTHETIC forged parent control',
+            'tekst_sadrzaj': 'SYNTHETIC FORGED PARENT MUST NOT ENTER BENI CONTEXT.', 'storage_path': 'synthetic-forged-only', 'pinecone_namespace': 'synthetic-forged-only'}
+        baseline_history = ok(self.app('GET', '/api/beni?history=true'), (200,)).json()
+        attempt = rest('POST', 'predmet_dokumenti', token=self.tb, headers={'Prefer': 'return=representation'}, json=forged_payload)
+        self.assertIn(attempt.status_code, (200, 201, 401, 403))
+        inserted = attempt.json() if attempt.status_code in (200, 201) else []
+        try:
+            ids = {r['id'] for r in inserted}
+            before = model_count(); result = ok(self.app('POST', '/api/beni/reconcile'), (200,)).json()
+            self.assertEqual(result['business_jobs_started'], 0)
+            data = ok(self.app('GET', '/api/beni?history=true'), (200,)).json()
+            self.assertNotIn('FORGED PARENT', json.dumps(data)); self.assertEqual(model_count(), before)
+            self.assertEqual(data['count'], baseline_history['count'])
+            self.assertEqual({i['id'] for i in data['items']}, {i['id'] for i in baseline_history['items']})
+            for item in data['items']:
+                self.assertTrue(ids.isdisjoint(item['source']['currently_available_document_ids']))
+            foreign = ok(self.app('GET', '/api/beni?history=true', token=self.tb), (200,)).json()
+            self.assertEqual((foreign['items'], foreign['count']), ([], 0))
+            PROOF['historical_forged_parent'] = {'direct_authenticated_insert_status': attempt.status_code,
+                'legacy_13_4': 'FAIL_REMAINS_OPEN' if inserted else 'DENIED_IN_THIS_LAB_NO_HISTORICAL_REWRITE',
+                'beni_source_list_count_context_contained': True}
+        finally:
+            for row in inserted: ok(rest('DELETE', 'predmet_dokumenti?id=eq.' + row['id'], admin=True))
+        ok(self.app('POST', '/api/beni/reconcile'), (200,))
+        # Deliberate stale-source probes above leave old r3 drafts stale. Prepare
+        # one genuinely current C r3 for browser/editor checks using the same
+        # public workflow, never relabel the older stale result as ready.
+        fresh = self.task(); state = self.answer(fresh['staging_id'], {'poruka_klijenta': 'SYNTHETIC: neutralan odgovor za browser proveru.'})
+        self.assertEqual(state['state'], 'READY_FOR_REVIEW')
+        ready = ok(self.app('GET', '/api/staging/' + state['result_id']), (200,)).json()
+        for suffix in ('\nS17 ADVOKAT: prva izmena; tačno.', '\nS17 ADVOKAT: druga izmena — pitanje?'):
+            text = ready['tekst'] + suffix
+            ok(self.app('PATCH', '/api/staging/' + ready['id'] + '/tekst', json={'tekst': text, 'rev': ready['rev'], 'sha256': ready['sha256']}), (200,))
+            ready = ok(self.app('GET', '/api/staging/' + ready['id']), (200,)).json()
+            self.assertEqual(ready['tekst'], text)
+        self.assertEqual(ready['rev'], 3)
+        active = ok(self.app('GET', '/api/beni'), (200,)).json()
+        self.assertTrue(any(i['task_id'] == fresh['staging_id'] and i['state'] == 'READY_FOR_REVIEW' for i in active['items']))
+        question = next(i for i in active['items'] if i['task_id'] == self.recovery_task)
+        session = login(self.a)  # private runtime only, never acceptance JSON/log
+        browser = {'session': session, 'other_session': login(self.b), 'actor_id': self.a['id'], 'other_actor_id': self.b['id'],
+            'other_actor_matter_id': self.b['cases'][0], 'matter_id': question['predmet_id'], 'question_task_id': question['task_id'],
+            'question_item_id': question['id'], 'ready_draft_id': ready['id'], 'other_matter_id': self.a['cases'][1]}
+        (CONTROL / 'browser-session.json').write_text(json.dumps(browser)); (CONTROL / 'browser-session.json').chmod(0o600)
+
+
+EXPECTED = {
+    'test_01_actual_tasks_project_without_beni_get', 'test_02_confirmed_rule_and_real_manual_intake',
+    'test_03_native_ce_k_supplements_revisions_and_docx', 'test_04_personal_api_read_and_native_cross_denial',
+    'test_05_revoke_same_jwt_and_source_change_preserves_r3', 'test_06_current_store_failure_is_not_empty_success',
+    'test_07_real_schema_service_crud_constraints_and_user_denial', 'test_08_native_cas_and_mark_read_barriers',
+    'test_09_persistent_event_replay_and_conflicting_identity', 'test_10_restart_reads_disk_before_any_replay',
+    'test_11_projection_insert_failure_preserves_primary_and_reconciles', 'test_12_exact_caps_and_historical_forged_parent_containment',
+}
+
+
+class Result(unittest.TestResult):
+    def __init__(self): super().__init__(); self.nodes = []
+    def addSuccess(self, test): super().addSuccess(test); self.nodes.append({'id': test.id(), 'status': 'PASS'})
+    def failed(self, test, error, status):
+        # Failure messages are fixed assertions or exception class names; never
+        # print SDK responses, credentials, session objects or document text.
+        reason = str(error[1])[:160] if error[0] in (AssertionError, TimeoutError) else error[0].__name__
+        self.nodes.append({'id': test.id(), 'status': status, 'reason': reason})
+        self.shouldStop = True
+    def addFailure(self, test, error): super().addFailure(test, error); self.failed(test, error, 'FAIL')
+    def addError(self, test, error): super().addError(test, error); self.failed(test, error, 'ERROR')
+
+
+if __name__ == '__main__':
+    collected = unittest.defaultTestLoader.loadTestsFromTestCase(Acceptance)
+    assert {test._testMethodName for test in collected} == EXPECTED and len(EXPECTED) == 12
+    result = Result(); collected.run(result)
+    passed = result.wasSuccessful() and result.testsRun == len(EXPECTED) and not result.skipped
+    data = {'execution_class': 'REAL_AUTH_POSTGREST_POSTGRES_STORAGE_WITH_APP', 'status': 'S17_NATIVE_ACCEPTANCE_PASS' if passed else 'S17_NATIVE_ACCEPTANCE_FAIL',
+        'expected_nodes': sorted(EXPECTED), 'tests': result.testsRun, 'nodes': result.nodes, 'failures': len(result.failures), 'errors': len(result.errors), 'skips': len(result.skipped),
+        'not_executed': sorted(EXPECTED - {node['id'].split('.')[-1] for node in result.nodes}), 'requests': TRACE, 'proof': PROOF,
+        'boundaries': {'auth': 'real GoTrue-issued password-session JWT', 'repository': 'real service-role SDK/PostgREST', 'schema': 'owned native PostgreSQL lab only',
+            'storage': 'real owned local Storage path', 'model_vector': 'declared external response doubles only', 'voice': 'VOICE_BLOCKED_UNCHANGED',
+            'production_db_or_deployment': 'NOT_EXECUTED_BY_THIS_DRIVER', 'historical_13_4': 'not repaired or closed by Beni scope'}}
+    (CONTROL / 'acceptance.json').write_text(json.dumps(data, ensure_ascii=False, indent=2))
+    xml = ET.Element('testsuite', name='s17-beni-real-services', tests=str(result.testsRun), failures=str(len(result.failures)), errors=str(len(result.errors)), skipped=str(len(result.skipped)))
+    for node in result.nodes:
+        case = ET.SubElement(xml, 'testcase', classname='Acceptance', name=node['id'].split('.')[-1])
+        if node['status'] != 'PASS': ET.SubElement(case, 'failure' if node['status'] == 'FAIL' else 'error').text = node.get('reason', '')
+    (CONTROL / 'acceptance.xml').write_bytes(ET.tostring(xml, encoding='utf-8', xml_declaration=True))
+    print('S17_NATIVE_ACCEPTANCE ' + json.dumps({'status': data['status'], 'tests': data['tests'], 'failures': data['failures'], 'errors': data['errors'], 'skips': data['skips'], 'nodes': result.nodes}))
+    raise SystemExit(0 if passed else 1)

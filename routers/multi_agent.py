@@ -6,12 +6,14 @@ POST /api/agents/run
 Agenti: intake | research | drafting | litigation | billing | deadline
 """
 import asyncio
+import hashlib
 import logging
 import json
 import re
 import unicodedata
 from datetime import date
-from fastapi import APIRouter, Depends, HTTPException, Request
+from uuid import UUID
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from shared.rate import limiter
 from pydantic import BaseModel, Field
 from typing import Optional
@@ -371,12 +373,17 @@ def _sa_granicom(system: str) -> str:
 
 
 @llm_retry
-def _pozovi_agent_api(client, system: str, user_msg: str):
+def _pozovi_agent_api(client, system: str, user_msg: str, *, evaluation_mode: bool = False):
     """Glavni agent poziv (sync OpenAI klijent) -- retry-zaštićen.
 
     CELINA 3 (2026-07-24): @llm_retry -- max 3 pokušaja sa exponential
     backoff-om za rate-limit/5xx/timeout/connection greške.
     """
+    request_options = {}
+    if evaluation_mode:
+        # Evaluation only: disable Chat Completions application-state storage.
+        # Normal production callers retain their existing SDK/API defaults.
+        request_options["store"] = False
     return client.chat.completions.create(
         model="gpt-4o",
         temperature=0.35,
@@ -385,6 +392,7 @@ def _pozovi_agent_api(client, system: str, user_msg: str):
             {"role": "system", "content": _sa_granicom(system)},
             {"role": "user",   "content": user_msg},
         ],
+        **request_options,
     )
 
 
@@ -806,6 +814,31 @@ def _javni_izvori(izvori: Optional[dict], odgovor: Optional[str] = None) -> Opti
     return javni
 
 
+def _n06_neisporucene_reference(odgovor: str, source_snapshot: dict) -> list[dict]:
+    """Mark document labels in a client-reply draft that were not in the model input.
+
+    This is only a deterministic presence check. It does not verify that a
+    delivered source supports any proposition in the draft.
+    """
+    docs = source_snapshot.get("dokumenti") if isinstance(source_snapshot, dict) else []
+    docs = docs if isinstance(docs, list) else []
+    poslati = {
+        str(d.get("oznaka")) for d in docs
+        if isinstance(d, dict) and d.get("status") in ("DOSTAVLJEN", "DELIMICNO_DOSTAVLJEN")
+    }
+    postoje = {str(d.get("oznaka")) for d in docs if isinstance(d, dict) and d.get("oznaka")}
+    nadjene = []
+    seen = set()
+    for broj in re.findall(r"\bDOK\s*[-–]?\s*0*(\d{1,4})\b", odgovor or "", flags=re.IGNORECASE):
+        oznaka = f"DOK-{int(broj):02d}"
+        if oznaka in seen or oznaka in poslati:
+            continue
+        seen.add(oznaka)
+        nadjene.append({"oznaka": oznaka,
+                        "status": "NIJE_DOSTAVLJEN" if oznaka in postoje else "NE_POSTOJI_U_SPISKU"})
+    return nadjene
+
+
 def _evidencija_za_model(izvori: dict, izostavljeni: list) -> str:
     """Pouzdan blok (napravio ga je server, ne dokument): samo oznake i brojevi, bez sadržaja i naziva iz dokumenata."""
     def _sp(stavke):
@@ -900,7 +933,146 @@ async def _potvrde_vrste(supa, uid: str, dok_ids: list) -> dict:
     return out
 
 
-async def _kontekst_predmeta(supa, uid: str, predmet_id: Optional[str], zahtev: str = "", procesno: bool = False) -> tuple:
+async def _n06_pregledane_korekcije(supa, uid: str, predmet_id: str, dokumenti: list) -> tuple[list, list]:
+    """Vrati samo N05 korekcije vezane za stvarno dostavljene spise.
+
+    Lanac se proverava serverski: predmet_dokumenti (vlasnik/predmet) →
+    intake_jobs.uploaded_by → intake_documents → opcioni segment →
+    extracted_entities. Originalno izdvajanje ostaje neizmenjeno; ovaj blok
+    samo beleži odvojenu, eksplicitno ispravljenu vrednost za kontekst N06.
+    Nečitljiv, dvosmislen ili nepovezan postojeći izvor je greška: pozivalac
+    ne sme napraviti nacrt kao da je korekcija proverena.
+    """
+    isporuceni = [d for d in dokumenti if str(d.get("id") or "")]
+    if not isporuceni:
+        return [], []
+    ids = [str(d["id"]) for d in isporuceni]
+    lin_res = await asyncio.to_thread(
+        lambda: supa.table("predmet_dokumenti")
+            .select("id,source_intake_job_id,source_intake_job_segment_id")
+            .eq("predmet_id", predmet_id).eq("user_id", uid).in_("id", ids).execute()
+    )
+    lin_rows = lin_res.data or []
+    lin_by_id = {str(r.get("id")): r for r in lin_rows if r.get("id")}
+    if set(lin_by_id) != set(ids):
+        raise RuntimeError("N06 source lineage is incomplete")
+
+    job_ids = sorted({str(r.get("source_intake_job_id")) for r in lin_rows if r.get("source_intake_job_id")})
+    jobs_by_id = {}
+    intake_docs = []
+    segments_by_id = {}
+    if job_ids:
+        jobs_res = await asyncio.to_thread(
+            lambda: supa.table("intake_jobs").select("id").in_("id", job_ids).eq("uploaded_by", uid).execute()
+        )
+        jobs_by_id = {str(r.get("id")): r for r in (jobs_res.data or []) if r.get("id")}
+        if set(jobs_by_id) != set(job_ids):
+            raise RuntimeError("N06 linked intake owner could not be confirmed")
+
+        intake_res = await asyncio.to_thread(
+            lambda: supa.table("intake_documents").select("id,intake_job_id").in_("intake_job_id", job_ids).execute()
+        )
+        intake_docs = intake_res.data or []
+        if not intake_docs:
+            raise RuntimeError("N06 linked intake document is unavailable")
+
+        segment_ids = sorted({str(r.get("source_intake_job_segment_id")) for r in lin_rows
+                              if r.get("source_intake_job_segment_id")})
+        if segment_ids:
+            seg_res = await asyncio.to_thread(
+                lambda: supa.table("intake_job_segments").select("id,intake_job_id,document_id")
+                    .in_("id", segment_ids).execute()
+            )
+            segments_by_id = {str(r.get("id")): r for r in (seg_res.data or []) if r.get("id")}
+            if set(segments_by_id) != set(segment_ids):
+                raise RuntimeError("N06 linked intake segment is unavailable")
+
+    docs_by_job: dict[str, list] = {}
+    docs_by_id = {}
+    for row in intake_docs:
+        job_id = str(row.get("intake_job_id") or "")
+        doc_id = str(row.get("id") or "")
+        if job_id and doc_id:
+            docs_by_job.setdefault(job_id, []).append(row)
+            docs_by_id[doc_id] = row
+
+    intake_doc_by_case_doc = {}
+    statuses = []
+    for d in isporuceni:
+        case_doc_id = str(d["id"])
+        oznaka = _oznaka_dok(d.get("redni_broj"))
+        lin = lin_by_id[case_doc_id]
+        job_id = str(lin.get("source_intake_job_id") or "")
+        segment_id = str(lin.get("source_intake_job_segment_id") or "")
+        if not job_id:
+            statuses.append({"dokument_id": case_doc_id, "oznaka": oznaka, "status": "NEMA_N05_VEZE"})
+            continue
+        if job_id not in jobs_by_id:
+            raise RuntimeError("N06 linked intake owner could not be confirmed")
+        if segment_id:
+            seg = segments_by_id.get(segment_id)
+            if not seg or str(seg.get("intake_job_id") or "") != job_id:
+                raise RuntimeError("N06 source segment does not match the linked intake job")
+            intake_doc_id = str(seg.get("document_id") or "")
+            if not intake_doc_id or intake_doc_id not in docs_by_id or str(docs_by_id[intake_doc_id].get("intake_job_id")) != job_id:
+                raise RuntimeError("N06 source segment document link is unavailable")
+        else:
+            linked = docs_by_job.get(job_id) or []
+            if len(linked) != 1:
+                raise RuntimeError("N06 single-document intake lineage is ambiguous")
+            intake_doc_id = str(linked[0]["id"])
+        intake_doc_by_case_doc[case_doc_id] = {
+            "intake_document_id": intake_doc_id, "intake_job_id": job_id,
+            "segment_id": segment_id or None, "oznaka": oznaka,
+        }
+
+    entities_by_doc: dict[str, list] = {}
+    if intake_doc_by_case_doc:
+        intake_ids = sorted({x["intake_document_id"] for x in intake_doc_by_case_doc.values()})
+        ent_res = await asyncio.to_thread(
+            lambda: supa.table("extracted_entities")
+                .select("id,document_id,entity_type,value,corrected_value,reviewed")
+                .in_("document_id", intake_ids).execute()
+        )
+        for row in (ent_res.data or []):
+            entities_by_doc.setdefault(str(row.get("document_id") or ""), []).append(row)
+
+    corrections = []
+    by_case_doc = {case_doc_id: [] for case_doc_id in intake_doc_by_case_doc}
+    for case_doc_id, link in intake_doc_by_case_doc.items():
+        for entity in entities_by_doc.get(link["intake_document_id"], []):
+            corrected = entity.get("corrected_value")
+            original = entity.get("value")
+            if corrected is None or corrected == original:
+                continue
+            if not isinstance(corrected, str) or not corrected.strip() or entity.get("reviewed") is not True:
+                raise RuntimeError("N06 linked extraction correction is malformed or unreviewed")
+            if original is not None and not isinstance(original, str):
+                raise RuntimeError("N06 linked original extraction is malformed")
+            entry = {
+                "dokument_id": case_doc_id, "oznaka": link["oznaka"],
+                "intake_job_id": link["intake_job_id"], "intake_document_id": link["intake_document_id"],
+                "segment_id": link["segment_id"], "entity_id": str(entity.get("id") or ""),
+                "polje": str(entity.get("entity_type") or ""), "status": "ISPRAVLJENO_U_PREGLEDU_PRIJEMA",
+                "originalna_vrednost": original, "ispravljena_vrednost": corrected.strip(),
+                "original_sha256": hashlib.sha256((original or "").encode("utf-8")).hexdigest(),
+                "ispravljena_sha256": hashlib.sha256(corrected.strip().encode("utf-8")).hexdigest(),
+            }
+            by_case_doc[case_doc_id].append(entry)
+            corrections.append(entry)
+    for d in isporuceni:
+        case_doc_id = str(d["id"])
+        if case_doc_id in by_case_doc:
+            statuses.append({"dokument_id": case_doc_id, "oznaka": _oznaka_dok(d.get("redni_broj")),
+                             "status": "KOREKCIJE_DOSTAVLJENE" if by_case_doc[case_doc_id]
+                             else "NEMA_ZABELEZENE_KOREKCIJE"})
+    corrections.sort(key=lambda x: (x["dokument_id"], x["polje"], x["entity_id"]))
+    statuses.sort(key=lambda x: (x["oznaka"], x["dokument_id"]))
+    return corrections, statuses
+
+
+async def _kontekst_predmeta(supa, uid: str, predmet_id: Optional[str], zahtev: str = "", procesno: bool = False,
+                             n06_snimak: bool = False, pomocni_kontekst: bool = True) -> tuple:
     """Kontekst predmeta za savetnika: `(tekst, predmet_verifikovan, izvori_predmeta)`. JEDAN izvor za /run,
     /run-parallel i /pipeline (VCR002 T05): vlasništvo (`predmeti.user_id`), dokumenti u granici poverenja (T3),
     Genome sažetak. Nedostupan ili tuđ predmet daje `("", False, None)` — pozivalac to izričito vraća, nikad tiho kao
@@ -908,6 +1080,8 @@ async def _kontekst_predmeta(supa, uid: str, predmet_id: Optional[str], zahtev: 
 
     QA-08: `predmet_verifikovan` znači SAMO „vlasništvo potvrđeno, predmet pročitan“ — ne i „dokumenti pročitani“.
     Šta je od dokumenata stvarno ušlo u prompt nosi `izvori_predmeta` (vidi `_evidencija_za_model`)."""
+    from shared.email_ingress_context import ensure_email_allowed
+    ensure_email_allowed()
     predmet_ctx = ""
     predmet_verifikovan = False
     izvori = None
@@ -915,7 +1089,7 @@ async def _kontekst_predmeta(supa, uid: str, predmet_id: Optional[str], zahtev: 
         try:
             pr = await asyncio.to_thread(
                 lambda: supa.table("predmeti").select(
-                    "naziv,tip,status,tuzilac,tuzeni,opis,case_dna"
+                    "naziv,tip,status,tuzilac,tuzeni,opis,case_dna,n06_source_revision"
                 ).eq("id", predmet_id).eq("user_id", uid).execute()
             )
             if pr.data:
@@ -945,11 +1119,11 @@ async def _kontekst_predmeta(supa, uid: str, predmet_id: Optional[str], zahtev: 
                         lambda: supa.table("rocista").select("sud,datum,status")
                             .eq("predmet_id", predmet_id).eq("user_id", uid).order("datum").limit(5).execute()
                     )
-                    rok_count = len(rok_data.data or [])
-                    rok_summary = "; ".join([
+                    rok_count = len(rok_data.data or []) if pomocni_kontekst else 0
+                    rok_summary = ("; ".join([
                         (r.get("sud","?") + "(" + r.get("datum","")[:10] + ")")
                         for r in (rok_data.data or [])[:3]
-                    ])
+                    ]) if pomocni_kontekst else "")
                 except Exception:
                     rok_count = 0; rok_summary = ""
                 predmet_ctx = (
@@ -993,6 +1167,7 @@ async def _kontekst_predmeta(supa, uid: str, predmet_id: Optional[str], zahtev: 
                         greska_citanja = tekst_neprocitan = True
 
                 ukljuceni, bez_teksta, doc_parts, obradjeni = [], [], [], set()
+                _n06_hashovi_dostavljenog: dict = {}
                 budzet = _BUDZET_DOK_UKUPNO
                 for i_dok, dok in enumerate([] if tekst_neprocitan else kandidati):   # N2: greška čitanja ≠ „nema teksta“
                     trazen = dok.get("redni_broj") in trazeni_rb
@@ -1008,8 +1183,13 @@ async def _kontekst_predmeta(supa, uid: str, predmet_id: Optional[str], zahtev: 
                         continue
                     budzet -= min(deo, len(tekst))
                     kb = dok.get("velicina_kb") or ""
+                    _dostavljen_tekst = _bez_lazne_evidencije(tekst[:deo])
                     doc_parts.append(f"\n[{oz}: {naziv}" + (f" | {kb}KB" if kb else "") + "]\n"
-                                     + _bez_lazne_evidencije(tekst[:deo]) + ("..." if len(tekst) > deo else ""))
+                                     + _dostavljen_tekst + ("..." if len(tekst) > deo else ""))
+                    _n06_hashovi_dostavljenog[str(dok.get("id"))] = {
+                        "ceo_tekst_sha256": hashlib.sha256(tekst.encode("utf-8")).hexdigest(),
+                        "dostavljeni_tekst_sha256": hashlib.sha256(_dostavljen_tekst.encode("utf-8")).hexdigest(),
+                    }
                     ukljuceni.append({"oznaka": oz, "naziv": naziv, "trazen": trazen, "potpun": len(tekst) <= deo,
                                       "znakova_dostavljeno": min(deo, len(tekst)), "znakova_ukupno": len(tekst)})
                 izostavljeni = [{"oznaka": _oznaka_dok(d.get("redni_broj")), "naziv": d.get("naziv_fajla") or "dokument"}
@@ -1057,7 +1237,8 @@ async def _kontekst_predmeta(supa, uid: str, predmet_id: Optional[str], zahtev: 
                     )
 
                 genome = p.get("case_dna") or {}
-                genome_u_kontekstu = bool(meta) and isinstance(genome, dict) and bool(genome) and not genome.get("greska")
+                genome_u_kontekstu = (pomocni_kontekst and bool(meta) and isinstance(genome, dict)
+                                      and bool(genome) and not genome.get("greska"))
                 izvori = {
                     "dokumenata_u_predmetu": (None if greska_citanja and not meta
                                               else (_ukupno_db if spisak_nepotpun else len(meta))),
@@ -1079,6 +1260,75 @@ async def _kontekst_predmeta(supa, uid: str, predmet_id: Optional[str], zahtev: 
                                  "dostavljen": _oznaka_dok(d["redni_broj"]) in {u["oznaka"] for u in ukljuceni}}
                                 for d in meta if isinstance(d.get("redni_broj"), int) and (d.get("naziv_fajla") or "").strip()],
                 }
+                if n06_snimak:
+                    _source_revision = p.get("n06_source_revision")
+                    if (not isinstance(_source_revision, int) or isinstance(_source_revision, bool)
+                            or _source_revision < 0):
+                        raise RuntimeError("N06 atomic source revision is unavailable")
+                    _dostavljeni_ids = set(_n06_hashovi_dostavljenog)
+                    _dostavljeni_dokumenti = [d for d in kandidati if str(d.get("id") or "") in _dostavljeni_ids]
+                    _n06_korekcije, _n06_korekcije_statusi = await _n06_pregledane_korekcije(
+                        supa, uid, str(predmet_id), _dostavljeni_dokumenti)
+                    _status_korekcija = {x["dokument_id"]: x["status"] for x in _n06_korekcije_statusi}
+                    for _k in _n06_korekcije:
+                        _k["naziv"] = next((d.get("naziv_fajla") or "" for d in _dostavljeni_dokumenti
+                                             if str(d.get("id")) == _k["dokument_id"]), "")
+                    # Preserve intake review corrections as a distinct, untrusted input.
+                    # The original PDF text remains unchanged; a correction is not an
+                    # established case fact.
+                    _linije_korekcija = [
+                        f"{x['oznaka']}: stanje ispravki izdvojenih podataka = {x['status']} u povezanom prijemu."
+                        for x in _n06_korekcije_statusi
+                    ]
+                    _linije_korekcija += [
+                        f"{x['oznaka']} | polje {x['polje']} | originalno izdvojeno: {x['originalna_vrednost'] or '[prazno]'}"
+                        f" | ispravljeno u pregledu prijema: {x['ispravljena_vrednost']}"
+                        for x in _n06_korekcije
+                    ]
+                    if _linije_korekcija:
+                        from security.prompt_guard import IZVOR_DOKUMENT as _IZVOR_N05_KOREKCIJE
+                        from security.prompt_guard import zapakuj_nepoverljivo as _zapakuj_n05_korekcije
+                        predmet_ctx += (
+                            "\nN05 EVIDENCIJA PREGLEDA I KOREKCIJA IZDVOJENIH PODATAKA "
+                            "(server-pročitano; korekcija nije automatski utvrđena činjenica; "
+                            "originalni dokument ostaje odvojen):\n"
+                            + _zapakuj_n05_korekcije(
+                                _bez_lazne_evidencije("\n".join(_linije_korekcija)), _IZVOR_N05_KOREKCIJE)
+                            + "\n"
+                        )
+                    izvori["korekcije_izdvojenih_podataka"] = _n06_korekcije
+                    izvori["korekcije_status_po_dokumentu"] = _n06_korekcije_statusi
+                    _ukljuceni_po_oznaci = {x["oznaka"]: x for x in ukljuceni}
+                    _bez_teksta_oznake = {x["oznaka"] for x in bez_teksta}
+                    _snimak_dok = []
+                    for _d in meta:
+                        _oz = _oznaka_dok(_d.get("redni_broj"))
+                        _id = str(_d.get("id") or "")
+                        _uk = _ukljuceni_po_oznaci.get(_oz)
+                        _hash = _n06_hashovi_dostavljenog.get(_id)
+                        _stavka = {"dokument_id": _id, "oznaka": _oz, "naziv": _d.get("naziv_fajla") or "",
+                                   "redni_broj": _d.get("redni_broj"), "velicina_kb": _d.get("velicina_kb")}
+                        _stavka["korekcije_status"] = _status_korekcija.get(
+                            _id, "NIJE_PROVERENO_JER_IZVOR_NIJE_DOSTAVLJEN")
+                        if _uk and _hash:
+                            _stavka.update({"status": "DELIMICNO_DOSTAVLJEN" if not _uk["potpun"] else "DOSTAVLJEN",
+                                            "potpun": bool(_uk["potpun"]), **_hash})
+                        elif _oz in _bez_teksta_oznake:
+                            _stavka["status"] = "BEZ_IZDVOJENOG_TEKSTA"
+                        else:
+                            _stavka["status"] = "NIJE_DOSTAVLJEN"
+                        _snimak_dok.append(_stavka)
+                    _matter_snapshot = {k: p.get(k) for k in ("naziv", "tip", "status", "tuzilac", "tuzeni", "opis")}
+                    izvori["_n06_source_snapshot"] = {
+                        "predmet_id": str(predmet_id),
+                        "source_revision": _source_revision,
+                        "predmet_sha256": hashlib.sha256(json.dumps(_matter_snapshot, sort_keys=True, ensure_ascii=False,
+                                                                       separators=(",", ":")).encode("utf-8")).hexdigest(),
+                        "dokumenti": _snimak_dok,
+                        "korekcije_izdvojenih_podataka": _n06_korekcije,
+                        "korekcije_status_po_dokumentu": _n06_korekcije_statusi,
+                        "korekcije_pouzdano_proverene": True,
+                    }
                 if procesno:
                     # MIR001 C3b STRUCTURAL: procesno stanje iz CELOG teksta uključenih dokumenata (`shared/procesno_stanje`),
                     # potvrda vrste samo iz audit traga. Nepročitan, izostavljen ili bez teksta → NEPOTPUNO. Greška
@@ -1175,6 +1425,10 @@ async def _kontekst_predmeta(supa, uid: str, predmet_id: Optional[str], zahtev: 
         except Exception as exc:
             _sentry_capture(exc)
             logger.debug("[AGENT] predmet ctx greška: %s", exc)
+            if n06_snimak:
+                raise HTTPException(status_code=503, detail=(
+                    "Izvorna revizija predmeta nije mogla pouzdano da se pročita. "
+                    "Nacrt nije pokrenut ni sačuvan.")) from exc
     return predmet_ctx, predmet_verifikovan, izvori
 
 
@@ -1189,11 +1443,31 @@ async def _zahtevaj_predmet(supa, uid: str, predmet_id: str) -> None:
         raise HTTPException(status_code=404, detail="Predmet nije pronađen.")
 
 
+class ExpertAnchor(BaseModel):
+    dokument_id: str
+    citat: str = Field(min_length=1,max_length=4000)
+
+
 class AgentReq(BaseModel):
     agent:      Optional[str] = None  # ako None, auto-select
     task:       str
     predmet_id: Optional[str] = None
     kontekst:   Optional[str] = None
+    namena: Optional[str] = None
+    sudski_dokument_id: Optional[str] = None
+    potvrdjena_dostava: Optional[ExpertAnchor] = None
+    nalaz_id: Optional[str] = None
+    radnja_nalaza: str = "pregled"
+    oslonci_nalaza: list[ExpertAnchor] = Field(default_factory=list)
+    poruka_klijenta: Optional[str] = Field(default=None, max_length=10000)
+    # Optional explicit N09 personal profile; never selected implicitly.
+    profil_stila_odgovora_id: Optional[UUID] = None
+    office_profile_id: Optional[UUID] = None
+    sacuvaj_pripremu: bool = False
+    nastavak_id: Optional[UUID] = None
+    nastavak_rev: Optional[int] = Field(default=None, ge=1)
+    dopuna: Optional[dict] = None
+    prijem_jobovi: list[UUID] = Field(default_factory=list,max_length=20)
 
 
 @router.get("/lista")
@@ -1207,11 +1481,45 @@ async def lista_agenata():
 
 @router.post("/run")
 @limiter.limit("15/minute")
-async def run_agent(req: AgentReq, request: Request, user=Depends(PermissionService.require("multi_agent"))):
+async def run_agent(req: AgentReq, request: Request, background_tasks: BackgroundTasks, user=Depends(PermissionService.require("multi_agent"))):
     """Pokreće izabrani agent ili automatski bira najprikladniji."""
     supa = _get_supa()
     uid  = user["user_id"]
+    if req.sacuvaj_pripremu or req.nastavak_id:
+        from shared.task_continuation import handle
+        return await handle(req,request,user,supa,background_tasks)
+    if req.prijem_jobovi:
+        from shared.preparation_rules import dispatch
+        return await dispatch(req,request,user,supa,background_tasks)
+    from shared.ai_provenance import bind_processing_actor, ProcessingDenied
+    try:await bind_processing_actor(supa,uid,'matter:'+str(req.predmet_id or ''))
+    except ProcessingDenied:raise HTTPException(503,'Obrada je zaustavljena: procesorska granica ili opseg nisu potvrđeni.') from None
+    if req.namena == "pregled_sudskog_poziva":
+        if req.profil_stila_odgovora_id or req.poruka_klijenta is not None or req.nalaz_id or req.oslonci_nalaza:
+            raise HTTPException(422, detail="Druga namena/profil ne pripada pregledu sudskog poziva.")
+        from shared.court_notice import prepare
+        return await prepare(req,user,supa)
+    if req.namena == "pregled_nalaza":
+        if req.profil_stila_odgovora_id or req.poruka_klijenta is not None:
+            raise HTTPException(422, detail="Profil/poruka klijenta ne pripadaju pregledu nalaza.")
+        from shared.expert_review import prepare
+        return await prepare(req,user,supa)
+    if req.office_profile_id and req.profil_stila_odgovora_id:
+        raise HTTPException(422,"Izaberite OFFICE ili USER profil, bez automatskog spajanja.")
+    n06_odgovor = req.namena == "odgovor_klijentu" or req.poruka_klijenta is not None
+    if req.profil_stila_odgovora_id and not n06_odgovor:
+        raise HTTPException(status_code=422, detail="Lični stilski profil može se izabrati samo za pripremu odgovora klijentu.")
+    if req.namena not in (None, "odgovor_klijentu"):
+        raise HTTPException(status_code=422, detail="Nepoznata namena pripreme nacrta.")
+    if n06_odgovor:
+        if req.namena != "odgovor_klijentu" or req.agent != "drafting" or not req.predmet_id:
+            raise HTTPException(status_code=422, detail="Odgovor klijentu zahteva izabranog savetnika za pisanje i konkretan predmet.")
+        if not isinstance(req.poruka_klijenta, str) or not req.poruka_klijenta.strip():
+            raise HTTPException(status_code=422, detail="Unesite poruku klijenta koju advokat traži da pripremi.")
 
+    if req.office_profile_id and not n06_odgovor:raise HTTPException(422,"OFFICE profil zahteva podržanu eksplicitnu namenu.")
+    from shared import office_style_profile as office_style
+    office_choice=await office_style.resolve(supa,uid,req.office_profile_id,"odgovor_klijentu")
     # ── Auto-selekcija agenta ────────────────────────────────────────────────
     agent_id = req.agent
     if not agent_id:
@@ -1239,13 +1547,43 @@ async def run_agent(req: AgentReq, request: Request, user=Depends(PermissionServ
 
     # ── Dohvati kontekst predmeta (VCR002 T05: zajednički sa /run-parallel) ──
     predmet_ctx, predmet_verifikovan, izvori_predmeta = await _kontekst_predmeta(
-        supa, uid, req.predmet_id, zahtev=(req.task or "") + " " + (req.kontekst or ""),
-        procesno=(agent_id in ("drafting", "litigation") and bool(req.predmet_id)))
+        supa, uid, req.predmet_id,
+        # N06 client text is untrusted input data; only the lawyer's explicit
+        # task may select an existing DOK reference from the matter.
+        zahtev=((req.task or "") + " " + (req.kontekst or "")),
+        procesno=(agent_id in ("drafting", "litigation") and bool(req.predmet_id) and not n06_odgovor),
+        n06_snimak=n06_odgovor, pomocni_kontekst=not n06_odgovor)
     if req.predmet_id and not predmet_verifikovan:
         raise HTTPException(status_code=404, detail="Predmet nije pronađen.")
+    if n06_odgovor:
+        _n06_snapshot = (izvori_predmeta or {}).get("_n06_source_snapshot")
+        if not isinstance(_n06_snapshot, dict) or _n06_snapshot.get("korekcije_pouzdano_proverene") is not True:
+            raise HTTPException(status_code=503, detail=(
+                "Nacrt nije pokrenut: poreklo ispravki izdvojenih podataka nije moglo pouzdano da se proveri. "
+                "Ništa nije naplaćeno ni sačuvano."))
+    n09_profile_row = None
+    n09_profile_metadata = None
+    n09_profile_provenance = None
+    if req.profil_stila_odgovora_id:
+        # Profile management and application use the existing style-checker feature
+        # permission; the profile ID itself is only a selector, never authority.
+        await PermissionService.require("style_checker")(user)
+        from routers.style_checker import _n09_ucitaj_potvrdjen_za_primenu, _n09_now
+        n09_profile_row, n09_profile_metadata = await _n09_ucitaj_potvrdjen_za_primenu(
+            supa, uid, str(req.profil_stila_odgovora_id))
+        n09_profile_provenance = {
+            "profil_id": str(n09_profile_row["id"]),
+            "namena": n09_profile_metadata["n09_purpose"],
+            "opseg": n09_profile_metadata["n09_scope"],
+            "verzija": n09_profile_metadata["n09_version"],
+            "sha256": n09_profile_metadata["n09_sha256"],
+            "primenjena_stilska_pravila": n09_profile_metadata["n09_style"],
+            "odobreni_primeri": n09_profile_metadata["n09_examples"],
+            "provereno_pre_modela_at": _n09_now(),
+        }
     # MIR001 C3b: nacrt iz spisa = zaštićen tok (procesno stanje servera → JSON predlog + napomene → AI RADNI PREDLOG na
     # pregledu → izričito usvajanje u dokument za sud). Ostali savetnici i nacrt bez predmeta — nepromenjeno.
-    nacrt_iz_spisa = agent_id == "drafting" and bool(req.predmet_id) and predmet_verifikovan
+    nacrt_iz_spisa = agent_id == "drafting" and bool(req.predmet_id) and predmet_verifikovan and not n06_odgovor
     if nacrt_iz_spisa:
         # MIR001 R4 (dvostruka naplata): isti obrazac kao `/api/nacrt` i `/api/podnesak` — PRE modela i naplate. Bez ovoga
         # drugi klik u prozoru ponavljanja plaća izradu čiji predlog `_stage_draft_for_review` zatim tiho odbaci kao
@@ -1279,6 +1617,8 @@ async def run_agent(req: AgentReq, request: Request, user=Depends(PermissionServ
             else:
                 rag_ctx = "\n\n[NAPOMENA: Baza nije vratila relevantne izvore za ovaj upit — osloni se na opšte zakonske odredbe, bez navođenja konkretnih odluka.]\n"
         except Exception as _re:
+            if isinstance(_re, ProcessingDenied):
+                raise HTTPException(503,'Priprema je zaustavljena: retrieval granica nije potvrđena.') from None
             _sentry_capture(_re)
             logger.warning("[AGENT/research] RAG greška: %s", _re)
 
@@ -1353,7 +1693,24 @@ async def run_agent(req: AgentReq, request: Request, user=Depends(PermissionServ
         # MIR002: parnična strategija dobija ISTO procesno stanje servera (odluke suda sa izvodom, šta NIJE utvrđeno),
         # ne samo isečke spisa — model je iz „u roku od 15 dana“ sam izvodio početak roka (MIR001_T05, 7/10 uzoraka).
         procesno_ctx = _procesno_stanje_za_savetnika((izvori_predmeta or {}).get("_procesno_stanje"))
-    user_msg = f"{predmet_ctx}{billing_ctx}{rokovi_ctx}{rag_ctx}\n{req.kontekst or ''}{procesno_ctx}\n\nZahtev: {req.task}".strip()
+    n06_system = None
+    n06_workpack_provenance = None
+    if n06_odgovor:
+        from shared.client_reply_composition import compose_client_reply_messages
+
+        n06_system, user_msg, n06_workpack_provenance = compose_client_reply_messages(
+            matter_context=predmet_ctx,
+            client_message=req.poruka_klijenta,
+            lawyer_task=req.task,
+            profile_style=(n09_profile_metadata["n09_style"] if n09_profile_metadata is not None else None),
+            profile_provenance=n09_profile_provenance,
+            neutralize_evidence_label=_bez_lazne_evidencije,
+            apply_authority_boundary=_sa_granicom,
+        )
+    else:
+        user_msg = f"{predmet_ctx}{billing_ctx}{rokovi_ctx}{rag_ctx}\n{req.kontekst or ''}{procesno_ctx}\n\nZahtev: {req.task}".strip()
+
+    if n06_system is not None:n06_system += office_style.prompt(office_choice)
 
     napomene_modela: list = []
     try:
@@ -1363,6 +1720,10 @@ async def run_agent(req: AgentReq, request: Request, user=Depends(PermissionServ
         if nacrt_iz_spisa:
             resp = await asyncio.to_thread(_pozovi_nacrt_api, client, agent_cfg["system"] + "\n\n" + _NZ.PRAVILA_ZA_MODEL,
                                            user_msg)
+        elif n06_odgovor:
+            # Keep this explicit reply purpose out of the generic court-drafting
+            # prompt; the ordinary drafting path below remains unchanged.
+            resp = await asyncio.to_thread(_pozovi_agent_api, client, n06_system, user_msg)
         else:
             sistem = agent_cfg["system"] + (f"\n\n{PRAVILA_PROCESNOG_STANJA_SAVETNIKA}" if procesno_ctx else "")
             resp = await asyncio.to_thread(_pozovi_agent_api, client, sistem, user_msg)
@@ -1371,6 +1732,9 @@ async def run_agent(req: AgentReq, request: Request, user=Depends(PermissionServ
         _sentry_capture(exc)
         logger.error("[AGENT] GPT greška: %s", exc)
         raise HTTPException(status_code=503, detail="AI servis trenutno nedostupan.")
+    if n06_odgovor and getattr(resp.choices[0], "finish_reason", None) == "length":
+        raise HTTPException(status_code=502, detail=(
+            "Nacrt nije sačuvan: odgovor je odsečen pre završetka. Proverite nacrte pre ponovnog pokušaja."))
     if nacrt_iz_spisa:
         # Razdvajanje teksta za sud od napomena je obavezno: bez ispravnog JSON-a (ili posle odsečenog odgovora) nacrt se
         # NE pravi, ništa se ne upisuje na pregled i ništa se ne naplaćuje — bez automatskog ponavljanja (trošak).
@@ -1413,6 +1777,57 @@ async def run_agent(req: AgentReq, request: Request, user=Depends(PermissionServ
             raise NamerniHTTPException(status_code=502, detail=(
                 "Nacrt nije izrađen: obrada predloga nije uspela. Ništa nije naplaćeno ni sačuvano."))
 
+    if n06_odgovor:
+        # The matter/source snapshot was checked before the provider call. Re-read it
+        # after generation and before charging or staging so a source change or
+        # revoked owner access during the call cannot deliver a draft based on stale
+        # or no-longer-authorized context. This check deliberately uses the same
+        # server-side context builder and owner authorization as the initial read.
+        try:
+            _, _n06_matter_still_owned, _n06_current_sources = await _kontekst_predmeta(
+                supa, uid, req.predmet_id,
+                zahtev=((req.task or "") + " " + (req.kontekst or "")),
+                procesno=False, n06_snimak=True, pomocni_kontekst=False)
+            _n06_current_snapshot = (_n06_current_sources or {}).get("_n06_source_snapshot")
+            _n06_initial_snapshot = (izvori_predmeta or {}).get("_n06_source_snapshot")
+            _n06_current_canonical = json.dumps(
+                _n06_current_snapshot, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+            _n06_initial_canonical = json.dumps(
+                _n06_initial_snapshot, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+            if (not _n06_matter_still_owned
+                    or not isinstance(_n06_current_snapshot, dict)
+                    or _n06_current_snapshot.get("korekcije_pouzdano_proverene") is not True
+                    or _n06_current_canonical != _n06_initial_canonical):
+                raise HTTPException(status_code=409, detail=(
+                    "Izvori ili pristup predmetu promenjeni su tokom pripreme. Nacrt nije naplaćen ni sačuvan; "
+                    "ponovo proverite predmet i pokrenite pripremu."))
+        except HTTPException:
+            raise
+        except Exception as exc:
+            _sentry_capture(exc)
+            logger.warning("[AGENT] N06 provera izvora posle generisanja nije uspela: %s", type(exc).__name__)
+            raise HTTPException(status_code=503, detail=(
+                "Izvori predmeta nisu mogli da se ponovo potvrde. Nacrt nije naplaćen ni sačuvan.")) from exc
+        if req.profil_stila_odgovora_id:
+            try:
+                from routers.style_checker import _n09_ucitaj_potvrdjen_za_primenu, _n09_now
+                _fresh_profile_row, _fresh_profile_metadata = await _n09_ucitaj_potvrdjen_za_primenu(
+                    supa, uid, str(req.profil_stila_odgovora_id))
+                if (str(_fresh_profile_row["id"]) != str(n09_profile_row["id"])
+                        or _fresh_profile_metadata["n09_version"] != n09_profile_metadata["n09_version"]
+                        or _fresh_profile_metadata["n09_sha256"] != n09_profile_metadata["n09_sha256"]):
+                    raise HTTPException(status_code=409, detail="Stilski profil je promenjen tokom pripreme. Nacrt nije naplaćen ni sačuvan.")
+                n09_profile_provenance["ponovo_provereno_pre_cuvanja_at"] = _n09_now()
+            except HTTPException:
+                raise
+            except Exception as exc:
+                _sentry_capture(exc)
+                logger.warning("[AGENT] N09 profil nije mogao ponovo da se potvrdi: %s", type(exc).__name__)
+                raise HTTPException(status_code=503, detail=(
+                    "Stilski profil nije mogao ponovo da se potvrdi. Nacrt nije naplaćen ni sačuvan.")) from exc
+
+    odgovor,office_profile=await office_style.finish(supa,uid,office_choice,odgovor)
+
     # ── Credit deduction ──────────────────────────────────────────────────────
     email = user.get("email", "")
     await UsageService.consume(uid, email, "multi_agent")
@@ -1432,7 +1847,58 @@ async def run_agent(req: AgentReq, request: Request, user=Depends(PermissionServ
     provera_citata = _proveri_citate_agenta(odgovor, izvori_baze)
     javni_izvori = _javni_izvori(izvori_predmeta, odgovor)
     dodatno: dict = {}
-    if nacrt_iz_spisa:
+    n06_stage_id = None
+    n06_client_record = None
+    if n06_odgovor:
+        ip = izvori_predmeta or {}
+        source_snapshot = ip.get("_n06_source_snapshot")
+        if not isinstance(source_snapshot, dict) or source_snapshot.get("predmet_id") != str(req.predmet_id):
+            try:
+                await UsageService.refund(uid, email, "multi_agent")
+            except Exception as refund_exc:
+                logger.error("[AGENT] N06 refund posle neispravnog snimka nije potvrđen: %s", type(refund_exc).__name__)
+            raise HTTPException(status_code=503, detail="Nacrt nije sačuvan: izvori predmeta nisu pouzdano zabeleženi.")
+        javni = _javni_izvori(izvori_predmeta, odgovor)
+        _kanon = json.dumps(source_snapshot, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+        n06_client_record = {
+            "verzija": 1,
+            "poruka_klijenta": {"poreklo": "RUČNO_UNETA", "email_potvrdjen": False,
+                                "tekst": req.poruka_klijenta.strip(),
+                                "sha256": hashlib.sha256(req.poruka_klijenta.strip().encode("utf-8")).hexdigest()},
+            "zadatak_advokata": {"tekst": req.task.strip(),
+                                 "sha256": hashlib.sha256(req.task.strip().encode("utf-8")).hexdigest()},
+            "poruka_modelu_sha256": hashlib.sha256(user_msg.encode("utf-8")).hexdigest(),
+            "radni_paket": n06_workpack_provenance,
+            "izvori": source_snapshot,
+            "izvori_sha256": hashlib.sha256(_kanon.encode("utf-8")).hexdigest(),
+            "evidencija_izvora": javni,
+            "reference_koje_nisu_dostavljene": _n06_neisporucene_reference(odgovor, source_snapshot),
+            "rev": 1,
+            "tekst_sha256": hashlib.sha256(odgovor.encode("utf-8")).hexdigest(),
+            "odobrenje": None,
+            "office_profile": office_profile,
+        }
+        from routers.drafting import N06AtomicDecisionConflict, _stage_draft_for_review
+        try:
+            n06_stage_id = await _stage_draft_for_review(
+                user, req.predmet_id, "odgovor_klijentu", "Nacrt odgovora klijentu",
+                odgovor, dodatni_detalj={"n06_client_reply": n06_client_record,
+                                         "n06_rev": n06_client_record["rev"],
+                                         "n06_text_sha256": n06_client_record["tekst_sha256"]}, strogo=True)
+            if not n06_stage_id:
+                raise RuntimeError("staging nije vratio potvrđeni ID")
+        except Exception as stage_exc:
+            try:
+                await UsageService.refund(uid, email, "multi_agent")
+            except Exception as refund_exc:
+                logger.error("[AGENT] N06 refund posle neuspešnog čuvanja nije potvrđen: %s", type(refund_exc).__name__)
+            logger.error("[AGENT] N06 nacrt nije trajno sačuvan: %s", type(stage_exc).__name__)
+            if isinstance(stage_exc, N06AtomicDecisionConflict):
+                raise HTTPException(status_code=409, detail=(
+                    "Izvori ili pristup predmetu promenjeni su pre objave nacrta. Nacrt nije sačuvan; "
+                    "proverite predmet pre novog pokušaja.")) from stage_exc
+            raise HTTPException(status_code=503, detail="Nacrt nije sačuvan na pregledu. Pokušajte ponovo nakon provere liste nacrta.") from stage_exc
+    elif nacrt_iz_spisa:
         # MIR001 C3b: nacrt = AI RADNI PREDLOG + serverska granica + interne napomene, na POSTOJEĆI pregled (staging).
         # Predlog NIJE dokument za sud: DOCX ga ne izvozi (`POST /api/staging/{id}/docx` → 409). Ništa se ne šalje sudu.
         interno = _NZ.interne_napomene(stanje, predlog_ai, napomene_modela,
@@ -1458,6 +1924,11 @@ async def run_agent(req: AgentReq, request: Request, user=Depends(PermissionServ
         "kontekst_predmeta": (None if not req.predmet_id else predmet_verifikovan),
         # QA-08: šta je od dokumenata predmeta STVARNO dostavljeno modelu (sistemska evidencija, ne tvrdnja modela)
         "izvori_predmeta": javni_izvori,
+        **({"tip": "odgovor_klijentu", "staging_id": n06_stage_id,
+            "client_reply": {"status": "pending", "poreklo_poruke": "RUČNO_UNETA_NE_POTVRĐEN_EMAIL",
+                             "sha256": n06_client_record["tekst_sha256"], "rev": n06_client_record["rev"],
+                             "odobreno": False, "izvori": n06_client_record["evidencija_izvora"]}}
+           if n06_stage_id and n06_client_record else {}),
     }
 
 
@@ -1660,14 +2131,30 @@ def _pipeline_cached(uid: str, key: Optional[str]):
     now = _t.time()
     for k in [k for k, (ts, _) in _PIPELINE_RESULTS.items() if now - ts > _PIPELINE_TTL_S]:
         _PIPELINE_RESULTS.pop(k, None)
-    hit = _PIPELINE_RESULTS.get((uid, key))
+    from shared.ai_provenance import processing_partition
+    partition=processing_partition()
+    if partition and uid!=partition[2]:
+        from shared.ai_provenance import ProcessingDenied
+        raise ProcessingDenied('CACHE_ACTOR_MISMATCH')
+    from app.services.p_backend_adapter import cache_partition
+    candidate_partition=cache_partition()
+    if candidate_partition is not None:partition=(partition,candidate_partition)
+    hit = _PIPELINE_RESULTS.get((uid,key,partition) if partition else (uid,key))
     return hit[1] if hit else None
 
 
 def _pipeline_store(uid: str, key: Optional[str], payload: dict) -> None:
     if key:
         import time as _t
-        _PIPELINE_RESULTS[(uid, key)] = (_t.time(), payload)
+        from shared.ai_provenance import processing_partition
+        partition=processing_partition()
+        if partition and uid!=partition[2]:
+            from shared.ai_provenance import ProcessingDenied
+            raise ProcessingDenied('CACHE_ACTOR_MISMATCH')
+        from app.services.p_backend_adapter import cache_partition
+        candidate_partition=cache_partition()
+        if candidate_partition is not None:partition=(partition,candidate_partition)
+        _PIPELINE_RESULTS[(uid,key,partition) if partition else (uid,key)] = (_t.time(), payload)
 
 
 _GRESKA_KORAKA = "Korak nije izvršen zbog greške servisa. Ovaj korak nije naplaćen."
@@ -1708,12 +2195,16 @@ async def run_pipeline(req: PipelineReq, request: Request, user=Depends(Permissi
         raise HTTPException(status_code=400, detail="Nevažeći pipeline — navedite validne agente.")
 
     uid   = user["user_id"]
+    from shared.ai_provenance import bind_processing_actor, ProcessingDenied
+    try:await bind_processing_actor(_get_supa(),uid,'matter:'+str(req.predmet_id or ''))
+    except ProcessingDenied:raise HTTPException(503,'Obrada je zaustavljena: procesorska granica ili opseg nisu potvrđeni.') from None
     email = user.get("email", "")
 
     if req.predmet_id:
         await _zahtevaj_predmet(_get_supa(), uid, req.predmet_id)
 
-    _cached = _pipeline_cached(uid, req.idempotency_key)
+    try:_cached = _pipeline_cached(uid, req.idempotency_key)
+    except ProcessingDenied:raise HTTPException(503,'Pipeline rezultat nije aktuelan; potrebna je ponovna provera opsega.') from None
     if _cached is not None:
         logger.info("[PIPELINE] idempotency pogodak uid=%s — vraćam prethodni rezultat, bez naplate", uid[:8])
         return {**_cached, "iz_kesa": True}
@@ -1843,5 +2334,6 @@ async def run_pipeline(req: PipelineReq, request: Request, user=Depends(Permissi
     }
     # Store even an interrupted run: those steps were charged, and a retry must
     # not pay for them twice just because the pipeline stopped early.
-    _pipeline_store(uid, req.idempotency_key, _payload)
+    try:_pipeline_store(uid, req.idempotency_key, _payload)
+    except ProcessingDenied:raise HTTPException(503,'Pipeline rezultat nije aktuelan; potrebna je ponovna provera opsega.') from None
     return _payload
