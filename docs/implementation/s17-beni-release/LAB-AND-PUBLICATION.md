@@ -272,3 +272,13 @@ capture is explicitly unavailable; a nonempty capture must also pass the
 strict entity comparison. Missing/duplicate/failed server witnesses fail.
 This observer is not a production route, permission adapter or generated
 response. Full ZIP/XML/saved-r3 assertions and every earlier RED remain.
+
+The affected accessibility scenario also exposed an unsynchronized
+precondition: reopening the native panel starts a scope read, while the test
+waited only for dialog visibility before requiring idle during its isolated
+urgent render. Keep that failure. Two locator waits now require both trigger
+and header to finish the real read in idle before that component-only probe.
+Unknown, failed or active-work states cannot satisfy those selectors. Removing
+only these waits/comments restores the entire previous test source exactly;
+every assertion and all application sources remain unchanged. No timer sleep,
+business retry or state fixture was added. Execution must confirm the result.
