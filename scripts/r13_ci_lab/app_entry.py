@@ -64,6 +64,16 @@ def install():
                chunks=manifest.total_chunks)
         return manifest.total_chunks
     ingest.ingest_session = ingest_double
+    class EmptyVectorIndex:
+        def list(self, **kwargs):
+            record('VECTOR_DOUBLE', operation='list', empty_because='ingestion double stores no vectors')
+            return iter(())
+        def delete(self, **kwargs):
+            record('VECTOR_DOUBLE', operation='delete')
+            return {}
+    # Actual lazy import used by the old/current document DELETE route.
+    # Canonical vector identity/owner checks and relational deletion stay real.
+    ingest._get_pinecone_index = lambda: EmptyVectorIndex()
     import app.services.retrieve as retrieval
     retrieval.retrieve_documents = lambda *a, **kw: []
     # Startup warming and any accidental external connection remain blocked by
@@ -116,16 +126,6 @@ if __name__ == '__main__':
            drafting_path=drafting.__file__, drafting_sha256=hashlib.sha256(Path(drafting.__file__).read_bytes()).hexdigest(),
            context_path=multi_agent.__file__, context_sha256=hashlib.sha256(Path(multi_agent.__file__).read_bytes()).hexdigest(),
            beni_enabled=os.getenv('VINDEX_BENI_ENABLED', ''))
-    class EmptyVectorIndex:
-        def list(self, **kwargs):
-            record('VECTOR_DOUBLE', operation='list', empty_because='ingestion double stores no vectors')
-            return iter(())
-        def delete(self, **kwargs):
-            record('VECTOR_DOUBLE', operation='delete')
-            return {}
-    # External response only. Canonical vector identity, owner checks and
-    # relational deletion logic remain real, with no hosted vector request.
-    api._get_pinecone_index = lambda: EmptyVectorIndex()
     import uvicorn
     assert not api.app.dependency_overrides
     uvicorn.run(api.app, host='0.0.0.0', port=8000, log_level='error', access_log=False)

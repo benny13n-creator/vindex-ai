@@ -124,6 +124,57 @@ def docx(token, sid, expected_text):
     return {'docx_sha256': sha(response.content), 'xml_sha256': sha(xml), 'text_sha256': sha(expected_text)}
 
 
+def shared_context(token, matter, document, has_n06_column, proof):
+    """Exercise the unchanged old reader through its existing authenticated API."""
+    before = read_row('predmeti', matter)
+    expect(('n06_source_revision' in before) is has_n06_column,
+           'Shared context probe has the wrong schema phase')
+    staging_before = {row['id'] for row in sdk().table('staging_memory').select('id').eq('predmet_id', matter).execute().data}
+    effects_at = len(base.boundary())
+    response = app('POST', '/api/agents/run', token, json={
+        'agent': 'intake', 'predmet_id': matter,
+        'task': 'SYNTHETIC UPGRADE: pregledaj dostavljeni sintetički dokument, bez pravne ocene ili radnje.'})
+    proof['shared_context'] = {'route': '/api/agents/run', 'http_status': response.status_code,
+        'matter_id': matter, 'document_id': document['id'], 'n06_column_present': has_n06_column}
+    body = checked(response, (200,)).json()
+    sources = body.get('izvori_predmeta')
+    expect(isinstance(sources, dict), 'Old shared reader did not return source provenance')
+    included = sources.get('ukljuceni')
+    expect(isinstance(included, list), 'Old shared reader omitted included-source metadata')
+    after = read_row('predmeti', matter)
+    staging_after = {row['id'] for row in sdk().table('staging_memory').select('id').eq('predmet_id', matter).execute().data}
+    effects = base.boundary()[effects_at:]
+    proof['shared_context'].update(agent=body.get('agent'), verified=body.get('kontekst_predmeta'),
+        read_error=sources.get('greska_citanja'), document_count=sources.get('dokumenata_u_predmetu'),
+        included=[{key: row.get(key) for key in ('oznaka', 'naziv', 'potpun', 'znakova_dostavljeno', 'znakova_ukupno')}
+                  for row in included],
+        model_double_calls=sum(row.get('kind') == 'MODEL_DOUBLE' for row in effects),
+        vector_double_calls=sum(row.get('kind') == 'VECTOR_DOUBLE' for row in effects),
+        source_revision_before=before.get('n06_source_revision'), source_revision_after=after.get('n06_source_revision'),
+        observation_version_before=before.get('observation_version'), observation_version_after=after.get('observation_version'),
+        staging_ids_unchanged=staging_before == staging_after)
+    expect(body.get('agent') == 'intake' and body.get('kontekst_predmeta') is True,
+           'Old shared context was not verified for its actual owner')
+    expect(sources.get('greska_citanja') is False and sources.get('dokumenata_u_predmetu') == 1,
+           'Old shared reader did not read the complete one-document fixture')
+    expect(len(included) == 1 and included[0].get('naziv') == document['naziv_fajla'],
+           'Old shared reader included the wrong source')
+    delivered, total = included[0].get('znakova_dostavljeno'), included[0].get('znakova_ukupno')
+    expect(isinstance(delivered, int) and isinstance(total, int) and 0 < delivered <= total,
+           'Old shared reader supplied no source text')
+    # The declared model double may return "{}" for intake. Source-read proof
+    # comes from the server ledger above, not invented meaning in that answer.
+    expect(isinstance(body.get('odgovor'), str) and bool(body['odgovor'].strip()),
+           'Old intake response did not complete its declared model-double step')
+    proof['shared_context']['answer_sha256'] = sha(body['odgovor'])
+    expect(proof['shared_context']['model_double_calls'] == 1 and proof['shared_context']['vector_double_calls'] == 0,
+           'Intake context probe crossed an unexpected model/vector boundary')
+    expect(staging_before == staging_after, 'Intake context probe unexpectedly created a draft task')
+    expect(after.get('n06_source_revision') == before.get('n06_source_revision')
+           and after.get('observation_version') == before.get('observation_version'),
+           'Read-only context probe changed a source or observation counter')
+
+
 def common_read(value, token, proof):
     checked(app('GET', '/api/me', token), (200,))
     view = checked(app('GET', '/api/predmeti/' + value['matter_id'], token), (200,)).json()
@@ -171,6 +222,7 @@ def phase_a(proof):
     view = checked(app('GET', '/api/predmeti/' + matter, token), (200,)).json()
     expect(view['predmet']['opis'] == 'SYNTHETIC UPGRADE saved case mutation.', 'Old app case PATCH was not saved')
     source, original_sha = upload(token, matter, 'upgrade-original')
+    shared_context(token, matter, source, False, proof)
     generic = sdk().table('staging_memory').insert({'user_id': uid, 'kancelarija_id': firm['id'],
         'predmet_id': matter, 'tip': 'ugovor', 'naziv': 'SYNTHETIC UPGRADE generic fixture',
         'tekst': 'SYNTHETIC ugovor za proveru.', 'status': 'pending', 'confidence_score': .2,
@@ -214,24 +266,30 @@ def phase_b(proof):
     expect(after_upload['n06_source_revision'] == before['n06_source_revision'] + 1,
            'Old upload did not maintain the new source counter')
     event_ids = {row['id'] for row in sdk().table('events').select('id').eq('predmet_id', matter).execute().data}
+    effects_at = len(base.boundary())
     response = app('DELETE', '/api/predmeti/' + matter + '/dokumenti/' + removable['id'], token)
+    vector_effects = [row.get('operation') for row in base.boundary()[effects_at:]
+                      if row.get('kind') == 'VECTOR_DOUBLE']
     after = read_row('predmeti', matter)
     remaining = sdk().table('predmet_dokumenti').select('id').eq('id', removable['id']).execute().data
     events = sdk().table('events').select('id,event_type,payload').eq('predmet_id', matter).execute().data
     emitted = [row for row in events if row['id'] not in event_ids and row['event_type'] == 'SourceInvalidated'
                and (row.get('payload') or {}).get('source_id') == removable['id']]
     proof['old_mutation_new_schema'] = {'matter_id': matter, 'removed_document_id': removable['id'],
-        'removed_original_sha256': removable_sha, 'delete_http_status': response.status_code,
+        'removed_original_sha256': removable_sha, 'delete_response': response_summary(response),
+        'delete_http_status': response.status_code, 'external_vector_operations': vector_effects,
         'counter_before_upload': before['n06_source_revision'], 'counter_after_upload': after_upload['n06_source_revision'],
         'counter_after_delete': after['n06_source_revision'], 'remaining_rows': len(remaining),
         'source_event_ids': [row['id'] for row in emitted],
         'observation_version_before': before.get('observation_version'), 'observation_version_after': after.get('observation_version')}
     checked(response, (200,))
+    expect(vector_effects == ['list'], 'Old delete did not use the declared empty-vector boundary exactly once')
     expect(not remaining and len(emitted) == 1, 'Old delete did not atomically remove source and emit its one event')
     expect(after['n06_source_revision'] == after_upload['n06_source_revision'] + 1,
            'Old source deletion did not maintain the new source counter')
     expect(after.get('observation_version') == before.get('observation_version'),
            'N06 source operations changed the independent observation version')
+    shared_context(token, matter, read_row('predmet_dokumenti', value['document_id']), True, proof)
     common_read(value, token, proof)
 
 
