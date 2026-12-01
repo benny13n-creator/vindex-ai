@@ -89,6 +89,19 @@ def install():
                 await asyncio.sleep(.05)
         return await download(self, path)
     IntakeWorker._download_and_decrypt = worker_download
+    # Observation only: retain real publication/approval implementation and
+    # real DB calls. Never synthesize a permission or RPC response.
+    from routers import drafting
+    atomic_rpc = drafting._n06_atomic_rpc
+    async def observe_atomic_rpc(supa, name, params):
+        record('N06_ATOMIC_RPC', rpc=name)
+        return await atomic_rpc(supa, name, params)
+    drafting._n06_atomic_rpc = observe_atomic_rpc
+    audit_approval = drafting._audit_usvajanja
+    def observe_approval_audit(*args, **kwargs):
+        record('APPROVAL_AUDIT_CALL', action=args[0] if args else kwargs.get('akcija'))
+        return audit_approval(*args, **kwargs)
+    drafting._audit_usvajanja = observe_approval_audit
 
 
 if __name__ == '__main__':

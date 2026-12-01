@@ -50,6 +50,10 @@
     function poruka(id, st, t) { var n = $(id); if (!st) { n.hidden = true; n.textContent = ""; delete n.dataset.stanje; return; } n.hidden = false; n.dataset.stanje = st; n.textContent = t; }
     function prekini(x) { if (x) x.abort(); return null; }
     function zakljucaj(da) { salje = da; $("nc-generisi").disabled = da || !katalog; $("nc-generisi").textContent = da ? "Izrada nacrta…" : "Izradi nacrt"; }
+    function odobrenjeDostupno() {
+      if (!nacrt || ["pregled_nalaza", "pregled_sudskog_poziva"].includes(nacrt.tip)) return false;
+      return nacrt.tip !== TIP_ODGOVOR_KLIJENTU || !!(nacrt.clientReply && nacrt.clientReply.approval_available === true);
+    }
 
     var ZA_GENERISAN = "Tekst nacrta (izmene ovde ulaze samo u .docx koji preuzmete; ne čuvaju se na serveru)";
     function ocistiNacrt() {
@@ -191,7 +195,7 @@
       var izvoriAktuelni = expert ? nacrt.expertReview && nacrt.expertReview.stanje_izvora === "AKTUELNI_SNAPSHOT" : !n06 || (nacrt.clientReply && nacrt.clientReply.stanje_izvora === "AKTUELNI_SNAPSHOT");
       $("nc-tekst").readOnly = !naCekanju || !izvoriAktuelni;
       $("nc-sacuvaj").hidden = !naCekanju; $("nc-odobri").hidden = !naCekanju;
-      $("nc-sacuvaj").disabled = (n06 || expert) && !izvoriAktuelni; $("nc-odobri").disabled = expert || (n06 && !izvoriAktuelni);
+      $("nc-sacuvaj").disabled = (n06 || expert) && !izvoriAktuelni; $("nc-odobri").disabled = !odobrenjeDostupno() || (n06 && !izvoriAktuelni);
       if (expert) { $("nc-odobri").hidden = true; }
       $("nc-odobri").textContent = n06 ? "Odobri sačuvanu verziju (nije poslata)" : "Odobri ovaj tekst";
       $("nc-tekst-oznaka").textContent = n06
@@ -204,7 +208,8 @@
           : n06 && nacrt.clientReply && nacrt.clientReply.odobrenje ? "Odobrena je tačno sačuvana revizija " + nacrt.clientReply.odobrenje.rev + "; poruka nije poslata. "
           : n06 ? "Ručno uneta poruka nije potvrđen email. Nacrt nije poslat. "
           : naCekanju ? "Čeka vašu overu." : "Nacrt je " + (STATUS_OVERE[nacrt.status] || nacrt.status) + ".")
-        + (nacrt.izmenjeno ? " Tekst je izmenio advokat" + (nacrt.izmenjenoAt ? " (" + datum(nacrt.izmenjenoAt) + ")" : "") + "." : " Tekst je onakav kakav je Vindex izradio."));
+        + (nacrt.izmenjeno ? " Tekst je izmenio advokat" + (nacrt.izmenjenoAt ? " (" + datum(nacrt.izmenjenoAt) + ")" : "") + "." : " Tekst je onakav kakav je Vindex izradio.")
+        + (n06 && naCekanju && !odobrenjeDostupno() ? " Odobravanje nije dostupno u ovom izdanju. Nacrt možete pregledati, ispraviti i izvesti; ništa nije poslato." : ""));
       var poredjenje = $("nc-n06-poredjenje");
       if (n06 || expert) {
         if (!poredjenje) {
@@ -346,7 +351,7 @@
       var r = await api.send("/api/staging/" + encodeURIComponent(sid) + "/tekst", { metod: "PATCH", telo: telo, token: sesija.token(),
         oblik: function (x) { return x.sacuvano === true && ((nacrt.tip !== TIP_ODGOVOR_KLIJENTU && !["pregled_nalaza","pregled_sudskog_poziva"].includes(nacrt.tip))
           || (/^[0-9a-f]{64}$/.test(x.sha256 || "") && Number.isInteger(x.rev) && x.rev > nacrt.rev)); } });
-      radiOvera = false; $("nc-sacuvaj").disabled = false; $("nc-odobri").disabled = false;
+      radiOvera = false; $("nc-sacuvaj").disabled = false; $("nc-odobri").disabled = !odobrenjeDostupno();
       if (moja !== genOt || !nacrt || nacrt.sid !== sid) return false;
       if (r.ok && r.podaci) {
         nacrt.sacuvan = t; nacrt.izmenjeno = true; nacrt.izmenjenoAt = r.podaci.izmenjeno_at;
@@ -355,7 +360,8 @@
           if (nacrt.clientReply) nacrt.clientReply.odobrenje = null;
         }
         prikaziOtvoren();
-        poruka("nc-otvoren-stanje", "uspeh", "Izmene su sačuvane. Čeka vašu overu.");
+        poruka("nc-otvoren-stanje", "uspeh", "Izmene su sačuvane. " + (nacrt.tip === TIP_ODGOVOR_KLIJENTU && !odobrenjeDostupno()
+          ? "Čeka stručni pregled. Odobravanje nije dostupno u ovom izdanju." : "Čeka vašu overu."));
         return true;
       }
       var g = r.greska || {};
@@ -366,12 +372,16 @@
     }
     async function odobri() {
       if (!nacrt || !nacrt.sid || nacrt.status !== "pending" || radiOvera) return;
+      if (!odobrenjeDostupno()) {
+        poruka("nc-otvoren-stanje", "nepoznato", "Odobravanje nije dostupno u ovom izdanju. Nacrt možete pregledati, ispraviti i izvesti; ništa nije poslato.");
+        return;
+      }
       var sid = nacrt.sid;
       if (!(await sacuvaj())) return;                         // odobrava se SAČUVAN tekst — nikad onaj sa ekrana bez čuvanja
       if (!nacrt || nacrt.sid !== sid) return;
       radiOvera = true; $("nc-odobri").disabled = true; $("nc-sacuvaj").disabled = true;
       await odluci(sid, "approve", null);
-      radiOvera = false; $("nc-odobri").disabled = false; $("nc-sacuvaj").disabled = false;
+      radiOvera = false; $("nc-odobri").disabled = !odobrenjeDostupno(); $("nc-sacuvaj").disabled = false;
     }
 
     /* ── MIR001 C3b: AI radni predlog → izričito usvajanje → dokument za sud ──

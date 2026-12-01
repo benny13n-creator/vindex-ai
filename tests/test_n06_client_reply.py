@@ -13,6 +13,7 @@ import types
 import pytest
 
 from tests.test_osb002_solo_tok import A, B, REDOVI, _pdf, _novi_predmet, _prijem_dokumenta, solo
+from tests.n07_future_contract import future_n07_approval_enabled
 
 
 CLIENT_MESSAGE = "Molim vas da mi objasnite sledeći korak i pomenite oznaku DOK-02 koju sam navela. Oznaka poruke: N06-CLIENT-MESSAGE-71."
@@ -51,7 +52,7 @@ def _run_stage_tasks(monkeypatch, module, db):
     return drain
 
 
-def test_n06_explicit_client_reply_uses_attached_source_and_persists_reviewable_record(solo, monkeypatch):
+def test_n06_explicit_client_reply_uses_attached_source_and_persists_reviewable_record(solo, monkeypatch, future_n07_approval_enabled):
     k, db = solo
     klijent_id, predmet_id = _novi_predmet(k, db)
     job_id, finalize = _prijem_dokumenta(k, db, predmet_id,

@@ -1461,6 +1461,22 @@ _TIP_NACRTA_IZ_SPISA_STAGING = "nacrt_iz_spisa"      # = routers/multi_agent.py:
 _TIP_N06_ODGOVOR_KLIJENTU = "odgovor_klijentu"
 
 
+def _n07_client_reply_approval_available() -> bool:
+    """Server release capability; pending client approval remains closed.
+
+    Preparation/publication SQL and an installed approval RPC do not release
+    N07. Explicit future-contract tests may opt in without changing this
+    runtime default, existing account permissions or historical decisions.
+    """
+    return False
+
+
+def _client_reply_approval_capability() -> dict:
+    available = _n07_client_reply_approval_available() is True
+    return {"approval_available": available,
+            "approval_reason": None if available else "BLOCKED_BY_N07"}
+
+
 class N06AtomicDecisionConflict(RuntimeError):
     """A database decision boundary rejected a stale or no-longer-owned N06 action."""
 
@@ -1647,6 +1663,7 @@ async def staging_jedan(staging_id: str, request: Request, user: dict = Depends(
             }
         else:
             red["client_reply"] = {"stanje_izvora": "NEPOZNATO"}
+        red["client_reply"].update(_client_reply_approval_capability())
     return red
 
 
@@ -2126,6 +2143,11 @@ async def staging_approve(staging_id: str, request: Request, user: dict = Depend
             raise HTTPException(status_code=409, detail="Nacrt je već obrađen; ova verzija nije odobrena.")
         if staging_row.get("status") != "pending":
             raise HTTPException(status_code=409, detail="Nacrt više nije na čekanju.")
+        if not _client_reply_approval_capability()["approval_available"]:
+            raise HTTPException(status_code=409, detail={
+                "reason": "BLOCKED_BY_N07",
+                "poruka": "Nacrt ostaje za stručni pregled i ispravke. Novo odobrenje nije pušteno; ništa nije poslato.",
+            })
         tekst = staging_row.get("tekst") or ""
         aktuelni_sha = _n06_sha(tekst)
         if (body.rev != qd.get("n06_rev") or body.sha256 != qd.get("n06_text_sha256")

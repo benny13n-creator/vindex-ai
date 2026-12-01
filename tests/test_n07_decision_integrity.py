@@ -6,6 +6,7 @@ required disposable-Postgres concurrency test is NOT RUN because the sandbox
 could not initialize an isolated PostgreSQL cluster.
 """
 import hashlib
+from tests.n07_future_contract import future_n07_approval_enabled
 
 from tests.test_osb002_solo_tok import A, REDOVI, _novi_predmet, _pdf, _prijem_dokumenta, solo
 from tests.test_n06_client_reply import (
@@ -109,7 +110,7 @@ def test_n07_publication_rejects_source_change_after_freshness_check(solo, monke
     assert not any(x.get("action") == "drafting_generisan" for x in db.tabele.get("audit_immutable", []))
 
 
-def test_n07_approval_rejects_source_change_after_freshness_check(solo, monkeypatch):
+def test_n07_approval_rejects_source_change_after_freshness_check(solo, monkeypatch, future_n07_approval_enabled):
     """RED on N06: source re-read and conditional approval UPDATE are separate calls."""
     k, db = solo
     predmet_id, document, entity = _case_with_reviewed_source(k, db)
@@ -184,7 +185,7 @@ def test_n07_publication_rpc_failure_refunds_and_never_stages(solo, monkeypatch)
     assert not any(x.get("action") == "drafting_generisan" for x in db.tabele.get("audit_immutable", []))
 
 
-def test_n07_approval_rpc_failure_keeps_saved_revision_pending(solo, monkeypatch):
+def test_n07_approval_rpc_failure_keeps_saved_revision_pending(solo, monkeypatch, future_n07_approval_enabled):
     k, db = solo
     predmet_id, _document, _entity = _case_with_reviewed_source(k, db)
     _multi_agent, _provider_calls, drain = _install_provider(monkeypatch, db)

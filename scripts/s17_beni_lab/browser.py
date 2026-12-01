@@ -68,11 +68,16 @@ async def verify(control,base,output):
                 await page.locator('[data-beni-item="'+ready['id']+'"] [data-beni-action="primary"]').click()
                 await page.locator('#nc-tekst').wait_for();original=await page.locator('#nc-tekst').input_value()
                 assert 'S17 ADVOKAT: prva izmena; tačno.' in original and 'S17 ADVOKAT: druga izmena — pitanje?' in original
+                assert await page.locator('#nc-odobri').is_disabled()
+                assert 'Odobravanje nije dostupno u ovom izdanju' in await page.locator('#nc-otvoren-stanje').inner_text()
+                await page.screenshot(path=output/'application-review-no-approval.png',full_page=True)
                 unsaved=original+'\nS17 UNSAVED — ostaje u editoru.'
                 await page.locator('#nc-tekst').fill(unsaved);await opened();await closed()
                 assert await page.locator('#nc-tekst').input_value()==unsaved
                 saved=await page.request.get(base+'/api/staging/'+cfg['ready_draft_id'],headers={'Authorization':'Bearer '+cfg['session']['access_token']})
-                assert saved.status==200 and (await saved.json())['tekst']==original
+                saved_data=await saved.json()
+                assert saved.status==200 and saved_data['tekst']==original
+                assert saved_data['client_reply']['approval_available'] is False
                 await page.locator('#nc-tekst').fill(original);await opened()
                 # Retain an actual A response while the route moves to the other
                 # permitted matter. Content is never fabricated by this barrier.
@@ -104,7 +109,7 @@ async def verify(control,base,output):
                 assert await page.locator('[data-beni-item="'+cfg['question_item_id']+'"]').count()==0
                 await closed()
                 assert not forbidden and not errors
-                proof.update(browser_version=browser.version,real_session_isolation=True,actual_A_response_discarded=True,unsaved_preserved=True,saved_revision_unchanged=True,reduced_motion=True,mobile_width=390,focus_return=True,external_attempts=forbidden,javascript_errors=errors,requests=requests)
+                proof.update(browser_version=browser.version,real_session_isolation=True,actual_A_response_discarded=True,unsaved_preserved=True,saved_revision_unchanged=True,n07_new_approval_unavailable=True,reduced_motion=True,mobile_width=390,focus_return=True,external_attempts=forbidden,javascript_errors=errors,requests=requests)
                 proof['status']='PASS'
             except Exception as exc:
                 proof.update(status='FAIL',error_type=type(exc).__name__,external_attempts=forbidden,

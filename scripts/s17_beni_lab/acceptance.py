@@ -474,6 +474,75 @@ class Acceptance(unittest.TestCase):
         (CONTROL / 'browser-session.json').write_text(json.dumps(browser)); (CONTROL / 'browser-session.json').chmod(0o600)
 
 
+    def test_13_release_blocks_new_approval_even_with_historical_rpc(self):
+        """Explicit compatibility setup, never part of release/bootstrap DDL."""
+        source = Path('docs/implementation/n07/proposed_n07_atomic_source_decisions.sql').read_bytes()
+        self.assertEqual(hashlib.sha256(source).hexdigest(),
+            '23a7831f8ceb09428868afb7242af4253e156cc77a5f3c6d2a809631f1bbef00')
+        legacy = source.decode('utf-8')
+        approval_only = legacy[legacy.index('CREATE OR REPLACE FUNCTION public.n06_approve_client_reply_if_current('):legacy.rindex('COMMIT;')]
+        signature = 'public.n06_approve_client_reply_if_current(uuid,uuid,bigint,integer,text,text,timestamptz)'
+        with pg() as db:
+            self.assertIsNone(db.execute('SELECT to_regprocedure(%s)', (signature,)).fetchone()[0])
+            db.execute(approval_only)
+            db.execute("NOTIFY pgrst, 'reload schema'")
+        try:
+            # Wait only for a deliberate PostgREST schema reload. The actual
+            # RPC and API assertions below execute once, with no test retry.
+            deadline = time.monotonic() + 15
+            while True:
+                catalog = ok(req('GET', GATEWAY + '/rest/v1/', admin=True,
+                    headers={'Accept': 'application/openapi+json'}), (200,)).json()
+                if '/rpc/n06_approve_client_reply_if_current' in catalog.get('paths', {}): break
+                if time.monotonic() > deadline: raise TimeoutError('Compatibility RPC schema reload not observed')
+                time.sleep(.2)
+            with pg() as db:
+                function = db.execute('SELECT p.proowner::regrole::text,p.prosecdef,has_function_privilege(\'service_role\',p.oid,\'EXECUTE\') '
+                    'FROM pg_proc p WHERE p.oid=to_regprocedure(%s)', (signature,)).fetchone()
+            self.assertEqual(function, ('postgres', False, True))
+            # Real service-role/PostgREST positive control proves this is an
+            # executable historical RPC, not a missing-function coincidence.
+            result = native().rpc('n06_approve_client_reply_if_current', {
+                'p_actor_id': self.a['id'], 'p_staging_id': str(uuid.uuid4()),
+                'p_expected_source_revision': 0, 'p_expected_draft_revision': 1,
+                'p_expected_sha256': '0' * 64, 'p_expected_text': 'SYNTHETIC',
+                'p_approved_at': '2026-12-01T00:00:00+00:00'}).execute().data
+            self.assertEqual(result[0]['outcome'], 'not_found')
+            task = self.task()
+            state = self.answer(task['staging_id'], {'poruka_klijenta': 'SYNTHETIC R3: neutralan nacrt za pregled.'})
+            self.assertEqual(state['state'], 'READY_FOR_REVIEW')
+            sid = state['result_id']
+            detail = ok(self.app('GET', '/api/staging/' + sid), (200,)).json()
+            self.assertIs(detail['client_reply']['approval_available'], False)
+            before = ok(rest('GET', 'staging_memory?id=eq.' + sid, admin=True)).json()
+            effects_before = boundary()
+            denied = self.app('POST', '/api/staging/' + sid + '/approve',
+                json={'rev': detail['rev'], 'sha256': detail['sha256']})
+            self.assertEqual(denied.status_code, 409)
+            self.assertIn('BLOCKED_BY_N07', str(denied.json()))
+            after = ok(rest('GET', 'staging_memory?id=eq.' + sid, admin=True)).json()
+            self.assertEqual(before, after)
+            self.assertEqual(after[0]['status'], 'pending')
+            self.assertFalse(after[0]['is_lawyer_approved'])
+            self.assertIsNone(after[0].get('approved_by'))
+            self.assertIsNone(after[0].get('approved_at'))
+            effects = boundary()[len(effects_before):]
+            self.assertFalse(any(row.get('kind') in ('APPROVAL_AUDIT_CALL','MODEL_DOUBLE','VECTOR_DOUBLE') for row in effects))
+            self.assertFalse(any(row.get('rpc') == 'n06_approve_client_reply_if_current' for row in effects))
+            export = ok(self.app('POST', '/api/staging/' + sid + '/docx',
+                json={'rev': detail['rev']}), (200,))
+            self.assertTrue(export.content.startswith(b'PK'))
+            PROOF['R3_release_boundary'] = {'compatibility_setup': 'TEST_ONLY historical approval RPC installed after exact release package',
+                'rpc_present_and_executable': True, 'api_status': denied.status_code,
+                'staging_before_after_equal': True, 'new_approval_audit_calls': 0,
+                'new_app_approval_rpc_calls': 0, 'new_model_vector_calls': 0,
+                'pending_review_and_docx_preserved': True, 'release_bundle_installs_approval': False}
+        finally:
+            with pg() as db:
+                db.execute('DROP FUNCTION ' + signature)
+                db.execute("NOTIFY pgrst, 'reload schema'")
+
+
 EXPECTED = {
     'test_01_actual_tasks_project_without_beni_get', 'test_02_confirmed_rule_and_real_manual_intake',
     'test_03_native_ce_k_supplements_revisions_and_docx', 'test_04_personal_api_read_and_native_cross_denial',
@@ -481,6 +550,7 @@ EXPECTED = {
     'test_07_real_schema_service_crud_constraints_and_user_denial', 'test_08_native_cas_and_mark_read_barriers',
     'test_09_persistent_event_replay_and_conflicting_identity', 'test_10_restart_reads_disk_before_any_replay',
     'test_11_projection_insert_failure_preserves_primary_and_reconciles', 'test_12_exact_caps_and_historical_forged_parent_containment',
+    'test_13_release_blocks_new_approval_even_with_historical_rpc',
 }
 
 
@@ -499,7 +569,7 @@ class Result(unittest.TestResult):
 
 if __name__ == '__main__':
     collected = unittest.defaultTestLoader.loadTestsFromTestCase(Acceptance)
-    assert {test._testMethodName for test in collected} == EXPECTED and len(EXPECTED) == 12
+    assert {test._testMethodName for test in collected} == EXPECTED and len(EXPECTED) == 13
     result = Result(); collected.run(result)
     passed = result.wasSuccessful() and result.testsRun == len(EXPECTED) and not result.skipped
     data = {'execution_class': 'REAL_AUTH_POSTGREST_POSTGRES_STORAGE_WITH_APP', 'status': 'S17_NATIVE_ACCEPTANCE_PASS' if passed else 'S17_NATIVE_ACCEPTANCE_FAIL',

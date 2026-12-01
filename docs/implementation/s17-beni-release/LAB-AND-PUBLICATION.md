@@ -16,18 +16,52 @@ synthetic postgres password is exposed only to the isolated acceptance driver
 for explicit laboratory setup/catalog/concurrency observations, never treated
 as the production app identity.
 
-The source SQL manifest includes the existing laboratory prerequisites plus
+The original433 qualification SQL manifest included the existing laboratory prerequisites plus
 the exact014 Fix2 client-link columns,015,016 Evidence Vault/source classification, the exact045 section1 needed for office settings,088 staging,141 existing
 staging lockdown, and151 Beni projection. Full source and executed-section
 hashes are recorded. Unrelated045 monitoring/task/profitability objects are not
 created. The existing unmodified N07 source-decision SQL proposal is applied
 only to this disposable lab so the existing N06 publication path can execute.
 Its SHA-256 is `23a7831f8ceb09428868afb7242af4253e156cc77a5f3c6d2a809631f1bbef00`;
-this does not change its approval contract or establish N07 release readiness.
+this did not change its approval contract or establish N07 release readiness.
 `predmeti.case_dna` is the exact old03.2 catalog dependency projection from
 `d5055801:scripts/n07_lab/bootstrap.py`, explicitly recorded as
 LAB_DEPENDENCY_PROJECTION with production parity UNKNOWN. No startup
-auto-migration or production DDL is introduced.
+auto-migration or production DDL was introduced.
+
+The connected release continuation replaces that historical bootstrap with
+`scripts/s17_beni_lab/release_schema.py`. It builds one transaction from exact
+UTF-8 LF files151 and152, with catalog preflight and postconditions. The
+historical N07 proposal remains unchanged and is no longer a bootstrap source.
+No approval function is installed by the release. Baseline `case_dna` is
+separate from the release delta and its presence is proven by approved M02
+metadata; complete production parity is not inferred from that column.
+
+Building the package does not apply it. The builder refuses partial/existing
+Beni/source objects, unexpected prerequisite types/owners/RLS/privileges, and
+unreviewed existing source/staging triggers. The sole permitted baseline
+timestamp trigger must match the qualified timestamp-only source body.
+M01-M07 did not capture non-N06 trigger definitions; a passing local source
+contract is not production compatibility or production DDL authorization.
+The operator must use the exact package bytes/hash, not generic `db push` or
+the full old N07 proposal. Runtime acceptance is recorded separately from
+these source contracts.
+
+New client-reply approval is explicitly unavailable on the server in this
+release. The server capability is false independently of any installed RPC;
+pending requests are rejected before source/approval effects. Exact historical
+approved-revision idempotent reads, history and unrelated existing approvals
+remain intact. The editor consumes that capability while retaining pending
+review, editing and DOCX. Future N07 unit contracts opt in only through an
+explicit test-only context; it is not a runtime flag or account permission.
+
+Native acceptance13 has a separately labeled compatibility setup: after
+applying the exact release bundle it installs only the pinned historical
+approval RPC in the disposable database, proves that RPC is executable, and
+checks that the real authenticated application still denies new approval
+without changing staging or invoking approval/audit/vector effects. It then
+removes that test object. That setup is not bootstrap or production DDL and
+does not qualify N07 as released.
 
 The native intake RED on head a65231255bc23152fc029ecb1c65a0e924798105
 demonstrated two omitted existing dependencies:016 supplies

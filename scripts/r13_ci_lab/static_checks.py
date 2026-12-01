@@ -30,6 +30,12 @@ class StaticChecks(unittest.TestCase):
     def test_authoritative_sql_sources_exist_and_hash(self):
         self.assertGreater(len(sources()), 15)
         for item in manifest():
+            if item.get('class') == 'S17_EXACT_PUBLICATION_ONLY_RELEASE_SQL':
+                from scripts.s17_beni_lab.release_schema import package_bytes
+                self.assertEqual(hashlib.sha256(package_bytes()).hexdigest(), item['package_sha256'])
+                for file in item['files']:
+                    self.assertEqual(hashlib.sha256((ROOT / file['path']).read_bytes()).hexdigest(), file['sha256'])
+                continue
             self.assertEqual(hashlib.sha256((ROOT / item['path']).read_bytes()).hexdigest(), item['sha256'])
         names = [p.name for p in sources()]
         rollout = next(i for i, p in enumerate(names) if p.startswith('128_'))
@@ -147,7 +153,7 @@ class StaticChecks(unittest.TestCase):
 
     def test_no_private_control_export(self):
         text = (runner.HERE / 'runner.py').read_text()
-        self.assertIn("('application-desktop.png', 'application-working-back.png', 'application-390.png', 'application-failure.png')", text)
+        self.assertIn("('application-desktop.png', 'application-working-back.png', 'application-390.png', 'application-review-no-approval.png', 'application-failure.png')", text)
         self.assertIn('i:i+24000', text)
         self.assertNotIn("RESULTS.rglob('*')", text)
         self.assertIn("for p in sorted(RESULTS.glob('*.json'))", text)
@@ -157,13 +163,20 @@ class StaticChecks(unittest.TestCase):
         source = (runner.HERE / 'acceptance.py').read_bytes()
         self.assertEqual(hashlib.sha256(source).hexdigest(), '2031f456969a69401cdf674a817dc62c2db10c39d65c49ebedc42960b717fc60')
 
-    def test_existing_n07_lab_dependency_is_not_rewritten(self):
+    def test_historical_n07_preserved_but_not_release_bootstrap(self):
         proposal = ROOT / 'docs/implementation/n07/proposed_n07_atomic_source_decisions.sql'
         self.assertEqual(hashlib.sha256(proposal.read_bytes()).hexdigest(), '23a7831f8ceb09428868afb7242af4253e156cc77a5f3c6d2a809631f1bbef00')
         if runner.SUITE == 'beni':
             names = [p.name for p in sources()]
-            for prefix in ('014_', '015_', '016_', '045_', '088_', '090_', '141_', '151_'):
+            for prefix in ('014_', '015_', '016_', '045_', '088_', '090_', '141_'):
                 self.assertTrue(any(n.startswith(prefix) for n in names), prefix)
+            self.assertNotIn(proposal.name, names)
+            self.assertFalse(any(n.startswith('151_') for n in names), '151 must be inside exact atomic release bundle')
+            from scripts.s17_beni_lab.release_schema import FILES, package_bytes
+            self.assertEqual(FILES, ('migrations/151_beni_operational_projection.sql', 'migrations/152_n06_pending_publication.sql'))
+            release = package_bytes().decode('utf-8')
+            self.assertNotRegex(release, r'(?is)CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.n06_approve_')
+            self.assertIn('n06_publish_client_reply_if_current', release)
             link = next(p for p in sources() if p.name.startswith('014_'))
             columns = statement_text(link)
             self.assertIn(columns, link.read_text(encoding='utf-8-sig'))

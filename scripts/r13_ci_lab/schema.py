@@ -3,18 +3,21 @@ from pathlib import Path
 import hashlib
 import os
 import re
+import sys
 
 ROOT = Path(__file__).resolve().parents[2]
+# Host launcher is invoked by filename, without installing the application.
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 SOURCES = ['supabase_setup.sql']
 LEGACY_PREFIXES = ['018_', '042_', '054_', '060_', '061_', '062_', '063_', '064_', '065_', '069_', '070_', '071_', '073_', '074_',
             '091_', '092_', '093_', '094_', '095_', '103_',
             '105_', '106_', '107_', '108_', '110_', '114_', '128_', '147_']
 BENI_PREFIXES = ['014_', '015_', '016_', '018_', '042_', '045_', '054_', '060_', '061_', '062_', '063_', '064_', '065_', '069_', '070_', '071_', '073_', '074_',
             '088_', '090_', '091_', '092_', '093_', '094_', '095_', '103_',
-            '105_', '106_', '107_', '108_', '110_', '114_', '128_', '141_', '147_', '151_']
+            '105_', '106_', '107_', '108_', '110_', '114_', '128_', '141_', '147_']
 PREFIXES = BENI_PREFIXES if os.environ.get('R13_LAB_SUITE') == 'beni' else LEGACY_PREFIXES
-PROPOSAL = 'docs/implementation/n07/proposed_n07_atomic_source_decisions.sql'
-PROJECTION_LABEL = 'LAB_DEPENDENCY_PROJECTION: predmeti.case_dna; production parity UNKNOWN'
+PROJECTION_LABEL = 'LAB_BASELINE_DEPENDENCY: predmeti.case_dna; present in approved M02 shape'
 # Exact dependency projection from d5055801:scripts/n07_lab/bootstrap.py, 03.2
 # historical catalog evidence. This is not a new production migration.
 PROJECTION_SQL = "ALTER TABLE public.predmeti ADD COLUMN case_dna jsonb DEFAULT '{}'::jsonb;"
@@ -26,7 +29,7 @@ def sources():
         matches = list((ROOT / 'migrations').glob(prefix + '*.sql'))
         assert len(matches) == 1, ('Authoritative source missing/ambiguous', prefix)
         result += matches
-    return result + ([ROOT / PROPOSAL] if os.environ.get('R13_LAB_SUITE') == 'beni' else [])
+    return result
 
 
 def statement_text(path):
@@ -64,7 +67,7 @@ def statement_text(path):
 
 
 def manifest():
-    return [{'path': p.relative_to(ROOT).as_posix(),
+    baseline = [{'path': p.relative_to(ROOT).as_posix(),
              'sha256': hashlib.sha256(p.read_bytes()).hexdigest(),
              'executed_sha256': hashlib.sha256(statement_text(p).encode()).hexdigest(),
              'selection': ('verbatim section 3 worker RPC only' if p.name.startswith('147_') else
@@ -72,17 +75,25 @@ def manifest():
                            'verbatim section 1 office settings/metadata only' if p.name.startswith('045_') else
                            'verbatim events correlation ALTER/index/comment declarations only' if p.name.startswith('090_') else 'complete file')}
             for p in sources()]
+    if os.environ.get('R13_LAB_SUITE') == 'beni':
+        from scripts.s17_beni_lab.release_schema import manifest as release_manifest
+        baseline.append(release_manifest())
+    return baseline
 
 
 def statements():
     for path in sources():
-        if path.relative_to(ROOT).as_posix() == PROPOSAL:
-            yield PROJECTION_LABEL, PROJECTION_SQL
         yield path.relative_to(ROOT).as_posix(), statement_text(path)
+    if os.environ.get('R13_LAB_SUITE') == 'beni':
+        from scripts.s17_beni_lab.release_schema import package_bytes
+        # Baseline column is already PRESENT in approved production M02. It
+        # is not a release delta, and is separate from exact release bytes.
+        yield PROJECTION_LABEL, PROJECTION_SQL
+        yield 'S17_EXACT_RELEASE_PACKAGE', package_bytes().decode('utf-8')
 
 
 def projection_manifest():
-    return {'class': 'LAB_DEPENDENCY_PROJECTION', 'label': PROJECTION_LABEL,
+    return {'class': 'LAB_BASELINE_DEPENDENCY', 'label': PROJECTION_LABEL,
             'sha256': hashlib.sha256(PROJECTION_SQL.encode()).hexdigest(),
             'source': 'd505580133d78a484e0c1d691526a2d5b6af14ec:scripts/n07_lab/bootstrap.py',
-            'production_parity': 'UNKNOWN', 'sql': PROJECTION_SQL}
+            'production_parity': 'COLUMN_PRESENT_M02; complete production parity not claimed', 'sql': PROJECTION_SQL}

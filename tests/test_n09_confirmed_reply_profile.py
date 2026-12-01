@@ -14,6 +14,7 @@ import pytest
 
 from tests.test_n06_client_reply import _resp, _run_stage_tasks
 from tests.test_osb002_solo_tok import A, B, _pdf, _prijem_dokumenta, solo
+from tests.n07_future_contract import future_n07_approval_contract
 
 
 STYLE = {
@@ -56,7 +57,13 @@ def _new_matter(k, label, headers=A):
     return matter_id
 
 
+@future_n07_approval_contract()
 def _approved_samples(k, db, monkeypatch):
+    """Seed historical approved examples under explicit future-contract access.
+
+    The denied runtime capability is restored before returning to tests or
+    browser startup. This helper does not release live N07 approval.
+    """
     import routers.multi_agent as multi_agent
     import services.quality_gate as quality_gate
 

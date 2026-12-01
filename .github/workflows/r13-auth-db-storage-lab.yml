@@ -10,6 +10,7 @@ on:
       - 'scripts/s17_beni_lab/**'
       - 'docs/implementation/s17-beni-release/**'
       - 'migrations/151_beni_operational_projection.sql'
+      - 'migrations/152_n06_pending_publication.sql'
       - 'shared/beni*.py'
       - 'routers/beni.py'
       - 'shared/task_continuation.py'
