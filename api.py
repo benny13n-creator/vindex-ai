@@ -5156,7 +5156,11 @@ async def get_predmet(predmet_id: str, request: Request, authorization: str = He
     beleske, istorija, dokumenti, hronologija, komentari, predmet_klijenti = await asyncio.gather(
         asyncio.to_thread(lambda: supa.table("predmet_beleske").select("*").eq("predmet_id", predmet_id).order("created_at", desc=True).execute()),
         asyncio.to_thread(lambda: supa.table("predmet_istorija").select("*").eq("predmet_id", predmet_id).order("created_at", desc=True).limit(20).execute()),
-        asyncio.to_thread(lambda: supa.table("predmet_dokumenti").select("*").eq("predmet_id", predmet_id).execute()),
+        # The Beni action opens this workspace through a service client.
+        # Match the verified case owner as well as the claimed parent ID;
+        # active delegates still read that owner's documents. This does not
+        # change delegation or repair the separate direct-DB insert policy.
+        asyncio.to_thread(lambda: supa.table("predmet_dokumenti").select("*").eq("predmet_id", predmet_id).eq("user_id", row.data["user_id"]).execute()),
         asyncio.to_thread(lambda: supa.table("predmet_hronologija").select("*").eq("predmet_id", predmet_id).order("datum_iso", desc=False).execute()),
         asyncio.to_thread(lambda: supa.table("predmet_komentari").select("*").eq("predmet_id", predmet_id).order("kreirano", desc=True).limit(50).execute()),
         asyncio.to_thread(lambda: supa.table("predmet_klijenti").select("klijent_id, uloga_klijenta, napomena, kreirano").eq("predmet_id", predmet_id).execute()),

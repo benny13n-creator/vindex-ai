@@ -93,6 +93,16 @@ cleanup on failure, unchanged failure exit and explicit two fresh cycles are
 retained. The tested node list must actually run; static launcher checks alone
 are only READY_FOR_CI, not target-backend verification.
 
+The bounded native forged-parent probe also checks the existing matter
+workspace reached by a Beni action, before its synthetic foreign row is
+removed. Its RED exposed a service-client document query scoped only to the
+claimed parent. That one query now also uses the verified matter owner's
+user_id, matching the existing source-read contract and preserving active
+delegation. Owner/delegate positive controls and the native negative probe
+remain mandatory. No INSERT/RLS policy is changed: the historical13.4 direct
+authenticated forged INSERT finding remains open even if this linked read
+path is contained. A derived-list-only pass is not sufficient.
+
 Production schema history, signing/configuration parity and any necessary DDL
 remain UNKNOWN until a separately authorized concrete review. A lab pass does
 not authorize production DDL or a dependent runtime merge/deploy, does not
