@@ -1,4 +1,5 @@
 """Synthetic inbox boundary + real SQLite state, actual FastAPI/intake/worker/task routes."""
+from tests.s17_artifacts import sprint_artifacts
 import asyncio
 import os
 import hashlib
@@ -133,7 +134,7 @@ def test_s07_email_to_existing_workflow_without_browser(lab,purpose):
     assert k.get('/api/staging/'+sid,headers=B).status_code==404
     assert not any(j.get('status')=='approved' for j in db.tabele['staging_memory']) and not db.tabele['rocista'] and db.s07_effects['smtp_attempts']==0
     with pytest.raises(RecoveryRequired):engine.bridge.call('POST','/api/kalendar/ics',json={})
-    (Path(os.environ.get('VX_TEST_ARTIFACTS','sprint07-artifacts'))/('email-effects-'+purpose+'.json')).write_text(json.dumps({'purpose':purpose,'smtp_attempts':db.s07_effects['smtp_attempts'],'calendar_rows':len(db.tabele['rocista']),'legal_approved_rows':sum(r.get('status')=='approved' for r in db.tabele['staging_memory']),'drafts':len(db.tabele['staging_memory']),'attachments':len(db.tabele['intake_jobs']),'inbox_read_attempts':len(provider.reads),'draft_provider_test_double_calls':len(calls),'real_provider_calls':0,'human_intake_review':'SIMULATED via existing authenticated route'},indent=2),encoding='utf-8')
+    (Path(os.environ['VX_TEST_ARTIFACTS'])/('email-effects-'+purpose+'.json')).write_text(json.dumps({'purpose':purpose,'smtp_attempts':db.s07_effects['smtp_attempts'],'calendar_rows':len(db.tabele['rocista']),'legal_approved_rows':sum(r.get('status')=='approved' for r in db.tabele['staging_memory']),'drafts':len(db.tabele['staging_memory']),'attachments':len(db.tabele['intake_jobs']),'inbox_read_attempts':len(provider.reads),'draft_provider_test_double_calls':len(calls),'real_provider_calls':0,'human_intake_review':'SIMULATED via existing authenticated route'},indent=2),encoding='utf-8')
 
 @pytest.mark.parametrize('point',['before_upload','after_upload','after_draft'])
 def test_s07_crash_reopen_and_same_occurrence_replay(lab,point):
@@ -226,7 +227,7 @@ def test_s07_overlapping_notifications_two_users(lab):
     assert {r['user_id'] for r in db.tabele['staging_memory']}=={'uid-A','uid-B'}
     for conn,foreign in [(a,B),(b,A)]:
         sid=json.loads(store.get(conn,'o1')['data'])['staging_id'];assert k.get('/api/staging/'+sid,headers=foreign).status_code==404
-    (Path(os.environ.get('VX_TEST_ARTIFACTS','sprint07-artifacts'))/'email-overlap.json').write_text(json.dumps({'overlap_attempted_steps':3,'overlap_claimed_reads':2,'followup_steps':2,'total_reads':len(p.reads),'completed':len(db.tabele['staging_memory']),'blocked_duplicate':1,'retried':0,'timeout':0,'users':2,'outbound':0,'real_auth':'UNVERIFIED'},indent=2),encoding='utf-8')
+    (Path(os.environ['VX_TEST_ARTIFACTS'])/'email-overlap.json').write_text(json.dumps({'overlap_attempted_steps':3,'overlap_claimed_reads':2,'followup_steps':2,'total_reads':len(p.reads),'completed':len(db.tabele['staging_memory']),'blocked_duplicate':1,'retried':0,'timeout':0,'users':2,'outbound':0,'real_auth':'UNVERIFIED'},indent=2),encoding='utf-8')
 
 
 def test_s07_revocation_inside_model_prevents_publication(lab,monkeypatch):

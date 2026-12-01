@@ -1,3 +1,4 @@
+from tests.s17_artifacts import sprint_artifacts
 import asyncio,json,os
 from pathlib import Path
 from tests.test_sprint16_lifecycle import beni_lab,lab,solo

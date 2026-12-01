@@ -1,4 +1,5 @@
 """Real existing intake/worker/ledger and S15 resolver, synthetic external adapters."""
+from tests.s17_artifacts import sprint_artifacts
 import json
 from tests.test_sprint07_email_ingress import lab,connect,enqueue,review_and_resume
 from tests.test_osb002_solo_tok import A,_pdf,solo

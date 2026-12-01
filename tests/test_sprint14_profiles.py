@@ -1,4 +1,5 @@
 """OFFICE continuity uses the existing profile precedence and synthetic approvals."""
+from tests.s17_artifacts import sprint_artifacts
 import copy,json,os
 from pathlib import Path
 import pytest

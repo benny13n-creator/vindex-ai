@@ -1,4 +1,5 @@
 """Bounded lifecycle failures and event-controlled overlap, never real providers."""
+from tests.s17_artifacts import sprint_artifacts
 import threading,json,os
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor

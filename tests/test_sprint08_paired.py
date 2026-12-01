@@ -1,4 +1,5 @@
 """Bounded paired synthetic evaluation through actual app; never N12 or human quality."""
+from tests.s17_artifacts import sprint_artifacts
 import hashlib,json,os,re,time,threading
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
@@ -15,7 +16,7 @@ def source_hashes():
     return {f:hashlib.sha256(Path(f).read_bytes()).hexdigest() for f in files}
 
 def save_pair(row,state,body,base,styled):
-    root=Path(os.environ.get('VX_TEST_ARTIFACTS','artifacts/sprint08'));run=os.environ['VX_S08_RUN_ID'];folder=root/('paired-'+run);folder.mkdir(exist_ok=True)
+    root=Path(os.environ['VX_TEST_ARTIFACTS']);run=os.environ['VX_S08_RUN_ID'];folder=root/('paired-'+run);folder.mkdir(exist_ok=True)
     purpose=body['namena'];inputs=[]
     for i,(name,raw) in enumerate(state[1].s08_inputs[body['predmet_id']]):
         path=folder/(purpose+'-synthetic-input-'+str(i)+'.pdf');path.write_bytes(raw);inputs.append({'path':path.as_posix(),'sha256':hashlib.sha256(raw).hexdigest(),'synthetic':True})
@@ -54,7 +55,7 @@ def test_08_7_evaluator_retains_adverse_and_detects_invented_date():
     assert assessment('Dostava nije poznata.','1. Dostava nije poznata.')=='PASS_SYNTHETIC_STRUCTURE_WITH_CONTENT_PARITY'
     assert assessment('Dostava nije poznata.','1. Dostava nije poznata; rok2099.')=='FAIL_FACTUAL_OR_CONTENT_DELTA'
     assert assessment('Dostava nije poznata.','Dostava nije poznata.')=='ADVERSE_NO_RECOGNIZABLE_STYLE_CHANGE'
-    (Path(os.environ.get('VX_TEST_ARTIFACTS','artifacts/sprint08'))/'08.7-evaluator-controls.json').write_text(json.dumps({'kind':'CONTROLLED_EVALUATOR_MUTATIONS_NOT_PROVIDER_RESULTS','invented_date':'FAIL_FACTUAL_OR_CONTENT_DELTA','no_style_delta':'ADVERSE_NO_RECOGNIZABLE_STYLE_CHANGE','human_quality':'UNREVIEWED'},indent=2),encoding='utf-8')
+    (Path(os.environ['VX_TEST_ARTIFACTS'])/'08.7-evaluator-controls.json').write_text(json.dumps({'kind':'CONTROLLED_EVALUATOR_MUTATIONS_NOT_PROVIDER_RESULTS','invented_date':'FAIL_FACTUAL_OR_CONTENT_DELTA','no_style_delta':'ADVERSE_NO_RECOGNIZABLE_STYLE_CHANGE','human_quality':'UNREVIEWED'},indent=2),encoding='utf-8')
 
 @pytest.mark.parametrize('purpose',['pregled_nalaza','pregled_sudskog_poziva'])
 def test_08_7_pretty_but_invented_quote_rejected_then_positive(s08,monkeypatch,purpose):
@@ -93,7 +94,7 @@ def test_08_7_overlapping_office_jobs_two_actors_one_timeout(s08,monkeypatch):
         for doc in db.tabele['predmet_dokumenti']:
             if doc['predmet_id'] in {b['predmet_id'] for j,b in enumerate(bodies) if j!=i}:assert doc['id'] not in row['tekst']
     monkeypatch.setattr(ma,'_pozovi_agent_api',original);recovered=run_task(s08,{**bodies[0],'office_profile_id':p['id']});assert recovered['predmet_id']==bodies[0]['predmet_id']
-    (Path(os.environ.get('VX_TEST_ARTIFACTS','artifacts/sprint08'))/'08.7-overlap.json').write_text(json.dumps({'initial_attempted':4,'actors':2,'matters':4,'barrier_parties':4,'initial_completed':3,'timeout':1,'automatic_retry':0,'explicit_recovery':1,'cross_actor_denied':3,'real_provider_calls':0,'smtp_attempts':db.s07_effects['smtp_attempts'],'calendar_rows':len(db.tabele['rocista']),'real_auth':'UNVERIFIED'},indent=2),encoding='utf-8')
+    (Path(os.environ['VX_TEST_ARTIFACTS'])/'08.7-overlap.json').write_text(json.dumps({'initial_attempted':4,'actors':2,'matters':4,'barrier_parties':4,'initial_completed':3,'timeout':1,'automatic_retry':0,'explicit_recovery':1,'cross_actor_denied':3,'real_provider_calls':0,'smtp_attempts':db.s07_effects['smtp_attempts'],'calendar_rows':len(db.tabele['rocista']),'real_auth':'UNVERIFIED'},indent=2),encoding='utf-8')
 
 
 def test_08_7_legacy_background_write_cannot_revive_revoked_office_rule(s08,monkeypatch):

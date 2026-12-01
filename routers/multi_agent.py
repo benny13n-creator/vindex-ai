@@ -1481,10 +1481,12 @@ async def lista_agenata():
 
 @router.post("/run")
 @limiter.limit("15/minute")
-async def run_agent(req: AgentReq, request: Request, background_tasks: BackgroundTasks, user=Depends(PermissionService.require("multi_agent"))):
+async def run_agent(req: AgentReq, request: Request, user=Depends(PermissionService.require("multi_agent")), background_tasks: BackgroundTasks = None):
     """Pokreće izabrani agent ili automatski bira najprikladniji."""
     supa = _get_supa()
     uid  = user["user_id"]
+    if (req.sacuvaj_pripremu or req.nastavak_id or req.prijem_jobovi) and background_tasks is None:
+        raise HTTPException(503,'Priprema zahteva postojeći pozadinski HTTP izvršni kontekst; posao nije pokrenut.')
     if req.sacuvaj_pripremu or req.nastavak_id:
         from shared.task_continuation import handle
         return await handle(req,request,user,supa,background_tasks)
@@ -2136,9 +2138,6 @@ def _pipeline_cached(uid: str, key: Optional[str]):
     if partition and uid!=partition[2]:
         from shared.ai_provenance import ProcessingDenied
         raise ProcessingDenied('CACHE_ACTOR_MISMATCH')
-    from app.services.p_backend_adapter import cache_partition
-    candidate_partition=cache_partition()
-    if candidate_partition is not None:partition=(partition,candidate_partition)
     hit = _PIPELINE_RESULTS.get((uid,key,partition) if partition else (uid,key))
     return hit[1] if hit else None
 
@@ -2151,9 +2150,6 @@ def _pipeline_store(uid: str, key: Optional[str], payload: dict) -> None:
         if partition and uid!=partition[2]:
             from shared.ai_provenance import ProcessingDenied
             raise ProcessingDenied('CACHE_ACTOR_MISMATCH')
-        from app.services.p_backend_adapter import cache_partition
-        candidate_partition=cache_partition()
-        if candidate_partition is not None:partition=(partition,candidate_partition)
         _PIPELINE_RESULTS[(uid,key,partition) if partition else (uid,key)] = (_t.time(), payload)
 
 

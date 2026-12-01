@@ -59,6 +59,7 @@ MIGRATIONS_DIR = REPO_ROOT / "migrations"
 # its own migration file that documents the decision. Adding a table here
 # must be a conscious act, not a silent side effect of a missing policy.
 SERVICE_ROLE_ONLY_TABLES: dict[str, str] = {
+    "beni_projection": "migrations/151_beni_operational_projection.sql — 'Server-only derived supported task decisions'; explicit REVOKE from PUBLIC/anon/authenticated/service_role, then service_role CRUD only; new Beni API checks current owner permissions (native S17 laboratory proof separate from production parity)",
     "email_notif_log": "migrations/021_email_notif.sql — GRANT ... TO service_role, no user policy (notification delivery log)",
     "email_podsetnik_dogadjaj": "migrations/142_email_podsetnik_dogadjaj.sql — GRANT ... TO service_role, no user policy (per-event reminder reservations, cron only)",
     "email_podsetnik_pokretanje": "migrations/142_email_podsetnik_dogadjaj.sql — GRANT ... TO service_role, no user policy (daily dispatch marker, cron only)",

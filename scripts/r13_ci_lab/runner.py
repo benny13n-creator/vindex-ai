@@ -361,12 +361,15 @@ def service_identity(s, name):
 def service_ready(s, name):
     """Bounded service-readiness probe; never acceptance retries."""
     code = '''import os,time,urllib.request
-url='http://app:8000/api/version' if os.environ['R13_PROBE_SERVICE']=='app' else 'http://api-gw:8000/rest/v1/beni_projection?select=id&limit=1'
+service=os.environ['R13_PROBE_SERVICE']
+urls={'app':['http://app:8000/api/version'],
+      'rest':['http://api-gw:8000/rest/v1/beni_projection?select=id&limit=1'],
+      'auth':['http://api-gw:8000/auth/v1/health','http://api-gw:8000/auth/v1/admin/users?page=1&per_page=1']}[service]
 headers={'apikey':os.environ['SUPABASE_SERVICE_KEY'],'Authorization':'Bearer '+os.environ['SUPABASE_SERVICE_KEY']}
 end=time.monotonic()+40
 while True:
     try:
-        if urllib.request.urlopen(urllib.request.Request(url,headers=headers),timeout=3).status==200: break
+        if all(urllib.request.urlopen(urllib.request.Request(url,headers=headers),timeout=3).status==200 for url in urls): break
     except Exception: pass
     if time.monotonic()>end: raise SystemExit(2)
     time.sleep(.2)
@@ -415,6 +418,18 @@ def controlled_request(s, data):
                 if target['State'].get('Health', {}).get('Status') == 'healthy': break
                 time.sleep(.2)
             else: response['ok'] = False
+            if response['ok'] and SUITE == 'beni' and service == 'db':
+                # The native57P01 evidence showed an old GoTrue DB-pool
+                # connection surviving this controlled DB restart. Recover the
+                # one existing owned Auth container once, never retry login.
+                auth_before = service_identity(s, 'auth')
+                auth_restart = compose(s, 'restart', 'auth', check=False)
+                auth_ready = auth_restart.returncode == 0 and service_ready(s, 'auth')
+                response['auth_recovery'] = {'trigger': 'owned_db_' + action,
+                    'action': 'single_owned_auth_restart', 'before': auth_before,
+                    'after': service_identity(s, 'auth'), 'health_and_native_db_read_ready': auth_ready,
+                    'scope': 'controlled lab recovery; not production Auth/HA guarantee'}
+                response['ok'] = auth_ready
             if response['ok'] and SUITE == 'beni' and service == 'db':
                 # DB health alone does not establish that PostgREST has
                 # reconnected. Require its real permitted read before ack.

@@ -1,4 +1,5 @@
 """Actual app lifecycle; existing synthetic auth/DB/model external boundaries."""
+from tests.s17_artifacts import sprint_artifacts
 from tests.test_osb002_solo_tok import A, B, solo
 from tests.test_n07_decision_integrity import _case_with_reviewed_source, _install_provider
 from tests.test_n06_client_reply import LAWYER_TASK, CLIENT_MESSAGE

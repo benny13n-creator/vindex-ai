@@ -1373,8 +1373,8 @@ async def finalize_intake_job(
     job_id: str,
     request: Request,
     body: FinalizeReq,
-    background_tasks: BackgroundTasks,
     user: dict = Depends(get_current_user),
+    background_tasks: BackgroundTasks = None,
 ):
     """Thin HTTP-rate-limited wrapper — see `_finalize_intake_job_core`'s own
     docstring for the actual logic. Program Omega, Master Sprint 001
@@ -1390,15 +1390,22 @@ async def finalize_intake_job(
     directly, which would have started failing with 429s partway through
     any batch bigger than 20). Pure extraction — zero logic changed."""
     result=await _finalize_intake_job_core(job_id, request, body, user)
+    # Preserve the existing internal/direct-call finalize contract. FastAPI
+    # injects the real response scheduler for HTTP; do not invent a collector
+    # whose preparation callbacks an internal legacy caller never executes.
+    if background_tasks is None:return result
     if result.get('ok'):
         from shared.preparation_rules import record_linkage
         await record_linkage(_get_supa(),user['user_id'],job_id,result)
         from shared.beni import refresh_matter
         projection=await refresh_matter(_get_supa(),user['user_id'],result.get('predmet_id'))
         if projection['status']!='DISABLED':result['beni_sync']=projection['status']
-    if body.predmet_id and body.use_preparation_rules and result.get('ok'):
+    # A retry can resume the authoritative earlier attachment in another matter.
+    # Preserve that existing result; never dispatch the requested matter's rule
+    # against a document which was actually attached elsewhere.
+    if body.predmet_id and body.predmet_id == result.get('predmet_id') and body.use_preparation_rules and result.get('ok'):
         from routers.multi_agent import AgentReq,run_agent
-        selected=await run_agent(AgentReq(task='',predmet_id=body.predmet_id,prijem_jobovi=[job_id]),request,background_tasks,user=user)
+        selected=await run_agent(AgentReq(task='',predmet_id=body.predmet_id,prijem_jobovi=[job_id]),request,user=user,background_tasks=background_tasks)
         result['preparation']=selected
     return result
 

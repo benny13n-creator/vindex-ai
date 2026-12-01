@@ -385,6 +385,8 @@ def test_scoped_request_context_restores_previous_value():
 def test_upload_endpoint_takes_no_client_identity_and_enqueues_authenticated_user():
     from routers.smart_intake import upload_intake_documents
     params = set(inspect.signature(upload_intake_documents).parameters)
-    assert params == {"request", "files", "user"}
+    # S15 receipt provenance is data, not caller-supplied identity. Keep an exact
+    # field census while allowing this reviewed optional receipt reference.
+    assert params == {"request", "files", "user", "receipt_ids"}
     src = inspect.getsource(upload_intake_documents)
     assert 'uploaded_by=user["user_id"]' in src

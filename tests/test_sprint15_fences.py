@@ -1,4 +1,5 @@
 """Bounded current-rule checks through real app paths, no DB security probes."""
+from tests.s17_artifacts import sprint_artifacts
 from tests.test_osb002_solo_tok import A,solo
 from tests.test_sprint07_email_ingress import lab
 from tests.test_sprint15_ingress import configured,delivery,manual,pending as pending_input

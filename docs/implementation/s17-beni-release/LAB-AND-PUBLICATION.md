@@ -53,6 +53,16 @@ or revoking/restoring INSERT solely on new public.beni_projection. Actual
 container start time/PID and restored configuration are recorded. These are
 fault barriers and observations, not new application retry/workflow features.
 
+The later native run passed nodes01–10, including DB/API restart and disk
+read-before-replay, then real GoTrue password login returned500 with
+SQLSTATE57P01 (`terminating connection due to administrator command`). The
+controlled S17 DB restart/start now restarts that one existing owned Auth
+container once, records its actual before/after identity, and waits for Auth
+health plus a native Auth database read before acknowledging recovery. The
+PostgREST read barrier remains. There is no password-login retry, user-token
+replacement, fake Auth or production recovery/HA claim; subsequent acceptance
+still requires real login to succeed normally.
+
 After native acceptance, the existing isolated Playwright runtime exercises the
 real application through its loopback port with a fresh real login. The session
 file stays only in the private owned control directory. JSON/JUnit summaries

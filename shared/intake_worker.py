@@ -214,6 +214,8 @@ class IntakeWorker:
         dok je SEPARATAN intake_review_queue red istovremeno tvrdio da
         posao jos ceka covekovu potvrdu -- dva izvora istine koja se ne
         slazu, tacno "trece skriveno stanje" koje ovaj sprint zabranjuje."""
+        from shared.email_ingress_context import ensure_email_allowed
+        ensure_email_allowed()
         job_id = job["id"]
         t_start = time.monotonic()
 
@@ -589,6 +591,8 @@ class IntakeWorker:
 
     @staticmethod
     def _extract_text(path: Path) -> tuple[str, bool, bool, list[str] | None, float | None]:
+        from shared.email_ingress_context import ensure_email_allowed
+        ensure_email_allowed()
         from uploaded_doc.extractor import extract
         return extract(path)
 
@@ -621,11 +625,15 @@ class IntakeWorker:
 
     @staticmethod
     async def _classify(text: str) -> dict:
+        from shared.email_ingress_context import ensure_email_allowed
+        ensure_email_allowed()
         from shared.intake_classify import classify
         return await classify(text)
 
     @staticmethod
     async def _extract_entities(text: str) -> list[dict]:
+        from shared.email_ingress_context import ensure_email_allowed
+        ensure_email_allowed()
         from shared.intake_extract import extract_all_entities
         return await extract_all_entities(text)
 

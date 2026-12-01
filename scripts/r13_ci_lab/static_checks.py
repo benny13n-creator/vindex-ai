@@ -111,6 +111,10 @@ class StaticChecks(unittest.TestCase):
         self.assertIn('GRANT INSERT ON public.beni_projection TO service_role;', text)
         self.assertNotIn('GRANT ALL', text)
         self.assertIn("'rest_original_max_rows_present'", text)
+        self.assertIn("'action': 'single_owned_auth_restart'", text)
+        self.assertIn("'health_and_native_db_read_ready': auth_ready", text)
+        self.assertIn("SUITE == 'beni' and service == 'db'", text)
+        self.assertIn('/auth/v1/admin/users?page=1&per_page=1', text)
 
     def test_no_private_control_export(self):
         text = (runner.HERE / 'runner.py').read_text()
