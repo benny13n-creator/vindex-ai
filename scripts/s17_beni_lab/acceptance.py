@@ -467,6 +467,35 @@ class Acceptance(unittest.TestCase):
         active = ok(self.app('GET', '/api/beni'), (200,)).json()
         self.assertTrue(any(i['task_id'] == fresh['staging_id'] and i['state'] == 'READY_FOR_REVIEW' for i in active['items']))
         question = next(i for i in active['items'] if i['task_id'] == self.recovery_task)
+        # R7 browser must complete the SAME real confirmed-rule intake task,
+        # rather than joining different already-prepared drafts by family name.
+        connected = next(i for i in active['items'] if i['task_id'] == self.tasks['rule_question']
+                         and i['kind'] == 'clarification' and i['active'])
+        self.assertEqual(connected['state'], 'WAITING_INPUT')
+        connected_source = connected['source']['currently_available_document_ids'][0]
+        source_row = native().table('predmet_dokumenti').select('*').eq('id', connected_source).execute().data[0]
+        self.assertEqual(source_row['user_id'], self.a['id'])
+        self.assertEqual(source_row['predmet_id'], self.a['cases'][0])
+        ingress_job = PROOF['s15_rule']['job_id']
+        direct_source_link = source_row.get('source_intake_job_id') == ingress_job
+        delivery_links = native().table('intake_audit_log').select('after').eq(
+            'intake_job_id', ingress_job).eq('event_type', 'preparation_source_linkage').execute().data
+        journal_source_link = any(isinstance(link.get('after'), dict)
+            and link['after'].get('actor_id') == self.a['id']
+            and link['after'].get('matter_id') == self.a['cases'][0]
+            and connected_source in link['after'].get('document_ids', []) for link in delivery_links)
+        # Identical delivered bytes may reuse an existing source. The actual
+        # finalize journal then preserves THIS delivery; do not rewrite lineage.
+        self.assertTrue(direct_source_link or journal_source_link)
+        expected_original = hashlib.sha256(synthetic_docx()).hexdigest()
+        original = ok(self.app('GET', '/api/predmeti/' + self.a['cases'][0] + '/dokumenti/'
+                               + connected_source + '/download'), (200,))
+        self.assertEqual(hashlib.sha256(original.content).hexdigest(), expected_original)
+        connected_ingress = {**PROOF['s15_rule'], 'source_document_id': connected_source,
+                             'source_original_sha256': expected_original,
+                             'source_linkage': 'DIRECT_SOURCE_JOB' if direct_source_link else 'FINALIZE_AUDIT_LINKAGE'}
+        self.assertEqual(connected_ingress['task_id'], connected['task_id'])
+        self.assertEqual(connected_ingress['item_id'], connected['id'])
         # Reserve a real empty matter for the A→B response oracle. Later R4
         # source tests legitimately create work in a['cases'][1].
         empty_context = native().table('predmeti').insert({
@@ -474,7 +503,8 @@ class Acceptance(unittest.TestCase):
         session = login(self.a)  # private runtime only, never acceptance JSON/log
         browser = {'session': session, 'other_session': login(self.b), 'actor_id': self.a['id'], 'other_actor_id': self.b['id'],
             'other_actor_matter_id': self.b['cases'][0], 'matter_id': question['predmet_id'], 'question_task_id': question['task_id'],
-            'question_item_id': question['id'], 'ready_draft_id': ready['id'], 'other_matter_id': empty_context}
+            'question_item_id': question['id'], 'ready_draft_id': ready['id'], 'other_matter_id': empty_context,
+            'connected_ingress': connected_ingress}
         (CONTROL / 'browser-session.json').write_text(json.dumps(browser)); (CONTROL / 'browser-session.json').chmod(0o600)
 
 

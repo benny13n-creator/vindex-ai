@@ -685,13 +685,23 @@ if __name__ == '__main__':
                 if proof.is_file():
                     print('S17_BROWSER ' + json.dumps({'file': proof.relative_to(RESULTS).as_posix(),
                         'sha256': hashlib.sha256(proof.read_bytes()).hexdigest(), 'data': json.loads(proof.read_text())}), flush=True)
-                for name in ('application-desktop.png', 'application-working-back.png', 'application-390.png', 'application-review-no-approval.png', 'application-failure.png'):
+                for name in ('application-desktop.png', 'application-working-back.png', 'application-390.png', 'application-review-no-approval.png', 'application-failure.png') + ('application-connected-question.png', 'application-connected-r3.png'):
                     p = folder / name
                     if not p.is_file(): continue
                     blob = p.read_bytes(); encoded = base64.b64encode(blob).decode()
                     parts = [encoded[i:i+24000] for i in range(0, len(encoded), 24000)]
                     for i, part in enumerate(parts):
                         print('S17_IMAGE ' + json.dumps({'file': p.relative_to(RESULTS).as_posix(),
+                            'sha256': hashlib.sha256(blob).hexdigest(), 'part': i + 1, 'index': i,
+                            'total': len(parts), 'data': part}), flush=True)
+                # One exact connected R7 UI download. No other browser files
+                # or private runtime/session data enter exported evidence.
+                p = folder / 'ui-client-reply-r3.docx'
+                if p.is_file():
+                    blob = p.read_bytes(); encoded = base64.b64encode(blob).decode()
+                    parts = [encoded[i:i+24000] for i in range(0, len(encoded), 24000)]
+                    for i, part in enumerate(parts):
+                        print('S17_DOCX ' + json.dumps({'file': p.relative_to(RESULTS).as_posix(),
                             'sha256': hashlib.sha256(blob).hexdigest(), 'part': i + 1, 'index': i,
                             'total': len(parts), 'data': part}), flush=True)
             for folder in sorted(RESULTS.glob('docx-c[12]')):

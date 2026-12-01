@@ -228,3 +228,13 @@ It verifies held C/E/K records and the old common paths, not new-feature
 parity. The supported candidate must independently pass all three complete
 r3 DOCX/XML exports. Any rollback runbook must disclose this old-app
 limitation and preserve the held records for a qualified app to resume.
+
+R7 adds one same-task UI journey from the actual confirmed-rule manual intake:
+its saved delivery relationship, question, pending result and derived review
+item remain linked through source selection, two UI saves, reload/compare and
+the UI Word download. Identical input bytes can reuse an existing source;
+the existing server finalize journal must then prove the new delivery link.
+The test never rewrites that source's older lineage or seeds a Beni card.
+The two named connected screenshots and one named UI DOCX per cycle are
+explicit evidence exports; private session/control files remain excluded.
+Source/test readiness does not replace execution of this new journey.

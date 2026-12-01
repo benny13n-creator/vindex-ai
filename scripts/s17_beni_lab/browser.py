@@ -1,7 +1,201 @@
 """Real Auth/API/PG-backed Beni UI; private runtime session never exported."""
 import argparse,asyncio,json,os,tempfile,hashlib
+import io,zipfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import urlsplit
+
+
+async def connected_flow(page,cfg,base,output,proof,opened):
+    """One real confirmed ingress -> question -> saved r3 -> UI DOCX journey."""
+    linked=cfg['connected_ingress']
+    assert {'task_id','item_id','source_document_id','source_original_sha256','rule_id','rule_version','job_id'}<=set(linked)
+    assert linked['task_id']!=cfg['question_task_id']
+    task_id=linked['task_id'];question_id=linked['item_id'];matter=cfg['matter_id']
+    headers={'Authorization':'Bearer '+cfg['session']['access_token']}
+    trace=proof['connected_flow']={'task_id':task_id,'question_item_id':question_id,
+        'source_document_id':linked['source_document_id'],'rule_id':linked['rule_id'],
+        'rule_version':linked['rule_version'],'job_id':linked['job_id'],
+        'source_linkage':linked.get('source_linkage'),'readbacks':[]}
+
+    async def read(path):
+        response=await page.request.get(base+path,headers=headers)
+        trace['readbacks'].append({'method':'GET','path':path.split('?')[0],'status':response.status})
+        assert response.status==200
+        return await response.json()
+
+    def matches(response,method,path):
+        return response.request.method==method and urlsplit(response.url).path==path
+
+    parent=await read('/api/staging/'+task_id)
+    assert parent['id']==task_id and parent['predmet_id']==matter and parent['preparation']['state']=='WAITING_INPUT'
+    reference=parent['preparation']['preparation_rule']
+    assert reference['id']==linked['rule_id'] and reference['version']==linked['rule_version']
+    assert linked['job_id'] in reference['job_ids'] and linked['source_document_id'] in reference['source_ids']
+    await opened()
+    card=page.locator('[data-beni-item="'+question_id+'"]')
+    await card.wait_for()
+    async with page.expect_response(lambda r:matches(r,'GET','/api/beni/items/'+question_id+'/action')) as source_action:
+        await card.locator('[data-beni-action="source"]').click()
+    action_response=await source_action.value
+    assert action_response.status==200
+    action=await action_response.json()
+    assert action['document_id']==linked['source_document_id'] and action['predmet_id']==matter
+    assert action['route']=='#/predmeti/'+matter+'/dokumenti'
+    await page.wait_for_function("route=>location.hash===route",arg=action['route'])
+    await page.locator('#dok-lista [data-dok="'+linked['source_document_id']+'"][aria-current="true"]').wait_for()
+    await page.locator('#dok-tekst').wait_for(state='visible')
+    source_text=await page.locator('#dok-tekst').inner_text()
+    assert source_text.strip() and 'SYNTHETIC BENI SOURCE.' in source_text
+    original=await page.request.get(base+'/api/predmeti/'+matter+'/dokumenti/'+linked['source_document_id']+'/download',headers=headers)
+    trace['source_download']={'status':original.status,'sha256':hashlib.sha256(await original.body()).hexdigest()}
+    assert original.status==200 and trace['source_download']['sha256']==linked['source_original_sha256']
+    trace['source_text_sha256']=hashlib.sha256(source_text.encode()).hexdigest()
+    trace['source_text_characters']=len(source_text)
+
+    await opened()
+    async with page.expect_response(lambda r:matches(r,'GET','/api/beni/items/'+question_id+'/action')) as question_action:
+        await page.locator('[data-beni-item="'+question_id+'"] [data-beni-action="primary"]').click()
+    question_response=await question_action.value
+    assert question_response.status==200
+    selected=await question_response.json()
+    assert selected['kind']=='question' and selected['target_id']==task_id and selected['predmet_id']==matter
+    assert selected['route']=='#/predmeti/'+matter+'/nacrt'
+    await page.locator('#nc-dopuna-poruka_klijenta').wait_for(state='visible')
+    answer='SYNTHETIC R7: molim neutralan odgovor na primljenu dokumentaciju i pitanja; bez slanja.'
+    await page.locator('#nc-dopuna-poruka_klijenta').fill(answer)
+    await page.screenshot(path=output/'application-connected-question.png',full_page=True)
+    async with page.expect_response(lambda r:matches(r,'POST','/api/agents/run')) as continued:
+        await page.locator('#nc-nastavi').click()
+    continued_response=await continued.value
+    assert continued_response.status==200
+    request=continued_response.request.post_data_json
+    assert request['nastavak_id']==task_id and request['dopuna']=={'poruka_klijenta':answer}
+    continuation=await continued_response.json()
+    assert continuation['staging_id']==task_id
+    trace['continuation']={'status':continued_response.status,'task_id':continuation['staging_id'],
+        'answer_sha256':hashlib.sha256(answer.encode()).hexdigest()}
+    # Observe the authoritative background lifecycle. Never replay the command.
+    for attempt in range(40):
+        parent=await read('/api/staging/'+task_id)
+        state=parent['preparation']['state']
+        if state!='PROCESSING':break
+        await asyncio.sleep(.5)
+    assert state=='READY_FOR_REVIEW'
+    result_id=parent['preparation']['result_id']
+    assert result_id and result_id!=cfg['ready_draft_id']
+    trace['result_id']=result_id
+    # Parent persistence precedes its awaited derived projection. Observe only
+    # its explicit transitional coverage, without replay/reconcile/business work.
+    trace['projection_coverage']=[]
+    for attempt in range(20):
+        history=await read('/api/beni?matter_id='+matter+'&history=true&limit=100')
+        trace['projection_coverage'].append(history['coverage'])
+        if history['coverage']!='REFRESH_REQUIRED':break
+        await asyncio.sleep(.25)
+    assert history['coverage']=='COMPLETE_SUPPORTED_SCOPE' and len(history['items'])==history['total_count']
+    closed_question=next(row for row in history['items'] if row['id']==question_id)
+    assert closed_question['task_id']==task_id and closed_question['state']=='RESOLVED' and not closed_question['active']
+    reviews=[row for row in history['items'] if row['task_id']==task_id and row['kind']=='review' and row['active']]
+    assert len(reviews)==1
+    review=reviews[0]
+    assert review['state']=='READY_FOR_REVIEW' and review['source']['result_id']==result_id and review['source']['result_revision']==1
+    trace['review_item_id']=review['id'];trace['question_resolved']=True
+    trace['task_revision']=parent['preparation']['rev']
+    await opened()
+    async with page.expect_response(lambda r:matches(r,'GET','/api/beni/items/'+review['id']+'/action')) as ready_source:
+        await page.locator('[data-beni-item="'+review['id']+'"] [data-beni-action="source"]').click()
+    ready_source_response=await ready_source.value
+    assert ready_source_response.status==200
+    ready_source_action=await ready_source_response.json()
+    assert ready_source_action['document_id']==linked['source_document_id'] and ready_source_action['predmet_id']==matter
+    assert ready_source_action['route']=='#/predmeti/'+matter+'/dokumenti'
+    await page.wait_for_function("route=>location.hash===route",arg=ready_source_action['route'])
+    await page.locator('#dok-lista [data-dok="'+linked['source_document_id']+'"][aria-current="true"]').wait_for()
+    await page.locator('#dok-tekst').wait_for(state='visible')
+    assert await page.locator('#dok-tekst').inner_text()==source_text
+    trace['review_source_action']={'item_id':review['id'],'task_id':task_id,'result_id':result_id,
+        'result_revision':1,'document_id':ready_source_action['document_id'],
+        'route':ready_source_action['route'],'http_status':ready_source_response.status}
+    await opened()
+    async with page.expect_response(lambda r:matches(r,'GET','/api/beni/items/'+review['id']+'/action')) as review_action:
+        await page.locator('[data-beni-item="'+review['id']+'"] [data-beni-action="primary"]').click()
+    review_response=await review_action.value
+    assert review_response.status==200
+    target=await review_response.json()
+    assert target['kind']=='draft' and target['target_id']==result_id and target['revision']==1 and target['predmet_id']==matter
+    await page.locator('#nc-tekst').wait_for(state='visible')
+    detail=await read('/api/staging/'+result_id)
+    assert detail['id']==result_id and detail['predmet_id']==matter and detail['rev']==1 and detail['status']=='pending'
+    assert detail['preparation_rule']==reference
+    assert detail['client_reply']['approval_available'] is False
+    assert await page.locator('#nc-tekst').input_value()==detail['tekst']
+    suffixes=('\nS17 ADVOKAT: prva izmena; tačno.','\nS17 ADVOKAT: druga izmena — pitanje?')
+    assert all(suffix not in detail['tekst'] for suffix in suffixes)
+    texts=[detail['tekst']];trace['save_responses']=[]
+    for expected_revision,suffix in zip((2,3),suffixes):
+        text=detail['tekst']+suffix
+        await page.locator('#nc-tekst').fill(text)
+        async with page.expect_response(lambda r:matches(r,'PATCH','/api/staging/'+result_id+'/tekst')) as save:
+            await page.locator('#nc-sacuvaj').click()
+        saved_response=await save.value
+        assert saved_response.status==200
+        sent=saved_response.request.post_data_json
+        assert sent=={'tekst':text,'rev':detail['rev'],'sha256':detail['sha256']}
+        saved=await saved_response.json()
+        assert saved['sacuvano'] is True and saved['rev']==expected_revision
+        detail=await read('/api/staging/'+result_id)
+        texts.append(text)
+        assert detail['rev']==expected_revision and detail['tekst']==text
+        assert detail['sha256']==hashlib.sha256(text.encode()).hexdigest()==saved['sha256']
+        assert [row['tekst'] for row in detail['revisions']]==texts
+        await page.locator('#nc-sacuvaj:not([disabled])').wait_for()
+        assert await page.locator('#nc-odobri').is_disabled()
+        trace['save_responses'].append({'status':saved_response.status,'revision':detail['rev'],'sha256':detail['sha256']})
+
+    await page.reload()
+    await page.locator('#beni-button:not([hidden])[data-beni-working="false"]').wait_for()
+    await opened()
+    await page.locator('[data-beni-item="'+review['id']+'"] [data-beni-action="primary"]').click()
+    await page.locator('#nc-tekst').wait_for(state='visible')
+    assert await page.locator('#nc-tekst').input_value()==texts[-1]
+    reloaded=await read('/api/staging/'+result_id)
+    assert reloaded['rev']==3 and reloaded['tekst']==texts[-1]
+    assert reloaded['preparation_rule']==reference and reloaded['status']=='pending'
+    assert [row['tekst'] for row in reloaded['revisions']]==texts
+    await page.locator('#nc-n06-poredjenje > summary').click()
+    await page.locator('#nc-revision-choice').select_option('1')
+    assert await page.locator('#nc-n06-poredjenje > pre').text_content()==texts[0]
+    await page.locator('#nc-revision-choice').select_option('3')
+    assert await page.locator('#nc-n06-poredjenje > pre').text_content()==texts[-1]
+    assert await page.locator('#nc-odobri').is_disabled()
+    await page.screenshot(path=output/'application-connected-r3.png',full_page=True)
+    async with page.expect_download() as downloaded:
+        async with page.expect_response(lambda r:matches(r,'POST','/api/staging/'+result_id+'/docx')) as exported:
+            await page.locator('#nc-docx').click()
+    export_response=await exported.value;download=await downloaded.value
+    assert export_response.status==200 and await download.failure() is None
+    docx_path=output/'ui-client-reply-r3.docx'
+    await download.save_as(str(docx_path))
+    raw=docx_path.read_bytes()
+    assert hashlib.sha256(raw).hexdigest()==hashlib.sha256(await export_response.body()).hexdigest()
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        assert archive.testzip() is None
+        xml=archive.read('word/document.xml')
+    ns={'w':'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
+    paragraphs=[''.join(node.text or '' for node in paragraph.findall('.//w:t',ns))
+                for paragraph in ET.fromstring(xml).findall('./w:body/w:p',ns)]
+    expected_lines=texts[-1].split('\n')
+    assert paragraphs[-len(expected_lines):]==expected_lines
+    assert all(suffix.strip() in '\n'.join(paragraphs) for suffix in suffixes)
+    trace.update(final_revision=3,saved_text_sha256=hashlib.sha256(texts[-1].encode()).hexdigest(),
+        reload_preserved=True,compare_r1_r3=True,exact_both_ui_edits=True,
+        docx={'file':docx_path.name,'sha256':hashlib.sha256(raw).hexdigest(),
+            'xml_sha256':hashlib.sha256(xml).hexdigest(),'expected_text_sha256':hashlib.sha256(texts[-1].encode()).hexdigest(),
+            'exact_full_text_and_both_edits':True,'body_paragraph_count':len(paragraphs),
+            'expected_text_paragraph_count':len(expected_lines)})
+    return review['id']
+
 
 async def verify(control,base,output):
     from playwright.async_api import async_playwright
@@ -107,6 +301,11 @@ async def verify(control,base,output):
                 assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                 await page.screenshot(path=output/'application-390.png',full_page=True)
                 await closed()
+                await page.set_viewport_size({'width':1440,'height':1000})
+                connected_review=await connected_flow(page,cfg,base,output,proof,opened)
+                connected_commands=[r for r in requests if r['method']=='POST' and r['path']=='/api/agents/run']
+                assert len(connected_commands)==1
+                proof['connected_flow']['actual_ui_continuation_post_count']=len(connected_commands)
                 # Normal session observation with two fresh real GoTrue logins.
                 await page.evaluate("key=>{localStorage.removeItem(key);dispatchEvent(new StorageEvent('storage',{key,newValue:null}))}",key)
                 await page.locator('#beni-button').wait_for(state='hidden')
@@ -115,6 +314,7 @@ async def verify(control,base,output):
                 await page.locator('#beni-button:not([hidden])[data-beni-working="false"]').wait_for();await opened()
                 assert await page.locator('[data-beni-item="'+ready['id']+'"]').count()==0
                 assert await page.locator('[data-beni-item="'+cfg['question_item_id']+'"]').count()==0
+                assert await page.locator('[data-beni-item="'+connected_review+'"]').count()==0
                 await closed()
                 assert not forbidden and not errors
                 proof.update(browser_version=browser.version,real_session_isolation=True,actual_A_response_discarded=True,unsaved_preserved=True,saved_revision_unchanged=True,n07_new_approval_unavailable=True,reduced_motion=True,mobile_width=390,focus_return=True,external_attempts=forbidden,javascript_errors=errors,requests=requests)
