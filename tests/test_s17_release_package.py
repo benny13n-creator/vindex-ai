@@ -38,6 +38,37 @@ def test_one_atomic_transaction_preflights_and_no_approval_installation():
     assert "SET LOCAL statement_timeout = '60s'" in text
 
 
+def test_r6_workpack_guard_is_inside_exact_transaction_and_catalog_probe():
+    """Source/catalog coverage only: old-app denial remains a native oracle."""
+    from scripts.s17_beni_lab import upgrade_schema
+    text = release.package_bytes().decode('utf-8')
+    function = 'n06_guard_pending_workpack_row'
+    trigger = 'n06_pending_workpack_row'
+    assert text.count('CREATE FUNCTION public.' + function + '(') == 1
+    assert text.count('CREATE TRIGGER ' + trigger) == 1
+    assert text.index('$n06_pending_preflight$') < text.index('CREATE FUNCTION public.' + function)
+    assert text.index('CREATE TRIGGER ' + trigger) < text.index('$s17_postconditions$') < text.index('COMMIT;')
+    assert "'" + function + "'" in release.POSTCONDITIONS
+    for required in ("t.tgrelid='public.staging_memory'::regclass", "t.tgname='" + trigger + "'",
+                     "t.tgtype=23", "t.tgenabled='O'", 'NOT p.prosecdef',
+                     "p.proconfig=ARRAY['search_path=pg_catalog, public']::text[]"):
+        assert required in release.POSTCONDITIONS
+    assert set(upgrade_schema.FUNCTIONS) == {
+        'n06_increment_source_revision', 'n06_predmeti_source_revision_before_update',
+        'n06_bump_relevant_source_rows', 'n06_publish_client_reply_if_current',
+        function, 'n06_approve_client_reply_if_current',
+    }
+    assert set(upgrade_schema.TRIGGERS) == {
+        'n06_predmeti_source_revision_before_update', 'n06_predmet_dokumenti_revision',
+        'n06_extracted_entities_revision', 'n06_intake_jobs_revision',
+        'n06_intake_documents_revision', 'n06_intake_job_segments_revision', trigger,
+    }
+    # The approval name is observed to prove absence; it is never release DDL.
+    assert not re.search(r'CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.n06_approve_', text)
+    assert not re.search(r'(?:CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION|GRANT\s+EXECUTE\s+ON\s+FUNCTION|REVOKE\s+ALL\s+ON\s+FUNCTION)'
+                         r'\s+public\.(?:preuzmi_ponovni_upis_nacrta|zavrsi_promociju_nacrta)\b', text)
+
+
 @pytest.mark.parametrize('invalid', [b'SELECT 1;\r\n', b'\xef\xbb\xbfSELECT 1;\n', b'SELECT 1;'])
 def test_noncanonical_operator_bytes_are_rejected(tmp_path, monkeypatch, invalid):
     monkeypatch.setattr(release, 'ROOT', tmp_path)

@@ -32,12 +32,14 @@ class LabContext:
 FUNCTIONS = (
     'n06_increment_source_revision', 'n06_predmeti_source_revision_before_update',
     'n06_bump_relevant_source_rows', 'n06_publish_client_reply_if_current',
+    'n06_guard_pending_workpack_row',
     'n06_approve_client_reply_if_current',
 )
 TRIGGERS = (
     'n06_predmeti_source_revision_before_update', 'n06_predmet_dokumenti_revision',
     'n06_extracted_entities_revision', 'n06_intake_jobs_revision',
     'n06_intake_documents_revision', 'n06_intake_job_segments_revision',
+    'n06_pending_workpack_row',
 )
 REFERENCE_HOLD = 's17_r6_tekst_sadrzaj_hold'
 SENTINEL_ID = '00000000-0000-4000-8000-000000000601'

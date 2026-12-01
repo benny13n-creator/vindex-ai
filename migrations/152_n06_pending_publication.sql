@@ -60,7 +60,12 @@ BEGIN
             ('staging_memory', 'tekst', 'text'),
             ('staging_memory', 'status', 'text'),
             ('staging_memory', 'confidence_score', 'numeric'),
-            ('staging_memory', 'quality_detail', 'jsonb')
+            ('staging_memory', 'quality_detail', 'jsonb'),
+            ('staging_memory', 'is_lawyer_approved', 'bool'),
+            ('staging_memory', 'approved_by', 'text'),
+            ('staging_memory', 'approved_at', 'timestamptz'),
+            ('staging_memory', 'pinecone_indexed', 'bool'),
+            ('staging_memory', 'pinecone_namespace', 'text')
         ) AS required(table_name, column_name, type_name)
     LOOP
         relation_oid := pg_catalog.to_regclass('public.' || requirement.table_name);
@@ -87,6 +92,15 @@ BEGIN
                 USING ERRCODE = '55000';
         END IF;
     END LOOP;
+
+    -- Core PostgreSQL hash functions only; no extension installation or
+    -- content-bearing lookup is a prerequisite for the record invariant.
+    IF pg_catalog.to_regprocedure('pg_catalog.sha256(bytea)') IS NULL
+       OR pg_catalog.to_regprocedure('pg_catalog.convert_to(text,name)') IS NULL
+       OR pg_catalog.to_regprocedure('pg_catalog.encode(bytea,text)') IS NULL THEN
+        RAISE EXCEPTION '152 requires native PostgreSQL UTF-8 SHA-256 functions'
+            USING ERRCODE = '55000';
+    END IF;
 
     -- Existing server-side operations only. This check grants nothing and
     -- never asks for broad DELETE/TRUNCATE or client-table access.
@@ -142,7 +156,8 @@ BEGIN
       JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
      WHERE n.nspname = 'public' AND p.proname IN (
         'n06_increment_source_revision', 'n06_predmeti_source_revision_before_update',
-        'n06_bump_relevant_source_rows', 'n06_publish_client_reply_if_current');
+        'n06_bump_relevant_source_rows', 'n06_publish_client_reply_if_current',
+        'n06_guard_pending_workpack_row');
     IF existing_names IS NOT NULL THEN
         RAISE EXCEPTION '152 requires new function names to be absent: %', existing_names
             USING ERRCODE = '55000';
@@ -154,7 +169,8 @@ BEGIN
      WHERE n.nspname = 'public' AND NOT t.tgisinternal AND t.tgname IN (
         'n06_predmeti_source_revision_before_update', 'n06_predmet_dokumenti_revision',
         'n06_extracted_entities_revision', 'n06_intake_jobs_revision',
-        'n06_intake_documents_revision', 'n06_intake_job_segments_revision');
+        'n06_intake_documents_revision', 'n06_intake_job_segments_revision',
+        'n06_pending_workpack_row');
     IF existing_names IS NOT NULL THEN
         RAISE EXCEPTION '152 requires new trigger names to be absent: %', existing_names
             USING ERRCODE = '55000';
@@ -461,3 +477,204 @@ $$;
 
 REVOKE ALL ON FUNCTION public.n06_publish_client_reply_if_current(uuid, uuid, bigint, jsonb) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.n06_publish_client_reply_if_current(uuid, uuid, bigint, jsonb) TO service_role;
+
+-- R6 native RED: an old generic editor erased a new C result's source/history
+-- metadata, and old generic approval marked another C result approved. This
+-- record invariant covers only the three new workpacks, including OLD on an
+-- UPDATE so removing the marker or changing type cannot evade it. It neither
+-- chooses an actor nor authorizes a business action. Generic rows are unchanged.
+CREATE FUNCTION public.n06_guard_pending_workpack_row()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+    v_old_protected boolean := false;
+    v_meta_key text;
+    v_rev_key text;
+    v_sha_key text;
+    v_nested_sha_key text;
+    v_qd jsonb;
+    v_meta jsonb;
+    v_history jsonb;
+    v_rev bigint;
+    v_sha text;
+    v_entry jsonb;
+    v_entry_rev bigint;
+    v_previous_history_rev bigint := 0;
+    v_old_qd jsonb;
+    v_old_meta jsonb;
+    v_old_history jsonb;
+    v_old_rev bigint;
+    v_old_sha text;
+    v_mutable_meta_keys text[];
+BEGIN
+    IF TG_OP = 'UPDATE' THEN
+        v_old_protected := OLD.tip IN
+            ('odgovor_klijentu', 'pregled_nalaza', 'pregled_sudskog_poziva');
+    END IF;
+    IF NOT v_old_protected AND NEW.tip NOT IN
+        ('odgovor_klijentu', 'pregled_nalaza', 'pregled_sudskog_poziva') THEN
+        RETURN NEW;
+    END IF;
+
+    IF TG_OP = 'UPDATE' THEN
+        IF NEW.id IS DISTINCT FROM OLD.id
+           OR NEW.user_id IS DISTINCT FROM OLD.user_id
+           OR NEW.kancelarija_id IS DISTINCT FROM OLD.kancelarija_id
+           OR NEW.predmet_id IS DISTINCT FROM OLD.predmet_id
+           OR NEW.tip IS DISTINCT FROM OLD.tip THEN
+            RAISE EXCEPTION 'S17_WORKPACK_INVARIANT: saved workpack identity cannot change'
+                USING ERRCODE = '23514';
+        END IF;
+        -- A historical terminal record remains readable. A no-op is harmless;
+        -- an old application cannot edit, approve again or demote that record.
+        IF OLD.status IS DISTINCT FROM 'pending' THEN
+            IF pg_catalog.to_jsonb(NEW) IS DISTINCT FROM pg_catalog.to_jsonb(OLD) THEN
+                RAISE EXCEPTION 'S17_WORKPACK_INVARIANT: terminal workpack record is immutable'
+                    USING ERRCODE = '23514';
+            END IF;
+            RETURN NEW;
+        END IF;
+    END IF;
+
+    IF (TG_OP = 'INSERT' AND NEW.status IS DISTINCT FROM 'pending')
+       OR NEW.status NOT IN ('pending', 'rejected')
+       OR NEW.is_lawyer_approved IS DISTINCT FROM false
+       OR NEW.approved_by IS NOT NULL OR NEW.approved_at IS NOT NULL
+       OR NEW.pinecone_indexed IS DISTINCT FROM false
+       OR NEW.pinecone_namespace IS NOT NULL THEN
+        RAISE EXCEPTION 'S17_WORKPACK_INVARIANT: new workpack approval and indexing are unavailable'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF NEW.tip = 'odgovor_klijentu' THEN
+        v_meta_key := 'n06_client_reply';
+        v_rev_key := 'n06_rev';
+        v_sha_key := 'n06_text_sha256';
+        v_nested_sha_key := 'tekst_sha256';
+        v_mutable_meta_keys := ARRAY['rev', 'tekst_sha256', 'odobrenje'];
+    ELSIF NEW.tip = 'pregled_nalaza' THEN
+        v_meta_key := 'expert_review';
+        v_rev_key := 's05_rev';
+        v_sha_key := 's05_sha256';
+        v_nested_sha_key := 'sha256';
+        v_mutable_meta_keys := ARRAY['rev', 'sha256'];
+    ELSE
+        v_meta_key := 'court_notice';
+        v_rev_key := 's06_rev';
+        v_sha_key := 's06_sha256';
+        v_nested_sha_key := 'sha256';
+        v_mutable_meta_keys := ARRAY['rev', 'sha256'];
+    END IF;
+
+    v_qd := NEW.quality_detail;
+    v_meta := v_qd->v_meta_key;
+    IF pg_catalog.jsonb_typeof(v_qd) IS DISTINCT FROM 'object'
+       OR pg_catalog.jsonb_typeof(v_meta) IS DISTINCT FROM 'object'
+       OR pg_catalog.jsonb_typeof(v_qd->v_rev_key) IS DISTINCT FROM 'number'
+       OR COALESCE(v_qd->>v_rev_key, '') !~ '^[1-9][0-9]{0,9}$'
+       OR v_meta->'rev' IS DISTINCT FROM v_qd->v_rev_key THEN
+        RAISE EXCEPTION 'S17_WORKPACK_INVARIANT: coherent workpack metadata and revision are required'
+            USING ERRCODE = '23514';
+    END IF;
+    v_rev := (v_qd->>v_rev_key)::bigint;
+    v_sha := v_qd->>v_sha_key;
+    IF v_rev > 2147483647
+       OR pg_catalog.jsonb_typeof(v_qd->v_sha_key) IS DISTINCT FROM 'string'
+       OR COALESCE(v_sha, '') !~ '^[0-9a-f]{64}$'
+       OR v_meta->>v_nested_sha_key IS DISTINCT FROM v_sha
+       OR v_sha IS DISTINCT FROM pg_catalog.encode(
+            pg_catalog.sha256(pg_catalog.convert_to(NEW.tekst, 'UTF8')), 'hex') THEN
+        RAISE EXCEPTION 'S17_WORKPACK_INVARIANT: saved text and revision hash must agree'
+            USING ERRCODE = '23514';
+    END IF;
+    IF (NEW.tip = 'odgovor_klijentu'
+            AND v_meta->'odobrenje' IS DISTINCT FROM 'null'::jsonb)
+       OR (NEW.tip IN ('pregled_nalaza', 'pregled_sudskog_poziva')
+            AND v_meta->>'legal_review' IS DISTINCT FROM 'REQUIRED') THEN
+        RAISE EXCEPTION 'S17_WORKPACK_INVARIANT: workpack remains for professional review'
+            USING ERRCODE = '23514';
+    END IF;
+
+    -- Existing publication can copy a coherent saved r3, not just generate r1.
+    -- Validate any supplied history without inventing a new retention rule.
+    v_history := COALESCE(v_qd->'revision_history', '[]'::jsonb);
+    IF pg_catalog.jsonb_typeof(v_history) IS DISTINCT FROM 'array' THEN
+        RAISE EXCEPTION 'S17_WORKPACK_INVARIANT: revision history must be an array'
+            USING ERRCODE = '23514';
+    END IF;
+    FOR v_entry IN SELECT value FROM pg_catalog.jsonb_array_elements(v_history)
+    LOOP
+        IF pg_catalog.jsonb_typeof(v_entry) IS DISTINCT FROM 'object'
+           OR pg_catalog.jsonb_typeof(v_entry->'rev') IS DISTINCT FROM 'number'
+           OR COALESCE(v_entry->>'rev', '') !~ '^[1-9][0-9]{0,9}$'
+           OR pg_catalog.jsonb_typeof(v_entry->'tekst') IS DISTINCT FROM 'string'
+           OR pg_catalog.jsonb_typeof(v_entry->'sha256') IS DISTINCT FROM 'string'
+           OR COALESCE(v_entry->>'sha256', '') !~ '^[0-9a-f]{64}$'
+           OR v_entry->>'sha256' IS DISTINCT FROM pg_catalog.encode(
+                pg_catalog.sha256(pg_catalog.convert_to(v_entry->>'tekst', 'UTF8')), 'hex') THEN
+            RAISE EXCEPTION 'S17_WORKPACK_INVARIANT: history text and revision hash must agree'
+                USING ERRCODE = '23514';
+        END IF;
+        v_entry_rev := (v_entry->>'rev')::bigint;
+        IF v_entry_rev <= v_previous_history_rev OR v_entry_rev >= v_rev THEN
+            RAISE EXCEPTION 'S17_WORKPACK_INVARIANT: history revision order is invalid'
+                USING ERRCODE = '23514';
+        END IF;
+        v_previous_history_rev := v_entry_rev;
+    END LOOP;
+    IF TG_OP = 'INSERT' THEN RETURN NEW; END IF;
+
+    v_old_qd := OLD.quality_detail;
+    v_old_meta := v_old_qd->v_meta_key;
+    v_old_history := COALESCE(v_old_qd->'revision_history', '[]'::jsonb);
+    IF pg_catalog.jsonb_typeof(v_old_meta) IS DISTINCT FROM 'object'
+       OR pg_catalog.jsonb_typeof(v_old_qd->v_rev_key) IS DISTINCT FROM 'number'
+       OR COALESCE(v_old_qd->>v_rev_key, '') !~ '^[1-9][0-9]{0,9}$'
+       OR v_old_meta->'rev' IS DISTINCT FROM v_old_qd->v_rev_key
+       OR pg_catalog.jsonb_typeof(v_old_history) IS DISTINCT FROM 'array'
+       OR (v_meta - v_mutable_meta_keys) IS DISTINCT FROM (v_old_meta - v_mutable_meta_keys)
+       OR v_qd->'preparation_rule' IS DISTINCT FROM v_old_qd->'preparation_rule' THEN
+        RAISE EXCEPTION 'S17_WORKPACK_INVARIANT: saved sources and preparation rule must be preserved'
+            USING ERRCODE = '23514';
+    END IF;
+    v_old_rev := (v_old_qd->>v_rev_key)::bigint;
+    v_old_sha := v_old_qd->>v_sha_key;
+    IF v_old_rev > 2147483647
+       OR pg_catalog.jsonb_typeof(v_old_qd->v_sha_key) IS DISTINCT FROM 'string'
+       OR v_old_meta->>v_nested_sha_key IS DISTINCT FROM v_old_sha
+       OR v_old_sha IS DISTINCT FROM pg_catalog.encode(
+            pg_catalog.sha256(pg_catalog.convert_to(OLD.tekst, 'UTF8')), 'hex') THEN
+        RAISE EXCEPTION 'S17_WORKPACK_INVARIANT: saved revision is not coherent'
+            USING ERRCODE = '23514';
+    END IF;
+
+    -- No-op/metadata-only updates and existing rejection preserve the exact
+    -- saved content. Reading or rejecting does not make a new text revision.
+    IF NEW.tekst IS NOT DISTINCT FROM OLD.tekst
+       AND v_rev = v_old_rev AND v_sha IS NOT DISTINCT FROM v_old_sha
+       AND v_meta IS NOT DISTINCT FROM v_old_meta
+       AND v_history IS NOT DISTINCT FROM v_old_history THEN
+        RETURN NEW;
+    END IF;
+
+    -- Existing C/E/K editors use this exact CAS revision/history shape,
+    -- including a same-text edit. OLD is the committed row under its lock.
+    IF NEW.status IS DISTINCT FROM 'pending'
+       OR v_rev <> v_old_rev + 1
+       OR v_history IS DISTINCT FROM (v_old_history || pg_catalog.jsonb_build_array(
+            pg_catalog.jsonb_build_object('rev', v_old_rev, 'sha256', v_old_sha, 'tekst', OLD.tekst))) THEN
+        RAISE EXCEPTION 'S17_WORKPACK_INVARIANT: edit must preserve history and advance one saved revision'
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.n06_guard_pending_workpack_row() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.n06_guard_pending_workpack_row() FROM anon, authenticated, service_role;
+
+CREATE TRIGGER n06_pending_workpack_row BEFORE INSERT OR UPDATE ON public.staging_memory
+FOR EACH ROW EXECUTE FUNCTION public.n06_guard_pending_workpack_row();

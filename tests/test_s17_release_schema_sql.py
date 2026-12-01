@@ -1,4 +1,4 @@
-"""R2/R4 source contracts only; actual SQL behavior needs native DB acceptance."""
+"""R2/R4/R6 source contracts; actual SQL behavior needs native DB acceptance."""
 from pathlib import Path
 import hashlib
 import re
@@ -7,12 +7,13 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'migrations/152_n06_pending_publication.sql'
 LEGACY = ROOT / 'docs/implementation/n07/proposed_n07_atomic_source_decisions.sql'
-FUNCTIONS = {
+EXTRACTED_FUNCTIONS = {
     'n06_increment_source_revision',
     'n06_predmeti_source_revision_before_update',
     'n06_bump_relevant_source_rows',
     'n06_publish_client_reply_if_current',
 }
+FUNCTIONS = EXTRACTED_FUNCTIONS | {'n06_guard_pending_workpack_row'}
 TRIGGERS = {
     'n06_predmeti_source_revision_before_update',
     'n06_predmet_dokumenti_revision',
@@ -20,6 +21,7 @@ TRIGGERS = {
     'n06_intake_jobs_revision',
     'n06_intake_documents_revision',
     'n06_intake_job_segments_revision',
+    'n06_pending_workpack_row',
 }
 
 
@@ -45,10 +47,11 @@ def test_publication_only_inventory_and_legacy_source_preserved():
 def test_existing_helper_and_publication_bodies_are_exact_r2_extraction():
     current, original = function_bodies(sql()), function_bodies(LEGACY.read_text(encoding='utf-8'))
     # R4 native RED proved the old bump body invalidated a matter for a
-    # foreign-owned row. Only that body changes; the three other contracts
-    # and the immutable historical SQL keep their original assertions.
+    # foreign-owned row. Only that extracted body changes. R6 adds a separate
+    # guard after actual old-app RED; the three original contracts and the
+    # immutable historical SQL keep their original assertions.
     changed = 'n06_bump_relevant_source_rows'
-    assert all(current[name] == original[name] for name in FUNCTIONS - {changed})
+    assert all(current[name] == original[name] for name in EXTRACTED_FUNCTIONS - {changed})
     assert current[changed] != original[changed]
 
 
@@ -91,7 +94,10 @@ def test_required_baseline_column_types_are_explicit():
                     'value': 'text', 'corrected_value': 'text', 'reviewed': 'bool'},
         'staging_memory': {'id': 'uuid', 'user_id': 'text', 'kancelarija_id': 'uuid',
                     'predmet_id': 'text', 'tip': 'text', 'naziv': 'text', 'tekst': 'text',
-                    'status': 'text', 'confidence_score': 'numeric', 'quality_detail': 'jsonb'},
+                    'status': 'text', 'confidence_score': 'numeric', 'quality_detail': 'jsonb',
+                    'is_lawyer_approved': 'bool', 'approved_by': 'text',
+                    'approved_at': 'timestamptz', 'pinecone_indexed': 'bool',
+                    'pinecone_namespace': 'text'},
     }
     text = sql()
     declared = re.findall(r"^\s+\('([a-z_]+)', '([a-z_]+)', '([a-z0-9_]+)'\)[,]?$", text, re.M)
@@ -150,8 +156,79 @@ def test_only_publication_execute_is_granted_and_helpers_are_internal():
         'GRANT EXECUTE ON FUNCTION public.n06_publish_client_reply_if_current(uuid, uuid, bigint, jsonb) TO service_role;']
     for signature in ('n06_increment_source_revision(uuid)',
                       'n06_predmeti_source_revision_before_update()',
-                      'n06_bump_relevant_source_rows()'):
+                      'n06_bump_relevant_source_rows()',
+                      'n06_guard_pending_workpack_row()'):
         assert 'REVOKE ALL ON FUNCTION public.' + signature + ' FROM anon, authenticated, service_role;' in text
+
+
+def test_r6_record_guard_scopes_old_and_new_workpacks_without_changing_generic_rows():
+    text = sql()
+    body = function_bodies(text)['n06_guard_pending_workpack_row']
+    header = text.split('CREATE FUNCTION public.n06_guard_pending_workpack_row()', 1)[1].split('AS $$', 1)[0]
+    assert 'SECURITY INVOKER' in header and 'SECURITY DEFINER' not in header
+    assert 'SET search_path = pg_catalog, public' in header
+    families = {'odgovor_klijentu', 'pregled_nalaza', 'pregled_sudskog_poziva'}
+    for pattern in (r'v_old_protected := OLD\.tip IN\s*\((.*?)\);',
+                    r'IF NOT v_old_protected AND NEW\.tip NOT IN\s*\((.*?)\) THEN\s*RETURN NEW;'):
+        scope = re.search(pattern, body, re.S)
+        assert scope and set(re.findall(r"'([a-z_]+)'", scope.group(1))) == families
+    for field in ('id', 'user_id', 'kancelarija_id', 'predmet_id', 'tip'):
+        assert 'NEW.' + field + ' IS DISTINCT FROM OLD.' + field in body
+    assert 'CREATE TRIGGER n06_pending_workpack_row BEFORE INSERT OR UPDATE ON public.staging_memory' in text
+    assert 'FOR EACH ROW EXECUTE FUNCTION public.n06_guard_pending_workpack_row();' in text
+    # This validates/returns an existing row; it does not repair its content,
+    # choose an actor, run a workflow or invoke a new approval capability.
+    assert not re.search(r'NEW\.[a-z_]+\s*:=', body)
+    assert not re.search(r'\b(?:INSERT INTO|UPDATE public\.|DELETE FROM|PERFORM public\.)', body)
+    assert 'current_setting' not in body
+
+
+def test_r6_guard_preserves_professional_review_and_historical_terminal_rows():
+    body = function_bodies(sql())['n06_guard_pending_workpack_row']
+    for required in (
+        "TG_OP = 'INSERT' AND NEW.status IS DISTINCT FROM 'pending'",
+        "NEW.status NOT IN ('pending', 'rejected')",
+        'NEW.is_lawyer_approved IS DISTINCT FROM false',
+        'NEW.approved_by IS NOT NULL OR NEW.approved_at IS NOT NULL',
+        'NEW.pinecone_indexed IS DISTINCT FROM false', 'NEW.pinecone_namespace IS NOT NULL',
+        "v_meta->'odobrenje' IS DISTINCT FROM 'null'::jsonb",
+        "v_meta->>'legal_review' IS DISTINCT FROM 'REQUIRED'",
+        "IF OLD.status IS DISTINCT FROM 'pending' THEN",
+        'pg_catalog.to_jsonb(NEW) IS DISTINCT FROM pg_catalog.to_jsonb(OLD)',
+    ):
+        assert required in body
+    assert set(re.findall(r"USING ERRCODE = '([0-9A-Z]+)'", body)) == {'23514'}
+    assert 'n06_approve_client_reply_if_current' not in body
+    assert 'GRANT' not in body and 'REVOKE' not in body
+
+
+def test_r6_guard_requires_real_text_hashes_and_preserves_sources_and_ordered_history():
+    text = sql()
+    body = function_bodies(text)['n06_guard_pending_workpack_row']
+    preflight = text.split('ALTER TABLE public.predmeti', 1)[0]
+    for signature in ('pg_catalog.sha256(bytea)', 'pg_catalog.convert_to(text,name)', 'pg_catalog.encode(bytea,text)'):
+        assert "pg_catalog.to_regprocedure('" + signature + "') IS NULL" in preflight
+    for required in (
+        "v_meta->'rev' IS DISTINCT FROM v_qd->v_rev_key",
+        'v_meta->>v_nested_sha_key IS DISTINCT FROM v_sha',
+        "pg_catalog.sha256(pg_catalog.convert_to(NEW.tekst, 'UTF8'))",
+        "pg_catalog.sha256(pg_catalog.convert_to(OLD.tekst, 'UTF8'))",
+        "pg_catalog.sha256(pg_catalog.convert_to(v_entry->>'tekst', 'UTF8'))",
+        'v_entry_rev <= v_previous_history_rev OR v_entry_rev >= v_rev',
+        '(v_meta - v_mutable_meta_keys) IS DISTINCT FROM (v_old_meta - v_mutable_meta_keys)',
+        "v_qd->'preparation_rule' IS DISTINCT FROM v_old_qd->'preparation_rule'",
+        'v_rev <> v_old_rev + 1',
+        'v_history IS NOT DISTINCT FROM v_old_history',
+    ):
+        assert required in body
+    compact = re.sub(r'\s+', ' ', body)
+    assert "v_history IS DISTINCT FROM (v_old_history || pg_catalog.jsonb_build_array( pg_catalog.jsonb_build_object('rev', v_old_rev, 'sha256', v_old_sha, 'tekst', OLD.tekst)))" in compact
+    assert "ARRAY['rev', 'tekst_sha256', 'odobrenje']" in body
+    assert "ARRAY['rev', 'sha256']" in body
+    # R5 publishes an actual coherent r3 in a new pending row. Source-only
+    # checks retain that existing positive while native R5 proves behavior.
+    assert body.index('FOR v_entry IN') < body.index("IF TG_OP = 'INSERT' THEN RETURN NEW; END IF;")
+    assert not re.search(r'v_rev\s*(?:<>|!=|IS DISTINCT FROM)\s*1\b', body)
 
 
 def test_source_is_lf_utf8_and_bundle_owns_transaction():

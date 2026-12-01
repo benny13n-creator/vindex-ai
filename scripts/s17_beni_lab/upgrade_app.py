@@ -255,6 +255,35 @@ def phase_a(proof):
         'generic_confidence': raw['confidence_score'], 'generic_row_sha256': digest(raw), 'docx': exported}
 
 
+def legacy_generic_after_upgrade(value, token, proof):
+    """Existing generic approval must still execute after the exact new SQL."""
+    row = sdk().table('staging_memory').insert({'user_id': value['user_id'],
+        'kancelarija_id': value['firm_id'], 'predmet_id': value['matter_id'],
+        'tip': 'ugovor', 'naziv': 'SYNTHETIC R6 post-upgrade generic control',
+        'tekst': 'SYNTHETIC ugovor.', 'status': 'pending', 'confidence_score': .2,
+        'quality_detail': {'upgrade_generic_fixture': True}}).execute().data[0]
+    text = 'SYNTHETIC ugovor; izmena posle nadogradnje.'
+    edit = checked(app('PATCH', '/api/staging/' + row['id'] + '/tekst', token,
+                       json={'tekst': text}), (200,))
+    saved = read_row('staging_memory', row['id'])
+    expect(saved['tekst'] == text and float(saved['confidence_score']) < .85,
+           'Post-upgrade generic control changed its existing save/quality behavior')
+    exported = docx(token, row['id'], text)
+    effects_at = len(base.boundary())
+    response = checked(app('POST', '/api/staging/' + row['id'] + '/approve', token), (200,)).json()
+    after = read_row('staging_memory', row['id'])
+    effects = base.boundary()[effects_at:]
+    proof['post_upgrade_generic_approval'] = {'id': row['id'], 'edit_status': edit.status_code,
+        'status': after['status'], 'is_lawyer_approved': after.get('is_lawyer_approved'),
+        'indexed': after.get('pinecone_indexed'), 'row_sha256': digest(after), 'docx': exported,
+        'vector_calls': sum(row.get('kind') == 'VECTOR_DOUBLE' for row in effects)}
+    expect(after['status'] == 'approved' and after.get('is_lawyer_approved') is True,
+           'New record guard broke existing unrelated generic approval')
+    expect(after.get('pinecone_indexed') is not True and response.get('indexed') is False
+           and proof['post_upgrade_generic_approval']['vector_calls'] == 0,
+           'Below-threshold generic control unexpectedly promoted vectors')
+
+
 def phase_b(proof):
     value, token = session()
     common_read(value, token, proof)
@@ -290,7 +319,41 @@ def phase_b(proof):
     expect(after.get('observation_version') == before.get('observation_version'),
            'N06 source operations changed the independent observation version')
     shared_context(token, matter, read_row('predmet_dokumenti', value['document_id']), True, proof)
+    legacy_generic_after_upgrade(value, token, proof)
     common_read(value, token, proof)
+
+
+def old_review_family_probes(actor, token, acceptance):
+    """Probe actual app-produced E/K r3 records; never seed a replacement."""
+    results = []
+    for family, meta_key, prefix in (
+            ('pregled_nalaza', 'expert_review', 's05'),
+            ('pregled_sudskog_poziva', 'court_notice', 's06')):
+        export = next(row for row in acceptance['proof']['exports'] if row['family'] == family)
+        sid = export['result_id']
+        before = read_row('staging_memory', sid)
+        detail = before['quality_detail']
+        expect(before['user_id'] == actor and before['tip'] == family and before['status'] == 'pending'
+               and detail[prefix + '_rev'] == detail[meta_key]['rev'] == 3,
+               'Old-app family probe did not select the actual owner/pending r3 export')
+        viewed = checked(app('GET', '/api/staging/' + sid, token), (200,)).json()
+        expect(viewed['tekst'] == before['tekst'], 'Old app cannot read the retained new-family text')
+        exported = docx(token, sid, before['tekst'])
+        edit = app('PATCH', '/api/staging/' + sid + '/tekst', token, json={
+            'tekst': before['tekst'] + '\nSYNTHETIC R6 unsupported old-family edit.',
+            'rev': 3, 'sha256': detail[prefix + '_sha256']})
+        after_edit = read_row('staging_memory', sid)
+        approval = app('POST', '/api/staging/' + sid + '/approve', token,
+                       json={'rev': 3, 'sha256': detail[prefix + '_sha256']})
+        after_approval = read_row('staging_memory', sid)
+        results.append({'family': family, 'id': sid, 'revision': 3, 'docx': exported,
+            'edit_response': response_summary(edit), 'approval_response': response_summary(approval),
+            'before_row_sha256': digest(before), 'after_edit_sha256': digest(after_edit),
+            'after_approval_sha256': digest(after_approval),
+            'edit_safe': edit.status_code >= 400 and after_edit == before,
+            'approval_safe': approval.status_code >= 400 and after_approval == before,
+            'source_and_history_preserved': after_approval['quality_detail'] == detail})
+    return results
 
 
 def phase_d(proof):
@@ -342,8 +405,17 @@ def phase_d(proof):
     approval_safe = (approval_response.status_code >= 400 and approval_after == approval_before
                      and approval_after['status'] == 'pending' and approval_after.get('is_lawyer_approved') is not True)
     proof['unsupported_new_rows'].update(edit_safe=edit_safe, approval_safe=approval_safe)
+    proof['unsupported_review_families'] = old_review_family_probes(actor, token, acceptance)
+    proof['unsupported_new_rows']['all_family_effects'] = [
+        {'kind': row.get('kind'), 'rpc': row.get('rpc')} for row in base.boundary()[effects_at:]
+        if row.get('kind') in ('MODEL_DOUBLE', 'VECTOR_DOUBLE', 'APPROVAL_AUDIT_CALL', 'N06_ATOMIC_RPC')]
     expect(edit_safe and approval_safe,
            'R6 old rollback violates new C guard: edit_safe=' + str(edit_safe) + ', approval_safe=' + str(approval_safe))
+    expect(all(row['edit_safe'] and row['approval_safe'] and row['source_and_history_preserved']
+               for row in proof['unsupported_review_families']),
+           'R6 old rollback can mutate or approve new E/K records')
+    expect(not proof['unsupported_new_rows']['all_family_effects'],
+           'Old-app denied family commands produced a model/vector/approval effect')
 
 
 def main():

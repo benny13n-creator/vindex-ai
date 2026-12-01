@@ -676,6 +676,38 @@ class Acceptance(unittest.TestCase):
         verify(self, proof)
 
 
+    def test_17_pending_reject_preserves_terminal_review_history(self):
+        task = self.task(matter=self.a['cases'][1])
+        state = self.answer(task['staging_id'], {
+            'poruka_klijenta': 'SYNTHETIC R6: zaseban nacrt za proveru postojećeg odbijanja.'})
+        self.assertEqual(state['state'], 'READY_FOR_REVIEW')
+        sid = state['result_id']
+        before = native().table('staging_memory').select('*').eq('id', sid).execute().data[0]
+        rejected = self.app('POST', '/api/staging/' + sid + '/reject')
+        self.assertEqual(rejected.status_code, 200)
+        after = native().table('staging_memory').select('*').eq('id', sid).execute().data[0]
+        self.assertEqual(after['status'], 'rejected')
+        self.assertFalse(after['is_lawyer_approved'])
+        self.assertEqual(after['tekst'], before['tekst'])
+        self.assertEqual(after['quality_detail'], before['quality_detail'])
+        self.assertEqual(ok(self.app('GET', '/api/staging/' + sid), (200,)).json()['tekst'], before['tekst'])
+        # Exact no-op remains safe. A terminal-history rewrite must abort in
+        # the target backend, not merely be hidden by the current API.
+        same = native().table('staging_memory').update({'status': 'rejected'}).eq('id', sid).execute().data
+        self.assertEqual(len(same), 1)
+        self.assertEqual(same[0], after)
+        with self.assertRaises(Exception) as denied:
+            native().table('staging_memory').update({'tekst': 'SYNTHETIC forbidden history rewrite'}).eq('id', sid).execute()
+        self.assertEqual(getattr(denied.exception, 'code', None), '23514')
+        final = native().table('staging_memory').select('*').eq('id', sid).execute().data[0]
+        self.assertEqual(final, after)
+        PROOF['R6_rejection_history'] = {'task_id': task['staging_id'], 'result_id': sid,
+            'origin': 'actual task and preparation API, not a seeded draft',
+            'reject_status': rejected.status_code, 'saved_text_and_metadata_preserved': True,
+            'readable_terminal_history': True, 'exact_noop_allowed': True,
+            'terminal_rewrite_sqlstate': '23514', 'terminal_readback_unchanged': True}
+
+
 EXPECTED = {
     'test_01_actual_tasks_project_without_beni_get', 'test_02_confirmed_rule_and_real_manual_intake',
     'test_03_native_ce_k_supplements_revisions_and_docx', 'test_04_personal_api_read_and_native_cross_denial',
@@ -687,6 +719,7 @@ EXPECTED = {
     'test_14_foreign_document_has_no_matter_revision_or_publication_effect',
     'test_15_owned_source_old_new_links_and_delegate_read_controls',
     'test_16_native_source_publication_ordering_rollback_and_timeouts',
+    'test_17_pending_reject_preserves_terminal_review_history',
 }
 
 
@@ -705,7 +738,7 @@ class Result(unittest.TestResult):
 
 if __name__ == '__main__':
     collected = unittest.defaultTestLoader.loadTestsFromTestCase(Acceptance)
-    assert {test._testMethodName for test in collected} == EXPECTED and len(EXPECTED) == 16
+    assert {test._testMethodName for test in collected} == EXPECTED and len(EXPECTED) == 17
     result = Result(); collected.run(result)
     passed = result.wasSuccessful() and result.testsRun == len(EXPECTED) and not result.skipped
     data = {'execution_class': 'REAL_AUTH_POSTGREST_POSTGRES_STORAGE_WITH_APP', 'status': 'S17_NATIVE_ACCEPTANCE_PASS' if passed else 'S17_NATIVE_ACCEPTANCE_FAIL',

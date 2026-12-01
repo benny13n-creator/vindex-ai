@@ -91,11 +91,27 @@ BEGIN
              LATERAL aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) a
              WHERE n.nspname='public' AND p.proname IN
               ('n06_increment_source_revision','n06_predmeti_source_revision_before_update',
-               'n06_bump_relevant_source_rows','n06_publish_client_reply_if_current')
+               'n06_bump_relevant_source_rows','n06_publish_client_reply_if_current',
+               'n06_guard_pending_workpack_row')
                AND (p.proowner<>'postgres'::regrole OR
                     a.grantee NOT IN (p.proowner,CASE WHEN p.proname='n06_publish_client_reply_if_current'
                                                      THEN service_oid ELSE p.proowner END) OR a.is_grantable)) THEN
   RAISE EXCEPTION 'S17_POSTCONDITION: unexpected source function owner/default grants';
+ END IF;
+ IF NOT EXISTS (
+  SELECT 1 FROM pg_trigger t JOIN pg_proc p ON p.oid=t.tgfoid
+   JOIN pg_namespace n ON n.oid=p.pronamespace
+   WHERE t.tgrelid='public.staging_memory'::regclass
+     AND t.tgname='n06_pending_workpack_row' AND NOT t.tgisinternal
+     AND t.tgtype=23 AND t.tgenabled='O' AND t.tgnargs=0
+     AND t.tgqual IS NULL AND cardinality(t.tgattr::smallint[])=0
+     AND n.nspname='public' AND p.proname='n06_guard_pending_workpack_row'
+     AND p.pronargs=0 AND p.prorettype='trigger'::regtype AND NOT p.prosecdef
+     AND p.proowner='postgres'::regrole
+     AND p.proconfig=ARRAY['search_path=pg_catalog, public']::text[]
+     AND (SELECT lanname FROM pg_language WHERE oid=p.prolang)='plpgsql'
+ ) THEN
+  RAISE EXCEPTION 'S17_POSTCONDITION: workpack record invariant trigger mismatch';
  END IF;
  IF to_regprocedure('public.n06_approve_client_reply_if_current(uuid,uuid,bigint,integer,text,text,timestamptz)') IS NOT NULL THEN
   RAISE EXCEPTION 'S17_POSTCONDITION: unreviewed N07 approval installation';

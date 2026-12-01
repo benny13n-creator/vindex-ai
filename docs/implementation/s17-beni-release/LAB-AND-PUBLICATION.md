@@ -203,3 +203,17 @@ Four precommitted missing/partial/wrong-definition fixtures must reject that
 unchanged release bundle without changing their native catalog or sentinel
 readback. Only exact owned fixture cleanup is allowed; an unexpected result
 stops the cycle and retains the failure.
+
+R6 then reproduced an old-app rollback failure: generic editing erased a new
+client-reply draft's source/history metadata, and generic approval marked a
+separate new draft approved. The additive152 delta therefore includes one
+record-invariant trigger for the three new C/E/K workpack types. It preserves
+their identity, source metadata, saved text/hash/revision and ordered history;
+it holds new approval/indexing unavailable even under the old app. Existing
+generic types take the unchanged path. Existing rejection remains allowed,
+and a terminal workpack stays readable with exact no-op updates only.
+
+This trigger is not an approval RPC or a replacement authorization system.
+Native candidate edits, existing rejection, post-upgrade generic approval and
+old-app C/E/K write denial must execute against the same exact release bytes.
+The rollback RED is retained; source implementation alone is not a GREEN.
