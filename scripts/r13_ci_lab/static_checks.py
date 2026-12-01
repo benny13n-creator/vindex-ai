@@ -13,6 +13,80 @@ from schema import ROOT, manifest, sources, statement_text
 
 
 class StaticChecks(unittest.TestCase):
+    def recovery_fixture(self, root, extra_path=False):
+        """Small archive/CLI protocol fixture, never native backend evidence."""
+        import io
+        import tarfile
+        from types import SimpleNamespace
+        from scripts.s17_beni_lab import upgrade_runtime as recovery
+        repo = root / 'repo'; repo.mkdir()
+        folder = root / 'owned-session'; folder.mkdir()
+        old = root / 'old-app'; (old / 'routers').mkdir(parents=True)
+        files = {'api.py': b'owner_filtered_api\n', 'routers/drafting.py': b'early_new_c_hold\n',
+                 'routers/multi_agent.py': b'unchanged_context\n'}
+        for path in ('requirements.txt', 'Dockerfile'):
+            (repo / path).write_text('same-runtime\n', encoding='utf-8')
+        (old / 'routers/multi_agent.py').write_bytes(files['routers/multi_agent.py'])
+        calls, saved = [], {}
+        def command(args):
+            calls.append(args)
+            if args[1:4] == ['show', '-s', '--format=%T']:
+                return SimpleNamespace(stdout=recovery.RECOVERY_TREE + '\n')
+            if args[1:3] == ['diff', '--name-only']:
+                return SimpleNamespace(stdout='api.py\nrouters/drafting.py\n' + ('unrelated.py\n' if extra_path else ''))
+            if args[1] == 'show':
+                return SimpleNamespace(stdout=(repo / args[2].split(':', 1)[1]).read_text(encoding='utf-8'))
+            self.assertEqual(args[1:3], ['archive', '--format=tar'])
+            output = Path(args[3].removeprefix('--output='))
+            with tarfile.open(output, 'w') as archive:
+                for path, raw in files.items():
+                    member = tarfile.TarInfo(path); member.size = len(raw)
+                    archive.addfile(member, io.BytesIO(raw))
+            return SimpleNamespace(stdout='')
+        state = {'folder': str(folder), 'upgrade_base': '779d913d1f1058b1713b4eeefc6eb9dfdc5f9d73',
+                 'upgrade_old_path': str(old), 'cycle': 1}
+        protocol = SimpleNamespace(ROOT=repo, run=command, verify=lambda s: self.assertIs(s, state),
+            save=lambda name, data: saved.update({name: data}))
+        expected = {path: hashlib.sha256(files[path]).hexdigest() for path in recovery.RECOVERY_FILES}
+        return recovery, protocol, state, expected, calls, saved
+
+    def test_recovery_archive_verifies_immutable_identity_and_exact_two_file_delta(self):
+        import tempfile
+        from unittest.mock import patch
+        temp_root = os.environ.get('RUNNER_TEMP') or os.environ.get('TMPDIR')
+        self.assertTrue(temp_root, 'Launcher unit runtime must have an explicit owned/runner temp root')
+        with tempfile.TemporaryDirectory(prefix='s17-recovery-protocol-', dir=temp_root) as path:
+            recovery, protocol, state, expected, calls, saved = self.recovery_fixture(Path(path))
+            self.assertEqual(recovery.RECOVERY_SHA, 'f28344ee13f0df90c2ae6c07300fe3075102e963')
+            self.assertEqual(recovery.RECOVERY_TREE, '1c5302abb75eecacbfac32dc63924c651c7414e4')
+            self.assertEqual(recovery.RECOVERY_FILES['api.py'], 'de974985f7166f0de4820dfee15b3903467e3d3bc93af98aef582197f4c0ee12')
+            self.assertEqual(recovery.RECOVERY_FILES['routers/drafting.py'], 'b59c36ebff9d66d3fd064647dbfbb1432a203d3a32c77eb65a2c41e59742fcdc')
+            with patch.dict(os.environ, {'R13_LAB_SUITE': 'beni', 'GITHUB_ACTIONS': 'true'}), patch.object(recovery, 'RECOVERY_FILES', expected):
+                recovery.prepare_recovery(protocol, state)
+            proof = saved['upgrade-recovery-source-c1.json']
+            self.assertEqual(proof['changed_paths'], ['api.py', 'routers/drafting.py'])
+            self.assertEqual(proof['commit'], recovery.RECOVERY_SHA)
+            self.assertFalse(proof['beni_enabled'])
+            self.assertEqual({p: proof['files'][p] for p in expected}, expected)
+            self.assertTrue((Path(state['upgrade_recovery_path']) / 'api.py').is_file())
+            self.assertTrue(any(args[1] == 'archive' and args[-1] == recovery.RECOVERY_SHA for args in calls))
+        self.assertFalse(Path(path).exists())
+
+    def test_recovery_archive_rejects_extra_path_before_archive_or_switch(self):
+        import tempfile
+        from unittest.mock import patch
+        temp_root = os.environ.get('RUNNER_TEMP') or os.environ.get('TMPDIR')
+        self.assertTrue(temp_root, 'Launcher unit runtime must have an explicit owned/runner temp root')
+        with tempfile.TemporaryDirectory(prefix='s17-recovery-protocol-', dir=temp_root) as path:
+            recovery, protocol, state, expected, calls, saved = self.recovery_fixture(Path(path), extra_path=True)
+            with patch.dict(os.environ, {'R13_LAB_SUITE': 'beni', 'GITHUB_ACTIONS': 'true'}), patch.object(recovery, 'RECOVERY_FILES', expected):
+                with self.assertRaisesRegex(AssertionError, 'exceeds its two reviewed files'):
+                    recovery.prepare_recovery(protocol, state)
+            self.assertFalse(any(args[1] == 'archive' for args in calls))
+            self.assertNotIn('upgrade_recovery_path', state)
+            self.assertEqual(saved, {})
+        self.assertFalse(Path(path).exists())
+
     def test_docx_observer_forwards_original_messages(self):
         import asyncio
         tree = ast.parse((runner.HERE / 'app_entry.py').read_text())

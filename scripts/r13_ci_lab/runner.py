@@ -598,6 +598,17 @@ def execute():
                     # Reuse bounded sanitized existing diagnostics for the
                     # actual failed browser/API attempt before owned cleanup.
                     startup_diagnostics(s)
+                if original == 0:
+                    # R9 is a separate immutable rescue snapshot proof after
+                    # the complete current browser journey. Retain the same
+                    # real DB/Auth/Storage and exact release SQL/data/guard.
+                    # The original old779 A/B/D evidence remains unchanged.
+                    upgrade_runtime.prepare_recovery(sys.modules[__name__], s)
+                    try:
+                        upgrade_runtime.switch(sys.modules[__name__], s, old=False, recovery=True)
+                        upgrade_runtime.phase(sys.modules[__name__], s, 'R9')
+                    finally:
+                        upgrade_runtime.switch(sys.modules[__name__], s, old=False)
             if original == 0:
                 # These are MockTransport unit regressions, not native DB
                 # acceptance. Give only this child inert test configuration;

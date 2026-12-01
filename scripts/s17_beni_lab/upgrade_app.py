@@ -1,4 +1,4 @@
-"""Old-main A/B/D HTTP compatibility probes in the existing owned native lab.
+"""Old-main A/B/D and distinct reviewed-rescue R9 probes in the owned lab.
 
 The runner supplies the archived old app; this driver imports only current HTTP
 helpers/SDK. No application/Auth/database response is replaced here. The private
@@ -15,6 +15,7 @@ import xml.etree.ElementTree as ET
 
 from supabase import create_client
 from scripts.r13_ci_lab import acceptance as base
+from scripts.s17_beni_lab.upgrade_runtime import RECOVERY_SHA
 
 OLD_SHA = '779d913d1f1058b1713b4eeefc6eb9dfdc5f9d73'
 PRIVATE = base.CONTROL / 'upgrade-session.json'
@@ -90,11 +91,11 @@ def session():
     return value, response['access_token']
 
 
-def version(proof):
+def version(proof, expected_sha=OLD_SHA):
     value = checked(app('GET', '/api/version'), (200,)).json()
     proof['app_identity'] = {key: value.get(key) for key in ('commit', 'commit_source', 'identity_proven', 'python')}
-    expect(value.get('commit') == OLD_SHA and value.get('identity_proven') is True,
-           'Old app did not declare the exact archived main identity')
+    expect(value.get('commit') == expected_sha and value.get('identity_proven') is True,
+           'Compatibility app did not declare its exact archived identity')
     # Runner separately proves imported module paths and archive content hashes.
 
 
@@ -450,18 +451,147 @@ def phase_d(proof):
            'Old-app denied family commands produced a model/vector/approval effect')
 
 
+def recovery_workspace(browser, proof):
+    """The forged row remains present for both real owner/delegate GETs."""
+    actor, other = browser['actor_id'], browser['other_actor_id']
+    token, foreign_token = browser['session']['access_token'], browser['other_session']['access_token']
+    matter = browser['matter_id']
+    source = browser['connected_ingress']['source_document_id']
+    payload = {'user_id': other, 'predmet_id': matter,
+        'naziv_fajla': 'SYNTHETIC R9 forged parent control',
+        'tekst_sadrzaj': 'SYNTHETIC R9 FOREIGN SOURCE MUST NOT ENTER WORKSPACE.',
+        'storage_path': 'synthetic-r9-no-storage-object', 'pinecone_namespace': 'synthetic-r9-no-vector'}
+    attempt = base.rest('POST', 'predmet_dokumenti', token=foreign_token,
+        headers={'Prefer': 'return=representation'}, json=payload)
+    checked(attempt, (201,))  # Historical13.4 remains a real observed failure.
+    inserted = attempt.json()
+    expect(len(inserted) == 1 and inserted[0]['user_id'] == other,
+           'R9 did not establish the actual foreign-owned source fixture')
+    foreign_id = inserted[0]['id']
+    delegation = None
+    try:
+        owner = checked(app('GET', '/api/predmeti/' + matter, token), (200,)).json()
+        owner_ids = {row['id'] for row in owner['dokumenti']}
+        expect(owner['predmet']['user_id'] == actor and source in owner_ids and foreign_id not in owner_ids,
+               'Recovery owner view lost its source or exposed a foreign source')
+        existing = sdk().table('predmet_delegiranja').select('id').eq('predmet_id', matter).eq('na_user_id', other).execute().data
+        expect(not existing, 'R9 refuses to replace an existing delegation fixture')
+        delegation = sdk().table('predmet_delegiranja').insert({
+            'predmet_id': matter, 'od_user_id': actor, 'na_user_id': other}).execute().data[0]
+        expect(delegation.get('status') == 'aktivno', 'Recovery read fixture is not an active delegation')
+        delegated = checked(app('GET', '/api/predmeti/' + matter, foreign_token), (200,)).json()
+        delegate_ids = {row['id'] for row in delegated['dokumenti']}
+        expect(delegated['predmet']['user_id'] == actor and source in delegate_ids and foreign_id not in delegate_ids,
+               'Recovery delegate view lost owner source or exposed the foreign source')
+        # Native readback proves that both assertions ran before fixture cleanup.
+        expect(read_row('predmet_dokumenti', foreign_id)['user_id'] == other,
+               'R9 foreign row disappeared before the linked workspace reads')
+        proof['workspace_containment'] = {'matter_id': matter, 'owner_id': actor,
+            'active_delegate_id': other, 'legitimate_source_id': source,
+            'forged_document_id': foreign_id, 'direct_authenticated_insert_status': attempt.status_code,
+            'legacy_13_4': 'FAIL_REMAINS_OPEN', 'owner_read': 200, 'active_delegate_read': 200,
+            'legitimate_source_retained_both_views': True, 'foreign_source_hidden_both_views': True,
+            'read_before_forged_fixture_cleanup': True}
+    finally:
+        if delegation is not None:
+            sdk().table('predmet_delegiranja').delete().eq('id', delegation['id']).execute()
+        sdk().table('predmet_dokumenti').delete().eq('id', foreign_id).execute()
+    expect(not sdk().table('predmet_dokumenti').select('id').eq('id', foreign_id).execute().data,
+           'R9 did not clean its exact foreign source fixture')
+    denied = app('GET', '/api/predmeti/' + matter, foreign_token)
+    expect(denied.status_code in (403, 404), 'Recovery kept delegated access after its observed revocation')
+    proof['workspace_containment'].update(fixture_cleanup_verified=True,
+        delegate_after_revoke_status=denied.status_code)
+
+
+def audit_counts(actor):
+    """Native LAB_SETUP observation only; no invented application audit role."""
+    from scripts.s17_beni_lab.acceptance import pg
+    values = {}
+    with pg() as db:
+        for table in ('audit_log', 'audit_immutable'):
+            exists = db.execute('SELECT to_regclass(%s)', ('public.' + table,)).fetchone()[0]
+            values[table] = (db.execute('SELECT count(*) FROM public.' + table + ' WHERE user_id=%s',
+                                       (actor,)).fetchone()[0] if exists is not None else None)
+    return values
+
+
+def phase_r9(proof):
+    value, upgrade_token = session()
+    common_read(value, upgrade_token, proof)
+    legacy_generic_after_upgrade(value, upgrade_token, proof)
+    browser = json.loads((base.CONTROL / 'browser-session.json').read_text(encoding='utf-8'))
+    actor, token = browser['actor_id'], browser['session']['access_token']
+    expect(checked(base.req('GET', base.GATEWAY + '/auth/v1/user', token=token), (200,)).json()['id'] == actor,
+           'Recovery retained browser Auth token changed subject')
+    browser_proof = json.loads((base.CONTROL / os.environ['R9_BROWSER_FOLDER'] / 'browser-proof.json').read_text(encoding='utf-8'))
+    expect(browser_proof.get('status') == 'PASS', 'R9 must follow the complete current candidate browser proof')
+    connected = browser_proof['connected_flow']
+    sid = connected['result_id']
+    before = read_row('staging_memory', sid)
+    expect(before['user_id'] == actor and before['tip'] == 'odgovor_klijentu'
+           and before['status'] == 'pending' and before['quality_detail']['n06_rev'] == 3,
+           'Recovery C is not the actual browser-saved pending r3')
+    expect(sha(before['tekst']) == connected['saved_text_sha256'], 'Recovery C differs from browser r3 readback')
+    projection_before = sdk().table('beni_projection').select('*').eq('user_id', actor).order('id').execute().data
+    recovery_workspace(browser, proof)
+    # Early application409 is required: a late SQL guard500 is insufficient.
+    audit_before = audit_counts(actor)
+    effects_at = len(base.boundary())
+    approval = app('POST', '/api/staging/' + sid + '/approve', token,
+        json={'rev': 3, 'sha256': before['quality_detail']['n06_text_sha256']})
+    after = read_row('staging_memory', sid)
+    audit_after = audit_counts(actor)
+    effects = [row for row in base.boundary()[effects_at:]
+               if row.get('kind') in ('MODEL_DOUBLE', 'VECTOR_DOUBLE', 'APPROVAL_AUDIT_CALL', 'N06_ATOMIC_RPC')]
+    proof['early_new_c_approval_hold'] = {'id': sid, 'revision': 3,
+        'response': response_summary(approval), 'before_row_sha256': digest(before),
+        'after_row_sha256': digest(after), 'exact_row_unchanged': after == before,
+        'audit_counts_before': audit_before, 'audit_counts_after': audit_after,
+        'audit_catalog_observer': 'LAB_SETUP_POSTGRES; absent immutable audit is explicitly null',
+        'model_vector_approval_rpc_effect_count': len(effects)}
+    expect(approval.status_code == 409 and response_summary(approval).get('detail_reason') == 'N07_NOT_AVAILABLE',
+           'Recovery did not fail closed before generic new-C approval')
+    expect(after == before and audit_after == audit_before and not effects,
+           'Recovery denied C approval changed row, audit or model/vector state')
+    viewed = checked(app('GET', '/api/staging/' + sid, token), (200,)).json()
+    expect(viewed['tekst'] == before['tekst'], 'Recovery C read lost current full text')
+    proof['retained_browser_c'] = {'id': sid, 'revision': 3,
+        'text_sha256': sha(before['tekst']), 'quality_history_sha256': digest(before['quality_detail']),
+        'docx': docx(token, sid, before['tekst'])}
+    acceptance = json.loads((base.CONTROL / 'acceptance.json').read_text(encoding='utf-8'))
+    effects_at = len(base.boundary())
+    proof['retained_review_families'] = old_review_family_probes(actor, token, acceptance)
+    expect(all(row['edit_safe'] and row['approval_safe'] and row['source_and_history_preserved']
+               for row in proof['retained_review_families']), 'Recovery changed retained E/K r3/history')
+    expect(not any(row.get('kind') in ('MODEL_DOUBLE', 'VECTOR_DOUBLE', 'APPROVAL_AUDIT_CALL', 'N06_ATOMIC_RPC')
+                   for row in base.boundary()[effects_at:]), 'Recovery E/K probes produced forbidden effects')
+    expect(read_row('staging_memory', sid) == before, 'Recovery read/export changed C r3/history')
+    projection_after = sdk().table('beni_projection').select('*').eq('user_id', actor).order('id').execute().data
+    expect(projection_after == projection_before, 'Recovery lost projection or personal read-state')
+    beni = app('GET', '/api/beni', token)
+    expect(beni.status_code == 404, 'Recovery must not expose a live Beni projection route')
+    proof['retained_projection_read_state'] = {'before_sha256': digest(projection_before),
+        'after_sha256': digest(projection_after), 'unchanged': True, 'beni_disabled_http_status': beni.status_code}
+    proof['limitations'] = ['Exact rescue snapshot, not old779 security equivalence.',
+        'E legacy Unicode filename export remains unsupported; current candidate C/E/K exports remain separately verified.',
+        'Retained release SQL/guard/data; no database rollback or source-trigger deactivation was performed.']
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--phase', choices=('A', 'B', 'D'), required=True)
+    parser.add_argument('--phase', choices=('A', 'B', 'D', 'R9'), required=True)
     phase = parser.parse_args().phase
     proof = {'class': 'REAL_OLD_APP_HTTP_WITH_NATIVE_AUTH_REST_STORAGE', 'phase': phase,
              'old_sha': OLD_SHA, 'status': 'IN_PROGRESS', 'private_session_exported': False}
+    if phase == 'R9':
+        proof.update({'class': 'REAL_REVIEWED_RESCUE_APP_WITH_RETAINED_NATIVE_SQL', 'recovery_sha': RECOVERY_SHA})
     code = 0
     try:
         expect(os.environ.get('R13_CI_LAB') == '1' and os.environ.get('SUPABASE_URL') == base.GATEWAY,
                'Upgrade app probe is not inside the declared native lab')
-        version(proof)
-        {'A': phase_a, 'B': phase_b, 'D': phase_d}[phase](proof)
+        version(proof, RECOVERY_SHA if phase == 'R9' else OLD_SHA)
+        {'A': phase_a, 'B': phase_b, 'D': phase_d, 'R9': phase_r9}[phase](proof)
         proof['status'] = 'PASS'
     except Exception as exc:
         code = 1

@@ -293,3 +293,29 @@ and :focus-visible assertion. Safe tag/ID/focus metadata is logged before the
 assertions. No test DOM control, application change or timer sleep is added;
 the earlier browser-boundary explanation remains source-supported, not an
 invented observation of the previous failure. Actual execution is required.
+
+
+R9 qualifies a separate immutable recovery application snapshot after the
+complete current-candidate browser journey, on the same retained native
+schema, records, Auth and Storage. Snapshot f28344ee13f0df90c2ae6c07300fe3075102e963
+(tree1c5302abb75eecacbfac32dc63924c651c7414e4) contains exact main779 plus
+only the linked workspace's verified case-owner document filter and an early
+server denial of new unapproved client-reply approval. It is a reviewed rescue
+artifact, not a claim that unmodified old779 preserves that containment.
+Original A/B/D compatibility probes remain separate. The additional R9 phase
+requires actual owner and active-delegate reads while a foreign-owned forged
+parent row still exists, observed revocation, early409 with unchanged native
+row/audit/effects, preserved real browser r3/history and Beni personal read-state,
+and the existing unrelated generic approval positive control. It restores the
+current candidate in finally and verifies imported source identity.
+
+Recovery retains all151/152 tables, counters, source triggers and the staging
+record guard. Beni deactivation disables only the derived projection; it does
+not disable C/E/K preparation. No disabled-source-trigger freshness regime is
+qualified, no whole-database or backup recovery is claimed, and the legacy
+expert Unicode-filename export limitation remains explicit. A source-trigger
+or guard incident requires a safe service stop and a separately reviewed repair;
+this test does not invent an automatic SQL repair or production operator path.
+Static archive protocol checks are not native recovery evidence. Runtime R9
+PASS requires its actual per-cycle receipt on the exact candidate, and a lab
+rescue artifact is not proof that Render has a retained rollback build.
