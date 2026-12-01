@@ -17,7 +17,7 @@ for explicit laboratory setup/catalog/concurrency observations, never treated
 as the production app identity.
 
 The source SQL manifest includes the existing laboratory prerequisites plus
-015,016 Evidence Vault/source classification, the exact045 section1 needed for office settings,088 staging,141 existing
+the exact014 Fix2 client-link columns,015,016 Evidence Vault/source classification, the exact045 section1 needed for office settings,088 staging,141 existing
 staging lockdown, and151 Beni projection. Full source and executed-section
 hashes are recorded. Unrelated045 monitoring/task/profitability objects are not
 created. The existing unmodified N07 source-decision SQL proposal is applied
@@ -37,6 +37,16 @@ unchanged and only090's exact events ALTER/index/comment declarations, with
 full-file and executed-section hashes. The unrelated audit/forensics objects
 are not substituted or added, and no application assertion or authorization
 is changed to conceal the failure.
+
+The internal browser then reached real Beni cards but full V2 case loading
+failed. A bounded review of that GET's uncaught six-table gather found only
+three absent required columns: predmet_klijenti.uloga_klijenta, napomena and
+kreirano. The lab selects the existing014 Fix2 ALTER verbatim and excludes its
+Fix1 RLS changes. All other gather filters/order columns are already in the
+base schema; delegation is covered by054. Optional linked-client enrichment
+is caught separately and is not exercised by these unlinked synthetic cases.
+This is a laboratory dependency correction, not an application, permission or
+production-schema change. Native acceptance checks full case GET before UI.
 
 Only the S17 lab sets `VINDEX_BENI_ENABLED=1` and
 `VINDEX_V2_NG_PRIMARY_ENABLED=1`. Its real test-user JWT lifetime is3600 seconds
@@ -66,7 +76,7 @@ still requires real login to succeed normally.
 After native acceptance, the same pinned Playwright1.60/Chromium installation, moved into a separate venv in the generated existing TEST image, exercises the
 real application at container loopback8000 with a fresh real login. The session
 file stays only in the private owned control directory. JSON/JUnit summaries
-and only the three named synthetic UI PNGs are exported through bounded job-log
+and only the three named synthetic UI PNGs plus the named failure capture are exported through bounded job-log
 records, with hashes; no credentials, control directory, raw service environment
 or business documents are published. Browser captures are implementation
 evidence, not a native voice proof. Voice remains excluded and VOICE_BLOCKED.

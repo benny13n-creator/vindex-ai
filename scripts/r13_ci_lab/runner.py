@@ -556,7 +556,7 @@ def execute():
                     '--output', f'/lab/control/browser-c{cycle}', check=False, timeout=180)
                 print(sanitized(browser.stdout + browser.stderr)[-4000:], flush=True)
                 original = browser.returncode
-                for name in ('application-desktop.png', 'application-working-back.png', 'application-390.png', 'browser-proof.json'):
+                for name in ('application-desktop.png', 'application-working-back.png', 'application-390.png', 'application-failure.png', 'browser-proof.json'):
                     copied = compose(s, 'cp', f'app:/lab/control/browser-c{cycle}/' + name,
                                      str(browser_output / name), check=False)
                     if copied.returncode and original == 0: original = 3
@@ -619,7 +619,7 @@ if __name__ == '__main__':
                 if proof.is_file():
                     print('S17_BROWSER ' + json.dumps({'file': proof.relative_to(RESULTS).as_posix(),
                         'sha256': hashlib.sha256(proof.read_bytes()).hexdigest(), 'data': json.loads(proof.read_text())}), flush=True)
-                for name in ('application-desktop.png', 'application-working-back.png', 'application-390.png'):
+                for name in ('application-desktop.png', 'application-working-back.png', 'application-390.png', 'application-failure.png'):
                     p = folder / name
                     if not p.is_file(): continue
                     blob = p.read_bytes(); encoded = base64.b64encode(blob).decode()

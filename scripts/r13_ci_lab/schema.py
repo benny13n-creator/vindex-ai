@@ -9,7 +9,7 @@ SOURCES = ['supabase_setup.sql']
 LEGACY_PREFIXES = ['018_', '042_', '054_', '060_', '061_', '062_', '063_', '064_', '065_', '069_', '070_', '071_', '073_', '074_',
             '091_', '092_', '093_', '094_', '095_', '103_',
             '105_', '106_', '107_', '108_', '110_', '114_', '128_', '147_']
-BENI_PREFIXES = ['015_', '016_', '018_', '042_', '045_', '054_', '060_', '061_', '062_', '063_', '064_', '065_', '069_', '070_', '071_', '073_', '074_',
+BENI_PREFIXES = ['014_', '015_', '016_', '018_', '042_', '045_', '054_', '060_', '061_', '062_', '063_', '064_', '065_', '069_', '070_', '071_', '073_', '074_',
             '088_', '090_', '091_', '092_', '093_', '094_', '095_', '103_',
             '105_', '106_', '107_', '108_', '110_', '114_', '128_', '141_', '147_', '151_']
 PREFIXES = BENI_PREFIXES if os.environ.get('R13_LAB_SUITE') == 'beni' else LEGACY_PREFIXES
@@ -31,6 +31,13 @@ def sources():
 
 def statement_text(path):
     text = path.read_text(encoding='utf-8-sig')
+    if path.name.startswith('014_'):
+        # Full V2 case GET selects these existing client-link columns even
+        # with no linked rows. Reuse Fix 2 only; Fix 1 changes an RLS policy.
+        start = text.index('ALTER TABLE public.predmet_klijenti', text.index('-- Fix 2:'))
+        selected = text[start:]
+        assert selected.count('ALTER TABLE') == 1 and selected.rstrip().endswith('now();')
+        return selected
     if path.name.startswith('090_'):
         # Native intake finalize emits correlation_id on durable events.
         # Execute its existing exact events declarations, without pulling
@@ -61,6 +68,7 @@ def manifest():
              'sha256': hashlib.sha256(p.read_bytes()).hexdigest(),
              'executed_sha256': hashlib.sha256(statement_text(p).encode()).hexdigest(),
              'selection': ('verbatim section 3 worker RPC only' if p.name.startswith('147_') else
+                           'verbatim Fix 2 client-link columns only' if p.name.startswith('014_') else
                            'verbatim section 1 office settings/metadata only' if p.name.startswith('045_') else
                            'verbatim events correlation ALTER/index/comment declarations only' if p.name.startswith('090_') else 'complete file')}
             for p in sources()]

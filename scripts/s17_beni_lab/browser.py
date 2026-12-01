@@ -50,6 +50,7 @@ async def verify(control,base,output):
                 await page.keyboard.press('Escape');await page.locator('#beni-panel').wait_for(state='hidden');await page.wait_for_function("document.activeElement===document.querySelector('#beni-button')")
             try:
                 await page.goto(base+'/app#/predmeti/'+cfg['matter_id']+'/nacrt')
+                await page.locator('#predmet-odeljci').wait_for(state='visible')
                 await page.locator('#beni-button:not([hidden])[data-beni-working="false"]').wait_for()
                 assert await page.locator('#beni-button').count()==1
                 await opened();await page.locator('[data-beni-item="'+cfg['question_item_id']+'"]').wait_for()
@@ -104,8 +105,18 @@ async def verify(control,base,output):
                 await closed()
                 assert not forbidden and not errors
                 proof.update(browser_version=browser.version,real_session_isolation=True,actual_A_response_discarded=True,unsaved_preserved=True,saved_revision_unchanged=True,reduced_motion=True,mobile_width=390,focus_return=True,external_attempts=forbidden,javascript_errors=errors,requests=requests)
+                proof['status']='PASS'
+            except Exception as exc:
+                proof.update(status='FAIL',error_type=type(exc).__name__,external_attempts=forbidden,
+                    javascript_errors=errors,requests=requests)
+                try:await page.screenshot(path=output/'application-failure.png',full_page=True)
+                except Exception:pass  # Preserve the original application failure.
+                raise
             finally:
                 release.set();await context.close();await browser.close()
+                proof['browser_closed']=True
+                proof['screenshots']=[{'file':p.name,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(output.glob('*.png'))]
+                (output/'browser-proof.json').write_text(json.dumps(proof,ensure_ascii=False,indent=2))
     proof['browser_closed']=True;proof['owned_browser_runtime_removed']=True
     proof['screenshots']=[{'file':p.name,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(output.glob('*.png'))]
     (output/'browser-proof.json').write_text(json.dumps(proof,ensure_ascii=False,indent=2))

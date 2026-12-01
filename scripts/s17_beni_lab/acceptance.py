@@ -451,6 +451,10 @@ class Acceptance(unittest.TestCase):
             ready = ok(self.app('GET', '/api/staging/' + ready['id']), (200,)).json()
             self.assertEqual(ready['tekst'], text)
         self.assertEqual(ready['rev'], 3)
+        # The panel's existing action requires the real matter workspace too.
+        # A healthy projection must never hide a broken primary case endpoint.
+        matter_view = ok(self.app('GET', '/api/predmeti/' + self.a['cases'][0]), (200,)).json()
+        self.assertEqual(matter_view['predmet']['id'], self.a['cases'][0])
         active = ok(self.app('GET', '/api/beni'), (200,)).json()
         self.assertTrue(any(i['task_id'] == fresh['staging_id'] and i['state'] == 'READY_FOR_REVIEW' for i in active['items']))
         question = next(i for i in active['items'] if i['task_id'] == self.recovery_task)

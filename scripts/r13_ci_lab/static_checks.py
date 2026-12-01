@@ -132,7 +132,7 @@ class StaticChecks(unittest.TestCase):
 
     def test_no_private_control_export(self):
         text = (runner.HERE / 'runner.py').read_text()
-        self.assertIn("('application-desktop.png', 'application-working-back.png', 'application-390.png')", text)
+        self.assertIn("('application-desktop.png', 'application-working-back.png', 'application-390.png', 'application-failure.png')", text)
         self.assertIn('i:i+24000', text)
         self.assertNotIn("RESULTS.rglob('*')", text)
         self.assertIn("for p in sorted(RESULTS.glob('*.json'))", text)
@@ -147,8 +147,16 @@ class StaticChecks(unittest.TestCase):
         self.assertEqual(hashlib.sha256(proposal.read_bytes()).hexdigest(), '23a7831f8ceb09428868afb7242af4253e156cc77a5f3c6d2a809631f1bbef00')
         if runner.SUITE == 'beni':
             names = [p.name for p in sources()]
-            for prefix in ('015_', '016_', '045_', '088_', '090_', '141_', '151_'):
+            for prefix in ('014_', '015_', '016_', '045_', '088_', '090_', '141_', '151_'):
                 self.assertTrue(any(n.startswith(prefix) for n in names), prefix)
+            link = next(p for p in sources() if p.name.startswith('014_'))
+            columns = statement_text(link)
+            self.assertIn(columns, link.read_text(encoding='utf-8-sig'))
+            self.assertEqual(columns.count('ALTER TABLE'), 1)
+            for name in ('uloga_klijenta', 'napomena', 'kreirano'):
+                self.assertIn('ADD COLUMN IF NOT EXISTS ' + name, columns)
+            for excluded in ('POLICY', 'ROW LEVEL SECURITY', 'GRANT '):
+                self.assertNotIn(excluded, columns)
             firm = next(p for p in sources() if p.name.startswith('045_'))
             selected = statement_text(firm)
             self.assertIn(selected, firm.read_text(encoding='utf-8-sig'))
