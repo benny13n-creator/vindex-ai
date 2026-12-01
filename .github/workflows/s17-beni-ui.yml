@@ -16,7 +16,6 @@ jobs:
     env:
       PYTHONDONTWRITEBYTECODE: '1'
       PIP_NO_CACHE_DIR: '1'
-      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/s17-ui-browser-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -28,6 +27,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24.15.0'
+      - name: Configure owned browser path
+        run: echo "PLAYWRIGHT_BROWSERS_PATH=${RUNNER_TEMP}/s17-ui-browser-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_ENV"
       - name: Prepare owned browser install path
         run: python -B scripts/s17_beni_lab/synthetic_ci.py prepare-browser
       - name: Existing app and isolated browser dependencies

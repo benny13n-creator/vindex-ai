@@ -126,3 +126,16 @@ dc29b7641c0afeb996b94b3c8c0ff19b660fdc5d:.env:openai-api-key:1
 # "secret" is the JSON field NAME "M2_obrazlozenje" (blind-grader rationale field, beside "M2_citat") in a
 # synthetic Golden Case grading file. Read from the commit blob; not a credential.
 30cfbd5a09da1ca017f6502b4d386b4f20d85444:docs/v2-execution/mir001_c3b_model/final_closure/t03/b3/ocene_sifre.json:generic-api-key:62
+
+# S17 isolated harness false positives (2026-12-01). Exact immutable commit/file/rule/line only.
+# These lines contain labelled synthetic disabled model/vector/DB/JWT test keys,
+# never production credentials. run_checks installs the offline guard before app
+# import; live-n10 uses a disposable fake boundary. Native Auth lab generates its
+# own secrets and does not use these fixtures. No path/rule/regex-wide exclusion.
+d90995dea85175a475aabae05aff65a803a0258e:scripts/sprint16/run_checks.py:generic-api-key:23
+d90995dea85175a475aabae05aff65a803a0258e:frontend-v2-ng/tests/live-n10-profile-ui-e2e.mjs:generic-api-key:54
+d90995dea85175a475aabae05aff65a803a0258e:frontend-v2-ng/tests/live-n10-profile-ui-e2e.mjs:generic-api-key:56
+d90995dea85175a475aabae05aff65a803a0258e:frontend-v2-ng/tests/live-n10-profile-ui-e2e.mjs:generic-api-key:427
+d90995dea85175a475aabae05aff65a803a0258e:tests/n10_profile_browser_server.py:generic-api-key:30
+d90995dea85175a475aabae05aff65a803a0258e:tests/n10_profile_browser_server.py:generic-api-key:33
+d90995dea85175a475aabae05aff65a803a0258e:tests/n10_profile_browser_server.py:generic-api-key:34
