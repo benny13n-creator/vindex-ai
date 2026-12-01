@@ -68,13 +68,46 @@ async def connected_flow(page,cfg,base,output,proof,opened):
     async with page.expect_response(lambda r:matches(r,'POST','/api/agents/run')) as continued:
         await page.locator('#nc-nastavi').click()
     continued_response=await continued.value
-    assert continued_response.status==200
     request=continued_response.request.post_data_json
+    trace['continuation']={'status':continued_response.status,'task_id':request.get('nastavak_id'),
+        'request_revision':request.get('nastavak_rev'),'answer_fields':sorted((request.get('dopuna') or {}).keys()),
+        'answer_sha256':hashlib.sha256(answer.encode()).hexdigest()}
+    if continued_response.status!=200:
+        # Preserve the first actual response before the unchanged acceptance
+        # assertion. No raw response, credentials or input values are exported.
+        try:
+            error=await continued_response.json();detail=error.get('detail') if isinstance(error,dict) else None
+            known={
+                'Dopuna je zastarela; otvorite sačuvano stanje.':'STALE_SUPPLEMENT',
+                'Priprema ne čeka ovu dopunu.':'NOT_WAITING_INPUT',
+                'Dopuna može rešiti samo prikazani nedostatak.':'UNEXPECTED_SUPPLEMENT_FIELDS',
+                'Dopuna nema potrebnu strukturu.':'INVALID_SUPPLEMENT_STRUCTURE',
+                'Dopuna je prazna.':'EMPTY_SUPPLEMENT',
+                'Priprema je već promenjena. Otvorite sačuvano stanje.':'PARENT_CAS_CONFLICT',
+                'Uputstvo je promenjeno ili pauzirano; potreban je pregled sačuvanog posla.':'RULE_CHANGED',
+                'Obrada je zaustavljena: procesorska granica ili opseg nisu potvrđeni.':'PROCESSING_BOUNDARY_UNCONFIRMED'}
+            trace['continuation']['error']={'detail_type':type(detail).__name__,
+                'reason':known.get(detail,'UNCLASSIFIED') if isinstance(detail,str) else 'STRUCTURED',
+                'detail_sha256':hashlib.sha256(json.dumps(detail,sort_keys=True,ensure_ascii=False).encode()).hexdigest()}
+            if isinstance(detail,list):
+                trace['continuation']['error']['validation']=[{'loc':x.get('loc'),'type':x.get('type')}
+                    for x in detail if isinstance(x,dict)]
+            if isinstance(detail,dict):
+                trace['continuation']['error']['code']=detail.get('code') if isinstance(detail.get('code'),str) else None
+        except ValueError:
+            trace['continuation']['error']={'detail_type':'NON_JSON'}
+        current=await page.request.get(base+'/api/staging/'+task_id,headers=headers)
+        trace['continuation']['post_error_readback']={'status':current.status}
+        if current.status==200:
+            current_parent=await current.json();state_after=current_parent.get('preparation') or {}
+            trace['continuation']['post_error_readback'].update(
+                task_id=current_parent.get('id'),state=state_after.get('state'),revision=state_after.get('rev'),
+                result_id=state_after.get('result_id'),reason=state_after.get('reason'))
+    assert continued_response.status==200
     assert request['nastavak_id']==task_id and request['dopuna']=={'poruka_klijenta':answer}
     continuation=await continued_response.json()
     assert continuation['staging_id']==task_id
-    trace['continuation']={'status':continued_response.status,'task_id':continuation['staging_id'],
-        'answer_sha256':hashlib.sha256(answer.encode()).hexdigest()}
+    trace['continuation']['task_id']=continuation['staging_id']
     # Observe the authoritative background lifecycle. Never replay the command.
     for attempt in range(40):
         parent=await read('/api/staging/'+task_id)

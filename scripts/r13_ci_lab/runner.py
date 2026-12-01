@@ -587,13 +587,17 @@ def execute():
                     '--output', f'/lab/control/browser-c{cycle}', check=False, timeout=180)
                 print(sanitized(browser.stdout + browser.stderr)[-4000:], flush=True)
                 original = browser.returncode
-                for name in ('application-desktop.png', 'application-working-back.png', 'application-390.png', 'application-review-no-approval.png', 'application-failure.png', 'browser-proof.json'):
+                for name in ('application-desktop.png', 'application-working-back.png', 'application-390.png', 'application-review-no-approval.png', 'application-failure.png', 'browser-proof.json') + ('application-connected-question.png', 'application-connected-r3.png', 'ui-client-reply-r3.docx'):
                     copied = compose(s, 'cp', f'app:/lab/control/browser-c{cycle}/' + name,
                                      str(browser_output / name), check=False)
                     # A failure screenshot exists only when browser assertions
                     # fail. Its absence after PASS is expected; the three
                     # successful renders and proof remain mandatory.
                     if copied.returncode and name != 'application-failure.png' and original == 0: original = 3
+                if browser.returncode:
+                    # Reuse bounded sanitized existing diagnostics for the
+                    # actual failed browser/API attempt before owned cleanup.
+                    startup_diagnostics(s)
             if original == 0:
                 # These are MockTransport unit regressions, not native DB
                 # acceptance. Give only this child inert test configuration;
