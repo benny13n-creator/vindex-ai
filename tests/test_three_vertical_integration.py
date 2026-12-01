@@ -1,4 +1,5 @@
 """One real API lifecycle and bounded parallel probe; synthetic external boundaries only."""
+from tests.s17_artifacts import sprint_artifacts
 import io
 import os
 import json
@@ -73,7 +74,7 @@ def exact_export(k,sid,headers,text,label):
         xml=z.read('word/document.xml');tree=ET.fromstring(xml);ns={'w':'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
         paragraphs=[''.join(t.text or '' for t in p.findall('.//w:t',ns)) for p in tree.findall('./w:body/w:p',ns)]
         expected=text.split('\n');assert paragraphs[-len(expected):]==expected
-    out=Path(os.environ.get('VX_TEST_ARTIFACTS','integration-artifacts'));out.mkdir(exist_ok=True);(out/(label+'.docx')).write_bytes(response.content)
+    out=Path(os.environ['VX_TEST_ARTIFACTS']);out.mkdir(exist_ok=True);(out/(label+'.docx')).write_bytes(response.content)
     return len(xml)
 
 def test_integration_four_inputs_three_purposes_one_session(solo,monkeypatch):
@@ -106,7 +107,7 @@ def test_integration_four_inputs_three_purposes_one_session(solo,monkeypatch):
     assert len(calls)==4 and len(db.tabele['staging_memory'])==4
     for sid,text,headers in saved:assert k.get('/api/staging/'+sid,headers=headers).json()['tekst']==text
     assert not db.tabele.get('rocista') and not db.tabele.get('predmet_hronologija')
-    (Path(os.environ.get('VX_TEST_ARTIFACTS','integration-artifacts'))/'cross-flow.json').write_text(json.dumps({'inputs':4,'purposes':3,'logical_requests':4,'same_key_replays':4,'provider_attempts':len(calls),'saved':4,'edits':8,'exact_docx_exports':4,'auth':'SYNTHETIC A/B','result':'PASS'},indent=2),encoding='utf-8')
+    (Path(os.environ['VX_TEST_ARTIFACTS'])/'cross-flow.json').write_text(json.dumps({'inputs':4,'purposes':3,'logical_requests':4,'same_key_replays':4,'provider_attempts':len(calls),'saved':4,'edits':8,'exact_docx_exports':4,'auth':'SYNTHETIC A/B','result':'PASS'},indent=2),encoding='utf-8')
 
 def test_integration_six_overlapping_tasks_two_identities(solo,monkeypatch):
     # I.04.11: bounded load, not SLA. Six overlap, one timeout, five scoped results, no retry/fallback.
@@ -132,4 +133,4 @@ def test_integration_six_overlapping_tasks_two_identities(solo,monkeypatch):
         assert all('INT-SCOPE-'+other not in rows[0]['tekst'] for other in calls if other!=tag)
     assert len(db.naplate)==5 and len(db.tabele['staging_memory'])==5
     assert not db.tabele.get('rocista') and not db.tabele.get('predmet_hronologija')
-    (Path(os.environ.get('VX_TEST_ARTIFACTS','integration-artifacts'))/'bounded-parallel.json').write_text(json.dumps({'tasks':6,'matters':6,'synthetic_users':2,'provider_attempts':6,'overlap':'six-party barrier','timeout':1,'retry':0,'saved':5,'charges':5,'cross_user_reads_denied':5,'result':'PASS','real_db_atomicity':'UNVERIFIED_EXTERNAL_GATE'},indent=2),encoding='utf-8')
+    (Path(os.environ['VX_TEST_ARTIFACTS'])/'bounded-parallel.json').write_text(json.dumps({'tasks':6,'matters':6,'synthetic_users':2,'provider_attempts':6,'overlap':'six-party barrier','timeout':1,'retry':0,'saved':5,'charges':5,'cross_user_reads_denied':5,'result':'PASS','real_db_atomicity':'UNVERIFIED_EXTERNAL_GATE'},indent=2),encoding='utf-8')

@@ -1,4 +1,5 @@
 """Real routes; synthetic auth/DB/provider boundaries. Expected outcomes in each test."""
+from tests.s17_artifacts import sprint_artifacts
 import io
 import os
 import json
@@ -90,7 +91,7 @@ def test_s06_date_traps_review_edit_reload_docx(solo,monkeypatch):
         xml=z.read('word/document.xml');text=''.join(ET.fromstring(xml).itertext())
         assert 'proveriti potvrdu dostave.' in text and 'proveriti da li je termin izmenjen.' in text
         assert TERM in text and 'S06-FOREIGN-SECRET' not in text
-    output=Path(os.environ.get('VX_TEST_ARTIFACTS','sprint06-artifacts'));output.mkdir(exist_ok=True)
+    output=Path(os.environ['VX_TEST_ARTIFACTS']);output.mkdir(exist_ok=True)
     (output/'s06-api-final.docx').write_bytes(exported.content)
     (output/'s06-docx-content.txt').write_text(text,encoding='utf-8')
     assert len(calls)==1;no_actions(db)
