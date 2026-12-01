@@ -1,5 +1,5 @@
 """S16 local-only launcher: explicit nodes, fresh owned temp, existing egress guard."""
-import argparse, hashlib, json, os, subprocess, sys, uuid
+import argparse, hashlib, json, os, stat, subprocess, sys, uuid
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 EXCLUDES=None
@@ -14,7 +14,10 @@ def owned(session, evidence):
     marker=json.loads((evidence/'OWNERSHIP.json').read_text(encoding='utf-8'))
     assert marker['runtime_root']==str(session) and marker['evidence_root']==str(evidence)
     assert evidence!=session and evidence not in session.parents and session not in evidence.parents
-    assert session.is_dir() and not session.is_symlink() and not session.is_junction()
+    # Path.is_junction is unavailable on production Python3.11. Windows lstat
+    # exposes the reparse flag; POSIX has no such flag and still checks symlinks.
+    reparse=bool(getattr(session.lstat(),'st_file_attributes',0) & getattr(stat,'FILE_ATTRIBUTE_REPARSE_POINT',0))
+    assert session.is_dir() and not session.is_symlink() and not reparse
     EXCLUDES=evidence/'git-empty-excludes'
     if not EXCLUDES.exists():EXCLUDES.write_text('',encoding='utf-8')
     return session,evidence

@@ -17,7 +17,7 @@ for explicit laboratory setup/catalog/concurrency observations, never treated
 as the production app identity.
 
 The source SQL manifest includes the existing laboratory prerequisites plus
-015, the exact045 section1 needed for office settings,088 staging,141 existing
+015,016 Evidence Vault/source classification, the exact045 section1 needed for office settings,088 staging,141 existing
 staging lockdown, and151 Beni projection. Full source and executed-section
 hashes are recorded. Unrelated045 monitoring/task/profitability objects are not
 created. The existing unmodified N07 source-decision SQL proposal is applied
@@ -28,6 +28,15 @@ this does not change its approval contract or establish N07 release readiness.
 `d5055801:scripts/n07_lab/bootstrap.py`, explicitly recorded as
 LAB_DEPENDENCY_PROJECTION with production parity UNKNOWN. No startup
 auto-migration or production DDL is introduced.
+
+The native intake RED on head a65231255bc23152fc029ecb1c65a0e924798105
+demonstrated two omitted existing dependencies:016 supplies
+predmet_dokumenti.klasifikovan_at used by finalize, and090 supplies
+events.correlation_id used by durable events. The Beni lab now executes016
+unchanged and only090's exact events ALTER/index/comment declarations, with
+full-file and executed-section hashes. The unrelated audit/forensics objects
+are not substituted or added, and no application assertion or authorization
+is changed to conceal the failure.
 
 Only the S17 lab sets `VINDEX_BENI_ENABLED=1` and
 `VINDEX_V2_NG_PRIMARY_ENABLED=1`. Its real test-user JWT lifetime is3600 seconds

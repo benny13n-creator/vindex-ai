@@ -26,8 +26,23 @@ from scripts.r13_ci_lab import acceptance as base
 from shared.beni_repository import SupabaseRepository, Conflict
 
 APP, GATEWAY, CONTROL = base.APP, base.GATEWAY, base.CONTROL
-req, ok, rest, login, boundary = base.req, base.ok, base.rest, base.login, base.boundary
+req, rest, login, boundary = base.req, base.rest, base.login, base.boundary
 TRACE, PROOF = base.TRACE, {}
+
+
+def ok(response, codes=(200, 201, 204)):
+    if response.status_code in codes: return response
+    # Diagnose the failing boundary, without printing a URL query, credentials,
+    # raw response, document content or unstructured server exception detail.
+    request = response.request
+    reason = f'Unexpected HTTP status {response.status_code}: {request.method} {request.url.path}'
+    try:
+        body = response.json()
+        detail = body.get('detail', body) if isinstance(body, dict) else None
+        code = detail.get('code') if isinstance(detail, dict) else None
+        if isinstance(code, str) and re.fullmatch('[A-Z0-9_]{1,60}', code): reason += ' code=' + code
+    except (ValueError, AttributeError): pass
+    raise AssertionError(reason)
 
 
 def service_request(service, action):

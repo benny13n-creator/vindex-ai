@@ -2,14 +2,15 @@
 from pathlib import Path
 import hashlib
 import os
+import re
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ['supabase_setup.sql']
 LEGACY_PREFIXES = ['018_', '042_', '054_', '060_', '061_', '062_', '063_', '064_', '065_', '069_', '070_', '071_', '073_', '074_',
             '091_', '092_', '093_', '094_', '095_', '103_',
             '105_', '106_', '107_', '108_', '110_', '114_', '128_', '147_']
-BENI_PREFIXES = ['015_', '018_', '042_', '045_', '054_', '060_', '061_', '062_', '063_', '064_', '065_', '069_', '070_', '071_', '073_', '074_',
-            '088_', '091_', '092_', '093_', '094_', '095_', '103_',
+BENI_PREFIXES = ['015_', '016_', '018_', '042_', '045_', '054_', '060_', '061_', '062_', '063_', '064_', '065_', '069_', '070_', '071_', '073_', '074_',
+            '088_', '090_', '091_', '092_', '093_', '094_', '095_', '103_',
             '105_', '106_', '107_', '108_', '110_', '114_', '128_', '141_', '147_', '151_']
 PREFIXES = BENI_PREFIXES if os.environ.get('R13_LAB_SUITE') == 'beni' else LEGACY_PREFIXES
 PROPOSAL = 'docs/implementation/n07/proposed_n07_atomic_source_decisions.sql'
@@ -30,6 +31,16 @@ def sources():
 
 def statement_text(path):
     text = path.read_text(encoding='utf-8-sig')
+    if path.name.startswith('090_'):
+        # Native intake finalize emits correlation_id on durable events.
+        # Execute its existing exact events declarations, without pulling
+        # unrelated audit/forensics prerequisites into this bounded lab.
+        patterns = [r'ALTER TABLE public\.events\s+ADD COLUMN IF NOT EXISTS correlation_id TEXT;',
+                    r'CREATE INDEX IF NOT EXISTS idx_events_correlation_id\s+ON public\.events \(correlation_id\);',
+                    r"COMMENT ON COLUMN public\.events\.correlation_id IS\s+(?:'[^']*'\s*)+;"]
+        matches = [re.findall(pattern, text) for pattern in patterns]
+        assert all(len(found) == 1 for found in matches), 'Existing090 events declaration missing/ambiguous'
+        return '\n'.join(found[0] for found in matches)
     if path.name.startswith('045_'):
         # Beni uses kancelarije.settings. Do not bring unrelated monitoring,
         # task or profitability tables/views into this dependency bootstrap.
@@ -50,7 +61,8 @@ def manifest():
              'sha256': hashlib.sha256(p.read_bytes()).hexdigest(),
              'executed_sha256': hashlib.sha256(statement_text(p).encode()).hexdigest(),
              'selection': ('verbatim section 3 worker RPC only' if p.name.startswith('147_') else
-                           'verbatim section 1 office settings/metadata only' if p.name.startswith('045_') else 'complete file')}
+                           'verbatim section 1 office settings/metadata only' if p.name.startswith('045_') else
+                           'verbatim events correlation ALTER/index/comment declarations only' if p.name.startswith('090_') else 'complete file')}
             for p in sources()]
 
 

@@ -129,13 +129,19 @@ class StaticChecks(unittest.TestCase):
         self.assertEqual(hashlib.sha256(proposal.read_bytes()).hexdigest(), '23a7831f8ceb09428868afb7242af4253e156cc77a5f3c6d2a809631f1bbef00')
         if runner.SUITE == 'beni':
             names = [p.name for p in sources()]
-            for prefix in ('015_', '045_', '088_', '141_', '151_'):
+            for prefix in ('015_', '016_', '045_', '088_', '090_', '141_', '151_'):
                 self.assertTrue(any(n.startswith(prefix) for n in names), prefix)
             firm = next(p for p in sources() if p.name.startswith('045_'))
             selected = statement_text(firm)
             self.assertIn(selected, firm.read_text(encoding='utf-8-sig'))
             self.assertNotIn('CREATE TABLE', selected)
             self.assertIn('ADD COLUMN IF NOT EXISTS settings', selected)
+            ledger = next(p for p in sources() if p.name.startswith('090_'))
+            events = statement_text(ledger)
+            self.assertEqual(events.count('ALTER TABLE'), 1)
+            self.assertIn('ALTER TABLE public.events', events)
+            self.assertNotIn('ALTER TABLE public.audit_immutable', events)
+            self.assertNotIn('GRANT ', events)
 
     def test_platform_role_dependency_is_not_omitted(self):
         lock = json.loads((runner.HERE / 'sources.json').read_text())
