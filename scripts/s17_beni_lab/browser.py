@@ -19,7 +19,13 @@ async def verify(control,base,output):
         'transport':'same-container loopback; isolated network unchanged',
         'client_uid':os.getuid(),'client_gid':os.getgid()}
     with tempfile.TemporaryDirectory(prefix='beni-browser-',dir=control) as temp:
-        env=dict(os.environ,TEMP=temp,TMP=temp,TMPDIR=temp)
+        runtime_env={'TEMP':temp,'TMP':temp,'TMPDIR':temp,
+            'XDG_CONFIG_HOME':str(Path(temp)/'config'),'XDG_CACHE_HOME':str(Path(temp)/'cache')}
+        # This CLI client is its own process. Bind the driver/Node temp before
+        # it starts as well as Chromium's environment; HOME and the API process
+        # remain unchanged. No files are redirected to a shared host cache.
+        os.environ.update(runtime_env)
+        env=dict(os.environ)
         async with async_playwright() as pw:
             browser=await pw.chromium.launch(headless=True,env=env,downloads_path=temp,args=['--disable-background-networking','--disable-component-update','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'])
             context=await browser.new_context(viewport={'width':1440,'height':1000},reduced_motion='reduce')
