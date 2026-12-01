@@ -38,6 +38,12 @@ class StaticChecks(unittest.TestCase):
                 continue
             self.assertEqual(hashlib.sha256((ROOT / item['path']).read_bytes()).hexdigest(), item['sha256'])
         names = [p.name for p in sources()]
+        if os.environ.get('R13_LAB_SUITE') == 'beni':
+            # Actual browser mutations carry the existing Idempotency-Key.
+            # Preserve that server-side boundary with its authoritative store.
+            self.assertIn('134_v2_mutation_idempotency.sql', names)
+            durable = next(p for p in sources() if p.name.startswith('134_'))
+            self.assertEqual(statement_text(durable), durable.read_text(encoding='utf-8-sig'))
         rollout = next(i for i, p in enumerate(names) if p.startswith('128_'))
         for prefix in ['069_', '070_', '071_']:
             self.assertLess(next(i for i, p in enumerate(names) if p.startswith(prefix)), rollout)

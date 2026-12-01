@@ -15,7 +15,7 @@ LEGACY_PREFIXES = ['018_', '042_', '054_', '060_', '061_', '062_', '063_', '064_
             '105_', '106_', '107_', '108_', '110_', '114_', '128_', '147_']
 BENI_PREFIXES = ['014_', '015_', '016_', '018_', '042_', '045_', '054_', '060_', '061_', '062_', '063_', '064_', '065_', '069_', '070_', '071_', '073_', '074_',
             '088_', '090_', '091_', '092_', '093_', '094_', '095_', '103_',
-            '105_', '106_', '107_', '108_', '110_', '114_', '128_', '141_', '147_']
+            '105_', '106_', '107_', '108_', '110_', '114_', '128_', '134_', '141_', '147_']
 PREFIXES = BENI_PREFIXES if os.environ.get('R13_LAB_SUITE') == 'beni' else LEGACY_PREFIXES
 PROJECTION_LABEL = 'LAB_BASELINE_DEPENDENCY: predmeti.case_dna; present in approved M02 shape'
 # Exact dependency projection from d5055801:scripts/n07_lab/bootstrap.py, 03.2

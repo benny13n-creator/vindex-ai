@@ -238,3 +238,13 @@ The test never rewrites that source's older lineage or seeds a Beni card.
 The two named connected screenshots and one named UI DOCX per cycle are
 explicit evidence exports; private session/control files remain excluded.
 Source/test readiness does not replace execution of this new journey.
+
+The diagnosed connected continuation failed closed with HTTP503 at the
+existing durable idempotency boundary. Source inspection also confirmed this
+lab baseline omitted the existing V2 mutation-idempotency table. The
+browser's existing Idempotency-Key remains enabled. The Beni lab now executes
+the complete authoritative migration134 as a baseline prerequisite, with its
+existing server-only privileges and encrypted response contract unchanged.
+It is separately hashed in the baseline manifest, not added to the151/152
+release SQL delta. The actual failed response and unchanged WAITING_INPUT
+parent are retained; source inclusion alone is not a connected runtime PASS.
