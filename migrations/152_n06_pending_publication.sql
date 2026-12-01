@@ -3,8 +3,10 @@
 -- lock_timeout and statement_timeout. No application startup migration.
 -- Extracted from the immutable N07 proposal, SHA-256:
 -- 23a7831f8ceb09428868afb7242af4253e156cc77a5f3c6d2a809631f1bbef00
--- The existing source trigger semantics are retained for the later scoped
--- ownership/race gates; this source alone is not their verification.
+-- R4: native RED showed a foreign-owned document could invalidate another
+-- matter. Source influence now follows the same owned, exact lineage read by
+-- the application, including valid OLD links lost by a change. This source
+-- alone is not a database verification; the immutable historical source stays.
 
 DO $n06_pending_preflight$
 DECLARE
@@ -232,15 +234,22 @@ AS $$
 DECLARE
     v_old jsonb;
     v_new jsonb;
+    v_old_id uuid;
+    v_new_id uuid;
     v_matter_id uuid;
-    v_job_id uuid;
-    v_document_id uuid;
-    v_segment_id uuid;
+    v_job_ids uuid[] := ARRAY[]::uuid[];
+    v_document_ids uuid[] := ARRAY[]::uuid[];
+    v_segment_ids uuid[] := ARRAY[]::uuid[];
     v_ids uuid[] := ARRAY[]::uuid[];
+    v_side_ids uuid[];
+    v_side integer;
+    v_side_row jsonb;
     v_changed boolean := true;
 BEGIN
     IF TG_OP <> 'INSERT' THEN v_old := to_jsonb(OLD); END IF;
     IF TG_OP <> 'DELETE' THEN v_new := to_jsonb(NEW); END IF;
+    v_old_id := NULLIF(v_old->>'id', '')::uuid;
+    v_new_id := NULLIF(v_new->>'id', '')::uuid;
 
     IF TG_TABLE_NAME = 'predmet_dokumenti' THEN
         IF TG_OP = 'UPDATE' THEN
@@ -255,81 +264,117 @@ BEGIN
                              v_new->>'source_intake_job_segment_id');
         END IF;
         IF v_changed THEN
-            IF v_old IS NOT NULL THEN v_ids := array_append(v_ids, NULLIF(v_old->>'predmet_id', '')::uuid); END IF;
-            IF v_new IS NOT NULL THEN v_ids := array_append(v_ids, NULLIF(v_new->>'predmet_id', '')::uuid); END IF;
+            -- An owned case document is itself a source even without N05
+            -- lineage. Preserve both a legitimate removal and a new source;
+            -- a foreign user cannot influence a matter by claiming its ID.
+            SELECT ARRAY(
+                SELECT DISTINCT m.id
+                  FROM (VALUES (v_old), (v_new)) AS source_rows(payload)
+                  JOIN public.predmeti AS m
+                    ON m.id = NULLIF(payload->>'predmet_id', '')::uuid
+                   AND m.user_id = NULLIF(payload->>'user_id', '')::uuid
+                 WHERE payload IS NOT NULL ORDER BY m.id
+            ) INTO v_ids;
         END IF;
     ELSIF TG_TABLE_NAME = 'predmeti' THEN
         -- Matter fields are incremented in the BEFORE trigger above.
         IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
         RETURN NEW;
-    ELSIF TG_TABLE_NAME = 'extracted_entities' THEN
-        IF TG_OP = 'UPDATE' THEN
+    ELSIF TG_TABLE_NAME IN ('extracted_entities', 'intake_jobs', 'intake_documents', 'intake_job_segments') THEN
+        IF TG_OP = 'UPDATE' AND TG_TABLE_NAME = 'extracted_entities' THEN
             v_changed := ROW(v_old->>'id', v_old->>'document_id', v_old->>'entity_type',
                              v_old->>'value', v_old->>'corrected_value', v_old->>'reviewed')
                           IS DISTINCT FROM
                           ROW(v_new->>'id', v_new->>'document_id', v_new->>'entity_type',
                              v_new->>'value', v_new->>'corrected_value', v_new->>'reviewed');
+        ELSIF TG_OP = 'UPDATE' AND TG_TABLE_NAME = 'intake_jobs' THEN
+            v_changed := ROW(v_old->>'id', v_old->>'uploaded_by') IS DISTINCT FROM
+                         ROW(v_new->>'id', v_new->>'uploaded_by');
+        ELSIF TG_OP = 'UPDATE' AND TG_TABLE_NAME = 'intake_documents' THEN
+            v_changed := ROW(v_old->>'id', v_old->>'intake_job_id') IS DISTINCT FROM
+                         ROW(v_new->>'id', v_new->>'intake_job_id');
+        ELSIF TG_OP = 'UPDATE' THEN
+            v_changed := ROW(v_old->>'id', v_old->>'intake_job_id', v_old->>'document_id') IS DISTINCT FROM
+                         ROW(v_new->>'id', v_new->>'intake_job_id', v_new->>'document_id');
         END IF;
         IF v_changed THEN
-            FOR v_document_id IN
-                SELECT DISTINCT document_id FROM unnest(ARRAY[
-                    CASE WHEN v_old IS NOT NULL THEN NULLIF(v_old->>'document_id', '')::uuid END,
-                    CASE WHEN v_new IS NOT NULL THEN NULLIF(v_new->>'document_id', '')::uuid END
-                ]) AS entity_documents(document_id) WHERE document_id IS NOT NULL
-            LOOP
-                SELECT d.intake_job_id INTO v_job_id
-                  FROM public.intake_documents AS d WHERE d.id = v_document_id;
-                FOR v_matter_id IN
-                    SELECT DISTINCT pd.predmet_id
-                      FROM public.predmet_dokumenti AS pd
-                      LEFT JOIN public.intake_job_segments AS s
-                        ON s.id = pd.source_intake_job_segment_id
-                     WHERE (v_job_id IS NOT NULL AND (pd.source_intake_job_id = v_job_id OR s.intake_job_id = v_job_id))
-                        OR s.document_id = v_document_id
-                     ORDER BY pd.predmet_id
-                LOOP
-                    PERFORM public.n06_increment_source_revision(v_matter_id);
-                END LOOP;
-            END LOOP;
-        END IF;
-    ELSIF TG_TABLE_NAME IN ('intake_jobs', 'intake_documents', 'intake_job_segments') THEN
-        IF TG_OP = 'UPDATE' THEN
+            v_document_ids := ARRAY(
+                SELECT DISTINCT id FROM unnest(ARRAY[
+                    CASE WHEN TG_TABLE_NAME = 'intake_documents' THEN v_old_id ELSE NULLIF(v_old->>'document_id', '')::uuid END,
+                    CASE WHEN TG_TABLE_NAME = 'intake_documents' THEN v_new_id ELSE NULLIF(v_new->>'document_id', '')::uuid END
+                ]) AS changed_documents(id) WHERE id IS NOT NULL ORDER BY id);
             IF TG_TABLE_NAME = 'intake_jobs' THEN
-                v_changed := ROW(v_old->>'id', v_old->>'uploaded_by') IS DISTINCT FROM
-                             ROW(v_new->>'id', v_new->>'uploaded_by');
-            ELSIF TG_TABLE_NAME = 'intake_documents' THEN
-                v_changed := ROW(v_old->>'id', v_old->>'intake_job_id') IS DISTINCT FROM
-                             ROW(v_new->>'id', v_new->>'intake_job_id');
+                v_job_ids := ARRAY(
+                    SELECT DISTINCT id FROM unnest(ARRAY[v_old_id, v_new_id]) AS changed_jobs(id)
+                     WHERE id IS NOT NULL ORDER BY id);
+            ELSIF TG_TABLE_NAME IN ('intake_documents', 'intake_job_segments') THEN
+                v_job_ids := ARRAY(
+                    SELECT DISTINCT id FROM unnest(ARRAY[
+                        NULLIF(v_old->>'intake_job_id', '')::uuid,
+                        NULLIF(v_new->>'intake_job_id', '')::uuid
+                    ]) AS changed_jobs(id) WHERE id IS NOT NULL ORDER BY id);
             ELSE
-                v_changed := ROW(v_old->>'id', v_old->>'intake_job_id', v_old->>'document_id') IS DISTINCT FROM
-                             ROW(v_new->>'id', v_new->>'intake_job_id', v_new->>'document_id');
+                SELECT ARRAY(
+                    SELECT DISTINCT d.intake_job_id FROM public.intake_documents AS d
+                     WHERE d.id = ANY(v_document_ids) ORDER BY d.intake_job_id
+                ) INTO v_job_ids;
             END IF;
-        END IF;
-        IF v_changed THEN
-            FOR v_new IN
-                SELECT x FROM (VALUES (v_old), (v_new)) AS source_rows(x) WHERE x IS NOT NULL
-            LOOP
-                v_job_id := CASE WHEN TG_TABLE_NAME = 'intake_jobs' THEN NULLIF(v_new->>'id', '')::uuid
-                                 ELSE NULLIF(v_new->>'intake_job_id', '')::uuid END;
-                v_document_id := CASE WHEN TG_TABLE_NAME = 'intake_documents'
-                                      THEN NULLIF(v_new->>'id', '')::uuid
-                                      WHEN TG_TABLE_NAME = 'intake_job_segments'
-                                      THEN NULLIF(v_new->>'document_id', '')::uuid
-                                      ELSE NULL END;
-                v_segment_id := CASE WHEN TG_TABLE_NAME = 'intake_job_segments'
-                                     THEN NULLIF(v_new->>'id', '')::uuid ELSE NULL END;
-                FOR v_matter_id IN
-                    SELECT DISTINCT pd.predmet_id
-                      FROM public.predmet_dokumenti AS pd
-                      LEFT JOIN public.intake_job_segments AS s
-                        ON s.id = pd.source_intake_job_segment_id
-                     WHERE (v_job_id IS NOT NULL AND (pd.source_intake_job_id = v_job_id OR s.intake_job_id = v_job_id))
-                        OR (v_document_id IS NOT NULL AND s.document_id = v_document_id)
-                        OR (v_segment_id IS NOT NULL AND pd.source_intake_job_segment_id = v_segment_id)
-                     ORDER BY pd.predmet_id
-                LOOP
-                    PERFORM public.n06_increment_source_revision(v_matter_id);
-                END LOOP;
+            IF TG_TABLE_NAME = 'intake_job_segments' THEN
+                v_segment_ids := ARRAY(
+                    SELECT DISTINCT id FROM unnest(ARRAY[v_old_id, v_new_id]) AS changed_segments(id)
+                     WHERE id IS NOT NULL ORDER BY id);
+            END IF;
+
+            -- Bound each graph view to the affected jobs. Overlay the changed
+            -- row to reconstruct both sides after an owner/link move or a
+            -- deletion. The missing side of INSERT/DELETE is intentionally
+            -- evaluated too: fallback one-to-two/two-to-one changes validity.
+            FOR v_side IN 0..1 LOOP
+                v_side_row := CASE WHEN v_side = 0 THEN v_old ELSE v_new END;
+                WITH job_graph AS (
+                    SELECT j.id, j.uploaded_by FROM public.intake_jobs AS j
+                     WHERE j.id = ANY(v_job_ids)
+                       AND (TG_TABLE_NAME <> 'intake_jobs'
+                            OR (j.id IS DISTINCT FROM v_old_id AND j.id IS DISTINCT FROM v_new_id))
+                    UNION ALL
+                    SELECT NULLIF(v_side_row->>'id', '')::uuid, v_side_row->>'uploaded_by'
+                     WHERE TG_TABLE_NAME = 'intake_jobs' AND v_side_row IS NOT NULL
+                ), document_graph AS (
+                    SELECT d.id, d.intake_job_id FROM public.intake_documents AS d
+                     WHERE d.intake_job_id = ANY(v_job_ids)
+                       AND (TG_TABLE_NAME <> 'intake_documents'
+                            OR (d.id IS DISTINCT FROM v_old_id AND d.id IS DISTINCT FROM v_new_id))
+                    UNION ALL
+                    SELECT NULLIF(v_side_row->>'id', '')::uuid, NULLIF(v_side_row->>'intake_job_id', '')::uuid
+                     WHERE TG_TABLE_NAME = 'intake_documents' AND v_side_row IS NOT NULL
+                ), segment_graph AS (
+                    SELECT s.id, s.intake_job_id, s.document_id FROM public.intake_job_segments AS s
+                     WHERE s.intake_job_id = ANY(v_job_ids)
+                       AND (TG_TABLE_NAME <> 'intake_job_segments'
+                            OR (s.id IS DISTINCT FROM v_old_id AND s.id IS DISTINCT FROM v_new_id))
+                    UNION ALL
+                    SELECT NULLIF(v_side_row->>'id', '')::uuid, NULLIF(v_side_row->>'intake_job_id', '')::uuid,
+                           NULLIF(v_side_row->>'document_id', '')::uuid
+                     WHERE TG_TABLE_NAME = 'intake_job_segments' AND v_side_row IS NOT NULL
+                )
+                SELECT COALESCE(array_agg(DISTINCT m.id ORDER BY m.id), ARRAY[]::uuid[])
+                  INTO v_side_ids
+                  FROM public.predmet_dokumenti AS pd
+                  JOIN public.predmeti AS m ON m.id = pd.predmet_id AND m.user_id = pd.user_id
+                  JOIN job_graph AS j ON j.id = pd.source_intake_job_id AND j.uploaded_by = m.user_id::text
+                  LEFT JOIN segment_graph AS s
+                    ON s.id = pd.source_intake_job_segment_id AND s.intake_job_id = j.id
+                  JOIN document_graph AS d ON d.intake_job_id = j.id AND (
+                       (pd.source_intake_job_segment_id IS NOT NULL AND s.document_id = d.id)
+                       OR (pd.source_intake_job_segment_id IS NULL AND
+                           (SELECT count(*) FROM document_graph AS fallback WHERE fallback.intake_job_id = j.id) = 1))
+                 WHERE pd.source_intake_job_id = ANY(v_job_ids) AND (
+                       TG_TABLE_NAME = 'intake_jobs'
+                       OR (TG_TABLE_NAME = 'intake_documents' AND
+                           (pd.source_intake_job_segment_id IS NULL OR d.id = ANY(v_document_ids)))
+                       OR (TG_TABLE_NAME = 'intake_job_segments' AND pd.source_intake_job_segment_id = ANY(v_segment_ids))
+                       OR (TG_TABLE_NAME = 'extracted_entities' AND d.id = ANY(v_document_ids)));
+                v_ids := v_ids || v_side_ids;
             END LOOP;
         END IF;
     END IF;

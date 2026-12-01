@@ -1,4 +1,4 @@
-"""R2 source contracts only; these tests do not execute PostgreSQL or later gates."""
+"""R2/R4 source contracts only; actual SQL behavior needs native DB acceptance."""
 from pathlib import Path
 import hashlib
 import re
@@ -44,7 +44,36 @@ def test_publication_only_inventory_and_legacy_source_preserved():
 
 def test_existing_helper_and_publication_bodies_are_exact_r2_extraction():
     current, original = function_bodies(sql()), function_bodies(LEGACY.read_text(encoding='utf-8'))
-    assert all(current[name] == original[name] for name in FUNCTIONS)
+    # R4 native RED proved the old bump body invalidated a matter for a
+    # foreign-owned row. Only that body changes; the three other contracts
+    # and the immutable historical SQL keep their original assertions.
+    changed = 'n06_bump_relevant_source_rows'
+    assert all(current[name] == original[name] for name in FUNCTIONS - {changed})
+    assert current[changed] != original[changed]
+
+
+def test_r4_source_influence_uses_owned_exact_old_new_graph():
+    body = function_bodies(sql())['n06_bump_relevant_source_rows']
+    for required in (
+        "m.user_id = NULLIF(payload->>'user_id', '')::uuid",
+        'm.user_id = pd.user_id',
+        'j.uploaded_by = m.user_id::text',
+        's.intake_job_id = j.id',
+        'd.intake_job_id = j.id',
+        's.document_id = d.id',
+        'fallback.intake_job_id = j.id) = 1',
+        'FOR v_side IN 0..1 LOOP',
+        'v_side_row := CASE WHEN v_side = 0 THEN v_old ELSE v_new END',
+        'j.id = ANY(v_job_ids)',
+        'd.intake_job_id = ANY(v_job_ids)',
+        's.intake_job_id = ANY(v_job_ids)',
+        'd.id = ANY(v_document_ids)',
+        'pd.source_intake_job_segment_id = ANY(v_segment_ids)',
+        'SELECT DISTINCT x FROM unnest(v_ids)',
+    ):
+        assert required in body
+    assert body.count('PERFORM public.n06_increment_source_revision(v_matter_id)') == 1
+    assert 'pd.source_intake_job_id = v_job_id OR s.intake_job_id = v_job_id' not in body
 
 
 def test_required_baseline_column_types_are_explicit():

@@ -591,6 +591,81 @@ class Acceptance(unittest.TestCase):
                 ok(rest('DELETE', 'predmet_dokumenti?id=eq.' + row['id'], admin=True))
 
 
+    def test_15_owned_source_old_new_links_and_delegate_read_controls(self):
+        """Native source-protocol component fixtures, not seeded Beni cards."""
+        sdk = native(); ma, mb = self.a['cases'][1], self.b['cases'][0]
+        mc = sdk.table('predmeti').insert({'user_id': self.a['id'], 'naziv': 'SYNTHETIC R4 second owned matter'}).execute().data[0]['id']
+        ids = [ma, mb, mc]; changes = []
+        def revs():
+            return {r['id']: r['n06_source_revision'] for r in sdk.table('predmeti').select('id,n06_source_revision').in_('id', ids).execute().data}
+        def mutation(label, table, op, value, changed=(), row_id=None):
+            before = revs(); query = getattr(sdk.table(table), op)(value) if op != 'delete' else sdk.table(table).delete()
+            if row_id: query = query.eq('id', row_id)
+            result = query.execute(); after = revs()
+            changes.append({'label': label, 'before': before, 'after': after, 'expected_changed': list(changed)})
+            PROOF['R4_positive_source_controls'] = {'scope': 'real service-role source-protocol CRUD; typed synthetic reference fixtures, not model/Auth/Beni replacements',
+                'matter_ids': ids, 'mutations': changes}
+            for mid in ids:
+                self.assertEqual(after[mid], before[mid] + (1 if mid in changed else 0), 'R4 source OLD/NEW control: ' + label)
+            return result.data
+        pd = mutation('valid owned case document insert', 'predmet_dokumenti', 'insert', {
+            'user_id': self.a['id'], 'predmet_id': ma, 'naziv_fajla': 'SYNTHETIC R4 source control',
+            'tekst_sadrzaj': 'SYNTHETIC source-protocol reference only.',
+            'storage_path': 'synthetic-r4-component-only', 'pinecone_namespace': 'synthetic-r4-component-only'}, (ma,))[0]
+        mutation('legitimate document move invalidates OLD and NEW owned matter', 'predmet_dokumenti', 'update', {'predmet_id': mc}, (ma, mc), pd['id'])
+        mutation('move back invalidates both owned matter sides', 'predmet_dokumenti', 'update', {'predmet_id': ma}, (ma, mc), pd['id'])
+        mutation('legitimate source removed by owner mismatch invalidates OLD only', 'predmet_dokumenti', 'update', {'user_id': self.b['id']}, (ma,), pd['id'])
+        mutation('restored source validates NEW owner side', 'predmet_dokumenti', 'update', {'user_id': self.a['id']}, (ma,), pd['id'])
+        delegation = sdk.table('predmet_delegiranja').insert({'predmet_id': ma, 'od_user_id': self.a['id'], 'na_user_id': self.b['id']}).execute().data[0]
+        before_read = revs()
+        delegated = ok(self.app('GET', '/api/predmeti/' + ma, token=self.tb), (200,)).json()
+        self.assertIn(pd['id'], {d['id'] for d in delegated['dokumenti']})
+        refused = self.app('POST', '/api/agents/run', token=self.tb, json={'agent': 'drafting', 'task': 'SYNTHETIC delegate READ is not preparation authority',
+            'namena': 'odgovor_klijentu', 'predmet_id': ma, 'sacuvaj_pripremu': True})
+        self.assertIn(refused.status_code, (403, 404))
+        self.assertEqual(revs(), before_read)
+        sdk.table('predmet_delegiranja').delete().eq('id', delegation['id']).execute()
+        def job(owner, suffix):
+            return mutation('unlinked job has no source effect ' + suffix, 'intake_jobs', 'insert', {
+                'uploaded_by': owner, 'content_sha256': hashlib.sha256(suffix.encode()).hexdigest(),
+                'storage_path': 'synthetic-r4-component-' + suffix, 'status': 'completed'})[0]['id']
+        ja, jb = job(self.a['id'], 'a'), job(self.b['id'], 'b')
+        def document(jid, suffix):
+            return mutation('unlinked intake document ' + suffix, 'intake_documents', 'insert', {
+                'intake_job_id': jid, 'document_type': 'other', 'classification_confidence': 1,
+                'classification_method': 'heuristic'})[0]['id']
+        da, db = document(ja, 'a'), document(jb, 'b')
+        mutation('single document lineage linked', 'predmet_dokumenti', 'update', {'source_intake_job_id': ja}, (ma,), pd['id'])
+        entity = mutation('authorized corrected entity enters source', 'extracted_entities', 'insert', {
+            'document_id': da, 'entity_type': 'case_number', 'value': 'SYNTHETIC original', 'confidence': 1,
+            'extraction_method': 'heuristic', 'reviewed': True, 'corrected_value': 'SYNTHETIC corrected'}, (ma,))[0]['id']
+        mutation('authorized entity correction update', 'extracted_entities', 'update', {'corrected_value': 'SYNTHETIC corrected2'}, (ma,), entity)
+        mutation('owner loss invalidates OLD valid linked job', 'intake_jobs', 'update', {'uploaded_by': self.b['id']}, (ma,), ja)
+        mutation('owner restoration invalidates NEW linked job', 'intake_jobs', 'update', {'uploaded_by': self.a['id']}, (ma,), ja)
+        # A second document invalidates the old unsegmented exactly-one link.
+        extra = mutation('fallback one-to-two invalidates OLD unambiguous source', 'intake_documents', 'insert', {
+            'intake_job_id': ja, 'document_type': 'other', 'classification_confidence': 1, 'classification_method': 'heuristic'}, (ma,))[0]['id']
+        seg = mutation('unlinked segment has no independent source authority', 'intake_job_segments', 'insert', {
+            'intake_job_id': ja, 'document_id': da, 'segment_index': 99, 'start_page': 1, 'end_page': 1,
+            'segmentation_reason': 'synthetic_r4_control', 'status': 'completed'})[0]['id']
+        mutation('explicit matching segment becomes source', 'predmet_dokumenti', 'update', {'source_intake_job_segment_id': seg}, (ma,), pd['id'])
+        unrelated = mutation('other document in segmented job does not invalidate', 'extracted_entities', 'insert', {
+            'document_id': extra, 'entity_type': 'case_number', 'value': 'SYNTHETIC other', 'confidence': 1,
+            'extraction_method': 'heuristic', 'reviewed': True, 'corrected_value': 'SYNTHETIC other correction'})[0]['id']
+        mutation('explicit segment points at foreign-job document; OLD source lost', 'intake_job_segments', 'update', {'document_id': db}, (ma,), seg)
+        mutation('matching segment restored; NEW source regained', 'intake_job_segments', 'update', {'document_id': da}, (ma,), seg)
+        mutation('document moves to foreign job; OLD tuple invalidated', 'intake_documents', 'update', {'intake_job_id': jb}, (ma,), da)
+        mutation('document returns to authorized job; NEW tuple invalidated', 'intake_documents', 'update', {'intake_job_id': ja}, (ma,), da)
+        mutation('unrelated segmented entity removed', 'extracted_entities', 'delete', None, row_id=unrelated)
+        mutation('unrelated segmented document removed', 'intake_documents', 'delete', None, row_id=extra)
+        mutation('switch from segment to valid one-document fallback', 'predmet_dokumenti', 'update', {'source_intake_job_segment_id': None}, (ma,), pd['id'])
+        extra = mutation('second fallback document again invalidates OLD source', 'intake_documents', 'insert', {
+            'intake_job_id': ja, 'document_type': 'other', 'classification_confidence': 1, 'classification_method': 'heuristic'}, (ma,))[0]['id']
+        mutation('fallback two-to-one regains NEW source', 'intake_documents', 'delete', None, (ma,), extra)
+        mutation('legitimate source deletion invalidates former matter', 'predmet_dokumenti', 'delete', None, (ma,), pd['id'])
+        PROOF['R4_positive_source_controls']['delegate_read_preserved_without_preparation_authority'] = True
+
+
 EXPECTED = {
     'test_01_actual_tasks_project_without_beni_get', 'test_02_confirmed_rule_and_real_manual_intake',
     'test_03_native_ce_k_supplements_revisions_and_docx', 'test_04_personal_api_read_and_native_cross_denial',
@@ -600,6 +675,7 @@ EXPECTED = {
     'test_11_projection_insert_failure_preserves_primary_and_reconciles', 'test_12_exact_caps_and_historical_forged_parent_containment',
     'test_13_release_blocks_new_approval_even_with_historical_rpc',
     'test_14_foreign_document_has_no_matter_revision_or_publication_effect',
+    'test_15_owned_source_old_new_links_and_delegate_read_controls',
 }
 
 
@@ -618,7 +694,7 @@ class Result(unittest.TestResult):
 
 if __name__ == '__main__':
     collected = unittest.defaultTestLoader.loadTestsFromTestCase(Acceptance)
-    assert {test._testMethodName for test in collected} == EXPECTED and len(EXPECTED) == 14
+    assert {test._testMethodName for test in collected} == EXPECTED and len(EXPECTED) == 15
     result = Result(); collected.run(result)
     passed = result.wasSuccessful() and result.testsRun == len(EXPECTED) and not result.skipped
     data = {'execution_class': 'REAL_AUTH_POSTGREST_POSTGRES_STORAGE_WITH_APP', 'status': 'S17_NATIVE_ACCEPTANCE_PASS' if passed else 'S17_NATIVE_ACCEPTANCE_FAIL',

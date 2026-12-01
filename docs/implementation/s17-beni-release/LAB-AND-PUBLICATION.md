@@ -63,6 +63,18 @@ without changing staging or invoking approval/audit/vector effects. It then
 removes that test object. That setup is not bootstrap or production DDL and
 does not qualify N07 as released.
 
+The R4 native probe reproduced a separate source-protocol defect: an accepted
+foreign-owned case-document row stayed out of owner reads but incremented
+the claimed matter revision, falsely staled a valid draft and rejected pending
+publication. The revised152 changes only the new source-influence trigger.
+It matches the existing reader's verified matter/document owner and exact
+job-owner/document/segment chain, including the single-document fallback.
+OLD and NEW graph sides preserve legitimate removal/move invalidation;
+distinct affected matters are incremented once per material row change.
+The existing direct-row RLS policy and historical13.4 result are not repaired
+or relabeled by this correction. Native14 retains the recorded failing oracle;
+native15 covers legitimate source transitions and existing delegated READ.
+
 The native intake RED on head a65231255bc23152fc029ecb1c65a0e924798105
 demonstrated two omitted existing dependencies:016 supplies
 predmet_dokumenti.klasifikovan_at used by finalize, and090 supplies
