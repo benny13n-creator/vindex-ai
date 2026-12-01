@@ -5,13 +5,19 @@ from urllib.parse import urlsplit
 
 async def verify(control,base,output):
     from playwright.async_api import async_playwright
-    assert urlsplit(base).hostname=='127.0.0.1' and urlsplit(base).port==58017
+    # Same approved client runtime, executed beside the API inside the owned
+    # isolated lab container. No host-forwarding or alternative network path.
+    assert os.environ.get('R13_CI_LAB')=='1' and control.resolve()==Path('/lab/control')
+    assert urlsplit(base).hostname=='127.0.0.1' and urlsplit(base).port==8000
     output.mkdir(parents=True,exist_ok=True)
     cfg=json.loads((control/'browser-session.json').read_text())
     key='sb-czsxymueizfqrbbgqqob-auth-token'
     assert cfg['session']['user']['id']==cfg['actor_id']
     assert cfg['other_session']['user']['id']==cfg['other_actor_id']
-    forbidden=[];errors=[];requests=[];proof={'class':'REAL_AUTH_TARGET_BACKEND_BROWSER','voice_in_release':False}
+    forbidden=[];errors=[];requests=[];proof={'class':'REAL_AUTH_TARGET_BACKEND_BROWSER','voice_in_release':False,
+        'client_runtime':'separate existing Playwright venv inside owned lab app container',
+        'transport':'same-container loopback; isolated network unchanged',
+        'client_uid':os.getuid(),'client_gid':os.getgid()}
     with tempfile.TemporaryDirectory(prefix='beni-browser-',dir=control) as temp:
         env=dict(os.environ,TEMP=temp,TMP=temp,TMPDIR=temp)
         async with async_playwright() as pw:

@@ -34,39 +34,6 @@ SUITE = os.environ.get('R13_LAB_SUITE', 'legacy')
 assert SUITE in ('legacy', 'beni')
 
 
-def owned_browser_path():
-    identity = os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT']
-    assert re.fullmatch(r'[0-9]+-[0-9]+', identity)
-    target = Path(os.environ['RUNNER_TEMP']) / ('s17-beni-browser-' + identity)
-    assert Path(os.environ['PLAYWRIGHT_BROWSERS_PATH']).resolve() == target.resolve()
-    assert target.resolve().parent == Path(os.environ['RUNNER_TEMP']).resolve()
-    assert not target.is_symlink()
-    return target
-
-
-def prepare_browser():
-    assert SUITE == 'beni' and os.environ.get('GITHUB_ACTIONS') == 'true'
-    assert os.environ.get('GITHUB_REPOSITORY') == 'benny13n-creator/vindex-ai'
-    target = owned_browser_path()
-    assert not target.exists(), 'Browser resource is unique per run/attempt'
-    (BASE / 'browser-ownership.json').write_text(json.dumps({'path': str(target),
-        'run_id': os.environ['GITHUB_RUN_ID'], 'attempt': os.environ['GITHUB_RUN_ATTEMPT']}))
-    print('S17_BROWSER_RESOURCE_PREPARED (owned per run/attempt; no cache upload)')
-
-
-def cleanup_browser():
-    if SUITE != 'beni': return True
-    marker = BASE / 'browser-ownership.json'
-    if not marker.exists(): return True
-    recorded = json.loads(marker.read_text()); target = owned_browser_path()
-    assert recorded == {'path': str(target), 'run_id': os.environ['GITHUB_RUN_ID'], 'attempt': os.environ['GITHUB_RUN_ATTEMPT']}
-    if target.exists(): shutil.rmtree(target)
-    ok = not target.exists()
-    save('browser-cleanup.json', {'path': str(target), 'absent': ok, 'ownership': 'exact run/attempt marker'})
-    if ok: marker.unlink()
-    return ok
-
-
 def app_tag():
     return 'vindex-r134-app:' + os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT']
 
@@ -101,6 +68,8 @@ def preflight():
          'python': sys.version.split()[0], 'sql': manifest(), 'source_lock': LOCK,
          'runner': 'ubuntu-24.04 GitHub-hosted standard', 'new_spend': 0,
          'suite': SUITE, 'dependency_projection': projection_manifest(),
+         'browser_client': ('existing owned app TEST container; separate pinned venv; loopback8000; no host fallback'
+                            if SUITE == 'beni' else 'not used by legacy suite'),
          'historical_13_4': 'NOT_CLAIMED'})
 
 
@@ -217,7 +186,6 @@ def prepare(cycle, upstream):
            'environment': env, 'command': ['python', 'scripts/r13_ci_lab/app_entry.py'],
            'volumes': [str(control) + ':/lab/control'], 'labels': {'vindex.r13.owner': project},
            'dns': ['127.0.0.1']}
-    if SUITE == 'beni': app['ports'] = ['127.0.0.1:58017:8000']
     services['app'] = app
     config = {'services': services, 'networks': {'default': {'internal': True, 'labels': {'vindex.r13.owner': project}}},
               'volumes': {k: {'labels': {'vindex.r13.owner': project}} for k in ['db-data', 'db-config', 'storage-data']}}
@@ -337,7 +305,7 @@ def cleanup(s):
         try: child.wait(timeout=5)
         except subprocess.TimeoutExpired: ok = False
     if ok:
-        for port in [54321, 55434] + ([58017] if SUITE == 'beni' else []):
+        for port in [54321, 55434]:
             try:
                 with socket.socket() as probe:
                     probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -362,7 +330,7 @@ def acceptance_command(s):
     if SUITE != 'beni':
         return ['exec', '-T', 'app', 'python', 'scripts/r13_ci_lab/acceptance.py']
     # The next disposable driver's private0600 session belongs to its intended
-    # host browser consumer from creation. Do not change an existing file/ACL
+    # browser consumer from creation. Do not change an existing file/ACL
     # or the long-running API service identity to make a denied read succeed.
     control = Path(s['folder']) / 'control'
     assert control.is_dir() and not control.is_symlink()
@@ -500,6 +468,15 @@ def execute():
                           'RUN python -c "import json,tiktoken; from tiktoken.load import read_file_cached; '
                           "s=json.load(open('scripts/r13_ci_lab/sources.json'))['tokenizer']; "
                           "read_file_cached(s['url'],s['sha256']); tiktoken.get_encoding(s['name'])" + '"\n')
+    if SUITE == 'beni':
+        # Same existing pinned browser, moved from host to a separate venv in
+        # this generated TEST image. Production Dockerfile/dependencies stay
+        # untouched. All downloads occur before the internal-network phase.
+        with dockerfile.open('a') as file:
+            file.write('\nRUN python -m venv /opt/vindex-s17-browser && '
+                       '/opt/vindex-s17-browser/bin/python -m pip install --no-cache-dir -r /app/requirements-browser.txt && '
+                       'PLAYWRIGHT_BROWSERS_PATH=/opt/vindex-s17-browser-binaries '
+                       '/opt/vindex-s17-browser/bin/python -m playwright install --with-deps chromium\n')
     run(['docker', 'build', '-f', str(dockerfile), '-t', app_tag(),
          '--label', 'vindex.r13.run=' + os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT'],
          '--build-arg', 'GIT_SHA=' + os.environ['GITHUB_SHA'], '.'], timeout=1200)
@@ -567,12 +544,22 @@ def execute():
             if original == 0 and SUITE == 'beni':
                 # Real login/session is shared only through the owned private
                 # control directory. It is never an exported evidence file.
-                browser_output = RESULTS / f'browser-c{cycle}'
-                browser = run([sys.executable, str(ROOT / 'scripts/s17_beni_lab/browser.py'),
-                    '--control', str(Path(s['folder']) / 'control'), '--base', 'http://127.0.0.1:58017',
-                    '--output', str(browser_output)], check=False, timeout=180)
+                browser_output = RESULTS / f'browser-c{cycle}'; browser_output.mkdir()
+                # One explicit client path: inside the existing owned app
+                # TEST container to its own loopback, under the producer UID.
+                # No host-network fallback, new bridge, proxy or tunnel.
+                uid, gid = os.getuid(), os.getgid()
+                browser = compose(s, 'exec', '-T', '--user', f'{uid}:{gid}',
+                    '-e', 'PLAYWRIGHT_BROWSERS_PATH=/opt/vindex-s17-browser-binaries',
+                    'app', '/opt/vindex-s17-browser/bin/python', 'scripts/s17_beni_lab/browser.py',
+                    '--control', '/lab/control', '--base', 'http://127.0.0.1:8000',
+                    '--output', f'/lab/control/browser-c{cycle}', check=False, timeout=180)
                 print(sanitized(browser.stdout + browser.stderr)[-4000:], flush=True)
                 original = browser.returncode
+                for name in ('application-desktop.png', 'application-working-back.png', 'application-390.png', 'browser-proof.json'):
+                    copied = compose(s, 'cp', f'app:/lab/control/browser-c{cycle}/' + name,
+                                     str(browser_output / name), check=False)
+                    if copied.returncode and original == 0: original = 3
             if original == 0:
                 regression = compose(s, 'exec', '-T', 'app', 'python', '-m', 'pytest',
                     'tests/test_release_storage_sdk_semantics.py', 'tests/test_intake_original_file_storage.py',
@@ -611,11 +598,8 @@ def execute():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('operation', choices=['run', 'cleanup', 'prepare-browser'])
+    parser.add_argument('operation', choices=['run', 'cleanup'])
     args = parser.parse_args()
-    if args.operation == 'prepare-browser':
-        prepare_browser()
-        raise SystemExit(0)
     if args.operation == 'run':
         try: code = execute()
         except Exception as exc:
@@ -657,16 +641,13 @@ if __name__ == '__main__':
         raise SystemExit(code)
     active = BASE / 'active.json'
     clean = not active.exists() or cleanup(json.loads(active.read_text()))
-    if SUITE == 'beni':
-        try: clean = cleanup_browser() and clean
-        except Exception as exc:
-            clean = False
-            save('browser-cleanup-failure.json', {'error_type': type(exc).__name__})
     if clean:
         image = run(['docker', 'image', 'inspect', app_tag()], check=False)
         if image.returncode == 0:
             expected = os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT']
             assert json.loads(image.stdout)[0]['Config']['Labels'].get('vindex.r13.run') == expected
             clean = run(['docker', 'image', 'rm', app_tag()], check=False).returncode == 0
-    print('R13_FINAL_CLEANUP ' + json.dumps({'ok': clean, 'owned_image_tag': app_tag(), 'forced_runner_loss_observation': 'NOT_CLAIMED'}))
+    print('R13_FINAL_CLEANUP ' + json.dumps({'ok': clean, 'owned_image_tag': app_tag(),
+          'browser_resources': 'profiles/output control removed with own project; venv/binaries removed with own TEST image',
+          'forced_runner_loss_observation': 'NOT_CLAIMED'}))
     raise SystemExit(0 if clean else 4)

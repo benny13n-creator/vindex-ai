@@ -43,7 +43,7 @@ Only the S17 lab sets `VINDEX_BENI_ENABLED=1` and
 to support bounded UI barriers; the legacy lab default remains60. These are
 declared laboratory configuration differences, not production settings.
 All containers remain on the owned internal network. Published ports bind
-only loopback:54321 gateway,55434 database and58017 app. No network-policy
+only loopback:54321 gateway and55434 database. The browser client runs inside the existing owned app TEST container on its own loopback8000. No network-policy
 fallback is allowed if a published endpoint is unavailable.
 
 Native acceptance runs in an owned one-shot driver so API/DB restart does not
@@ -63,8 +63,8 @@ PostgREST read barrier remains. There is no password-login retry, user-token
 replacement, fake Auth or production recovery/HA claim; subsequent acceptance
 still requires real login to succeed normally.
 
-After native acceptance, the existing isolated Playwright runtime exercises the
-real application through its loopback port with a fresh real login. The session
+After native acceptance, the same pinned Playwright1.60/Chromium installation, moved into a separate venv in the generated existing TEST image, exercises the
+real application at container loopback8000 with a fresh real login. The session
 file stays only in the private owned control directory. JSON/JUnit summaries
 and only the three named synthetic UI PNGs are exported through bounded job-log
 records, with hashes; no credentials, control directory, raw service environment
@@ -88,13 +88,15 @@ remain UNKNOWN until a separately authorized concrete review. A lab pass does
 not authorize production DDL or a dependent runtime merge/deploy, does not
 close N07/R13.4/P/N12, and does not prove BENI_COMPLETE or native speech.
 
-The browser binary directory has its own unique run/attempt path beneath RUNNER_TEMP and an external ownership marker written before installation. Cleanup removes only that exact directory after browser exit; no shared HOME/browser cache is targeted.
+The generated TEST Dockerfile installs the existing pinned browser requirements into /opt/vindex-s17-browser and Chromium into /opt/vindex-s17-browser-binaries during the already separate download/build phase. The production Dockerfile/requirements are unchanged. Native-workflow host browser installation is removed, not retained as a fallback. The existing owned app container executes this client as the same numeric UID:GID as the private session producer. Browser profiles/output remain in its owned control directory and are removed with the project; venv/binaries are removed with its tagged TEST image. No shared host HOME/browser cache is targeted.
 
 After a later12-node native PASS, host UI verification correctly refused a
 root-produced0600 session file. That denied file is neither re-read through a
 different mechanism nor made more permissive. In the next disposable lab,
 only the one-shot acceptance producer runs as the current runner's numeric
 UID:GID, after checking ownership of its existing control parent. The newly
-created session retains0600 and belongs to its intended host consumer. The
+created session retains0600 and belongs to its intended browser consumer. The
 API container's OS identity, DB roles, Auth checks and host ACLs are unchanged;
 the producer identity and parent owner are recorded without session content.
+
+The previous host UI client received connection-refused despite a configured published port and successful native internal API probes. Its RED remains evidence. The selected test-only correction is a single explicit client placement inside the existing owned TEST container, using the unchanged loopback fence and browser assertions; there is no runtime fallback, additional network, service or image family, proxy/tunnel or sandbox/capability change. Playwright lists Debian12/13 as supported: https://playwright.dev/python/docs/intro . This does not upgrade production configuration parity.

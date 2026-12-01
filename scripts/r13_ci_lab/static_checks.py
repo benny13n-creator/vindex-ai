@@ -106,7 +106,15 @@ class StaticChecks(unittest.TestCase):
         self.assertNotIn("browser-session.json').chmod(0o644)", native)
         self.assertIn("'gate13_4': 'NOT_CLAIMED'", text)
         self.assertIn("VINDEX_BENI_ENABLED='1'", text)
-        self.assertIn("'127.0.0.1:58017:8000'", text)
+        self.assertIn('python -m venv /opt/vindex-s17-browser', text)
+        self.assertIn("'app', '/opt/vindex-s17-browser/bin/python'", text)
+        self.assertIn("'--control', '/lab/control', '--base', 'http://127.0.0.1:8000'", text)
+        self.assertNotIn('58017', text)
+        workflow = (ROOT / '.github/workflows/r13-auth-db-storage-lab.yml').read_text()
+        self.assertNotIn('requirements-browser.txt', workflow)
+        self.assertNotIn('prepare-browser', workflow)
+        self.assertNotIn('playwright install', workflow)
+        self.assertIn("os.environ.get('R13_CI_LAB')", (ROOT / 'scripts/s17_beni_lab/browser.py').read_text())
         self.assertIn("'codex/s17-beni-target-backend'", (ROOT / '.github/workflows/r13-auth-db-storage-lab.yml').read_text())
 
     def test_beni_control_protocol_is_scoped(self):

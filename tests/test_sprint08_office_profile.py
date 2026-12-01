@@ -1,4 +1,5 @@
 """Actual app routes; existing synthetic identity/database/model. No real role/DB proof."""
+from tests.s17_artifacts import sprint_artifacts
 import json,hashlib,copy
 from pathlib import Path
 import pytest
