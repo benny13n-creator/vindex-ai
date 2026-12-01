@@ -235,9 +235,29 @@ async def connected_flow(page,cfg,base,output,proof,opened):
         'HTTP_body_bytes':len(response_body),'HTTP_body_prefix_hex':response_body[:8].hex(),
         'content_encoding':export_response.headers.get('content-encoding',''),
         'content_type':export_response.headers.get('content-type','')}
-    entity,coding=docx_entity_body(response_body,trace['download_transport']['content_encoding'])
-    trace['download_transport'].update(coding=coding,entity_sha256=hashlib.sha256(entity).hexdigest())
-    assert hashlib.sha256(raw).hexdigest()==hashlib.sha256(entity).hexdigest()
+    if response_body:
+        entity,coding=docx_entity_body(response_body,trace['download_transport']['content_encoding'])
+        trace['download_transport'].update(coding=coding,entity_sha256=hashlib.sha256(entity).hexdigest())
+        assert hashlib.sha256(raw).hexdigest()==hashlib.sha256(entity).hexdigest()
+    else:
+        # Chromium can download the attachment while its CDP response-body
+        # capture is empty. That is unavailable capture, not an empty server
+        # entity. Require the independent actual route-byte oracle below.
+        trace['download_transport']['coding']='CDP_ATTACHMENT_BODY_UNAVAILABLE'
+    for observation_attempt in range(20):
+        observations=[json.loads(line) for line in
+            (output.parent/'boundary.jsonl').read_text().split('\n')[:-1] if line]
+        server_entities=[row for row in observations if row.get('kind')=='DOCX_RESPONSE_ENTITY'
+                         and row.get('staging_id')==result_id]
+        if server_entities:break
+        await asyncio.sleep(.05)  # Observe only; never repeat the export.
+    trace['download_transport']['server_observation_reads']=observation_attempt+1
+    assert len(server_entities)==1
+    server_entity=server_entities[0]
+    trace['download_transport']['actual_server_entity']=server_entity
+    assert server_entity['status']==200 and server_entity['bytes']==len(raw)>0
+    assert server_entity['content_type'].split(';')[0]=='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    assert server_entity['sha256']==hashlib.sha256(raw).hexdigest()
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         assert archive.testzip() is None
         xml=archive.read('word/document.xml')

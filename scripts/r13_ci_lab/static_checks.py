@@ -13,6 +13,44 @@ from schema import ROOT, manifest, sources, statement_text
 
 
 class StaticChecks(unittest.TestCase):
+    def test_docx_observer_forwards_original_messages(self):
+        import asyncio
+        tree = ast.parse((runner.HERE / 'app_entry.py').read_text())
+        observer = next(n for n in ast.walk(tree) if isinstance(n, ast.AsyncFunctionDef)
+                        and n.name == 'observe_docx_app')
+        payload = b'PK\x03\x04synthetic-original-response'
+        messages = [{'type': 'http.response.start', 'status': 200,
+                     'headers': [(b'content-type', b'application/vnd.openxmlformats-officedocument.wordprocessingml.document')]},
+                    {'type': 'http.response.body', 'body': payload[:2], 'more_body': True},
+                    {'type': 'http.response.body', 'body': payload[2:], 'more_body': False}]
+        forwarded, events = [], []
+        scope = {'path_params': {'staging_id': 'synthetic-id'}}
+        receive = object()
+        async def original(s, r, send):
+            self.assertIs(s, scope); self.assertIs(r, receive)
+            for message in messages:
+                await send(message)
+        async def send(message):
+            self.assertEqual(events, [])  # completion witness follows send
+            forwarded.append(message)
+        namespace = {'hashlib': hashlib, 'original_docx_app': original,
+                     'record': lambda kind, **data: events.append({'kind': kind, **data})}
+        exec(compile(ast.Module(body=[observer], type_ignores=[]), 'actual-docx-observer', 'exec'), namespace)
+        asyncio.run(namespace['observe_docx_app'](scope, receive, send))
+        self.assertEqual(len(events), 1)
+        self.assertEqual(len(forwarded), len(messages))
+        self.assertTrue(all(a is b for a, b in zip(messages, forwarded)))
+        self.assertEqual(events[0]['staging_id'], 'synthetic-id')
+        self.assertEqual(events[0]['bytes'], len(payload))
+        self.assertEqual(events[0]['sha256'], hashlib.sha256(payload).hexdigest())
+        events.clear()
+        async def failed_send(message):
+            if message['type'] == 'http.response.body' and not message.get('more_body', False):
+                raise RuntimeError('synthetic send failed')
+        with self.assertRaisesRegex(RuntimeError, 'synthetic send failed'):
+            asyncio.run(namespace['observe_docx_app'](scope, receive, failed_send))
+        self.assertEqual(events, [])  # no success witness for failed forwarding
+
     def test_beni_download_compares_exact_entity_bytes(self):
         import gzip
         from scripts.s17_beni_lab.browser import docx_entity_body

@@ -705,7 +705,7 @@ if __name__ == '__main__':
                     p = folder / name
                     if not p.is_file(): continue
                     blob = p.read_bytes(); encoded = base64.b64encode(blob).decode()
-                    parts = [encoded[i:i+24000] for i in range(0, len(encoded), 24000)]
+                    parts = [encoded[i:i+24000] for i in range(0, len(encoded), 24000)] or ['']
                     for i, part in enumerate(parts):
                         print('S17_DOCX ' + json.dumps({'file': p.relative_to(RESULTS).as_posix(),
                             'sha256': hashlib.sha256(blob).hexdigest(), 'part': i + 1, 'index': i,

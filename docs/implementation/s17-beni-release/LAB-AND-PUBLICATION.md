@@ -259,3 +259,16 @@ gzip Content-Encoding and matching magic; unknown formats, decompression
 errors and differing entity bytes fail. All Word/XML assertions remain. This
 is a test-capture hypothesis until the actual two byte sequences prove it,
 not a product fix or a semantic-only replacement for byte equality.
+
+That capture run proved the actual Playwright attachment body is empty while
+the UI download is a valid nonempty Word file. There were no gzip bytes to
+decode, so gzip is not the explanation. The existing CI-only route observer
+now hashes the actual completed DOCX entity before outer content-coding and
+forwards every original ASGI message unchanged. It records only the exact
+result ID, status, MIME, byte count and SHA-256 after successful forwarding.
+The browser requires exactly one such witness for its fresh result/single
+export and exact equality with the actual downloaded file. An empty CDP
+capture is explicitly unavailable; a nonempty capture must also pass the
+strict entity comparison. Missing/duplicate/failed server witnesses fail.
+This observer is not a production route, permission adapter or generated
+response. Full ZIP/XML/saved-r3 assertions and every earlier RED remain.

@@ -133,8 +133,32 @@ if __name__ == '__main__':
     async def observe_docx_app(scope, receive, send):
         # Observe before the existing global error handler sends its response.
         # The real route, dependencies, response and exception are untouched.
+        entity_hash = hashlib.sha256()
+        entity_bytes = 0
+        response_status = None
+        content_type = None
+        async def observe_send(message):
+            nonlocal entity_bytes, response_status, content_type
+            complete = False
+            if message['type'] == 'http.response.start':
+                response_status = message['status']
+                headers = dict(message.get('headers', []))
+                content_type = headers.get(b'content-type', b'').decode('latin-1')
+            if message['type'] == 'http.response.body':
+                body = message.get('body', b'')
+                entity_hash.update(body)
+                entity_bytes += len(body)
+                complete = not message.get('more_body', False)
+            await send(message)
+            if complete and response_status == 200 and content_type.split(';')[0] == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
+                # Record only the actual completed entity after forwarding;
+                # existing outer content-coding and all messages are untouched.
+                record('DOCX_RESPONSE_ENTITY',
+                       staging_id=scope.get('path_params', {}).get('staging_id'),
+                       status=response_status, content_type=content_type,
+                       bytes=entity_bytes, sha256=entity_hash.hexdigest())
         try:
-            return await original_docx_app(scope, receive, send)
+            return await original_docx_app(scope, receive, observe_send)
         except UnicodeEncodeError as exc:
             frames = []
             trace = exc.__traceback__
