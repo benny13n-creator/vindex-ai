@@ -75,6 +75,16 @@ The existing direct-row RLS policy and historical13.4 result are not repaired
 or relabeled by this correction. Native14 retains the recorded failing oracle;
 native15 covers legitimate source transitions and existing delegated READ.
 
+Native16 uses two real application-produced C r3 snapshots and actual source
+uploads for the transaction-order controls. It retains the publication RPC's
+own uncommitted parent lock, observes source waits through scoped laboratory
+`pg_blocking_pids`, and checks committed-before rejection, published-before
+later staleness, rollback, owner loss, two serialized source changes, a real
+lock-timeout abort and a distinct successful no-lock command. SQL component
+sessions use the actual `service_role`; their setup session and read-only lock
+observer remain explicitly identified as laboratory postgres, not production
+app identities. No task/Beni card is seeded and no application retry is added.
+
 The native intake RED on head a65231255bc23152fc029ecb1c65a0e924798105
 demonstrated two omitted existing dependencies:016 supplies
 predmet_dokumenti.klasifikovan_at used by finalize, and090 supplies

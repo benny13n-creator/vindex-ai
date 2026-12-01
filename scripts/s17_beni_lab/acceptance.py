@@ -670,6 +670,12 @@ class Acceptance(unittest.TestCase):
         PROOF['R4_positive_source_controls']['delegate_read_preserved_without_preparation_authority'] = True
 
 
+    def test_16_native_source_publication_ordering_rollback_and_timeouts(self):
+        from scripts.s17_beni_lab.source_transactions import verify
+        proof = PROOF.setdefault('R5_source_transactions', {})
+        verify(self, proof)
+
+
 EXPECTED = {
     'test_01_actual_tasks_project_without_beni_get', 'test_02_confirmed_rule_and_real_manual_intake',
     'test_03_native_ce_k_supplements_revisions_and_docx', 'test_04_personal_api_read_and_native_cross_denial',
@@ -680,6 +686,7 @@ EXPECTED = {
     'test_13_release_blocks_new_approval_even_with_historical_rpc',
     'test_14_foreign_document_has_no_matter_revision_or_publication_effect',
     'test_15_owned_source_old_new_links_and_delegate_read_controls',
+    'test_16_native_source_publication_ordering_rollback_and_timeouts',
 }
 
 
@@ -698,7 +705,7 @@ class Result(unittest.TestResult):
 
 if __name__ == '__main__':
     collected = unittest.defaultTestLoader.loadTestsFromTestCase(Acceptance)
-    assert {test._testMethodName for test in collected} == EXPECTED and len(EXPECTED) == 15
+    assert {test._testMethodName for test in collected} == EXPECTED and len(EXPECTED) == 16
     result = Result(); collected.run(result)
     passed = result.wasSuccessful() and result.testsRun == len(EXPECTED) and not result.skipped
     data = {'execution_class': 'REAL_AUTH_POSTGREST_POSTGRES_STORAGE_WITH_APP', 'status': 'S17_NATIVE_ACCEPTANCE_PASS' if passed else 'S17_NATIVE_ACCEPTANCE_FAIL',
