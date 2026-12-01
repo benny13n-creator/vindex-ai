@@ -282,3 +282,14 @@ Unknown, failed or active-work states cannot satisfy those selectors. Removing
 only these waits/comments restores the entire previous test source exactly;
 every assertion and all application sources remain unchanged. No timer sleep,
 business retry or state fixture was added. Execution must confirm the result.
+
+The next accessibility attempt failed earlier at its visible-keyboard-focus
+check, before reaching that read barrier; its focused element was not logged.
+The trigger is appended at the end of the page's normal tab order. The probe
+now takes the in-document reverse/forward round trip: Shift+Tab to an existing
+preceding page control, then Tab back. It additionally requires that middle
+control to be inside the document and retains the original trigger identity
+and :focus-visible assertion. Safe tag/ID/focus metadata is logged before the
+assertions. No test DOM control, application change or timer sleep is added;
+the earlier browser-boundary explanation remains source-supported, not an
+invented observation of the previous failure. Actual execution is required.

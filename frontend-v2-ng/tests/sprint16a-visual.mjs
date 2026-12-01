@@ -32,7 +32,15 @@ export async function runVisual(o){
 
 async function runAccessibility(o){
   const {page,SHOTS}=o;const check=(v,m)=>{if(!v)throw Error('16A accessibility '+m);};await runVisual({...o,gate:'16A.3'});
-  await page.locator('#beni-button').focus();await page.keyboard.press('Tab');await page.keyboard.press('Shift+Tab');check(await page.locator('#beni-button').evaluate(n=>n===document.activeElement&&n.matches(':focus-visible')),'visible keyboard focus');
+  // Stay inside the real page's tab order: the floating trigger can be
+  // its last tab stop, so forward-Tab first may move to browser chrome.
+  const focusSnapshot=()=>page.evaluate(()=>{const n=document.activeElement;return {tag:n?.tagName,id:n?.id||'',inDocument:!!n&&document.contains(n),body:n===document.body,trigger:n===document.querySelector('#beni-button'),visible:!!n&&n.matches(':focus-visible')};});
+  await page.locator('#beni-button').focus();const keyboardTrace={before:await focusSnapshot()};
+  await page.keyboard.press('Shift+Tab');keyboardTrace.middle=await focusSnapshot();
+  await page.keyboard.press('Tab');keyboardTrace.after=await focusSnapshot();
+  console.log('A11Y_KEYBOARD_OBSERVATION '+JSON.stringify(keyboardTrace));
+  check(keyboardTrace.middle.inDocument&&!keyboardTrace.middle.body&&!keyboardTrace.middle.trigger,'keyboard reaches an existing preceding page control');
+  check(await page.locator('#beni-button').evaluate(n=>n===document.activeElement&&n.matches(':focus-visible')),'visible keyboard focus');
   const colors=await page.locator('#beni-button').evaluate(n=>{const s=getComputedStyle(n);return {ink:s.color,mark:getComputedStyle(n.querySelector('svg')).fill,eyes:getComputedStyle(n.querySelector('.beni-sheet-eyes')).fill,paper:getComputedStyle(n.querySelector('.beni-sheet-body')).fill,background:s.backgroundColor,brass:s.getPropertyValue('--beni-brass').trim(),focus:s.outlineColor,outline:s.outlineWidth,style:s.outlineStyle};});
   function rgb(c){return c.startsWith('#')?c.slice(1).match(/../g).map(x=>parseInt(x,16)):c.match(/[\d.]+/g).slice(0,3).map(Number);}
   function luminance(c){const v=rgb(c).map(x=>{x/=255;return x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4;});return .2126*v[0]+.7152*v[1]+.0722*v[2];}
