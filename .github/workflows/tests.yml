@@ -93,7 +93,9 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          pytest tests/ -q -rfEs 2>&1 | tee /tmp/full-suite.log
+          # Keep the same full suite and outcome reporting. Per-node output and
+          # JUnit prove the new S17 nodes actually execute, not only a green sum.
+          pytest tests/ -v -rfEs --junitxml="$RUNNER_TEMP/s17-full-suite-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GITHUB_JOB}.xml" 2>&1 | tee /tmp/full-suite.log
 
       # Logovi poslova nisu javni: SVA imena padova (bez poruka) kao anotacije u delovima ≤ 3.5 KB,
       # da bi se mogla tačno uporediti sa osnovom na `main`.
