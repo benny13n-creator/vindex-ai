@@ -297,17 +297,29 @@ invented observation of the previous failure. Actual execution is required.
 
 R9 qualifies a separate immutable recovery application snapshot after the
 complete current-candidate browser journey, on the same retained native
-schema, records, Auth and Storage. Snapshot f28344ee13f0df90c2ae6c07300fe3075102e963
-(tree1c5302abb75eecacbfac32dc63924c651c7414e4) contains exact main779 plus
-only the linked workspace's verified case-owner document filter and an early
-server denial of new unapproved client-reply approval. It is a reviewed rescue
-artifact, not a claim that unmodified old779 preserves that containment.
-Original A/B/D compatibility probes remain separate. The additional R9 phase
-requires actual owner and active-delegate reads while a foreign-owned forged
-parent row still exists, observed revocation, early409 with unchanged native
-row/audit/effects, preserved real browser r3/history and Beni personal read-state,
-and the existing unrelated generic approval positive control. It restores the
-current candidate in finally and verifies imported source identity.
+schema, records, Auth and Storage. Snapshot21b659606c0f08ebdb371ad495e8c2e33992a3d5
+(tree450763d5249523cd782f1fad9d091b4fdbeced2e) contains exact main779 plus
+only the linked workspace's verified case-owner document filter, an early
+new-client-reply approval denial, and a raw-request guard that rejects newer
+preparation/continuation intent before legacy agent/model routing. Old request
+models ignore these new fields; cached clients must never turn a continuation
+into an unrelated legacy job. The ordinary old request contract is preserved.
+
+Original A/B/D compatibility probes remain separate. Earlier two-file snapshot
+f28344ee13f0df90c2ae6c07300fe3075102e963 is retained as an explicitly unqualified
+baseline observation, not a passing recovery or XFAIL. Its actual HTTP status,
+state and external-double effects are recorded; RED requires an observed wrong
+successful protocol, state mutation or effect, rather than assuming a source
+finding was executed. Missing evidence or diagnostic exceptions fail normally.
+Mandatory guarded R9 requires409 before effects for actual cached continuation,
+new preparation and partial continuation intent, and the historical intake
+positive control remains separate.
+
+R9 also requires actual owner and active-delegate reads while a foreign-owned
+forged parent row still exists, observed revocation, early new-N07409 with
+unchanged native row/audit/effects, preserved actual browser r3/history and Beni
+personal read-state, and the unrelated generic approval positive control. It
+restores the current candidate in finally and verifies imported source identity.
 
 Recovery retains all151/152 tables, counters, source triggers and the staging
 record guard. Beni deactivation disables only the derived projection; it does

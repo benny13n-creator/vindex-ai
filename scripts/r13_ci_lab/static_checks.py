@@ -33,7 +33,7 @@ class StaticChecks(unittest.TestCase):
             if args[1:4] == ['show', '-s', '--format=%T']:
                 return SimpleNamespace(stdout=recovery.RECOVERY_TREE + '\n')
             if args[1:3] == ['diff', '--name-only']:
-                return SimpleNamespace(stdout='api.py\nrouters/drafting.py\n' + ('unrelated.py\n' if extra_path else ''))
+                return SimpleNamespace(stdout='\n'.join(sorted(recovery.RECOVERY_FILES)) + '\n' + ('unrelated.py\n' if extra_path else ''))
             if args[1] == 'show':
                 return SimpleNamespace(stdout=(repo / args[2].split(':', 1)[1]).read_text(encoding='utf-8'))
             self.assertEqual(args[1:3], ['archive', '--format=tar'])
@@ -50,21 +50,22 @@ class StaticChecks(unittest.TestCase):
         expected = {path: hashlib.sha256(files[path]).hexdigest() for path in recovery.RECOVERY_FILES}
         return recovery, protocol, state, expected, calls, saved
 
-    def test_recovery_archive_verifies_immutable_identity_and_exact_two_file_delta(self):
+    def test_recovery_archive_verifies_immutable_identity_and_exact_reviewed_delta(self):
         import tempfile
         from unittest.mock import patch
         temp_root = os.environ.get('RUNNER_TEMP') or os.environ.get('TMPDIR')
         self.assertTrue(temp_root, 'Launcher unit runtime must have an explicit owned/runner temp root')
         with tempfile.TemporaryDirectory(prefix='s17-recovery-protocol-', dir=temp_root) as path:
             recovery, protocol, state, expected, calls, saved = self.recovery_fixture(Path(path))
-            self.assertEqual(recovery.RECOVERY_SHA, 'f28344ee13f0df90c2ae6c07300fe3075102e963')
-            self.assertEqual(recovery.RECOVERY_TREE, '1c5302abb75eecacbfac32dc63924c651c7414e4')
+            self.assertEqual(recovery.RECOVERY_SHA, '21b659606c0f08ebdb371ad495e8c2e33992a3d5')
+            self.assertEqual(recovery.RECOVERY_TREE, '450763d5249523cd782f1fad9d091b4fdbeced2e')
             self.assertEqual(recovery.RECOVERY_FILES['api.py'], 'de974985f7166f0de4820dfee15b3903467e3d3bc93af98aef582197f4c0ee12')
             self.assertEqual(recovery.RECOVERY_FILES['routers/drafting.py'], 'b59c36ebff9d66d3fd064647dbfbb1432a203d3a32c77eb65a2c41e59742fcdc')
+            self.assertEqual(recovery.RECOVERY_FILES['routers/multi_agent.py'], '479798d6eb6497797bc05faa02f20bc88bae1b344250a808ea56da8830f47782')
             with patch.dict(os.environ, {'R13_LAB_SUITE': 'beni', 'GITHUB_ACTIONS': 'true'}), patch.object(recovery, 'RECOVERY_FILES', expected):
                 recovery.prepare_recovery(protocol, state)
             proof = saved['upgrade-recovery-source-c1.json']
-            self.assertEqual(proof['changed_paths'], ['api.py', 'routers/drafting.py'])
+            self.assertEqual(proof['changed_paths'], ['api.py', 'routers/drafting.py', 'routers/multi_agent.py'])
             self.assertEqual(proof['commit'], recovery.RECOVERY_SHA)
             self.assertFalse(proof['beni_enabled'])
             self.assertEqual({p: proof['files'][p] for p in expected}, expected)
@@ -80,12 +81,26 @@ class StaticChecks(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='s17-recovery-protocol-', dir=temp_root) as path:
             recovery, protocol, state, expected, calls, saved = self.recovery_fixture(Path(path), extra_path=True)
             with patch.dict(os.environ, {'R13_LAB_SUITE': 'beni', 'GITHUB_ACTIONS': 'true'}), patch.object(recovery, 'RECOVERY_FILES', expected):
-                with self.assertRaisesRegex(AssertionError, 'exceeds its two reviewed files'):
+                with self.assertRaisesRegex(AssertionError, 'exceeds its exact reviewed files'):
                     recovery.prepare_recovery(protocol, state)
             self.assertFalse(any(args[1] == 'archive' for args in calls))
             self.assertNotIn('upgrade_recovery_path', state)
             self.assertEqual(saved, {})
         self.assertFalse(Path(path).exists())
+
+    def test_recovery_baseline_is_immutable_and_never_qualified_acceptance(self):
+        from scripts.s17_beni_lab import upgrade_runtime as recovery
+        self.assertEqual(recovery.RECOVERY_BASELINE_SHA, 'f28344ee13f0df90c2ae6c07300fe3075102e963')
+        self.assertEqual(recovery.RECOVERY_BASELINE_TREE, '1c5302abb75eecacbfac32dc63924c651c7414e4')
+        self.assertEqual(sorted(recovery.RECOVERY_BASELINE_FILES), ['api.py', 'routers/drafting.py'])
+        self.assertNotEqual(recovery.RECOVERY_SHA, recovery.RECOVERY_BASELINE_SHA)
+        tree = ast.parse((ROOT / 'scripts/s17_beni_lab/upgrade_app.py').read_text())
+        diagnostic = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == 'phase_r9_baseline')
+        text = ast.get_source_segment((ROOT / 'scripts/s17_beni_lab/upgrade_app.py').read_text(), diagnostic)
+        self.assertIn("'UNQUALIFIED_BASELINE_DIAGNOSTIC_NOT_ACCEPTANCE'", text)
+        self.assertIn("'OBSERVATION_COMPLETE'", text)
+        self.assertIn("'RED'", text)
+        self.assertNotIn("'PASS'", text)
 
     def test_docx_observer_forwards_original_messages(self):
         import asyncio

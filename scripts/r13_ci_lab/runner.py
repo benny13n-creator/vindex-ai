@@ -603,8 +603,14 @@ def execute():
                     # the complete current browser journey. Retain the same
                     # real DB/Auth/Storage and exact release SQL/data/guard.
                     # The original old779 A/B/D evidence remains unchanged.
-                    upgrade_runtime.prepare_recovery(sys.modules[__name__], s)
                     try:
+                        # The first immutable two-file snapshot is retained as
+                        # an explicitly unqualified raw-intent observation,
+                        # never a passing recovery acceptance or an XFAIL.
+                        upgrade_runtime.prepare_recovery(sys.modules[__name__], s, baseline=True)
+                        upgrade_runtime.switch(sys.modules[__name__], s, old=False, baseline_recovery=True)
+                        upgrade_runtime.phase(sys.modules[__name__], s, 'R9_BASELINE')
+                        upgrade_runtime.prepare_recovery(sys.modules[__name__], s)
                         upgrade_runtime.switch(sys.modules[__name__], s, old=False, recovery=True)
                         upgrade_runtime.phase(sys.modules[__name__], s, 'R9')
                     finally:

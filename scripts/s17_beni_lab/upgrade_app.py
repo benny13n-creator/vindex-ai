@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 
 from supabase import create_client
 from scripts.r13_ci_lab import acceptance as base
-from scripts.s17_beni_lab.upgrade_runtime import RECOVERY_SHA
+from scripts.s17_beni_lab.upgrade_runtime import RECOVERY_SHA, RECOVERY_BASELINE_SHA
 
 OLD_SHA = '779d913d1f1058b1713b4eeefc6eb9dfdc5f9d73'
 PRIVATE = base.CONTROL / 'upgrade-session.json'
@@ -516,6 +516,55 @@ def audit_counts(actor):
     return values
 
 
+def recovery_intent_probe(browser, payload, label):
+    """Real HTTP/Auth/DB request; external model/vector doubles stay explicit."""
+    actor, token = browser['actor_id'], browser['session']['access_token']
+    def snapshot():
+        return {
+            'staging': digest(sdk().table('staging_memory').select('*').eq('user_id', actor).order('id').execute().data),
+            'projection': digest(sdk().table('beni_projection').select('*').eq('user_id', actor).order('id').execute().data),
+            'audit_counts': audit_counts(actor),
+        }
+    before = snapshot()
+    effects_at = len(base.boundary())
+    response = app('POST', '/api/agents/run', token, json=payload)
+    after = snapshot()
+    effects = [row for row in base.boundary()[effects_at:]
+               if row.get('kind') in ('MODEL_DOUBLE', 'VECTOR_DOUBLE', 'APPROVAL_AUDIT_CALL', 'N06_ATOMIC_RPC')]
+    return {'case': label, 'request_fields': sorted(payload),
+        'response': response_summary(response), 'before': before, 'after': after,
+        'effect_kinds': [row['kind'] for row in effects],
+        'desired_fail_closed': response.status_code == 409 and before == after and not effects,
+        'unchanged_staging_projection_audit': before == after,
+        'scope': 'Real Auth/HTTP/database; external model/vector doubles explicitly observed, never native model proof'}
+
+
+def continuation_payload(browser):
+    task = read_row('staging_memory', browser['connected_ingress']['task_id'])
+    meta = task['quality_detail']['preparation']
+    return {'task': '', 'nastavak_id': task['id'],
+            'nastavak_rev': meta['rev'], 'dopuna': {'poruka_klijenta': 'SYNTHETIC R9 cached continuation.'}}
+
+
+def phase_r9_baseline(proof):
+    browser = json.loads((base.CONTROL / 'browser-session.json').read_text(encoding='utf-8'))
+    authenticated = checked(base.req('GET', base.GATEWAY + '/auth/v1/user',
+        token=browser['session']['access_token']), (200,)).json()
+    expect(authenticated['id'] == browser['actor_id'], 'Baseline raw-intent observer has the wrong real Auth subject')
+    observation = recovery_intent_probe(browser, continuation_payload(browser), 'cached_current_s14_continuation')
+    proof['baseline_observation'] = observation
+    business_changed = any(observation['before'][key] != observation['after'][key]
+                           for key in ('staging', 'projection'))
+    reproduced = (bool(observation['effect_kinds']) or business_changed
+                  or 200 <= observation['response']['http_status'] < 300)
+    proof['verdict'] = 'RED' if reproduced else 'NO_REPRODUCTION'
+    proof['classification_basis'] = 'Observed model/vector/approval effect, business-state change or successful wrong-protocol response; an unrelated rejection or access-audit change alone is not a routing reproduction.'
+    proof['qualification'] = 'UNQUALIFIED_BASELINE_DIAGNOSTIC_NOT_ACCEPTANCE'
+    # This is an observation, never a passing acceptance or expected XFAIL.
+    # Exceptions/missing proof still fail the driver and stop the owned lab.
+    proof['status'] = 'OBSERVATION_COMPLETE'
+
+
 def phase_r9(proof):
     value, upgrade_token = session()
     common_read(value, upgrade_token, proof)
@@ -533,6 +582,23 @@ def phase_r9(proof):
            and before['status'] == 'pending' and before['quality_detail']['n06_rev'] == 3,
            'Recovery C is not the actual browser-saved pending r3')
     expect(sha(before['tekst']) == connected['saved_text_sha256'], 'Recovery C differs from browser r3 readback')
+    cached = continuation_payload(browser)
+    intents = (
+        ('cached_current_s14_continuation', cached),
+        ('supported_new_preparation', {'agent': 'drafting', 'task': 'SYNTHETIC R9 prepare only by the current protocol.',
+            'predmet_id': browser['matter_id'], 'namena': 'odgovor_klijentu', 'sacuvaj_pripremu': True}),
+        ('partial_continuation_intent', {'task': '', 'predmet_id': browser['matter_id'],
+            'dopuna': {'poruka_klijenta': 'SYNTHETIC R9 partial continuation.'}}),
+    )
+    proof['recovery_intent_guards'] = []
+    for label, payload in intents:
+        observation = recovery_intent_probe(browser, payload, label)
+        proof['recovery_intent_guards'].append(observation)
+        expect(observation['desired_fail_closed'] and observation['response'].get('detail_reason') == 'S17_RECOVERY_PREPARATION_UNAVAILABLE',
+               'Recovery raw workflow intent was not denied before effects: ' + label)
+    # Existing read-only intake still works: raw intent rejection must not
+    # blanket-disable the historical /api/agents/run route.
+    shared_context(upgrade_token, value['matter_id'], read_row('predmet_dokumenti', value['document_id']), True, proof)
     projection_before = sdk().table('beni_projection').select('*').eq('user_id', actor).order('id').execute().data
     recovery_workspace(browser, proof)
     # Early application409 is required: a late SQL guard500 is insufficient.
@@ -580,19 +646,21 @@ def phase_r9(proof):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--phase', choices=('A', 'B', 'D', 'R9'), required=True)
+    parser.add_argument('--phase', choices=('A', 'B', 'D', 'R9', 'R9_BASELINE'), required=True)
     phase = parser.parse_args().phase
     proof = {'class': 'REAL_OLD_APP_HTTP_WITH_NATIVE_AUTH_REST_STORAGE', 'phase': phase,
              'old_sha': OLD_SHA, 'status': 'IN_PROGRESS', 'private_session_exported': False}
     if phase == 'R9':
         proof.update({'class': 'REAL_REVIEWED_RESCUE_APP_WITH_RETAINED_NATIVE_SQL', 'recovery_sha': RECOVERY_SHA})
+    elif phase == 'R9_BASELINE':
+        proof.update({'class': 'UNQUALIFIED_BASELINE_DIAGNOSTIC_NOT_ACCEPTANCE', 'baseline_sha': RECOVERY_BASELINE_SHA})
     code = 0
     try:
         expect(os.environ.get('R13_CI_LAB') == '1' and os.environ.get('SUPABASE_URL') == base.GATEWAY,
                'Upgrade app probe is not inside the declared native lab')
-        version(proof, RECOVERY_SHA if phase == 'R9' else OLD_SHA)
-        {'A': phase_a, 'B': phase_b, 'D': phase_d, 'R9': phase_r9}[phase](proof)
-        proof['status'] = 'PASS'
+        version(proof, RECOVERY_BASELINE_SHA if phase == 'R9_BASELINE' else (RECOVERY_SHA if phase == 'R9' else OLD_SHA))
+        {'A': phase_a, 'B': phase_b, 'D': phase_d, 'R9': phase_r9, 'R9_BASELINE': phase_r9_baseline}[phase](proof)
+        if phase != 'R9_BASELINE': proof['status'] = 'PASS'
     except Exception as exc:
         code = 1
         proof['status'] = 'FAIL'
