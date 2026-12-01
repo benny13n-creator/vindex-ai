@@ -587,7 +587,7 @@ def execute():
                     '--output', f'/lab/control/browser-c{cycle}', check=False, timeout=180)
                 print(sanitized(browser.stdout + browser.stderr)[-4000:], flush=True)
                 original = browser.returncode
-                for name in ('application-desktop.png', 'application-working-back.png', 'application-390.png', 'application-review-no-approval.png', 'application-failure.png', 'browser-proof.json') + ('application-connected-question.png', 'application-connected-r3.png', 'ui-client-reply-r3.docx'):
+                for name in ('application-desktop.png', 'application-working-back.png', 'application-390.png', 'application-review-no-approval.png', 'application-failure.png', 'browser-proof.json') + ('application-connected-question.png', 'application-connected-r3.png', 'ui-client-reply-r3.docx', 'ui-http-body-r3.bin'):
                     copied = compose(s, 'cp', f'app:/lab/control/browser-c{cycle}/' + name,
                                      str(browser_output / name), check=False)
                     # A failure screenshot exists only when browser assertions
@@ -698,16 +698,19 @@ if __name__ == '__main__':
                         print('S17_IMAGE ' + json.dumps({'file': p.relative_to(RESULTS).as_posix(),
                             'sha256': hashlib.sha256(blob).hexdigest(), 'part': i + 1, 'index': i,
                             'total': len(parts), 'data': part}), flush=True)
-                # One exact connected R7 UI download. No other browser files
-                # or private runtime/session data enter exported evidence.
-                p = folder / 'ui-client-reply-r3.docx'
-                if p.is_file():
+                # Exact synthetic UI download plus its same-response binary
+                # capture, explicitly marked as diagnostic rather than Word.
+                # No other browser/private runtime/session files are exported.
+                for name in ('ui-client-reply-r3.docx','ui-http-body-r3.bin'):
+                    p = folder / name
+                    if not p.is_file(): continue
                     blob = p.read_bytes(); encoded = base64.b64encode(blob).decode()
                     parts = [encoded[i:i+24000] for i in range(0, len(encoded), 24000)]
                     for i, part in enumerate(parts):
                         print('S17_DOCX ' + json.dumps({'file': p.relative_to(RESULTS).as_posix(),
                             'sha256': hashlib.sha256(blob).hexdigest(), 'part': i + 1, 'index': i,
-                            'total': len(parts), 'data': part}), flush=True)
+                            'total': len(parts), 'data': part,
+                            'kind': ('HTTP_BODY_DIAGNOSTIC' if name.endswith('.bin') else 'UI_DOCX')}), flush=True)
             for folder in sorted(RESULTS.glob('docx-c[12]')):
                 for name in ('s17-odgovor_klijentu.docx', 's17-pregled_nalaza.docx', 's17-pregled_sudskog_poziva.docx'):
                     p = folder / name

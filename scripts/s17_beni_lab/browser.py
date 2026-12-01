@@ -1,9 +1,24 @@
 """Real Auth/API/PG-backed Beni UI; private runtime session never exported."""
 import argparse,asyncio,json,os,tempfile,hashlib
-import io,zipfile
+import io,zipfile,gzip
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import urlsplit
+
+
+def docx_entity_body(raw,content_encoding):
+    """Compare the downloaded entity, retaining any observed wire coding.
+
+    A browser may already expose decoded ZIP bytes. An encoded capture is
+    accepted only with both its gzip header and magic, then an exact ZIP
+    entity is required. Different ZIP bytes or unknown formats never pass.
+    """
+    if raw.startswith(b'PK\x03\x04'):
+        return raw,'ZIP_ENTITY'
+    assert content_encoding.strip().lower()=='gzip' and raw.startswith(b'\x1f\x8b')
+    entity=gzip.decompress(raw)
+    assert entity.startswith(b'PK\x03\x04')
+    return entity,'GZIP_CONTENT_CODING'
 
 
 async def connected_flow(page,cfg,base,output,proof,opened):
@@ -211,7 +226,18 @@ async def connected_flow(page,cfg,base,output,proof,opened):
     docx_path=output/'ui-client-reply-r3.docx'
     await download.save_as(str(docx_path))
     raw=docx_path.read_bytes()
-    assert hashlib.sha256(raw).hexdigest()==hashlib.sha256(await export_response.body()).hexdigest()
+    response_body=await export_response.body()
+    response_path=output/'ui-http-body-r3.bin'
+    response_path.write_bytes(response_body)
+    trace['download_transport']={'download_sha256':hashlib.sha256(raw).hexdigest(),
+        'download_bytes':len(raw),'download_prefix_hex':raw[:8].hex(),
+        'HTTP_body_file':response_path.name,'HTTP_body_sha256':hashlib.sha256(response_body).hexdigest(),
+        'HTTP_body_bytes':len(response_body),'HTTP_body_prefix_hex':response_body[:8].hex(),
+        'content_encoding':export_response.headers.get('content-encoding',''),
+        'content_type':export_response.headers.get('content-type','')}
+    entity,coding=docx_entity_body(response_body,trace['download_transport']['content_encoding'])
+    trace['download_transport'].update(coding=coding,entity_sha256=hashlib.sha256(entity).hexdigest())
+    assert hashlib.sha256(raw).hexdigest()==hashlib.sha256(entity).hexdigest()
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         assert archive.testzip() is None
         xml=archive.read('word/document.xml')

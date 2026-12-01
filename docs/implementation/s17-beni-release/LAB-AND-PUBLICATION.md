@@ -248,3 +248,14 @@ existing server-only privileges and encrypted response contract unchanged.
 It is separately hashed in the baseline manifest, not added to the151/152
 release SQL delta. The actual failed response and unchanged WAITING_INPUT
 parent are retained; source inclusion alone is not a connected runtime PASS.
+
+The next run completed the continuation and both UI saves, but the new raw
+HTTP-body/download byte comparison failed. The actual UI Word file is a valid
+ZIP and contains the exact saved r3 text with both edits; the captured response
+body had not been retained. Keep that RED. The harness now retains the exact
+same-response binary separately as a diagnostic and compares the downloaded
+entity bytes strictly. Gzip decoding is allowed only with both the explicit
+gzip Content-Encoding and matching magic; unknown formats, decompression
+errors and differing entity bytes fail. All Word/XML assertions remain. This
+is a test-capture hypothesis until the actual two byte sequences prove it,
+not a product fix or a semantic-only replacement for byte equality.

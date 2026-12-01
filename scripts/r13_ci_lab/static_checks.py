@@ -13,6 +13,21 @@ from schema import ROOT, manifest, sources, statement_text
 
 
 class StaticChecks(unittest.TestCase):
+    def test_beni_download_compares_exact_entity_bytes(self):
+        import gzip
+        from scripts.s17_beni_lab.browser import docx_entity_body
+        entity = b'PK\x03\x04synthetic-transport-probe'
+        self.assertEqual(docx_entity_body(entity, ''), (entity, 'ZIP_ENTITY'))
+        self.assertEqual(docx_entity_body(entity, 'gzip'), (entity, 'ZIP_ENTITY'))
+        self.assertEqual(docx_entity_body(gzip.compress(entity), 'gzip'),
+                         (entity, 'GZIP_CONTENT_CODING'))
+        for body, encoding in [(gzip.compress(entity), ''),
+                               (b'not a ZIP', 'gzip'),
+                               (gzip.compress(b'not a ZIP'), 'gzip')]:
+            with self.subTest(encoding=encoding, prefix=body[:2].hex()):
+                with self.assertRaises((AssertionError, OSError)):
+                    docx_entity_body(body, encoding)
+
     def test_transport_regression_keeps_production_guard_enabled(self):
         tree = ast.parse((runner.HERE / 'runner.py').read_text())
         settings = next(ast.literal_eval(n.value) for n in ast.walk(tree)
