@@ -139,3 +139,15 @@ d90995dea85175a475aabae05aff65a803a0258e:frontend-v2-ng/tests/live-n10-profile-u
 d90995dea85175a475aabae05aff65a803a0258e:tests/n10_profile_browser_server.py:generic-api-key:30
 d90995dea85175a475aabae05aff65a803a0258e:tests/n10_profile_browser_server.py:generic-api-key:33
 d90995dea85175a475aabae05aff65a803a0258e:tests/n10_profile_browser_server.py:generic-api-key:34
+
+# S17 transport-only child false positives (2026-12-01). These exact six
+# immutable source lines assign literal s17-synthetic-disabled placeholders
+# (sk-s17-synthetic-disabled for the model key), never usable credentials.
+# The child intentionally cannot inherit real native-lab SDK keys; the existing
+# production-DB and N09 network guards remain enabled. No file/rule-wide ignore.
+73c3987feff5d1c02877e59b8adad31a8f6cc6b4:scripts/r13_ci_lab/runner.py:generic-api-key:575
+73c3987feff5d1c02877e59b8adad31a8f6cc6b4:scripts/r13_ci_lab/runner.py:generic-api-key:576
+73c3987feff5d1c02877e59b8adad31a8f6cc6b4:scripts/r13_ci_lab/runner.py:generic-api-key:577
+73c3987feff5d1c02877e59b8adad31a8f6cc6b4:scripts/r13_ci_lab/runner.py:generic-api-key:578
+73c3987feff5d1c02877e59b8adad31a8f6cc6b4:scripts/r13_ci_lab/runner.py:generic-api-key:580
+73c3987feff5d1c02877e59b8adad31a8f6cc6b4:scripts/r13_ci_lab/runner.py:generic-api-key:581
