@@ -1209,6 +1209,18 @@ async def lista_agenata():
 @limiter.limit("15/minute")
 async def run_agent(req: AgentReq, request: Request, user=Depends(PermissionService.require("multi_agent"))):
     """Pokreće izabrani agent ili automatski bira najprikladniji."""
+    # Recovery does not implement S14/S15 preparation or continuation.
+    # Cached newer clients must never become an unrelated legacy model job.
+    try:
+        incoming = await request.json()
+    except Exception:
+        raise HTTPException(status_code=409, detail={"reason": "S17_RECOVERY_PREPARATION_UNAVAILABLE",
+            "poruka": "Priprema i nastavak novog posla nisu dostupni tokom ovog oporavka."}) from None
+    if not isinstance(incoming, dict) or incoming.get("namena") is not None or incoming.get("sacuvaj_pripremu") not in (None, False) or any(
+        incoming.get(key) is not None for key in ("nastavak_id", "nastavak_rev", "dopuna")
+    ):
+        raise HTTPException(status_code=409, detail={"reason": "S17_RECOVERY_PREPARATION_UNAVAILABLE",
+            "poruka": "Priprema i nastavak novog posla nisu dostupni tokom ovog oporavka."})
     supa = _get_supa()
     uid  = user["user_id"]
 
