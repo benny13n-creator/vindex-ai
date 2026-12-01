@@ -1884,6 +1884,11 @@ async def staging_approve(staging_id: str, request: Request, user: dict = Depend
     if not row_res.data:
         raise HTTPException(status_code=404, detail="Nacrt na čekanju nije pronađen.")
     staging_row = row_res.data
+    # S17 recovery snapshot retains the release's explicit new N07 hold.
+    # Historical approved reads and unrelated existing approvals stay intact.
+    detail = staging_row.get("quality_detail") or {}
+    if isinstance(detail, dict) and isinstance(detail.get("n06_client_reply"), dict) and staging_row.get("status") != "approved":
+        raise HTTPException(status_code=409, detail={"reason": "N07_NOT_AVAILABLE", "poruka": "Novo odobravanje ovog nacrta nije dostupno u ovom izdanju."})
     # C3b FINAL CLOSURE TASK-01: AI radni predlog se ne odobrava (nije dokument ni znanje); dokument za sud se odobra-
     # va po svom ugovoru (tačan tekst, procesne tačke, bez promocije) — `_odobri_dokument_za_sud`.
     if staging_row.get("tip") == _TIP_IZ_SPISA:
