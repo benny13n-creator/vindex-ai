@@ -559,7 +559,10 @@ def execute():
                 for name in ('application-desktop.png', 'application-working-back.png', 'application-390.png', 'application-failure.png', 'browser-proof.json'):
                     copied = compose(s, 'cp', f'app:/lab/control/browser-c{cycle}/' + name,
                                      str(browser_output / name), check=False)
-                    if copied.returncode and original == 0: original = 3
+                    # A failure screenshot exists only when browser assertions
+                    # fail. Its absence after PASS is expected; the three
+                    # successful renders and proof remain mandatory.
+                    if copied.returncode and name != 'application-failure.png' and original == 0: original = 3
             if original == 0:
                 regression = compose(s, 'exec', '-T', 'app', 'python', '-m', 'pytest',
                     'tests/test_release_storage_sdk_semantics.py', 'tests/test_intake_original_file_storage.py',

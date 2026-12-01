@@ -436,6 +436,15 @@ class Acceptance(unittest.TestCase):
             PROOF['historical_forged_parent'] = {'direct_authenticated_insert_status': attempt.status_code,
                 'legacy_13_4': 'FAIL_REMAINS_OPEN' if inserted else 'DENIED_IN_THIS_LAB_NO_HISTORICAL_REWRITE',
                 'beni_source_list_count_context_contained': True}
+            # The existing matter workspace is part of the panel's action
+            # path. Probe while the forged row still exists, before cleanup;
+            # containment of the derived list alone is insufficient.
+            workspace = ok(self.app('GET', '/api/predmeti/' + self.a['cases'][0]), (200,)).json()
+            workspace_ids = {r['id'] for r in workspace['dokumenti']}
+            contained = ids.isdisjoint(workspace_ids)
+            PROOF['historical_forged_parent']['linked_workspace_contains_foreign_row'] = not contained
+            PROOF['historical_forged_parent']['workspace_probe_before_forged_row_cleanup'] = True
+            self.assertTrue(contained, 'Historical 13.4 forged-parent row reaches the linked Beni matter workspace')
         finally:
             for row in inserted: ok(rest('DELETE', 'predmet_dokumenti?id=eq.' + row['id'], admin=True))
         ok(self.app('POST', '/api/beni/reconcile'), (200,))
