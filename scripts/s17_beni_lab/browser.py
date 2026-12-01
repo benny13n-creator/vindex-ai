@@ -29,7 +29,7 @@ async def verify(control,base,output):
         async with async_playwright() as pw:
             browser=await pw.chromium.launch(headless=True,env=env,downloads_path=temp,args=['--disable-background-networking','--disable-component-update','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'])
             context=await browser.new_context(viewport={'width':1440,'height':1000},reduced_motion='reduce')
-            entered=asyncio.Event();release=asyncio.Event();hold={'matter':None}
+            entered=asyncio.Event();release=asyncio.Event();drained=asyncio.Event();drained.set();hold={'matter':None}
             async def fence(route):
                 u=urlsplit(route.request.url)
                 if u.scheme not in ('http','https'):
@@ -38,7 +38,15 @@ async def verify(control,base,output):
                     forbidden.append(u.hostname);await route.abort();return
                 requests.append({'method':route.request.method,'path':u.path})
                 if hold['matter'] is not None and u.path=='/api/beni' and ('matter_id='+hold['matter']) in u.query:
-                    hold['matter']=None;response=await route.fetch();entered.set();await release.wait();await route.fulfill(response=response)
+                    hold['matter']=None;drained.clear()
+                    try:
+                        response=await route.fetch()
+                        # Retain the actual response bytes before the barrier;
+                        # APIResponse lifetime ends with its request context.
+                        status,headers,body=response.status,response.headers,await response.body()
+                        entered.set();await release.wait()
+                        await route.fulfill(status=status,headers=headers,body=body)
+                    finally:drained.set()
                 else:await route.continue_()
             await context.route('**/*',fence)
             await context.add_init_script('localStorage.setItem('+json.dumps(key)+','+json.dumps(json.dumps(cfg['session']))+');')
@@ -118,7 +126,7 @@ async def verify(control,base,output):
                 except Exception:pass  # Preserve the original application failure.
                 raise
             finally:
-                release.set();await context.close();await browser.close()
+                release.set();await asyncio.wait_for(drained.wait(),20);await context.close();await browser.close()
                 proof['browser_closed']=True
                 proof['screenshots']=[{'file':p.name,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(output.glob('*.png'))]
                 (output/'browser-proof.json').write_text(json.dumps(proof,ensure_ascii=False,indent=2))

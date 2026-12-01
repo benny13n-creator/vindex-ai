@@ -467,10 +467,14 @@ class Acceptance(unittest.TestCase):
         active = ok(self.app('GET', '/api/beni'), (200,)).json()
         self.assertTrue(any(i['task_id'] == fresh['staging_id'] and i['state'] == 'READY_FOR_REVIEW' for i in active['items']))
         question = next(i for i in active['items'] if i['task_id'] == self.recovery_task)
+        # Reserve a real empty matter for the A→B response oracle. Later R4
+        # source tests legitimately create work in a['cases'][1].
+        empty_context = native().table('predmeti').insert({
+            'user_id': self.a['id'], 'naziv': 'SYNTHETIC reserved empty browser context'}).execute().data[0]['id']
         session = login(self.a)  # private runtime only, never acceptance JSON/log
         browser = {'session': session, 'other_session': login(self.b), 'actor_id': self.a['id'], 'other_actor_id': self.b['id'],
             'other_actor_matter_id': self.b['cases'][0], 'matter_id': question['predmet_id'], 'question_task_id': question['task_id'],
-            'question_item_id': question['id'], 'ready_draft_id': ready['id'], 'other_matter_id': self.a['cases'][1]}
+            'question_item_id': question['id'], 'ready_draft_id': ready['id'], 'other_matter_id': empty_context}
         (CONTROL / 'browser-session.json').write_text(json.dumps(browser)); (CONTROL / 'browser-session.json').chmod(0o600)
 
 
