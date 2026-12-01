@@ -89,3 +89,12 @@ not authorize production DDL or a dependent runtime merge/deploy, does not
 close N07/R13.4/P/N12, and does not prove BENI_COMPLETE or native speech.
 
 The browser binary directory has its own unique run/attempt path beneath RUNNER_TEMP and an external ownership marker written before installation. Cleanup removes only that exact directory after browser exit; no shared HOME/browser cache is targeted.
+
+After a later12-node native PASS, host UI verification correctly refused a
+root-produced0600 session file. That denied file is neither re-read through a
+different mechanism nor made more permissive. In the next disposable lab,
+only the one-shot acceptance producer runs as the current runner's numeric
+UID:GID, after checking ownership of its existing control parent. The newly
+created session retains0600 and belongs to its intended host consumer. The
+API container's OS identity, DB roles, Auth checks and host ACLs are unchanged;
+the producer identity and parent owner are recorded without session content.

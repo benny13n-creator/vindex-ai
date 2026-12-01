@@ -358,6 +358,26 @@ def service_identity(s, name):
     return {'started_at': row['State']['StartedAt'], 'host_pid': row['State']['Pid']}
 
 
+def acceptance_command(s):
+    if SUITE != 'beni':
+        return ['exec', '-T', 'app', 'python', 'scripts/r13_ci_lab/acceptance.py']
+    # The next disposable driver's private0600 session belongs to its intended
+    # host browser consumer from creation. Do not change an existing file/ACL
+    # or the long-running API service identity to make a denied read succeed.
+    control = Path(s['folder']) / 'control'
+    assert control.is_dir() and not control.is_symlink()
+    owner = control.stat(); uid, gid = os.getuid(), os.getgid()
+    assert owner.st_uid == uid, 'Private control directory must belong to this runner'
+    save(f"acceptance-producer-c{s['cycle']}.json", {
+        'producer_numeric_uid': uid, 'producer_numeric_gid': gid,
+        'control_owner_uid': owner.st_uid, 'control_owner_gid': owner.st_gid,
+        'override_scope': 'next owned one-shot acceptance producer only',
+        'app_service_user_configuration_changed': False, 'database_role_changed': False,
+        'private_session_mode': '0600; unchanged', 'old_denied_file_read_or_changed': False})
+    return ['run', '--rm', '--no-deps', '--user', f'{uid}:{gid}',
+            'app', 'python', 'scripts/s17_beni_lab/acceptance.py']
+
+
 def service_ready(s, name):
     """Bounded service-readiness probe; never acceptance retries."""
     code = '''import os,time,urllib.request
@@ -527,8 +547,7 @@ def execute():
             control_thread = threading.Thread(target=controller, args=(s, stopped), daemon=True)
             control_thread.start()
             try:
-                test = compose(s, *(['run', '--rm', '--no-deps'] if SUITE == 'beni' else ['exec', '-T']),
-                               'app', 'python', 'scripts/s17_beni_lab/acceptance.py' if SUITE == 'beni' else 'scripts/r13_ci_lab/acceptance.py',
+                test = compose(s, *acceptance_command(s),
                                check=False, timeout=900 if SUITE == 'beni' else 600)
             finally:
                 stopped.set(); control_thread.join(5)
