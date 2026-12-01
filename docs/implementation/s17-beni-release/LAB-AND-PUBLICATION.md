@@ -185,3 +185,21 @@ API container's OS identity, DB roles, Auth checks and host ACLs are unchanged;
 the producer identity and parent owner are recorded without session content.
 
 The previous host UI client received connection-refused despite a configured published port and successful native internal API probes. Its RED remains evidence. The selected test-only correction is a single explicit client placement inside the existing owned TEST container, using the unchanged loopback fence and browser assertions; there is no runtime fallback, additional network, service or image family, proxy/tunnel or sandbox/capability change. Playwright lists Debian12/13 as supported: https://playwright.dev/python/docs/intro . This does not upgrade production configuration parity.
+
+R6 upgrade qualification archives the exact PR base main and verifies its
+dependency files against the candidate image. Only the owned app container
+switches code; Auth, PostgreSQL, PostgREST and Storage remain the same real
+services. Imported application file paths and hashes identify the code used
+in A (old app/baseline), B (old app/release SQL), C (candidate/release SQL)
+and D (old app again with retained release SQL). D records both attempted
+mutations and independent persisted readback before asserting safety. These
+are executable probes, not an assertion that rollback is already qualified.
+
+The five `LAB_BASELINE_R6_*` source fragments are explicitly selected existing
+column/RPC dependencies for old common paths. Their full-source and executed
+fragment hashes are separate from the exact151+152 release bundle. Effective
+production RPC bodies have not been established by those source selections.
+Four precommitted missing/partial/wrong-definition fixtures must reject that
+unchanged release bundle without changing their native catalog or sentinel
+readback. Only exact owned fixture cleanup is allowed; an unexpected result
+stops the cycle and retains the failure.

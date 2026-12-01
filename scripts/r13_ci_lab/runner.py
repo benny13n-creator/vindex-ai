@@ -21,7 +21,7 @@ import socket
 import xml.etree.ElementTree as ET
 import urllib.request
 import yaml
-from schema import ROOT, manifest, sources, statement_text, statements, projection_manifest
+from schema import ROOT, manifest, sources, statement_text, statements, baseline_statements, projection_manifest
 
 HERE = Path(__file__).resolve().parent
 LOCK = json.loads((HERE / 'sources.json').read_text())
@@ -351,7 +351,9 @@ def service_ready(s, name):
     code = '''import os,time,urllib.request
 service=os.environ['R13_PROBE_SERVICE']
 urls={'app':['http://app:8000/api/version'],
-      'rest':['http://api-gw:8000/rest/v1/beni_projection?select=id&limit=1'],
+      'rest':['http://api-gw:8000/rest/v1/beni_projection?select=id,user_id,predmet_id,task_id,record_type,scope,version,payload,read_version&limit=1'],
+      'rest-baseline':['http://api-gw:8000/rest/v1/predmeti?select=id,observation_version&limit=1',
+                       'http://api-gw:8000/rest/v1/predmet_dokumenti?select=id,tekst_sadrzaj&limit=1'],
       'auth':['http://api-gw:8000/auth/v1/health','http://api-gw:8000/auth/v1/admin/users?page=1&per_page=1']}[service]
 headers={'apikey':os.environ['SUPABASE_SERVICE_KEY'],'Authorization':'Bearer '+os.environ['SUPABASE_SERVICE_KEY']}
 end=time.monotonic()+40
@@ -502,7 +504,7 @@ def execute():
             compose(s, 'up', '-d', '--pull', 'never', 'db', 'auth', 'rest', 'storage', 'api-gw', timeout=300)
             verify(s); ready(s)
             save(f'operational-c{cycle}.json', {'status': 'LAB_OPERATIONAL', 'project': s['project']})
-            for label, text in statements():
+            for label, text in (baseline_statements() if SUITE == 'beni' else statements()):
                 try:
                     sql(s, text)
                 except Exception:
@@ -516,7 +518,31 @@ def execute():
             save(f'roles-c{cycle}.json', {'actual_sql': identities.strip(),
                  'app_and_worker': 'service_role via real Supabase client; not separate invented DB roles'})
             sql(s, "NOTIFY pgrst, 'reload schema';")
-            compose(s, 'up', '-d', 'app', timeout=90)
+            if SUITE == 'beni':
+                from scripts.s17_beni_lab import upgrade_runtime
+                from scripts.s17_beni_lab.upgrade_schema import SQLResult, LabContext, run_negative_preflights
+                from scripts.s17_beni_lab.release_schema import package_bytes
+                def execute_upgrade_sql(text):
+                    verify(s)
+                    result = compose(s, 'exec', '-T', 'db', 'psql', '-U', 'postgres', '-d', 'postgres',
+                        '-v', 'ON_ERROR_STOP=1', '-q', data=text, check=False)
+                    return SQLResult(result.returncode, result.stdout, result.stderr)
+                release = package_bytes()
+                negative = run_negative_preflights(execute_upgrade_sql,
+                    LabContext(s['project'], ownership_verified=True, internal_network=True),
+                    release, hashlib.sha256(release).hexdigest())
+                save(f'upgrade-preflight-c{cycle}.json', negative)
+                sql(s, "NOTIFY pgrst, 'reload schema';")
+                assert service_ready(s, 'rest-baseline'), 'Baseline REST schema not visible'
+                upgrade_runtime.prepare(sys.modules[__name__], s)
+                upgrade_runtime.switch(sys.modules[__name__], s, old=True)
+                upgrade_runtime.phase(sys.modules[__name__], s, 'A')
+                sql(s, release.decode('utf-8'))
+                assert service_ready(s, 'rest'), 'Exact release schema not visible through REST'
+                upgrade_runtime.phase(sys.modules[__name__], s, 'B')
+                upgrade_runtime.switch(sys.modules[__name__], s, old=False)
+            else:
+                compose(s, 'up', '-d', 'app', timeout=90)
             verify(s)
             freeze = compose(s, 'exec', '-T', 'app', 'python', '-m', 'pip', 'freeze', '--all').stdout.splitlines()
             save(f'python-packages-c{cycle}.json', {'packages': freeze, 'dev_tooling': lab_pins})
@@ -542,6 +568,11 @@ def execute():
                     if source.is_file(): shutil.copyfile(source, docx_dir / name)
                     elif original == 0: raise RuntimeError('Mandatory synthetic DOCX export missing: ' + name)
             if original == 0 and SUITE == 'beni':
+                # C is the actual candidate acceptance above. D returns to
+                # exact old main with retained SQL; unsafe writes must fail.
+                upgrade_runtime.switch(sys.modules[__name__], s, old=True)
+                upgrade_runtime.phase(sys.modules[__name__], s, 'D')
+                upgrade_runtime.switch(sys.modules[__name__], s, old=False)
                 # Real login/session is shared only through the owned private
                 # control directory. It is never an exported evidence file.
                 browser_output = RESULTS / f'browser-c{cycle}'; browser_output.mkdir()

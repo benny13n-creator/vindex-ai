@@ -77,18 +77,28 @@ def manifest():
             for p in sources()]
     if os.environ.get('R13_LAB_SUITE') == 'beni':
         from scripts.s17_beni_lab.release_schema import manifest as release_manifest
+        from scripts.s17_beni_lab.upgrade_schema import baseline_manifest
+        baseline.extend(baseline_manifest())
         baseline.append(release_manifest())
     return baseline
 
 
-def statements():
+def baseline_statements():
     for path in sources():
         yield path.relative_to(ROOT).as_posix(), statement_text(path)
     if os.environ.get('R13_LAB_SUITE') == 'beni':
-        from scripts.s17_beni_lab.release_schema import package_bytes
         # Baseline column is already PRESENT in approved production M02. It
         # is not a release delta, and is separate from exact release bytes.
         yield PROJECTION_LABEL, PROJECTION_SQL
+        from scripts.s17_beni_lab.upgrade_schema import baseline_fragments
+        for item in baseline_fragments():
+            yield item['label'], item['sql']
+
+
+def statements():
+    yield from baseline_statements()
+    if os.environ.get('R13_LAB_SUITE') == 'beni':
+        from scripts.s17_beni_lab.release_schema import package_bytes
         yield 'S17_EXACT_RELEASE_PACKAGE', package_bytes().decode('utf-8')
 
 

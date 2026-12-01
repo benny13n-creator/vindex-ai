@@ -14,7 +14,13 @@ def test_lab_consumes_the_exact_complete_release_bytes(monkeypatch):
     assert text.encode('utf-8') == release.package_bytes()
     assert not any('proposed_n07_atomic_source_decisions' in label for label, _ in chunks)
     assert not any('151_' in label or '152_' in label for label, _ in chunks[:-1])
-    assert chunks[-2][0] == schema.PROJECTION_LABEL  # baseline, not hidden release delta
+    labels = [label for label, _ in chunks[:-1]]
+    assert schema.PROJECTION_LABEL in labels  # baseline, not hidden release delta
+    from scripts.s17_beni_lab.upgrade_schema import baseline_fragments
+    fragments = baseline_fragments()
+    assert [label for label in labels if label.startswith('LAB_BASELINE_R6_')] == [x['label'] for x in fragments]
+    for item in fragments:
+        assert (item['label'], item['sql']) in chunks[:-1]
     manifest = release.manifest()
     assert hashlib.sha256(text.encode()).hexdigest() == manifest['package_sha256']
     assert [x['path'] for x in manifest['files']] == list(release.FILES)

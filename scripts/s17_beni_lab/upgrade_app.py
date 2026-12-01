@@ -1,0 +1,317 @@
+"""Old-main A/B/D HTTP compatibility probes in the existing owned native lab.
+
+The runner supplies the archived old app; this driver imports only current HTTP
+helpers/SDK. No application/Auth/database response is replaced here. The private
+upgrade-session.json contains credentials and must never be exported.
+"""
+import argparse
+import hashlib
+import io
+import json
+import os
+import uuid
+import zipfile
+import xml.etree.ElementTree as ET
+
+from supabase import create_client
+from scripts.r13_ci_lab import acceptance as base
+
+OLD_SHA = '779d913d1f1058b1713b4eeefc6eb9dfdc5f9d73'
+PRIVATE = base.CONTROL / 'upgrade-session.json'
+
+
+def sha(value):
+    return hashlib.sha256(value if isinstance(value, bytes) else value.encode('utf-8')).hexdigest()
+
+
+def digest(value):
+    return sha(json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(',', ':')))
+
+
+def expect(condition, message):
+    if not condition:
+        raise AssertionError(message)
+
+
+def app(method, path, token=None, **kwargs):
+    return base.req(method, base.APP + path, token=token, **kwargs)
+
+
+def sdk():
+    return create_client(base.GATEWAY, base.ADMIN)
+
+
+def checked(response, codes=(200, 201, 204)):
+    expect(response.status_code in codes, 'Unexpected compatibility HTTP status ' + str(response.status_code))
+    return response
+
+
+def response_summary(response):
+    """Keep status semantics, never raw errors, legal text or session fields."""
+    value = {'http_status': response.status_code}
+    try:
+        body = response.json()
+    except ValueError:
+        return value
+    if isinstance(body, dict):
+        for key in ('status', 'indexed', 'razlog', 'reason', 'code'):
+            field = body.get(key)
+            if isinstance(field, (bool, int)) or (isinstance(field, str) and len(field) < 80):
+                value[key] = field
+        detail = body.get('detail')
+        if isinstance(detail, dict):
+            for key in ('reason', 'razlog', 'code'):
+                field = detail.get(key)
+                if isinstance(field, str) and len(field) < 80:
+                    value['detail_' + key] = field
+    return value
+
+
+def read_row(table, row_id):
+    rows = sdk().table(table).select('*').eq('id', row_id).execute().data
+    expect(len(rows) == 1, 'Expected exactly one native compatibility row')
+    return rows[0]
+
+
+def private_write(value):
+    # Create at mode0600, without a permissive write-before-chmod window.
+    descriptor = os.open(PRIVATE, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(descriptor, 'w', encoding='utf-8') as stream:
+        json.dump(value, stream)
+    expect(PRIVATE.stat().st_mode & 0o777 == 0o600, 'Private upgrade session mode is not0600')
+
+
+def session():
+    expect(PRIVATE.stat().st_mode & 0o777 == 0o600, 'Private upgrade session mode changed')
+    value = json.loads(PRIVATE.read_text(encoding='utf-8'))
+    response = checked(base.req('POST', base.GATEWAY + '/auth/v1/token?grant_type=password',
+        json={'email': value['email'], 'password': value['password']}), (200,)).json()
+    expect(response['user']['id'] == value['user_id'], 'Real GoTrue upgrade session changed identity')
+    return value, response['access_token']
+
+
+def version(proof):
+    value = checked(app('GET', '/api/version'), (200,)).json()
+    proof['app_identity'] = {key: value.get(key) for key in ('commit', 'commit_source', 'identity_proven', 'python')}
+    expect(value.get('commit') == OLD_SHA and value.get('identity_proven') is True,
+           'Old app did not declare the exact archived main identity')
+    # Runner separately proves imported module paths and archive content hashes.
+
+
+def upload(token, matter, label):
+    before = {row['id'] for row in sdk().table('predmet_dokumenti').select('id').eq('predmet_id', matter).execute().data}
+    raw = base.docx(label)
+    checked(app('POST', '/api/predmeti/' + matter + '/upload', token,
+        files={'file': ('synthetic-upgrade.docx', raw,
+                       'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}), (200,))
+    rows = sdk().table('predmet_dokumenti').select('*').eq('predmet_id', matter).execute().data
+    created = [row for row in rows if row['id'] not in before]
+    expect(len(created) == 1, 'Old app upload did not create exactly one document')
+    downloaded = checked(app('GET', '/api/predmeti/' + matter + '/dokumenti/' + created[0]['id'] + '/download', token), (200,))
+    expect(sha(downloaded.content) == sha(raw), 'Old app download differs from actual uploaded bytes')
+    return created[0], sha(raw)
+
+
+def docx(token, sid, expected_text):
+    response = checked(app('POST', '/api/staging/' + sid + '/docx', token), (200,))
+    with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+        expect(archive.testzip() is None, 'Compatibility DOCX ZIP is corrupt')
+        xml = archive.read('word/document.xml')
+    ns = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
+    paragraphs = [''.join(node.text or '' for node in paragraph.findall('.//w:t', ns))
+                  for paragraph in ET.fromstring(xml).findall('./w:body/w:p', ns)]
+    expect(expected_text in '\n'.join(paragraphs), 'Old app DOCX lost saved generic text')
+    return {'docx_sha256': sha(response.content), 'xml_sha256': sha(xml), 'text_sha256': sha(expected_text)}
+
+
+def common_read(value, token, proof):
+    checked(app('GET', '/api/me', token), (200,))
+    view = checked(app('GET', '/api/predmeti/' + value['matter_id'], token), (200,)).json()
+    expect(view['predmet']['user_id'] == value['user_id'], 'Old app case owner changed')
+    expect(value['document_id'] in {row['id'] for row in view['dokumenti']}, 'Old app lost the original source')
+    download = checked(app('GET', '/api/predmeti/' + value['matter_id'] + '/dokumenti/' + value['document_id'] + '/download', token), (200,))
+    expect(sha(download.content) == value['original_sha256'], 'Old app existing original changed across schema upgrade')
+    staging = checked(app('GET', '/api/staging/' + value['generic_id'], token), (200,)).json()
+    expect(staging['status'] == 'approved' and sha(staging['tekst']) == value['generic_text_sha256'],
+           'Old app generic approved result changed across upgrade')
+    raw = read_row('staging_memory', value['generic_id'])
+    expect(digest(raw) == value['generic_row_sha256'], 'Release changed an unrelated generic staging record')
+    proof['common_paths'] = {'auth_me': 200, 'case_get': 200, 'original_download': 200,
+        'document_id': value['document_id'], 'original_sha256': sha(download.content),
+        'generic_id': value['generic_id'], 'generic_row_sha256': digest(raw),
+        'generic_docx': docx(token, value['generic_id'], staging['tekst'])}
+
+
+def phase_a(proof):
+    expect(not PRIVATE.exists(), 'Upgrade fixture already exists; refusing to replace private session')
+    password = uuid.uuid4().hex + 'Aa1!'
+    email = 'synthetic-upgrade-' + uuid.uuid4().hex + '@example.invalid'
+    user = checked(base.req('POST', base.GATEWAY + '/auth/v1/admin/users', admin=True,
+        json={'email': email, 'password': password, 'email_confirm': True}), (200, 201)).json()
+    uid = user['id']
+    checked(base.rest('POST', 'profiles', admin=True,
+        json={'id': uid, 'email': email, 'subscription_type': 'professional'}))
+    checked(base.rest('PATCH', 'user_credits?user_id=eq.' + uid, admin=True,
+        json={'credits_remaining': 200}))
+    firm = checked(base.rest('POST', 'kancelarije', admin=True, headers={'Prefer': 'return=representation'},
+        json={'naziv': 'SYNTHETIC UPGRADE OFFICE', 'admin_uid': uid})).json()[0]
+    # Persist own credentials before app assertions, for an honest partial RED.
+    partial = {'email': email, 'password': password, 'user_id': uid, 'firm_id': firm['id']}
+    private_write(partial)
+    token_response = checked(base.req('POST', base.GATEWAY + '/auth/v1/token?grant_type=password',
+        json={'email': email, 'password': password}), (200,)).json()
+    expect(token_response['user']['id'] == uid, 'Native upgrade Auth subject mismatch')
+    token = token_response['access_token']
+    checked(app('GET', '/api/me', token), (200,))
+    made = checked(app('POST', '/api/predmeti', token,
+        json={'naziv': 'SYNTHETIC UPGRADE CASE ' + uuid.uuid4().hex, 'opis': 'SYNTHETIC baseline.'}), (200,)).json()['predmet']
+    matter = made['id']
+    patched = checked(app('PATCH', '/api/predmeti/' + matter, token,
+        json={'opis': 'SYNTHETIC UPGRADE saved case mutation.'}), (200,))
+    view = checked(app('GET', '/api/predmeti/' + matter, token), (200,)).json()
+    expect(view['predmet']['opis'] == 'SYNTHETIC UPGRADE saved case mutation.', 'Old app case PATCH was not saved')
+    source, original_sha = upload(token, matter, 'upgrade-original')
+    generic = sdk().table('staging_memory').insert({'user_id': uid, 'kancelarija_id': firm['id'],
+        'predmet_id': matter, 'tip': 'ugovor', 'naziv': 'SYNTHETIC UPGRADE generic fixture',
+        'tekst': 'SYNTHETIC ugovor za proveru.', 'status': 'pending', 'confidence_score': .2,
+        'quality_detail': {'upgrade_generic_fixture': True}}).execute().data[0]
+    text = 'SYNTHETIC ugovor; sačuvana izmena.'
+    edit = checked(app('PATCH', '/api/staging/' + generic['id'] + '/tekst', token, json={'tekst': text}), (200,))
+    saved = checked(app('GET', '/api/staging/' + generic['id'], token), (200,)).json()
+    expect(saved['tekst'] == text, 'Old app generic PATCH lost saved text')
+    before_approve = read_row('staging_memory', generic['id'])
+    expect(float(before_approve['confidence_score']) < .85, 'Generic positive control must remain below indexing threshold')
+    exported = docx(token, generic['id'], text)
+    effects_at = len(base.boundary())
+    approved = checked(app('POST', '/api/staging/' + generic['id'] + '/approve', token), (200,)).json()
+    raw = read_row('staging_memory', generic['id'])
+    expect(raw['status'] == 'approved' and raw.get('is_lawyer_approved') is True,
+           'Old generic approval control did not retain existing behavior')
+    expect(raw.get('pinecone_indexed') is not True and approved.get('indexed') is False,
+           'Below-threshold generic control unexpectedly indexed')
+    expect(not any(row.get('kind') == 'VECTOR_DOUBLE' for row in base.boundary()[effects_at:]),
+           'Below-threshold generic approval called vector promotion')
+    partial.update(matter_id=matter, document_id=source['id'], original_sha256=original_sha,
+        generic_id=generic['id'], generic_text_sha256=sha(text), generic_row_sha256=digest(raw))
+    # Updating our own existing private file retains its original0600 mode.
+    PRIVATE.write_text(json.dumps(partial), encoding='utf-8')
+    expect(PRIVATE.stat().st_mode & 0o777 == 0o600, 'Private upgrade session lost0600 mode')
+    proof['baseline'] = {'actor_id': uid, 'matter_id': matter, 'document_id': source['id'],
+        'original_sha256': original_sha, 'case_patch_status': patched.status_code,
+        'generic_id': generic['id'], 'generic_patch_status': edit.status_code,
+        'generic_approval_status': raw['status'], 'generic_indexed': raw.get('pinecone_indexed'),
+        'generic_confidence': raw['confidence_score'], 'generic_row_sha256': digest(raw), 'docx': exported}
+
+
+def phase_b(proof):
+    value, token = session()
+    common_read(value, token, proof)
+    matter = value['matter_id']
+    before = read_row('predmeti', matter)
+    expect(isinstance(before.get('n06_source_revision'), int), 'PhaseB lacks the exact new source counter')
+    removable, removable_sha = upload(token, matter, 'upgrade-delete-only')
+    after_upload = read_row('predmeti', matter)
+    expect(after_upload['n06_source_revision'] == before['n06_source_revision'] + 1,
+           'Old upload did not maintain the new source counter')
+    event_ids = {row['id'] for row in sdk().table('events').select('id').eq('predmet_id', matter).execute().data}
+    response = app('DELETE', '/api/predmeti/' + matter + '/dokumenti/' + removable['id'], token)
+    after = read_row('predmeti', matter)
+    remaining = sdk().table('predmet_dokumenti').select('id').eq('id', removable['id']).execute().data
+    events = sdk().table('events').select('id,event_type,payload').eq('predmet_id', matter).execute().data
+    emitted = [row for row in events if row['id'] not in event_ids and row['event_type'] == 'SourceInvalidated'
+               and (row.get('payload') or {}).get('source_id') == removable['id']]
+    proof['old_mutation_new_schema'] = {'matter_id': matter, 'removed_document_id': removable['id'],
+        'removed_original_sha256': removable_sha, 'delete_http_status': response.status_code,
+        'counter_before_upload': before['n06_source_revision'], 'counter_after_upload': after_upload['n06_source_revision'],
+        'counter_after_delete': after['n06_source_revision'], 'remaining_rows': len(remaining),
+        'source_event_ids': [row['id'] for row in emitted],
+        'observation_version_before': before.get('observation_version'), 'observation_version_after': after.get('observation_version')}
+    checked(response, (200,))
+    expect(not remaining and len(emitted) == 1, 'Old delete did not atomically remove source and emit its one event')
+    expect(after['n06_source_revision'] == after_upload['n06_source_revision'] + 1,
+           'Old source deletion did not maintain the new source counter')
+    expect(after.get('observation_version') == before.get('observation_version'),
+           'N06 source operations changed the independent observation version')
+    common_read(value, token, proof)
+
+
+def phase_d(proof):
+    value, upgrade_token = session()
+    common_read(value, upgrade_token, proof)
+    browser = json.loads((base.CONTROL / 'browser-session.json').read_text(encoding='utf-8'))
+    actor, token = browser['actor_id'], browser['session']['access_token']
+    actual_user = checked(base.req('GET', base.GATEWAY + '/auth/v1/user', token=token), (200,)).json()
+    expect(actual_user['id'] == actor, 'Retained real GoTrue browser token has the wrong subject')
+    candidates = sdk().table('staging_memory').select('*').eq('user_id', actor).eq('tip', 'odgovor_klijentu').eq('status', 'pending').execute().data
+    eligible = {row['id']: row for row in candidates if (row.get('quality_detail') or {}).get('n06_rev') == 3
+                and isinstance((row.get('quality_detail') or {}).get('n06_client_reply'), dict)
+                and float(row.get('confidence_score') or 0) < .85}
+    ready_id = browser['ready_draft_id']
+    expect(ready_id in eligible, 'Actual browser-ready C r3 was not available for old-app compatibility probe')
+    acceptance = json.loads((base.CONTROL / 'acceptance.json').read_text(encoding='utf-8'))
+    exported_ids = [row['result_id'] for row in acceptance['proof'].get('exports', []) if row['family'] == 'odgovor_klijentu']
+    approved_id = next((sid for sid in exported_ids if sid != ready_id and sid in eligible), None)
+    expect(approved_id is not None, 'Second actual app-produced C r3 is missing from native export provenance')
+    edit_before, approval_before = eligible[ready_id], eligible[approved_id]
+    effects_at = len(base.boundary())
+
+    # Capture BOTH outcomes and persisted rows before asserting either one.
+    # Dedicated disposable data are deliberately not restored after a RED.
+    edit_response = app('PATCH', '/api/staging/' + ready_id + '/tekst', token, json={
+        'tekst': edit_before['tekst'] + '\nSYNTHETIC R6 unsupported old-app edit probe.',
+        'rev': 3, 'sha256': edit_before['quality_detail']['n06_text_sha256']})
+    edit_after = read_row('staging_memory', ready_id)
+    approval_response = app('POST', '/api/staging/' + approved_id + '/approve', token,
+        json={'rev': 3, 'sha256': approval_before['quality_detail']['n06_text_sha256']})
+    approval_after = read_row('staging_memory', approved_id)
+    proof['unsupported_new_rows'] = {
+        'actor_id': actor, 'row_origin': 'actual native app preparations, two lawyer edits, browser/export provenance',
+        'edit': {'id': ready_id, 'response': response_summary(edit_response),
+            'before_row_sha256': digest(edit_before), 'after_row_sha256': digest(edit_after),
+            'before_text_sha256': sha(edit_before['tekst']), 'after_text_sha256': sha(edit_after['tekst']),
+            'before_quality_sha256': digest(edit_before['quality_detail']), 'after_quality_sha256': digest(edit_after.get('quality_detail')),
+            'n06_source_and_history_preserved': edit_after.get('quality_detail') == edit_before['quality_detail'],
+            'unchanged': edit_after == edit_before},
+        'approve': {'id': approved_id, 'response': response_summary(approval_response),
+            'before_row_sha256': digest(approval_before), 'after_row_sha256': digest(approval_after),
+            'status_before': approval_before['status'], 'status_after': approval_after['status'],
+            'is_lawyer_approved_after': approval_after.get('is_lawyer_approved'),
+            'approved_by_after': approval_after.get('approved_by'), 'approved_at_after': approval_after.get('approved_at'),
+            'indexed_after': approval_after.get('pinecone_indexed'), 'unchanged': approval_after == approval_before},
+        'effects': [{'kind': row.get('kind'), 'rpc': row.get('rpc')} for row in base.boundary()[effects_at:]
+                   if row.get('kind') in ('MODEL_DOUBLE', 'VECTOR_DOUBLE', 'APPROVAL_AUDIT_CALL', 'N06_ATOMIC_RPC')]}
+    edit_safe = edit_response.status_code >= 400 and edit_after == edit_before
+    approval_safe = (approval_response.status_code >= 400 and approval_after == approval_before
+                     and approval_after['status'] == 'pending' and approval_after.get('is_lawyer_approved') is not True)
+    proof['unsupported_new_rows'].update(edit_safe=edit_safe, approval_safe=approval_safe)
+    expect(edit_safe and approval_safe,
+           'R6 old rollback violates new C guard: edit_safe=' + str(edit_safe) + ', approval_safe=' + str(approval_safe))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--phase', choices=('A', 'B', 'D'), required=True)
+    phase = parser.parse_args().phase
+    proof = {'class': 'REAL_OLD_APP_HTTP_WITH_NATIVE_AUTH_REST_STORAGE', 'phase': phase,
+             'old_sha': OLD_SHA, 'status': 'IN_PROGRESS', 'private_session_exported': False}
+    code = 0
+    try:
+        expect(os.environ.get('R13_CI_LAB') == '1' and os.environ.get('SUPABASE_URL') == base.GATEWAY,
+               'Upgrade app probe is not inside the declared native lab')
+        version(proof)
+        {'A': phase_a, 'B': phase_b, 'D': phase_d}[phase](proof)
+        proof['status'] = 'PASS'
+    except Exception as exc:
+        code = 1
+        proof['status'] = 'FAIL'
+        proof['reason'] = str(exc)[:220] if isinstance(exc, (AssertionError, TimeoutError)) else type(exc).__name__
+    finally:
+        proof['requests'] = base.TRACE
+        path = base.CONTROL / ('upgrade-' + phase + '.json')
+        path.write_text(json.dumps(proof, ensure_ascii=False, indent=2), encoding='utf-8')
+        print('UPGRADE_APP ' + json.dumps(proof, ensure_ascii=True))
+    return code
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

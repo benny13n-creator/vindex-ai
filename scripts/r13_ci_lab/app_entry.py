@@ -92,21 +92,40 @@ def install():
     # Observation only: retain real publication/approval implementation and
     # real DB calls. Never synthesize a permission or RPC response.
     from routers import drafting
-    atomic_rpc = drafting._n06_atomic_rpc
-    async def observe_atomic_rpc(supa, name, params):
-        record('N06_ATOMIC_RPC', rpc=name)
-        return await atomic_rpc(supa, name, params)
-    drafting._n06_atomic_rpc = observe_atomic_rpc
-    audit_approval = drafting._audit_usvajanja
-    def observe_approval_audit(*args, **kwargs):
-        record('APPROVAL_AUDIT_CALL', action=args[0] if args else kwargs.get('akcija'))
-        return audit_approval(*args, **kwargs)
-    drafting._audit_usvajanja = observe_approval_audit
+    if hasattr(drafting, '_n06_atomic_rpc'):
+        atomic_rpc = drafting._n06_atomic_rpc
+        async def observe_atomic_rpc(supa, name, params):
+            record('N06_ATOMIC_RPC', rpc=name)
+            return await atomic_rpc(supa, name, params)
+        drafting._n06_atomic_rpc = observe_atomic_rpc
+    if hasattr(drafting, '_audit_usvajanja'):
+        audit_approval = drafting._audit_usvajanja
+        def observe_approval_audit(*args, **kwargs):
+            record('APPROVAL_AUDIT_CALL', action=args[0] if args else kwargs.get('akcija'))
+            return audit_approval(*args, **kwargs)
+        drafting._audit_usvajanja = observe_approval_audit
 
 
 if __name__ == '__main__':
     install()
     import api
+    import hashlib
+    from routers import drafting, multi_agent
+    record('APP_CODE_IDENTITY', git_sha=os.getenv('GIT_SHA'),
+           api_path=api.__file__, api_sha256=hashlib.sha256(Path(api.__file__).read_bytes()).hexdigest(),
+           drafting_path=drafting.__file__, drafting_sha256=hashlib.sha256(Path(drafting.__file__).read_bytes()).hexdigest(),
+           context_path=multi_agent.__file__, context_sha256=hashlib.sha256(Path(multi_agent.__file__).read_bytes()).hexdigest(),
+           beni_enabled=os.getenv('VINDEX_BENI_ENABLED', ''))
+    class EmptyVectorIndex:
+        def list(self, **kwargs):
+            record('VECTOR_DOUBLE', operation='list', empty_because='ingestion double stores no vectors')
+            return iter(())
+        def delete(self, **kwargs):
+            record('VECTOR_DOUBLE', operation='delete')
+            return {}
+    # External response only. Canonical vector identity, owner checks and
+    # relational deletion logic remain real, with no hosted vector request.
+    api._get_pinecone_index = lambda: EmptyVectorIndex()
     import uvicorn
     assert not api.app.dependency_overrides
     uvicorn.run(api.app, host='0.0.0.0', port=8000, log_level='error', access_log=False)
