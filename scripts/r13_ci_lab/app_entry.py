@@ -126,6 +126,29 @@ if __name__ == '__main__':
            drafting_path=drafting.__file__, drafting_sha256=hashlib.sha256(Path(drafting.__file__).read_bytes()).hexdigest(),
            context_path=multi_agent.__file__, context_sha256=hashlib.sha256(Path(multi_agent.__file__).read_bytes()).hexdigest(),
            beni_enabled=os.getenv('VINDEX_BENI_ENABLED', ''))
+    docx_routes = [route for route in api.app.routes
+                   if getattr(route, 'path', None) == '/api/staging/{staging_id}/docx']
+    assert len(docx_routes) == 1
+    original_docx_app = docx_routes[0].app
+    async def observe_docx_app(scope, receive, send):
+        # Observe before the existing global error handler sends its response.
+        # The real route, dependencies, response and exception are untouched.
+        try:
+            return await original_docx_app(scope, receive, send)
+        except UnicodeEncodeError as exc:
+            frames = []
+            trace = exc.__traceback__
+            while trace is not None:
+                frames.append({'module': trace.tb_frame.f_globals.get('__name__'),
+                               'function': trace.tb_frame.f_code.co_name})
+                trace = trace.tb_next
+            record('LEGACY_DOCX_HEADER_ENCODING_FAILURE',
+                   staging_id=scope.get('path_params', {}).get('staging_id'),
+                   encoding=exc.encoding,
+                   codepoints=[ord(char) for char in exc.object[exc.start:exc.end]],
+                   traceback_origin=frames[-2:])
+            raise
+    docx_routes[0].app = observe_docx_app
     import uvicorn
     assert not api.app.dependency_overrides
     uvicorn.run(api.app, host='0.0.0.0', port=8000, log_level='error', access_log=False)

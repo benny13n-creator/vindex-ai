@@ -114,6 +114,10 @@ def upload(token, matter, label):
 
 def docx(token, sid, expected_text):
     response = checked(app('POST', '/api/staging/' + sid + '/docx', token), (200,))
+    return docx_content(response, expected_text)
+
+
+def docx_content(response, expected_text):
     with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
         expect(archive.testzip() is None, 'Compatibility DOCX ZIP is corrupt')
         xml = archive.read('word/document.xml')
@@ -338,7 +342,35 @@ def old_review_family_probes(actor, token, acceptance):
                'Old-app family probe did not select the actual owner/pending r3 export')
         viewed = checked(app('GET', '/api/staging/' + sid, token), (200,)).json()
         expect(viewed['tekst'] == before['tekst'], 'Old app cannot read the retained new-family text')
-        exported = docx(token, sid, before['tekst'])
+        export_at = len(base.boundary())
+        export_response = app('POST', '/api/staging/' + sid + '/docx', token)
+        export_events = [row for row in base.boundary()[export_at:]
+                         if row.get('kind') == 'LEGACY_DOCX_HEADER_ENCODING_FAILURE'
+                         and row.get('staging_id') == sid]
+        if export_response.status_code == 200:
+            expect(not export_events, 'Successful old export reported an encoding failure')
+            exported = {'status': 'OLD_GENERIC_EXPORT_VERIFIED', 'http_status': 200,
+                        **docx_content(export_response, before['tekst'])}
+        else:
+            # Exact old779 was never an E/K exporter. Its raw Unicode filename
+            # header is a proven preexisting limitation, not a supported new
+            # capability to backport into this immutable old-code test.
+            # Keep the actual failed probe classified as unsupported, require
+            # the precise observed cause, and still prove no data mutation.
+            expect(export_response.status_code == 500 and len(export_events) == 1
+                   and export_events[0]['encoding'] in ('latin-1', 'latin1')
+                   and export_events[0]['codepoints']
+                   and all(value > 255 for value in export_events[0]['codepoints'])
+                   and any(frame == {'module': 'starlette.responses', 'function': 'init_headers'}
+                           for frame in export_events[0]['traceback_origin'])
+                   and export_events[0]['traceback_origin'][-1]['module'] == 'starlette.responses',
+                   'Unexpected old-app export failure; no compatibility claim allowed')
+            exported = {'status': 'OLD_ROLLBACK_NEW_FAMILY_EXPORT_UNSUPPORTED', 'http_status': 500,
+                'cause': 'LEGACY_UNICODE_FILENAME_HEADER', 'exception_observed': True,
+                'traceback_origin': export_events[0]['traceback_origin'],
+                'supported_release_export': 'native C/E/K exact r3 DOCX/XML evidence; not this old app'}
+        expect(read_row('staging_memory', sid) == before,
+               'Old export probe changed the retained new-family record')
         edit = app('PATCH', '/api/staging/' + sid + '/tekst', token, json={
             'tekst': before['tekst'] + '\nSYNTHETIC R6 unsupported old-family edit.',
             'rev': 3, 'sha256': detail[prefix + '_sha256']})

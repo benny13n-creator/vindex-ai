@@ -217,3 +217,14 @@ This trigger is not an approval RPC or a replacement authorization system.
 Native candidate edits, existing rejection, post-upgrade generic approval and
 old-app C/E/K write denial must execute against the same exact release bytes.
 The rollback RED is retained; source implementation alone is not a GREEN.
+
+The immutable old779 app does not implement the new-family export contract:
+its generic filename header fails for the expert title containing `š`.
+That observed HTTP500 is retained as
+`OLD_ROLLBACK_NEW_FAMILY_EXPORT_UNSUPPORTED`, never an export PASS. D still
+executes that probe, records the actual route's encoding exception without
+changing its handler/response, and requires unchanged persisted text/history.
+It verifies held C/E/K records and the old common paths, not new-feature
+parity. The supported candidate must independently pass all three complete
+r3 DOCX/XML exports. Any rollback runbook must disclose this old-app
+limitation and preserve the held records for a qualified app to resume.
