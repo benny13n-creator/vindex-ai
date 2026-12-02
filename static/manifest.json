@@ -59,21 +59,5 @@
       "url": "/app?action=copilot",
       "icons": [{ "src": "/static/icon-192-v6.png", "sizes": "192x192" }]
     }
-  ],
-  "screenshots": [
-    {
-      "src": "/static/screenshot-desktop.png",
-      "type": "image/png",
-      "sizes": "1280x720",
-      "form_factor": "wide",
-      "label": "Vindex AI — upravljanje predmetima"
-    },
-    {
-      "src": "/static/screenshot-mobile.png",
-      "type": "image/png",
-      "sizes": "390x844",
-      "form_factor": "narrow",
-      "label": "Vindex AI na mobilnom"
-    }
   ]
 }
