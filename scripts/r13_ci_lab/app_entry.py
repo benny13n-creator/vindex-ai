@@ -116,9 +116,79 @@ def install():
         drafting._audit_usvajanja = observe_approval_audit
 
 
+def install_speech(app):
+    """Only the ElevenLabs transport is synthetic; real speech routes keep all guards."""
+    assert os.getenv('R13_CI_LAB') == '1'
+    assert os.environ['SUPABASE_URL'] == 'http://api-gw:8000'
+    paths = {getattr(route, 'path', None) for route in app.routes}
+    if '/api/beni/speech/audio' not in paths:
+        return  # Historical old/rescue app has no speech implementation.
+    import hashlib
+    import io
+    import stat
+    import wave
+    import httpx
+    from shared import beni_speech
+    from shared import eleven_speech_tts
+    from shared.eleven_speech_tts import ElevenSpeechConfig, ElevenSpeechTTS, SYNTHESIS_URL, VOICE, LANGUAGE_CODE
+
+    class AudioStream(httpx.AsyncByteStream):
+        def __init__(self, data): self.data = data
+        async def __aiter__(self): yield self.data
+
+    grants = CONTROL / 'speech-grants.json'
+    if grants.exists():
+        assert not grants.is_symlink() and grants.is_file()
+        info = grants.stat()
+        assert info.st_uid == CONTROL.stat().st_uid and stat.S_IMODE(info.st_mode) == 0o600
+        raw = grants.read_text(encoding='utf-8')
+        assert len(raw.encode('utf-8')) <= 65536
+        os.environ[beni_speech.GRANTS_ENV] = raw
+        os.environ['VINDEX_BENI_ELEVEN_TTS_ENABLED'] = '1'
+        record('SPEECH_SYNTHETIC_GRANTS', sha256=hashlib.sha256(raw.encode()).hexdigest())
+    else:
+        os.environ.pop(beni_speech.GRANTS_ENV, None)
+        os.environ.pop('VINDEX_BENI_ELEVEN_TTS_ENABLED', None)
+
+    async def eleven(request):
+        assert request.method == 'POST' and str(request.url) == SYNTHESIS_URL
+        body = json.loads(request.content)
+        assert set(body) == {'model_id', 'language_code', 'inputs', 'settings'}
+        assert body['model_id'] == 'eleven_v4' and body['language_code'] == LANGUAGE_CODE
+        assert body['settings'] == {'stability': 0.5, 'similarity': 0.75}
+        assert len(body['inputs']) == 1 and set(body['inputs'][0]) == {'voice_id', 'text'}
+        assert body['inputs'][0]['voice_id'] == VOICE
+        text = body['inputs'][0]['text']
+        assert isinstance(text, str) and 0 < len(text) <= 400
+        record('ELEVEN_SPEECH_MOCK', text_sha256=hashlib.sha256(text.encode()).hexdigest(),
+               characters=len(text), voice=VOICE, locale=LANGUAGE_CODE,
+               endpoint=request.url.host, transport='httpx.MockTransport', real_provider_calls=0)
+        if (CONTROL / 'speech-provider-pause').exists():
+            (CONTROL / 'speech-provider-entered').write_text('entered')
+            deadline = time.monotonic() + 12
+            while not (CONTROL / 'speech-provider-release').exists():
+                if time.monotonic() > deadline:
+                    raise TimeoutError('Speech test boundary was not released')
+                await asyncio.sleep(.05)
+        stream = io.BytesIO()
+        with wave.open(stream, 'wb') as audio:
+            audio.setnchannels(1); audio.setsampwidth(2); audio.setframerate(24000)
+            audio.writeframes(b'\0\0' * 24)
+        return httpx.Response(200, headers={'Content-Type': 'audio/wav'}, stream=AudioStream(stream.getvalue()))
+
+    beni_speech.transport = lambda: ElevenSpeechTTS(
+        ElevenSpeechConfig('lab-only-not-a-credential'), httpx.MockTransport(eleven))
+    record('SPEECH_MOCK_INSTALLED', scope='ElevenLabs factory only; Auth/DB/routes remain real', real_provider_calls=0,
+           speech_path=beni_speech.__file__,
+           speech_sha256=hashlib.sha256(Path(beni_speech.__file__).read_bytes()).hexdigest(),
+           adapter_path=eleven_speech_tts.__file__,
+           adapter_sha256=hashlib.sha256(Path(eleven_speech_tts.__file__).read_bytes()).hexdigest())
+
+
 if __name__ == '__main__':
     install()
     import api
+    install_speech(api.app)
     import hashlib
     from routers import drafting, multi_agent
     record('APP_CODE_IDENTITY', git_sha=os.getenv('GIT_SHA'),

@@ -12,7 +12,14 @@ on:
       - 'migrations/151_beni_operational_projection.sql'
       - 'migrations/152_n06_pending_publication.sql'
       - 'shared/beni*.py'
+      - 'shared/eleven_speech_tts.py'
       - 'routers/beni.py'
+      - 'tests/test_beni_eleven_speech.py'
+      - 'tests/test_eleven_speech_tts.py'
+      - 'tests/test_beni_speech_response_headers.py'
+      - 'frontend-v2-ng/src/beni*.js'
+      - 'frontend-v2-ng/src/beni*.css'
+      - 'frontend-v2-ng/tests/*speech*'
       - 'shared/task_continuation.py'
       - 'shared/preparation_rules.py'
 permissions:
@@ -25,7 +32,9 @@ jobs:
     if: >-
       github.repository == 'benny13n-creator/vindex-ai' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/s17-beni-target-backend'
+      (github.event.pull_request.head.ref == 'codex/s17-beni-target-backend' ||
+       github.event.pull_request.head.ref == 'codex/s17-beni-voice-on-demand' ||
+       github.event.pull_request.head.ref == 'codex/s17-beni-eldrin-9e76369eb8')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:

@@ -135,6 +135,9 @@ S14_FAULT={'unavailable':False,'attempts':0}
 def _agent_provider(_client, system: str, user_message: str):
     S14_FAULT['attempts']+=1
     if S14_FAULT['unavailable']:raise TimeoutError('S14 controlled model boundary unavailable')
+    if os.environ.get('VX_S16_GATE') == 'voice.htmlaudio':
+        # Existing external model boundary only; the task/draft workflow is real.
+        return _resp('SYNTHETIC: Poštovani, poruka je primljena. Molimo proverite podatke pre odluke.')
     if os.environ.get('VX_S14_HOLD')=='1':
         S14_ENTERED.set()
         if not S14_RELEASE.wait(30):raise TimeoutError('S14 controlled model barrier not released')
@@ -244,6 +247,8 @@ async def _synthetic_label(request,call_next):
         from starlette.responses import Response
         body=b''.join([part async for part in response.body_iterator])
         label='<p role="status" style="position:fixed;bottom:0;left:0;right:0;z-index:9999;background:#182b38;color:#fff;margin:0;padding:4px;text-align:center">LOKALNI SINTETIČKI TEST — auth/DB/model su adapteri; odobrenje nije produkciono.</p>'
+        if os.environ.get('VX_S16_GATE') == 'voice.htmlaudio':
+            label=label.replace('odobrenje nije produkciono.', 'audio je sintetički WAV, nije ElevenLabs glas niti dokaz njegovog kvaliteta.')
         if response.headers.get('content-encoding')=='gzip':
             import gzip
             body=gzip.decompress(body)
@@ -369,4 +374,81 @@ if os.environ.get('VX_S15_GATE')=='15.12' or os.environ.get('VX_S16_GATE'):
             _drain()
             return {**_s15_snapshot(occ),'intake_review':'SIMULATED via existing app endpoint'}
         return await asyncio.to_thread(work)
+if os.environ.get('VX_S16_GATE') == 'voice.htmlaudio':
+    # This setup lives ONLY in the disposable test entrypoint. No production
+    # selector, card seed, prepared-plan fixture or speech handler replacement.
+    import copy, io, math, struct, wave
+    import httpx
+    from tests.ns005_harness import TOKENI
+    from shared import beni_speech as _speech
+    from shared.eleven_speech_tts import ElevenSpeechTTS,ElevenSpeechConfig,SYNTHESIS_URL,VOICE,LANGUAGE_CODE
+    _voice_a='11111111-1111-4111-8111-111111111111'
+    _voice_b='22222222-2222-4222-8222-222222222222'
+    TOKENI.update({'tok-voice-A':_voice_a,'tok-voice-B':_voice_b})
+    _voice_headers={'Authorization':'Bearer tok-voice-A'}
+    os.environ['VINDEX_BENI_ELEVEN_TTS_ENABLED']='1'
+    os.environ[_speech.GRANTS_ENV]='[]'
+    def _voice_post(path,body):
+        result=KLIENT.post(path,json=body,headers=_voice_headers)
+        assert result.status_code==200,(path,result.status_code,result.text)
+        return result.json()
+    _voice_matter=_voice_post('/api/predmeti',{'naziv':'SYNTHETIC Beni glas','tip':'Radni spor'})['predmet']['id']
+    _voice_other=_voice_post('/api/predmeti',{'naziv':'SYNTHETIC drugi kontekst','tip':'Radni spor'})['predmet']['id']
+    _voice_task_body={'agent':'drafting','namena':'odgovor_klijentu','task':'SYNTHETIC pripremi neutralan odgovor; ništa ne slati.','predmet_id':_voice_matter,'sacuvaj_pripremu':True}
+    _voice_question=_voice_post('/api/agents/run',_voice_task_body)
+    _voice_ready_task=_voice_post('/api/agents/run',_voice_task_body)
+    _voice_post('/api/agents/run',{'task':'','nastavak_id':_voice_ready_task['staging_id'],'nastavak_rev':_voice_ready_task['preparation']['rev'],'dopuna':{'poruka_klijenta':'SYNTHETIC: molim potvrdu prijema, bez pravne odluke.'}})
+    _drain()
+    _voice_saved=KLIENT.get('/api/staging/'+_voice_ready_task['staging_id'],headers=_voice_headers).json()['preparation']
+    assert _voice_saved['state']=='READY_FOR_REVIEW',_voice_saved
+    _voice_rows=_beni_repo.list(_voice_a)
+    _voice_question_row=next(r for r in _voice_rows if r['task_id']==_voice_question['staging_id'] and r['payload']['active'])
+    _voice_review=next(r for r in _voice_rows if r['task_id']==_voice_ready_task['staging_id'] and r['payload']['state']=='READY_FOR_REVIEW')
+    _voice_refs=[{'kind':'item','reference_id':r['id'],'expected_revision':r['version']} for r in (_voice_question_row,_voice_review)]
+    _voice_refs.append({'kind':'draft','reference_id':_voice_review['payload']['source']['result_id'],'expected_revision':_voice_review['payload']['source']['result_revision']})
+    _voice_grants=[]
+    for ref in _voice_refs:
+        resolved=asyncio.run(_speech.resolve(BAZA,_voice_a,_speech.SpeechReference(**ref)))
+        _voice_grants.append({'classification':'SYNTHETIC','processor':'elevenlabs','user_id':_voice_a,'matter_id':resolved.matter_id,'kind':resolved.kind,'reference_id':resolved.reference_id,'revision':resolved.revision,'text_sha256':resolved.text_sha256,'locale':'sr','policy_revision':'browser.synthetic.v1'})
+    os.environ[_speech.GRANTS_ENV]=json.dumps(_voice_grants)
+    _voice_state={'provider_calls':[],'provider_error':False}
+    _voice_before=len(BAZA.tabele['staging_memory'])
+    _voice_metadata={r['id']:copy.deepcopy(r['quality_detail']) for r in BAZA.tabele['staging_memory'] if r['id']==_voice_question['staging_id']}
+    _voice_buffer=io.BytesIO()
+    with wave.open(_voice_buffer,'wb') as out:
+        out.setnchannels(1);out.setsampwidth(2);out.setframerate(24000)
+        out.writeframes(b''.join(struct.pack('<h',int(300*math.sin(2*math.pi*220*i/24000))) for i in range(24000*20)))
+    _voice_wav=_voice_buffer.getvalue()
+    class _VoiceAudio(httpx.AsyncByteStream):
+        def __init__(self,data):self.data=data
+        async def __aiter__(self):yield self.data
+    async def _voice_provider(request):
+        assert str(request.url)==SYNTHESIS_URL and request.method=='POST'
+        body=json.loads(request.content)
+        assert set(body)=={'model_id','language_code','inputs','settings'}
+        assert body['model_id']=='eleven_v4' and body['language_code']==LANGUAGE_CODE
+        assert body['settings']=={'stability':0.5,'similarity':0.75}
+        assert len(body['inputs'])==1 and set(body['inputs'][0])=={'voice_id','text'}
+        assert body['inputs'][0]['voice_id']==VOICE
+        text=body['inputs'][0]['text']
+        assert isinstance(text,str) and 0<len(text)<=400
+        _voice_state['provider_calls'].append({'text_sha256':hashlib.sha256(text.encode('utf-8')).hexdigest(),'voice':VOICE,'locale':LANGUAGE_CODE,'endpoint':request.url.host})
+        return httpx.Response(503 if _voice_state['provider_error'] else 200,headers={'Content-Type':'audio/wav'},stream=_VoiceAudio(_voice_wav))
+    mp.setattr(_speech,'transport',lambda:ElevenSpeechTTS(ElevenSpeechConfig('SYNTHETIC_DISABLED_KEY'),httpx.MockTransport(_voice_provider)))
+    @api.app.get('/__voice/state',include_in_schema=False)
+    async def _voice_readback():
+        return {'class':'REAL_APP_HTTP_CSP_AND_SPEECH_RESOLVER_WITH_SYNTHETIC_AUTH_STORAGE_MODEL_ELEVEN_TRANSPORT','run_id':RUN_ID,'actor_id':_voice_a,'other_actor_id':_voice_b,'matter_id':_voice_matter,'other_matter_id':_voice_other,'question_item_id':_voice_question_row['id'],'review_item_id':_voice_review['id'],'draft_id':_voice_refs[-1]['reference_id'],'draft_revision':_voice_refs[-1]['expected_revision'],'provider_calls':_voice_state['provider_calls'],'staging_rows_before':_voice_before,'staging_rows_now':len(BAZA.tabele['staging_memory']),'external_attempts':list(SPOLJNI_POKUSAJI)}
+    @api.app.post('/__voice/control/{mode}',include_in_schema=False)
+    async def _voice_control(mode:str):
+        if mode in ('revoke','restore'):
+            row=next(r for r in BAZA.tabele['predmeti'] if r['id']==_voice_matter);row['user_id']=_voice_b if mode=='revoke' else _voice_a
+        elif mode in ('provider-error','provider-ok'):_voice_state['provider_error']=mode=='provider-error'
+        elif mode in ('deny','allow'):os.environ['VINDEX_BENI_ELEVEN_TTS_ENABLED']='0' if mode=='deny' else '1'
+        elif mode in ('source-change','source-restore'):
+            row=next(r for r in BAZA.tabele['staging_memory'] if r['id']==_voice_question['staging_id'])
+            if mode=='source-change':row['quality_detail']['preparation']['rev']+=1
+            else:row['quality_detail']=copy.deepcopy(_voice_metadata[row['id']])
+        else:return JSONResponse({'error':'unknown test-only mode'},status_code=422)
+        return {'test_only':True,'mode':mode,'run_id':RUN_ID}
+
 uvicorn.run(BaseHTTPMiddleware(api.app,dispatch=_synthetic_label), host="127.0.0.1", port=PORT, log_level="warning", access_log=False)

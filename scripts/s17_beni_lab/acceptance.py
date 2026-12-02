@@ -737,6 +737,10 @@ class Acceptance(unittest.TestCase):
             'readable_terminal_history': True, 'exact_noop_allowed': True,
             'terminal_rewrite_sqlstate': '23514', 'terminal_readback_unchanged': True}
 
+    def test_18_reference_speech_real_auth_source_and_revoke(self):
+        from scripts.s17_beni_lab.speech import verify
+        verify(self, PROOF.setdefault('reference_speech', {}))
+
 
 EXPECTED = {
     'test_01_actual_tasks_project_without_beni_get', 'test_02_confirmed_rule_and_real_manual_intake',
@@ -750,6 +754,7 @@ EXPECTED = {
     'test_15_owned_source_old_new_links_and_delegate_read_controls',
     'test_16_native_source_publication_ordering_rollback_and_timeouts',
     'test_17_pending_reject_preserves_terminal_review_history',
+    'test_18_reference_speech_real_auth_source_and_revoke',
 }
 
 
@@ -768,14 +773,15 @@ class Result(unittest.TestResult):
 
 if __name__ == '__main__':
     collected = unittest.defaultTestLoader.loadTestsFromTestCase(Acceptance)
-    assert {test._testMethodName for test in collected} == EXPECTED and len(EXPECTED) == 17
+    assert {test._testMethodName for test in collected} == EXPECTED and len(EXPECTED) == 18
     result = Result(); collected.run(result)
     passed = result.wasSuccessful() and result.testsRun == len(EXPECTED) and not result.skipped
     data = {'execution_class': 'REAL_AUTH_POSTGREST_POSTGRES_STORAGE_WITH_APP', 'status': 'S17_NATIVE_ACCEPTANCE_PASS' if passed else 'S17_NATIVE_ACCEPTANCE_FAIL',
         'expected_nodes': sorted(EXPECTED), 'tests': result.testsRun, 'nodes': result.nodes, 'failures': len(result.failures), 'errors': len(result.errors), 'skips': len(result.skipped),
         'not_executed': sorted(EXPECTED - {node['id'].split('.')[-1] for node in result.nodes}), 'requests': TRACE, 'proof': PROOF,
         'boundaries': {'auth': 'real GoTrue-issued password-session JWT', 'repository': 'real service-role SDK/PostgREST', 'schema': 'owned native PostgreSQL lab only',
-            'storage': 'real owned local Storage path', 'model_vector': 'declared external response doubles only', 'voice': 'VOICE_BLOCKED_UNCHANGED',
+            'storage': 'real owned local Storage path', 'model_vector': 'declared external response doubles only',
+            'voice': 'REAL_AUTH_DB_SPEECH_HANDLERS_ELEVEN_MOCK_ONLY; real provider/audio quality NOT_RUN',
             'production_db_or_deployment': 'NOT_EXECUTED_BY_THIS_DRIVER', 'historical_13_4': 'not repaired or closed by Beni scope'}}
     (CONTROL / 'acceptance.json').write_text(json.dumps(data, ensure_ascii=False, indent=2))
     xml = ET.Element('testsuite', name='s17-beni-real-services', tests=str(result.testsRun), failures=str(len(result.failures)), errors=str(len(result.errors)), skipped=str(len(result.skipped)))

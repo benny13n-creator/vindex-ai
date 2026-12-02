@@ -10,7 +10,9 @@ jobs:
     if: >-
       github.repository == 'benny13n-creator/vindex-ai' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/s17-beni-target-backend'
+      (github.event.pull_request.head.ref == 'codex/s17-beni-target-backend' ||
+       github.event.pull_request.head.ref == 'codex/s17-beni-voice-on-demand' ||
+       github.event.pull_request.head.ref == 'codex/s17-beni-eldrin-9e76369eb8')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
@@ -35,9 +37,9 @@ jobs:
         run: |
           python -m pip install -r requirements.txt -r requirements-dev.txt -r requirements-browser.txt
           python -m playwright install --with-deps chromium
-      - name: Explicit Beni state and presentation unit nodes
-        run: node --test frontend-v2-ng/tests/sprint16a-identity.test.mjs frontend-v2-ng/tests/sprint17-state.test.mjs
-      - name: Seven affected app browser scenarios and three exact DOCX XML nodes
+      - name: Explicit Beni state, presentation and server-audio controller unit nodes
+        run: node --test frontend-v2-ng/tests/sprint16a-identity.test.mjs frontend-v2-ng/tests/sprint17-state.test.mjs frontend-v2-ng/tests/beni-audio.test.mjs
+      - name: Eight affected app browser scenarios and three exact DOCX XML nodes
         run: python -B scripts/s17_beni_lab/synthetic_ci.py run
       - name: Own runtime cleanup
         if: always()

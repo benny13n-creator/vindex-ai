@@ -135,7 +135,7 @@ try {
   await page.goto(`${BASE}/app#/predmeti/${fixture.predmet_id}`);
   await page.locator("#tab-pitanje").waitFor({ state: "visible" });
   await page.locator("#tab-pitanje").click();
-  if (process.env.VX_SPRINT04 === "1" && process.env.VX_SPRINT07 !== "1" && !process.env.VX_SPRINT08) {
+  if (process.env.VX_SPRINT04 === "1" && process.env.VX_SPRINT07 !== "1" && !process.env.VX_SPRINT08 && process.env.VX_S16_GATE !== 'voice.htmlaudio') {
     const inputs=process.env.VX_SPRINT06==="1" ? [{name:"s06-synthetic-notice.pdf",base64:fixture.s04_pdf_base64},{name:"s06-synthetic-material.pdf",base64:fixture.s05_pdf_base64}] : process.env.VX_SPRINT05==="1" ? [{name:"s05-nalaz.pdf",base64:fixture.s04_pdf_base64},{name:"s05-dokaz.pdf",base64:fixture.s05_pdf_base64}] : [{name:"s04-synthetic.pdf",base64:fixture.s04_pdf_base64}];
     for(const input of inputs){
     const pdf=Buffer.from(input.base64,"base64");

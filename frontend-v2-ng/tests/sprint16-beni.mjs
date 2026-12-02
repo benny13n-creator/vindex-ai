@@ -2,6 +2,7 @@ import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {runRules,addManual} from './sprint15-rules.mjs';
 export async function runBeni(o){
+  if(o.gate==='voice.htmlaudio'){const {runAudio}=await import('./beni-audio-browser.mjs');return runAudio(o);}
   if(o.gate.startsWith('17.sheet.')){const {runLivingSheet}=await import('./sprint17-living-sheet.mjs');return runLivingSheet(o);}
   if(o.gate.startsWith('16A.')){const {runVisual}=await import('./sprint16a-visual.mjs');return runVisual(o);}
   if(o.gate.startsWith('16.14')){const {runConnected}=await import('./sprint16-flows.mjs');return runConnected(o);}

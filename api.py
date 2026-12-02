@@ -1233,6 +1233,14 @@ async def security_headers(request: Request, call_next):
     # Dugoročni cache za verzionisane static fajlove (JS/CSS) — bezbedan jer
     # index.html koji ih uključuje ima no-cache pa odmah vidi novi ?v= param.
     path = request.url.path
+    # Speech responses (including middleware denials) are never cacheable.
+    # Keep this exact-path scope separate from unrelated API cache contracts.
+    if path in ("/api/beni/speech/prepare", "/api/beni/speech/audio"):
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["Pragma"] = "no-cache"
+        vary = {value.strip() for value in response.headers.get("Vary", "").split(",") if value.strip()}
+        vary.add("Authorization")
+        response.headers["Vary"] = ", ".join(sorted(vary))
     if path.startswith("/static/") and (path.endswith(".js") or path.endswith(".css")):
         response.headers["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=86400"
     elif path.startswith("/static/"):
@@ -1249,6 +1257,7 @@ async def security_headers(request: Request, call_next):
         "style-src 'self' 'unsafe-inline' cdnjs.cloudflare.com fonts.googleapis.com; "
         "font-src 'self' cdnjs.cloudflare.com fonts.gstatic.com data:; "
         "img-src 'self' data: blob:; "
+        "media-src 'self' blob:; "
         "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.openai.com "
         "https://api.emailjs.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com "
         "https://unpkg.com https://fonts.googleapis.com https://fonts.gstatic.com; "
