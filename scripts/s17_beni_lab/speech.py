@@ -89,6 +89,13 @@ def verify(case, proof):
         assert len(result) == 1 and result[0]['user_id'] == uid, 'Native owner control failed'
 
     try:
+        # Earlier nodes share this app's process-local route counters. Start
+        # this independent scenario in a fresh owned app process; real Auth,
+        # PostgreSQL and Storage remain running with their existing records.
+        proof['initial_app_restart'] = acceptance.service_request('app', 'restart')
+        restarted = proof['initial_app_restart']
+        case.assertNotEqual((restarted['before']['host_pid'], restarted['before']['started_at']),
+                            (restarted['after']['host_pid'], restarted['after']['started_at']))
         # Same minimal real SDK owner-scope fixture used by R5; no outbox job.
         # Source upload/download, task, continuation, edits and projection are app calls.
         matter = sdk.table('predmeti').insert({'user_id': case.a['id'],
