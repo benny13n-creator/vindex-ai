@@ -197,6 +197,46 @@ def test_get_predmet_no_delegation_still_404():
     assert exc_info.value.status_code == 404
 
 
+@pytest.mark.parametrize("viewer", ["owner", "kolega"])
+def test_beni_linked_workspace_keeps_only_case_owner_documents(viewer):
+    """A forged parent must not contaminate the existing Beni action target;
+    a delegate must retain the same legitimate owner's document access.
+    """
+    matter = {"id": "p1", "naziv": "Synthetic", "user_id": "owner"}
+    rows = [
+        {"id": "allowed", "predmet_id": "p1", "user_id": "owner"},
+        {"id": "forged-parent", "predmet_id": "p1", "user_id": "attacker"},
+        {"id": "other-matter", "predmet_id": "p2", "user_id": "owner"},
+    ]
+
+    class Documents:
+        def __init__(self): self.filters = []
+        def select(self, *_): return self
+        def eq(self, key, value): self.filters.append((key, value)); return self
+        def execute(self):
+            return types.SimpleNamespace(data=[r for r in rows if all(r[k] == v for k, v in self.filters)])
+
+    documents = Documents()
+    case_reads = 0
+
+    def table(name):
+        nonlocal case_reads
+        if name == "predmeti":
+            case_reads += 1
+            denied_owner = viewer != "owner" and case_reads == 1
+            return _chain(types.SimpleNamespace(data=None if denied_owner else matter))
+        if name == "predmet_delegiranja":
+            return _chain(types.SimpleNamespace(data={"id": "active-delegation"}))
+        if name == "predmet_dokumenti": return documents
+        return _chain(types.SimpleNamespace(data=[]))
+
+    supa = MagicMock(); supa.table.side_effect = table
+    with patch.object(api, "_require_auth", return_value=_fake_user(viewer)), \
+         patch.object(api, "_get_supa", return_value=supa):
+        result = asyncio.run(api.get_predmet("p1", _req(), authorization="Bearer synthetic"))
+    assert result["dokumenti"] == [rows[0]]
+
+
 # ═══════════════════════════════════════════════════════════════════════════
 # FS-P1-25 — `ok: True` BEZ DOKAZA DA JE DELEGIRANJE UPISANO
 # ═══════════════════════════════════════════════════════════════════════════

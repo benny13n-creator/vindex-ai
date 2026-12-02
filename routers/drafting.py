@@ -244,7 +244,7 @@ def _greska_odgovor(status_code: int, poruka: str) -> JSONResponse:
 # eksplicitnu advokatsku potvrdu (v. POST /api/staging/{id}/approve) PRE
 # nego što ijedan vektor uđe u Pinecone.
 async def _stage_draft_for_review(user: dict, predmet_id: str, tip: str, naziv: str, tekst: str,
-                                  dodatni_detalj: dict | None = None) -> None:
+                                  dodatni_detalj: dict | None = None, *, strogo: bool = False) -> Optional[str]:
     """Fire-and-forget (asyncio.create_task) -- ne sme da uspori odgovor
     korisniku niti da greška ovde ikad utiče na već generisan i vraćen nacrt."""
     try:
@@ -277,32 +277,72 @@ async def _stage_draft_for_review(user: dict, predmet_id: str, tip: str, naziv: 
         # MIR001 R4: AI radni predlog iz spisa je NAPLAĆEN pre ovog upisa — tiho odbacivanje bi značilo naplatu bez
         # predloga na pregledu. Mrežno ponavljanje istog zahteva već zaustavlja `Idempotency-Key`, a drugi klik u prozoru
         # `run_agent` odbija PRE modela i naplate; ako ipak stigne (trka pre ovog upisa), svaka naplata ima svoj predlog.
-        if _dup_r.data and tip != "nacrt_iz_spisa":
+        if _dup_r.data and tip not in ("nacrt_iz_spisa", "odgovor_klijentu"):
             logger.info(
                 "[STAGING] predmet=%s tip=%s -- duplikat unutar %ds prozora, preskočeno (id=%s)",
                 predmet_id, tip, _STAGING_RETRY_WINDOW_SECONDS, _dup_r.data[0]["id"],
             )
-            return
+            if strogo:
+                return str(_dup_r.data[0].get("id") or "") or None
+            return None
 
         from services.quality_gate import evaluate_draft_quality
         from shared.kancelarija_utils import get_kancelarija_id
 
         quality = await evaluate_draft_quality(tekst, tip)
         kancelarija_id = await get_kancelarija_id(supa, user["user_id"])
-
-        await asyncio.to_thread(
-            lambda: supa.table("staging_memory").insert({
+        quality_detail = {**(quality["detail"] or {}), **(dodatni_detalj or {})}
+        from shared.preparation_rules import output_detail
+        from shared.preparation_rules import assert_current
+        await assert_current(supa,user['user_id'])
+        quality_detail=output_detail(quality_detail)
+        if tip == _TIP_N06_ODGOVOR_KLIJENTU:
+            n06 = quality_detail.get("n06_client_reply")
+            izvori = n06.get("izvori") if isinstance(n06, dict) else None
+            source_revision = izvori.get("source_revision") if isinstance(izvori, dict) else None
+            if not isinstance(source_revision, int) or isinstance(source_revision, bool) or source_revision < 0:
+                raise RuntimeError("N06 source revision is missing; atomic staging is unavailable")
+            result = await _n06_atomic_rpc(supa, "n06_publish_client_reply_if_current", {
+                "p_actor_id": user["user_id"],
+                "p_predmet_id": predmet_id,
+                "p_expected_source_revision": source_revision,
+                "p_staging_row": {
+                    "user_id": user["user_id"],
+                    "kancelarija_id": kancelarija_id,
+                    "predmet_id": predmet_id,
+                    "tip": tip,
+                    "naziv": naziv,
+                    "tekst": tekst,
+                    "status": "pending",
+                    "confidence_score": quality["confidence_score"],
+                    "quality_detail": quality_detail,
+                },
+            })
+            if result.get("outcome") == "source_changed":
+                raise N06AtomicDecisionConflict("source_changed")
+            if result.get("outcome") == "not_authorized":
+                raise N06AtomicDecisionConflict("not_authorized")
+            if result.get("outcome") != "published" or not result.get("staging_id"):
+                raise RuntimeError("N06 atomic staging did not confirm a published row")
+            red = {"id": str(result["staging_id"])}
+        else:
+            upis = await asyncio.to_thread(
+                lambda: supa.table("staging_memory").insert({
                 "user_id": user["user_id"],
                 "kancelarija_id": kancelarija_id,
                 "predmet_id": predmet_id,
                 "tip": tip,
                 "naziv": naziv,
                 "tekst": tekst,
+                "status": "pending",
                 "confidence_score": quality["confidence_score"],
                 # C3b FINAL CLOSURE: AI radni predlog nosi i svoj snimak (`predlog`) — v. shared/usvajanje_nacrta
-                "quality_detail": {**(quality["detail"] or {}), **(dodatni_detalj or {})},
-            }).execute()
-        )
+                "quality_detail": quality_detail,
+                }).execute()
+            )
+            red = upis.data[0] if isinstance(getattr(upis, "data", None), list) and upis.data else None
+        if strogo and (not isinstance(red, dict) or not red.get("id")):
+            raise RuntimeError("Staging odgovor nije potvrdio upis i ID.")
         logger.info(
             "[STAGING] predmet=%s tip=%s confidence=%.2f -- čeka advokatsku potvrdu",
             predmet_id, tip, quality["confidence_score"],
@@ -318,9 +358,13 @@ async def _stage_draft_for_review(user: dict, predmet_id: str, tip: str, naziv: 
             resource_type="predmet", resource_id=predmet_id,
             metadata={"tip": tip, "confidence_score": quality["confidence_score"]},
         ))
+        return str(red["id"]) if isinstance(red, dict) and red.get("id") else None
     except Exception as exc:
         _sentry_capture(exc)
         logger.warning("[STAGING] neuspešno (non-fatal) predmet=%s: %s", predmet_id, exc)
+        if strogo:
+            raise
+        return None
 
 
 _APPROVAL_CONFIDENCE_THRESHOLD = 0.85
@@ -1363,6 +1407,8 @@ async def staging_docx(staging_id: str, request: Request, user: dict = Depends(g
     if not red:
         raise HTTPException(status_code=404, detail="Nacrt nije pronađen.")
     tekst = red.get("tekst") or ""
+    if red.get('tip') == 'priprema_zadatka':
+        raise HTTPException(409,'Dopuna/priprema nije nacrt za izvoz.')
     if red.get("tip") == _TIP_NACRTA_IZ_SPISA_STAGING:
         # C3b FINAL CLOSURE TASK-00: nacrt iz spisa je AI RADNI PREDLOG — ne izvozi se kao dokument za sud (ni stari,
         # ni odobren ranijim „odobri“). Leksička kapija koja je ranije „čistila“ tekst za izvoz je povučena (GATE-03).
@@ -1402,14 +1448,86 @@ async def staging_docx(staging_id: str, request: Request, user: dict = Depends(g
         logger.error("DOCX export (staging) greška: %s", type(e).__name__)
         raise HTTPException(status_code=500, detail="Greška pri generisanju DOCX fajla.")
     safe_name = "".join(c if c.isalnum() or c in " _-" else "_" for c in naslov)[:40]
+    from urllib.parse import quote
+    ascii_name = safe_name.encode("ascii", "ignore").decode() or "Nacrt"
     return Response(
         content=docx_bytes,
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={"Content-Disposition": f'attachment; filename="{safe_name}.docx"'},
+        headers={"Content-Disposition": f'attachment; filename="{ascii_name}.docx"; filename*=UTF-8\'\'{quote(safe_name + ".docx")}'},
     )
 
 
 _TIP_NACRTA_IZ_SPISA_STAGING = "nacrt_iz_spisa"      # = routers/multi_agent.py::_TIP_NACRTA_IZ_SPISA
+_TIP_N06_ODGOVOR_KLIJENTU = "odgovor_klijentu"
+
+
+def _n07_client_reply_approval_available() -> bool:
+    """Server release capability; pending client approval remains closed.
+
+    Preparation/publication SQL and an installed approval RPC do not release
+    N07. Explicit future-contract tests may opt in without changing this
+    runtime default, existing account permissions or historical decisions.
+    """
+    return False
+
+
+def _client_reply_approval_capability() -> dict:
+    available = _n07_client_reply_approval_available() is True
+    return {"approval_available": available,
+            "approval_reason": None if available else "BLOCKED_BY_N07"}
+
+
+class N06AtomicDecisionConflict(RuntimeError):
+    """A database decision boundary rejected a stale or no-longer-owned N06 action."""
+
+
+def _n06_rpc_row(response) -> dict:
+    data = getattr(response, "data", None)
+    if isinstance(data, dict):
+        row = data
+    elif isinstance(data, list) and len(data) == 1 and isinstance(data[0], dict):
+        row = data[0]
+    else:
+        raise RuntimeError("N06 atomic RPC returned an unrecognized result")
+    return row
+
+
+async def _n06_atomic_rpc(supa, name: str, params: dict) -> dict:
+    """Invoke the narrow N06 SQL decision boundary through existing PostgREST."""
+    response = await asyncio.to_thread(lambda: supa.rpc(name, params).execute())
+    return _n06_rpc_row(response)
+
+
+def _n06_sha(tekst: str) -> str:
+    import hashlib
+    return hashlib.sha256(tekst.encode("utf-8")).hexdigest()
+
+
+def _n06_json_sha(vrednost: dict) -> str:
+    return _n06_sha(json.dumps(vrednost, sort_keys=True, ensure_ascii=False, separators=(",", ":")))
+
+
+async def _n06_izvori_svezi(supa, red: dict, n06: dict) -> bool:
+    """Ponovo proverava vlasništvo i server-side snimak izvora neposredno pre save/approve.
+
+    Read + conditional staging UPDATE nije jedna transakcija preko dve tabele; tekst/revizija
+    se uslovno zaključava na staging redu, a izvor se ne označava kao pravno potvrđen.
+    """
+    poruka = ((n06.get("poruka_klijenta") or {}).get("tekst") or "").strip()
+    zadatak = ((n06.get("zadatak_advokata") or {}).get("tekst") or "").strip()
+    if not poruka or not zadatak or not red.get("predmet_id"):
+        return False
+    try:
+        from routers.multi_agent import _kontekst_predmeta
+        _, verifikovan, izvori = await _kontekst_predmeta(
+            supa, str(red.get("user_id") or ""), str(red.get("predmet_id")),
+            zahtev=zadatak, procesno=False, n06_snimak=True, pomocni_kontekst=False)
+        trenutni = (izvori or {}).get("_n06_source_snapshot")
+        return bool(verifikovan and isinstance(trenutni, dict)
+                    and _n06_json_sha(trenutni) == n06.get("izvori_sha256"))
+    except Exception as exc:
+        logger.warning("[N06] Provera izvora nije uspela staging=%s: %s", red.get("id"), type(exc).__name__)
+        return False
 
 
 # ─── Institutional Memory V2 (2026-07-26) — Staging Memory review endpoints ──
@@ -1421,13 +1539,30 @@ async def staging_list_za_predmet(predmet_id: str, request: Request, user: dict 
     supa = _get_supa()
     r = await asyncio.to_thread(
         lambda: supa.table("staging_memory")
-            .select("id,tip,naziv,confidence_score,is_lawyer_approved,status,pinecone_indexed,created_at")
+            .select("id,tip,naziv,confidence_score,is_lawyer_approved,status,pinecone_indexed,created_at,quality_detail")
             .eq("predmet_id", predmet_id)
             .eq("user_id", user["user_id"])
             .order("created_at", desc=True)
             .execute()
     )
-    return {"stavke": [{**x, "ponovni_upis_moguc": _ponovni_upis_moguc(x)} for x in (r.data or [])]}
+    items=[]
+    for x in r.data or []:
+        detail=x.pop('quality_detail',None) or {}
+        prep=detail.get('preparation')
+        if x.get('tip')=='priprema_zadatka' and isinstance(prep,dict):
+            if prep.get('state')=='READY_FOR_REVIEW':continue
+            x['preparation_state']=prep.get('state')
+        else:
+            meta=detail.get('n06_client_reply') or detail.get('expert_review') or detail.get('court_notice')
+            if meta:
+                if x.get('tip')==_TIP_N06_ODGOVOR_KLIJENTU:
+                    fresh=await _n06_izvori_svezi(supa,{**x,'user_id':user['user_id'],'predmet_id':predmet_id},meta)
+                else:
+                    from shared.expert_review import fresh as source_fresh
+                    fresh=await source_fresh(supa,user['user_id'],predmet_id,meta)
+                x['review_state']='READY_FOR_REVIEW' if fresh else 'STALE'
+        items.append({**x,'ponovni_upis_moguc':_ponovni_upis_moguc(x)})
+    return {'stavke':items}
 
 
 # ── VCR001 T05: nacrt kao TRAJAN radni proizvod ─────────────────────────────────────────────────────────────────
@@ -1439,6 +1574,8 @@ _STAGING_TEKST_MAX = 100_000
 
 class StagingTekstReq(BaseModel):
     tekst: str = Field(..., min_length=1, max_length=_STAGING_TEKST_MAX)
+    sha256: Optional[str] = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    rev: Optional[int] = Field(default=None, ge=0)
 
     @field_validator("tekst")
     @classmethod
@@ -1446,6 +1583,11 @@ class StagingTekstReq(BaseModel):
         if not v.strip():
             raise ValueError("Tekst nacrta ne može biti prazan.")
         return v
+
+
+class N06OdobriReq(BaseModel):
+    sha256: str = Field(..., pattern=r"^[0-9a-f]{64}$")
+    rev: int = Field(..., ge=1)
 
 
 @router.get("/api/staging/{staging_id}")
@@ -1462,7 +1604,24 @@ async def staging_jedan(staging_id: str, request: Request, user: dict = Depends(
     if not red:
         raise HTTPException(status_code=404, detail="Nacrt nije pronađen.")
     qd = red.pop("quality_detail", None) or {}
+    red['preparation_rule']=qd.get('preparation_rule')
+    if red.get('tip') == 'priprema_zadatka':
+        red['preparation'] = qd.get('preparation')
+    _office_meta=next((value.get('office_profile') for value in [qd.get('n06_client_reply') or {},qd.get('expert_review') or {},qd.get('court_notice') or {}] if value.get('office_profile')),None)
+    from shared.office_style_profile import review_state as _office_review_state
+    red['office_profile']=await _office_review_state(supa,user['user_id'],_office_meta)
+    if red.get("tip") == "pregled_sudskog_poziva":
+        from shared.expert_review import fresh
+        meta=qd.get("court_notice") or {}
+        red.update(rev=meta.get("rev"),sha256=meta.get("sha256"),court_notice={**meta,"stanje_izvora":"AKTUELNI_SNAPSHOT" if await fresh(supa,user['user_id'],red['predmet_id'],meta) else "PROMENJEN_ILI_NEDOSTUPAN"})
+    if red.get("tip") == "pregled_nalaza":
+        from shared.expert_review import fresh
+        meta=qd.get("expert_review") or {}
+        red.update(rev=meta.get("rev"),sha256=meta.get("sha256"),expert_review={**meta,"stanje_izvora":"AKTUELNI_SNAPSHOT" if await fresh(supa,user['user_id'],red['predmet_id'],meta) else "PROMENJEN_ILI_NEDOSTUPAN"})
     red["izmenio_advokat"] = bool(qd.get("izmenio_advokat"))
+    if red.get('rev'):
+        from shared.draft_revisions import history
+        red['revisions']=history(qd,red.get('tekst') or '',red['rev'],red.get('sha256'))
     red["izmenjeno_at"] = qd.get("izmenjeno_at")
     # C3b FINAL CLOSURE: AI radni predlog nosi snimak za usvajanje i spisak dokumenata za sud nastalih iz njega;
     # dokument za sud nosi zapis usvajanja (šta je advokat usvojio, odbacio, odlučio i odobrio).
@@ -1481,6 +1640,30 @@ async def staging_jedan(staging_id: str, request: Request, user: dict = Depends(
         dok = {**red, "quality_detail": qd}
         pr = await _red_staging(supa, _usvajanje(dok).get("predlog_id"), user["user_id"])
         red["usvajanje"] = _prikaz_dokumenta(dok, _snimak_predloga(pr))
+    elif red.get("tip") == _TIP_N06_ODGOVOR_KLIJENTU:
+        n06 = qd.get("n06_client_reply") if isinstance(qd.get("n06_client_reply"), dict) else None
+        if n06:
+            red["sha256"] = qd.get("n06_text_sha256") or _n06_sha(red.get("tekst") or "")
+            red["rev"] = qd.get("n06_rev")
+            from shared.draft_revisions import history
+            red['revisions']=history(qd,red.get('tekst') or '',red['rev'],red['sha256'])
+            red["client_reply"] = {
+                "verzija": n06.get("verzija"),
+                "poruka_klijenta": n06.get("poruka_klijenta"),
+                "zadatak_advokata": n06.get("zadatak_advokata"),
+                "poruka_modelu_sha256": n06.get("poruka_modelu_sha256"),
+                "radni_paket": n06.get("radni_paket"),
+                "izvori": n06.get("izvori"),
+                "izvori_sha256": n06.get("izvori_sha256"),
+                "evidencija_izvora": n06.get("evidencija_izvora"),
+                "reference_koje_nisu_dostavljene": n06.get("reference_koje_nisu_dostavljene") or [],
+                "odobrenje": n06.get("odobrenje"),
+                "stanje_izvora": "AKTUELNI_SNAPSHOT" if await _n06_izvori_svezi(
+                    supa, {**red, "user_id": user["user_id"]}, n06) else "PROMENJEN_ILI_NEDOSTUPAN",
+            }
+        else:
+            red["client_reply"] = {"stanje_izvora": "NEPOZNATO"}
+        red["client_reply"].update(_client_reply_approval_capability())
     return red
 
 
@@ -1502,11 +1685,61 @@ async def staging_sacuvaj_tekst(staging_id: str, req: StagingTekstReq, request: 
         raise HTTPException(status_code=404, detail="Nacrt nije pronađen.")
     if red.get("status") != "pending":
         raise HTTPException(status_code=409, detail="Nacrt je već odobren ili odbijen — izmena više nije moguća.")
+    if red.get('tip') == 'priprema_zadatka':
+        raise HTTPException(409,'Dopunu sačuvajte uz potvrđeni zadatak, ne kao izmenu nacrta.')
+    if red.get("tip") == "pregled_sudskog_poziva":
+        from shared.expert_review import edit
+        return await edit(supa,user,red,req,meta_key="court_notice",prefix="s06")
+    if red.get("tip") == "pregled_nalaza":
+        from shared.expert_review import edit
+        return await edit(supa,user,red,req)
     from shared import usvajanje_nacrta as UN
     if red.get("tip") == UN.TIP_PREDLOGA:
         # C3b FINAL CLOSURE: AI radni predlog je zapis onoga što je AI predložio — ne menja se; advokat piše i
         # menja tekst u dokumentu za sud.
         raise HTTPException(status_code=409, detail="AI radni predlog se ne menja. Tekst menjate u dokumentu za sud.")
+
+    n06 = (red.get("quality_detail") or {}).get("n06_client_reply")
+    if red.get("tip") == _TIP_N06_ODGOVOR_KLIJENTU:
+        qd_stari = red.get("quality_detail") or {}
+        stari_sha = qd_stari.get("n06_text_sha256")
+        stari_rev = qd_stari.get("n06_rev")
+        if (not isinstance(n06, dict) or req.sha256 != stari_sha or req.rev != stari_rev
+                or _n06_sha(red.get("tekst") or "") != stari_sha):
+            raise HTTPException(status_code=409, detail="Nacrt je promenjen ili je revizija zastarela. Ponovo otvorite sačuvanu verziju.")
+        if not await _n06_izvori_svezi(supa, {**red, "user_id": user["user_id"]}, n06):
+            raise HTTPException(status_code=409, detail="Izvori nacrta su promenjeni ili nedostupni. Nacrt nije sačuvan; proverite aktuelni predmet.")
+        from services.quality_gate import evaluate_draft_quality
+        from shared.vector_origin import now_iso
+        kvalitet = await evaluate_draft_quality(req.tekst, _TIP_N06_ODGOVOR_KLIJENTU)
+        novo = _n06_sha(req.tekst)
+        n06_novo = {**n06, "rev": int(stari_rev) + 1, "tekst_sha256": novo, "odobrenje": None}
+        detalj = {**(kvalitet.get("detail") or {}), **qd_stari,
+                  "n06_client_reply": n06_novo, "n06_rev": int(stari_rev) + 1,
+                  "n06_text_sha256": novo, "izmenio_advokat": True, "izmenjeno_at": now_iso()}
+        from shared.draft_revisions import history
+        detalj['revision_history']=history(qd_stari,red.get('tekst') or '',stari_rev,stari_sha)
+        upd = await asyncio.to_thread(
+            lambda: supa.table("staging_memory")
+                .update({"tekst": req.tekst, "confidence_score": kvalitet["confidence_score"], "quality_detail": detalj})
+                .eq("id", staging_id).eq("user_id", user["user_id"]).eq("predmet_id", red.get("predmet_id"))
+                .eq("status", "pending").eq("tekst", red.get("tekst") or "")
+                .eq("quality_detail->>n06_rev", str(stari_rev)).eq("quality_detail->>n06_text_sha256", str(stari_sha))
+                .execute())
+        if not upd.data:
+            raise HTTPException(status_code=409, detail="Nacrt je u međuvremenu promenjen ili odobren — izmena nije sačuvana.")
+        try:
+            from shared.audit_immutable import log_action
+            asyncio.create_task(log_action(action="klijentski_nacrt_izmenjen", user_id=user["user_id"],
+                                           resource_type="staging", resource_id=staging_id,
+                                           metadata={"predmet_id": red.get("predmet_id"), "rev": int(stari_rev) + 1,
+                                                     "sha256": novo}))
+        except Exception as exc:
+            logger.warning("[N06] audit izmene nije upisan staging=%s: %s", staging_id, type(exc).__name__)
+        from shared.beni import refresh_matter
+        await refresh_matter(supa,user['user_id'],red['predmet_id'])
+        return {"status": "pending", "sacuvano": True, "izmenio_advokat": True,
+                "izmenjeno_at": detalj["izmenjeno_at"], "sha256": novo, "rev": int(stari_rev) + 1}
 
     from services.quality_gate import evaluate_draft_quality
     from shared.vector_origin import now_iso
@@ -1884,6 +2117,82 @@ async def staging_approve(staging_id: str, request: Request, user: dict = Depend
     if not row_res.data:
         raise HTTPException(status_code=404, detail="Nacrt na čekanju nije pronađen.")
     staging_row = row_res.data
+    if staging_row.get('tip') == 'priprema_zadatka':
+        raise HTTPException(409,'Priprema zadatka nije pravni nacrt niti odobrenje.')
+    if staging_row.get("tip") == "pregled_sudskog_poziva":
+        raise HTTPException(409, detail="Pregled sudskog poziva: odobrenje BLOCKED_BY_N07; predlog nije upis ni slanje.")
+    if staging_row.get("tip") == "pregled_nalaza":
+        raise HTTPException(409, detail="Radni pregled nalaza: produkciono odobrenje BLOCKED_BY_N07; izvoz nije slanje ni odobrenje.")
+    if staging_row.get("tip") == _TIP_N06_ODGOVOR_KLIJENTU:
+        try:
+            raw = await request.body()
+            body = N06OdobriReq.model_validate(json.loads(raw.decode("utf-8")) if raw else {})
+        except Exception as exc:
+            raise HTTPException(status_code=422, detail="Za odobrenje nacrta pošaljite njegov sačuvani hash i reviziju.") from exc
+        qd = staging_row.get("quality_detail") or {}
+        n06 = qd.get("n06_client_reply") if isinstance(qd.get("n06_client_reply"), dict) else None
+        if not n06:
+            raise HTTPException(status_code=409, detail="Nacrt nema pouzdan zapis ulaza i izvora; odobrenje nije moguće.")
+        existing = n06.get("odobrenje") if isinstance(n06.get("odobrenje"), dict) else None
+        if staging_row.get("status") == "approved":
+            if (existing and body.rev == existing.get("rev") and body.sha256 == existing.get("sha256")
+                    and existing.get("by") == user["user_id"]):
+                return {"status": "approved", "approved": True, "indexed": False, "sent": False,
+                        "sha256": existing["sha256"], "rev": existing["rev"], "idempotent": True,
+                        "poruka": "Ista sačuvana verzija nacrta je već odobrena. Nije poslata."}
+            raise HTTPException(status_code=409, detail="Nacrt je već obrađen; ova verzija nije odobrena.")
+        if staging_row.get("status") != "pending":
+            raise HTTPException(status_code=409, detail="Nacrt više nije na čekanju.")
+        if not _client_reply_approval_capability()["approval_available"]:
+            raise HTTPException(status_code=409, detail={
+                "reason": "BLOCKED_BY_N07",
+                "poruka": "Nacrt ostaje za stručni pregled i ispravke. Novo odobrenje nije pušteno; ništa nije poslato.",
+            })
+        tekst = staging_row.get("tekst") or ""
+        aktuelni_sha = _n06_sha(tekst)
+        if (body.rev != qd.get("n06_rev") or body.sha256 != qd.get("n06_text_sha256")
+                or body.rev != n06.get("rev") or body.sha256 != n06.get("tekst_sha256")
+                or body.sha256 != aktuelni_sha):
+            raise HTTPException(status_code=409, detail="Odobrenje nije za tačno sačuvani tekst i reviziju.")
+        if not await _n06_izvori_svezi(supa, staging_row, n06):
+            raise HTTPException(status_code=409, detail="Izvori su promenjeni ili nedostupni. Proverite predmet i izradite aktuelan nacrt.")
+        source_revision = (n06.get("izvori") or {}).get("source_revision")
+        if not isinstance(source_revision, int) or isinstance(source_revision, bool) or source_revision < 0:
+            raise HTTPException(status_code=409, detail="Nacrt nema proverljiv izvorni revision; odobrenje nije izvršeno.")
+        from shared.vector_origin import now_iso
+        try:
+            decision = await _n06_atomic_rpc(supa, "n06_approve_client_reply_if_current", {
+                "p_actor_id": user["user_id"],
+                "p_staging_id": staging_id,
+                "p_expected_source_revision": source_revision,
+                "p_expected_draft_revision": body.rev,
+                "p_expected_sha256": aktuelni_sha,
+                "p_expected_text": tekst,
+                "p_approved_at": now_iso(),
+            })
+        except Exception as exc:
+            logger.warning("[N06] atomic approval could not be confirmed staging=%s: %s",
+                           staging_id, type(exc).__name__)
+            raise HTTPException(status_code=503, detail="Odobrenje nije potvrđeno u trajnom skladištu. Nije objavljeno.") from exc
+        if decision.get("outcome") == "not_found":
+            raise HTTPException(status_code=404, detail="Nacrt na čekanju nije pronađen.")
+        if decision.get("outcome") in ("source_changed", "version_changed", "not_authorized"):
+            raise HTTPException(status_code=409, detail=(
+                "Izvori, pristup ili sačuvana revizija promenjeni su pre odobrenja. "
+                "Odobrenje nije izvršeno; osvežite prikaz."))
+        if decision.get("outcome") != "approved":
+            raise HTTPException(status_code=503, detail="Odobrenje nije potvrđeno u trajnom skladištu.")
+        odobrenje = decision.get("approval")
+        if (not isinstance(odobrenje, dict) or odobrenje.get("sha256") != aktuelni_sha
+                or odobrenje.get("rev") != body.rev or odobrenje.get("by") != user["user_id"]):
+            raise HTTPException(status_code=503, detail="Trajno odobrenje nije potvrdilo tačnu sačuvanu reviziju.")
+        idempotent = bool(decision.get("idempotent"))
+        if not idempotent:
+            _audit_usvajanja("klijentski_nacrt_odobren", user, staging_id,
+                             {"predmet_id": staging_row.get("predmet_id"), "rev": body.rev, "sha256": aktuelni_sha})
+        return {"status": "approved", "approved": True, "indexed": False, "sent": False,
+                "sha256": aktuelni_sha, "rev": body.rev, "idempotent": idempotent,
+                "poruka": "Tačno sačuvana verzija nacrta odgovora klijentu je odobrena. Nije poslata."}
     # C3b FINAL CLOSURE TASK-01: AI radni predlog se ne odobrava (nije dokument ni znanje); dokument za sud se odobra-
     # va po svom ugovoru (tačan tekst, procesne tačke, bez promocije) — `_odobri_dokument_za_sud`.
     if staging_row.get("tip") == _TIP_IZ_SPISA:

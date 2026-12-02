@@ -16,6 +16,7 @@ sa niskim confidence-om koji ide u review queue, nikad tiho izostavljen red.
 """
 from __future__ import annotations
 
+from shared.ai_provenance import ProcessingDenied
 import logging
 import re
 import unicodedata
@@ -412,6 +413,7 @@ async def extract_free_text_entities(text: str) -> dict:
             return result
         except (json.JSONDecodeError, ValueError, TypeError) as e:
             logger.warning("[INTAKE_EXTRACT] parse greška (pokušaj %d/3): %s", attempt + 1, e)
+        except ProcessingDenied:raise
         except Exception as e:
             _sentry_capture(e)
             logger.error("[INTAKE_EXTRACT] OpenAI greška: %s", e)

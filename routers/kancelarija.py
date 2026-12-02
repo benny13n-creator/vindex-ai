@@ -109,6 +109,39 @@ def _require_firma_admin(supa, uid: str) -> dict:
     return firma
 
 
+# Preparation instructions use the existing office configuration and admin gate.
+from shared.preparation_rules import Proposal as PreparationProposal
+from shared.preparation_rules import Version as PreparationVersion
+from shared.preparation_rules import Edit as PreparationEdit
+from shared.permissions import PermissionService
+
+@router.post("/api/kancelarija/priprema/{rid}/potvrdi")
+async def preparation_confirm(rid:str,body:PreparationVersion,user=Depends(PermissionService.require('multi_agent'))):
+    from shared.preparation_rules import confirm
+    return await confirm(_get_supa(),user['user_id'],rid,body)
+
+@router.patch("/api/kancelarija/priprema/{rid}")
+async def preparation_edit(rid:str,body:PreparationEdit,user=Depends(get_current_user)):
+    from shared.preparation_rules import revise
+    return await revise(_get_supa(),user['user_id'],rid,body)
+
+@router.post("/api/kancelarija/priprema/{rid}/pauziraj")
+async def preparation_pause(rid:str,body:PreparationVersion,user=Depends(get_current_user)):
+    from shared.preparation_rules import pause
+    return await pause(_get_supa(),user['user_id'],rid,body)
+
+@router.get("/api/kancelarija/priprema")
+async def preparation_settings(user=Depends(get_current_user)):
+    from shared.preparation_rules import read_bank, public_bank
+    _,_,bank=await read_bank(_get_supa(),user['user_id'])
+    return public_bank(bank)
+
+@router.post("/api/kancelarija/priprema")
+async def preparation_proposal(body:PreparationProposal,user=Depends(get_current_user)):
+    from shared.preparation_rules import propose
+    return await propose(_get_supa(),user['user_id'],body)
+
+
 def _get_clanovi(supa, kancelarija_id: str, ukljuci_uklonjene: bool = False) -> list[dict]:
     q = (
         supa.table("kancelarija_clanovi")

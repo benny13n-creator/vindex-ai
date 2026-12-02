@@ -1,0 +1,52 @@
+name: S17 Beni target backend lab
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/r13-auth-db-storage-lab.yml'
+      - 'scripts/r13_ci_lab/**'
+      - 'docs/implementation/r13-ci-lab/**'
+      - 'scripts/s17_beni_lab/**'
+      - 'docs/implementation/s17-beni-release/**'
+      - 'migrations/151_beni_operational_projection.sql'
+      - 'migrations/152_n06_pending_publication.sql'
+      - 'shared/beni*.py'
+      - 'routers/beni.py'
+      - 'shared/task_continuation.py'
+      - 'shared/preparation_rules.py'
+permissions:
+  contents: read
+concurrency:
+  group: r13-auth-db-storage-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  lab:
+    if: >-
+      github.repository == 'benny13n-creator/vindex-ai' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'codex/s17-beni-target-backend'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      R13_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      R13_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      PIP_NO_CACHE_DIR: '1'
+      R13_LAB_SUITE: 'beni'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Launcher dependency only (no Actions cache)
+        run: python -m pip install PyYAML==6.0.3
+      - name: Two owned cycles, real services and acceptance
+        run: |
+          python scripts/r13_ci_lab/static_checks.py
+          python scripts/r13_ci_lab/runner.py run
+      - name: Exact owned cleanup safety net
+        if: always()
+        run: python scripts/r13_ci_lab/runner.py cleanup

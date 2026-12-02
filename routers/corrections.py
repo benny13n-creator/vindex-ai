@@ -544,16 +544,20 @@ async def _update_style_profile(kancelarija_id: str, supa) -> dict:
                 prev_count = existing.data.get("korekcija_count", 0)
                 prev_stil  = existing.data.get("stil_data") or {}
                 merged = {**prev_stil, **stil_update}
-                await asyncio.to_thread(
-                    lambda: supa.table("firm_style_profile")
-                        .update({
-                            "korekcija_count": prev_count + n,
-                            "stil_data":       merged,
-                            "last_updated":    datetime.now(timezone.utc).isoformat(),
-                        })
-                        .eq("kancelarija_id", kancelarija_id)
-                        .execute()
-                )
+                # S08: a stale background aggregate must never restore an old OFFICE bank.
+                # Match the protected JSON version read above; no new column/grant.
+                def write_current():
+                    q = supa.table("firm_style_profile").update({
+                        "korekcija_count": prev_count + n,
+                        "stil_data": merged,
+                        "last_updated": datetime.now(timezone.utc).isoformat(),
+                    }).eq("kancelarija_id", kancelarija_id)
+                    revision = prev_stil.get("s08_rev")
+                    q = q.is_("stil_data->>s08_rev", "null") if revision is None else q.eq("stil_data->>s08_rev", str(revision))
+                    return q.execute()
+                saved = await asyncio.to_thread(write_current)
+                if not saved.data:
+                    return {"ok": False, "error": "profile_write_conflict", "processed": 0}
             else:
                 await asyncio.to_thread(
                     lambda: supa.table("firm_style_profile").insert({

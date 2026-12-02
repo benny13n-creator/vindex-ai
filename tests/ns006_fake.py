@@ -197,6 +197,67 @@ def _claim_pending_events(baza, p):
     return out
 
 
+def _n06_publish_client_reply_if_current(baza, p):
+    actor = str(p.get("p_actor_id") or "")
+    matter_id = str(p.get("p_predmet_id") or "")
+    expected = p.get("p_expected_source_revision")
+    matter = next((r for r in baza.tabele.get("predmeti", []) if str(r.get("id")) == matter_id), None)
+    if not matter or str(matter.get("user_id")) != actor:
+        return [{"outcome": "not_authorized", "staging_id": None}]
+    payload = p.get("p_staging_row") if isinstance(p.get("p_staging_row"), dict) else {}
+    manifest = (((payload.get("quality_detail") or {}).get("n06_client_reply") or {}).get("izvori") or {})
+    if (matter.get("n06_source_revision") != expected
+            or manifest.get("source_revision") != expected
+            or str(payload.get("user_id")) != actor or str(payload.get("predmet_id")) != matter_id
+            or payload.get("tip") != "odgovor_klijentu"):
+        return [{"outcome": "source_changed", "staging_id": None}]
+    inserted = baza.table("staging_memory").insert(payload).execute().data
+    return [{"outcome": "published", "staging_id": inserted[0]["id"]}]
+
+
+def _n06_approve_client_reply_if_current(baza, p):
+    actor = str(p.get("p_actor_id") or "")
+    stage_id = str(p.get("p_staging_id") or "")
+    stage = next((r for r in baza.tabele.get("staging_memory", []) if str(r.get("id")) == stage_id), None)
+    if not stage or str(stage.get("user_id")) != actor or stage.get("tip") != "odgovor_klijentu":
+        return [{"outcome": "not_found", "approval": None, "idempotent": False}]
+    qd = stage.get("quality_detail") or {}
+    n06 = qd.get("n06_client_reply") or {}
+    existing = n06.get("odobrenje") if isinstance(n06.get("odobrenje"), dict) else None
+    expected_sha = str(p.get("p_expected_sha256") or "")
+    expected_rev = p.get("p_expected_draft_revision")
+    if stage.get("status") == "approved":
+        if existing and existing.get("sha256") == expected_sha and existing.get("rev") == expected_rev and existing.get("by") == actor:
+            return [{"outcome": "approved", "approval": copy.deepcopy(existing), "idempotent": True}]
+        return [{"outcome": "version_changed", "approval": None, "idempotent": False}]
+    matter_id = str(stage.get("predmet_id") or "")
+    matter = next((r for r in baza.tabele.get("predmeti", []) if str(r.get("id")) == matter_id), None)
+    source_revision = p.get("p_expected_source_revision")
+    manifest_revision = ((n06.get("izvori") or {}).get("source_revision"))
+    if not matter or str(matter.get("user_id")) != actor:
+        return [{"outcome": "not_authorized", "approval": None, "idempotent": False}]
+    if matter.get("n06_source_revision") != source_revision or manifest_revision != source_revision:
+        return [{"outcome": "source_changed", "approval": None, "idempotent": False}]
+    if (stage.get("status") != "pending" or stage.get("tekst") != p.get("p_expected_text")
+            or qd.get("n06_rev") != expected_rev or qd.get("n06_text_sha256") != expected_sha
+            or n06.get("rev") != expected_rev or n06.get("tekst_sha256") != expected_sha):
+        return [{"outcome": "version_changed", "approval": None, "idempotent": False}]
+    approval = {"sha256": expected_sha, "rev": expected_rev, "by": actor,
+                "at": p.get("p_approved_at"), "izvori_sha256": n06.get("izvori_sha256")}
+    n06["odobrenje"] = approval
+    stage["status"] = "approved"
+    stage["is_lawyer_approved"] = True
+    stage["approved_by"] = actor
+    stage["approved_at"] = p.get("p_approved_at")
+    return [{"outcome": "approved", "approval": copy.deepcopy(approval), "idempotent": False}]
+
+
+RPC_N07 = {
+    "n06_publish_client_reply_if_current": _n06_publish_client_reply_if_current,
+    "n06_approve_client_reply_if_current": _n06_approve_client_reply_if_current,
+}
+
+
 # S02 / B7 (odluka osnivača A): nova sporna tačka je kandidat (`DISCOVERED`) dok je advokat ne potvrdi. Testovi koji
 # proveravaju tok POTVRĐENE protivrečnosti (akcije, kontinuitet, povlačenje izvora) uključuju ovo — isto stanje upisuje
 # `routers/sporna_tacka.py` posle izričite potvrde; sama potvrda je dokazana u tests/test_s02_kontradikcije_potvrda.py.
@@ -266,6 +327,7 @@ class Baza6(h5.Baza):
         super().__init__(tabele)
         self.rpc_impl["claim_pending_events"] = _claim_pending_events
         self.rpc_impl["v2_persist_observation_package"] = _v2_paket
+        self.rpc_impl.update(RPC_N07)
         self.nepostojece_kolone: dict[str, set] = {}   # {tabela: {kolona}} — migracija nije pokrenuta
 
     def table(self, ime):

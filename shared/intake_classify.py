@@ -13,6 +13,7 @@ heuristika već pokriva očigledan slučaj).
 """
 from __future__ import annotations
 
+from shared.ai_provenance import ProcessingDenied
 import logging
 import re
 
@@ -123,6 +124,7 @@ async def classify_llm(text: str) -> tuple[str, float]:
             return doc_type, max(0.0, min(1.0, confidence))
         except (json.JSONDecodeError, ValueError) as e:
             logger.warning("[INTAKE_CLASSIFY] parse greška (pokušaj %d/3): %s", attempt + 1, e)
+        except ProcessingDenied:raise
         except Exception as e:
             _sentry_capture(e)
             logger.error("[INTAKE_CLASSIFY] OpenAI greška: %s", e)

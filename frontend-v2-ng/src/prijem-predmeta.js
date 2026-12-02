@@ -1,8 +1,8 @@
 /* Vindex V2 NG — PRIJEM DOKUMENATA u predmet: Smart Intake + OCR (NS005, Task 14).
  *
  * Ugovori (routers/smart_intake.py):
- *   POST /api/smart-intake/documents (multipart `files`) → 202 {rezultati[{filename, ok, job_id?, already_submitted?, greska?}],
- *        nastavlja, preostali_fajlovi}. Isti sadržaj istog korisnika = ISTI posao (dedupe na nivou posla).
+ *   POST /api/smart-intake/documents (multipart `files`, `receipt_ids`) → 202 {idempotency_mode, rezultati[{filename, receipt_id?, ok, job_id?, already_submitted?, greska?}],
+ *        nastavlja, preostali_fajlovi}. Novi klijent ponavlja prijem po stabilnom receipt_id; novi prijem istih bajtova dobija drugi ID.
  *   GET  /api/smart-intake/jobs/{id} → {job{status, attempts, last_error, original_filename, predmet_id},
  *        dokument{tip, tip_pouzdanost, ocr_koriscen}|null, entiteti[{entity_id, entity_type, value, confidence, needs_review, corrected}],
  *        potrebna_provera{razlog, polja}|null}. Tuđ posao → 404.
@@ -49,7 +49,7 @@
   /* OCR001: PRIKACENO · U_TOKU · NEPOTPUNO · NIJE_PRIKACENO (routers/smart_intake.py::_stanje_prikacivanja). Server bez
    * tog polja (pre OCR001): `predmet_id` je tada bio jedini znak. */
   var PRIKACIVANJA = { PRIKACENO: 1, U_TOKU: 1, NEPOTPUNO: 1, NIJE_PRIKACENO: 1 };
-  function prikacivanje(j) { var s = tekst(j && j.prikacivanje); return PRIKACIVANJA[s] ? s : (j && j.predmet_id ? "PRIKACENO" : "NIJE_PRIKACENO"); }
+  function prikacivanje(j) { var s = tekst(j && j.prikacivanje); return PRIKACIVANJA[s] ? s : "NEPOZNATO"; }
   function ispravanId(v) { return /^[A-Za-z0-9_-]{1,64}$/.test(tekst(v)); }
   function procenat(p) { var n = Number(p); return Number.isFinite(n) ? Math.round(n * 100) + "%" : "—"; }
   function nazivPolja(t) { return NAZIVI.poljePodatka(t); }
@@ -62,16 +62,153 @@
     var P = o.prefiks || "pd";
     var d = root.document, $ = function (id) { return d.getElementById(P === "pd" ? id : P + id.slice(2)); };
     var sesija = o.sesija, api = o.api, osvezi = o.osvezi || function () {}, naOtvoren = o.naOtvoren || function () {};
-    var trenutni = null, gen = 0, poslovi = [], saljem = false;
+    var trenutni = null, gen = 0, poslovi = [], saljem = false, originalUrls = [];
+    var NASTAVAK_PREFIX = "vindex:smart-intake:resume:v1:";
+
+    function kljucNastavka(korisnik, predmet) {
+      return NASTAVAK_PREFIX + encodeURIComponent(korisnik) + ":" + encodeURIComponent(predmet);
+    }
+    function procitajNastavak(korisnik, predmet) {
+      var sirovo;
+      try { sirovo = root.sessionStorage.getItem(kljucNastavka(korisnik, predmet)); }
+      catch (e) { return { ok: false, kod: "nedostupan" }; }
+      if (sirovo === null) return { ok: true, poslovi: [] };
+      var zapis;
+      try { zapis = JSON.parse(sirovo); } catch (e) { return { ok: false, kod: "neispravan" }; }
+      if (!zapis || typeof zapis !== "object" || Array.isArray(zapis)
+          || Object.keys(zapis).sort().join(",") !== "korisnik,poslovi,predmet_id,verzija"
+          || zapis.verzija !== 1 || zapis.korisnik !== korisnik || zapis.predmet_id !== predmet
+          || !Array.isArray(zapis.poslovi) || zapis.poslovi.some(function (id) { return typeof id !== "string" || id !== tekst(id) || !ispravanId(id); }))
+        return { ok: false, kod: "neispravan" };
+      var jedinstveni = [];
+      zapis.poslovi.forEach(function (id) { if (jedinstveni.indexOf(id) < 0) jedinstveni.push(id); });
+      return { ok: true, poslovi: jedinstveni };
+    }
+    function sacuvajNastavak(ids) {
+      if (P !== "pd" || !ids.length || !trenutni || !trenutni.id) return true;
+      var s = sesija.stanje();
+      if (s.stanje !== sesija.STANJA.PRIJAVLJEN || s.korisnik !== trenutni.korisnik) return false;
+      var prethodno = procitajNastavak(trenutni.korisnik, trenutni.id);
+      if (!prethodno.ok && prethodno.kod === "nedostupan") return false;
+      var svi = prethodno.ok ? prethodno.poslovi.slice() : [];
+      ids.forEach(function (id) { if (ispravanId(id) && svi.indexOf(id) < 0) svi.push(id); });
+      try {
+        root.sessionStorage.setItem(kljucNastavka(trenutni.korisnik, trenutni.id), JSON.stringify({
+          verzija: 1, korisnik: trenutni.korisnik, predmet_id: trenutni.id, poslovi: svi
+        }));
+        return true;
+      } catch (e) { return false; }
+    }
+    function ukloniNastavakPosla(id) {
+      if (P !== "pd" || !trenutni || !trenutni.id) return;
+      var prethodno = procitajNastavak(trenutni.korisnik, trenutni.id);
+      if (!prethodno.ok) return;
+      var ostali = prethodno.poslovi.filter(function (x) { return x !== id; });
+      if (ostali.length === prethodno.poslovi.length) return;
+      try {
+        var storage = root.sessionStorage, key = kljucNastavka(trenutni.korisnik, trenutni.id);
+        if (ostali.length) storage.setItem(key, JSON.stringify({ verzija: 1, korisnik: trenutni.korisnik, predmet_id: trenutni.id, poslovi: ostali }));
+        else storage.removeItem(key);
+      } catch (e) {}
+    }
+    function ukloniNastavkeKorisnika(korisnik) {
+      if (P !== "pd" || !ispravanId(korisnik)) return;
+      try {
+        var storage = root.sessionStorage, pocetak = NASTAVAK_PREFIX + encodeURIComponent(korisnik) + ":", kljucevi = [];
+        for (var i = 0; i < storage.length; i++) {
+          var key = storage.key(i);
+          if (key && key.indexOf(pocetak) === 0) kljucevi.push(key);
+        }
+        kljucevi.forEach(function (key) { storage.removeItem(key); });
+      } catch (e) {}
+    }
+    function obnoviNastavak() {
+      if (P !== "pd" || !trenutni || !trenutni.id) return;
+      var s = sesija.stanje();
+      if (s.stanje !== sesija.STANJA.PRIJAVLJEN || !ispravanId(s.korisnik) || s.korisnik !== trenutni.korisnik) return;
+      var zapis = procitajNastavak(trenutni.korisnik, trenutni.id);
+      if (!zapis.ok) {
+        poruka("pd-poruka", "nepoznato", "Nastavak poslova nije mogao da se učita. Proverite prijavu i stanje predmeta.");
+        return;
+      }
+      zapis.poslovi.forEach(function (id) { dodajPosao(id, "", false, true); });
+    }
+    function upozorenjeNastavka() {
+      return "Prikaz poslova nije sačuvan u ovoj kartici. Ostanite na ovoj stranici da biste pratili obradu.";
+    }
+    var receiptUser = null, receiptEntries = [], receiptStorageOk = true;
 
     function el(tag, cls, t) { var e = d.createElement(tag); if (cls) e.className = cls; if (t != null) e.textContent = t; return e; }
     function poruka(id, st, t) { var n = $(id); if (!st) { n.hidden = true; n.textContent = ""; delete n.dataset.stanje; return; } n.hidden = false; n.dataset.stanje = st; n.textContent = t; }
-    function zivi(p) { return !!trenutni && p.gen === gen && sesija.stanje().korisnik === trenutni.korisnik; }
-    function zaustaviPracenje(p) { if (p.tajmer) { clearTimeout(p.tajmer); p.tajmer = null; } if (p.k) { p.k.abort(); p.k = null; } }
+    function zivi(p) { var s = sesija.stanje(); return !!trenutni && p.gen === gen && s.stanje === sesija.STANJA.PRIJAVLJEN && s.korisnik === trenutni.korisnik; }
+    function zaustaviPracenje(p) { if (p.tajmer) { clearTimeout(p.tajmer); p.tajmer = null; } if (p.k) { p.k.abort(); p.k = null; } p.radiStatusa = false; }
+
+    /* N02: the retry key survives an unknown response/reload in this tab. Only opaque receipt IDs and file descriptors
+     * are stored; document bytes, extracted text and auth tokens never enter browser storage. The server still binds
+     * receipt IDs to the authenticated user and verifies the submitted content hash. */
+    // Share PR #89's user-cleanup prefix while keeping a distinct suffix from per-matter job records.
+    function receiptStorageKey(uid) { return "vindex:smart-intake:resume:v1:" + encodeURIComponent(tekst(uid)) + ":receipt"; }
+    function validReceiptId(v) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(tekst(v)); }
+    function descriptor(f) { return { name: tekst(f && f.name), size: Number(f && f.size) || 0,
+      lastModified: Number(f && f.lastModified) || 0, type: tekst(f && f.type) }; }
+    function descriptorKey(x) { return JSON.stringify([x.name, x.size, x.lastModified, x.type]); }
+    function ucitajReceiptEvidenciju(uid) {
+      uid = tekst(uid);
+      if (receiptUser === uid) return;
+      receiptUser = uid; receiptEntries = []; receiptStorageOk = true;
+      try {
+        var raw = root.sessionStorage && root.sessionStorage.getItem(receiptStorageKey(uid));
+        var saved = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(saved)) receiptEntries = saved.filter(function (x) {
+          return x && validReceiptId(x.receipt_id) && x.file && typeof x.file.name === "string"
+            && Number.isFinite(Number(x.file.size)) && Number.isFinite(Number(x.file.lastModified))
+            && typeof x.file.type === "string";
+        }).slice(-500);
+      } catch (_) { receiptStorageOk = false; receiptEntries = []; }
+    }
+    function sacuvajReceiptEvidenciju() {
+      try {
+        if (!root.sessionStorage || !receiptUser) throw new Error("sessionStorage unavailable");
+        root.sessionStorage.setItem(receiptStorageKey(receiptUser), JSON.stringify(receiptEntries.slice(-500)));
+        receiptStorageOk = true; return true;
+      } catch (_) { receiptStorageOk = false; return false; }
+    }
+    function noviReceiptId() {
+      var c = root.crypto;
+      if (c && typeof c.randomUUID === "function") return c.randomUUID().toLowerCase();
+      if (!c || typeof c.getRandomValues !== "function") throw new Error("secure UUID generator unavailable");
+      var b = new Uint8Array(16); c.getRandomValues(b); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+      var h = Array.prototype.map.call(b, function (n) { return n.toString(16).padStart(2, "0"); }).join("");
+      return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
+    }
+    function receiptIdsFor(files, uid) {
+      ucitajReceiptEvidenciju(uid);
+      var used = {}, ids = [];
+      files.forEach(function (f) {
+        var d = descriptor(f), key = descriptorKey(d), old = receiptEntries.find(function (x) {
+          return !used[x.receipt_id] && descriptorKey(x.file) === key;
+        });
+        if (old) { used[old.receipt_id] = true; ids.push(old.receipt_id); }
+        else {
+          var id = noviReceiptId();
+          receiptEntries.push({ receipt_id: id, file: d });
+          used[id] = true; ids.push(id);
+        }
+      });
+      sacuvajReceiptEvidenciju();
+      return ids;
+    }
+    function ukloniReceiptIds(ids) {
+      var remove = {}; ids.forEach(function (id) { remove[id] = true; });
+      receiptEntries = receiptEntries.filter(function (x) { return !remove[x.receipt_id]; });
+      sacuvajReceiptEvidenciju();
+    }
 
     function ocisti() {
       gen++;
       poslovi.forEach(zaustaviPracenje);
+      originalUrls.forEach(function (x) { clearTimeout(x.tajmer); try { root.URL.revokeObjectURL(x.url); } catch (_) {} });
+      originalUrls = [];
       poslovi = []; trenutni = null; saljem = false;
       $("pd-forma").reset(); $("pd-poslovi").replaceChildren();
       poruka("pd-poruka", null); poruka("pd-stanje", null);
@@ -87,8 +224,12 @@
       if (losi.length) { poruka("pd-poruka", "greska", "Nije poslato: " + losi.map(function (f) { return f.name; }).join(", ") + " — podržano je PDF, DOCX, TXT, JPG i PNG, do 25 MB po fajlu."); return; }
       var s = sesija.stanje();
       if (s.stanje !== sesija.STANJA.PRIJAVLJEN || s.korisnik !== trenutni.korisnik) { poruka("pd-poruka", "greska", "Niste prijavljeni. Ništa nije poslato."); return; }
+      var receiptIds;
+      try { receiptIds = receiptIdsFor(fajlovi, s.korisnik); }
+      catch (_) { poruka("pd-poruka", "greska", "Bezbedan identitet prijema nije mogao da se napravi. Ništa nije poslato."); return; }
       var fd = new FormData();
       fajlovi.forEach(function (f) { fd.append("files", f, f.name); });
+      receiptIds.forEach(function (id) { fd.append("receipt_ids", id); });
       var moja = gen;
       saljem = true; $("pd-otpremi").disabled = true; $("pd-otpremi").textContent = "Otpremanje…";
       poruka("pd-poruka", "ucitavanje", "Otpremanje " + fajlovi.length + (fajlovi.length === 1 ? " fajla…" : " fajlova…"));
@@ -98,29 +239,73 @@
       if (!r.ok) {
         var g = r.greska || {};
         poruka("pd-poruka", g.ishodNepoznat ? "nepoznato" : "greska", g.ishodNepoznat
-          ? "Ishod otpremanja nije poznat. Ponovo otpremite iste fajlove — sistem prepoznaje već poslat dokument i ne pravi duplikat."
+          ? "Ishod prijema nije poznat. Zadržan je identitet ovog prijema; ponovo izaberite iste fajlove u ovoj kartici." + (receiptStorageOk ? "" : " Osvežavanje stranice može izgubiti mogućnost istog pokušaja jer browser skladište nije dostupno.")
           : g.kod === "RATE_LIMITED" ? "Previše otpremanja u kratkom roku. Pokušajte malo kasnije. Ništa nije poslato."
           : g.kod === "AUTH_REQUIRED" ? "Prijava više nije važeća. Ništa nije poslato." : "Server je odbio otpremanje. Ništa nije poslato.");
         return;
       }
-      if (!r.podaci) { poruka("pd-poruka", "nepoznato", "Fajlovi su primljeni, ali odgovor nije mogao da se pročita. Ponovo otpremite iste fajlove da biste videli njihove poslove."); return; }
-      $("pd-forma").reset();
-      var neuspeli = [];
+      if (!r.podaci) { poruka("pd-poruka", "nepoznato", "Odgovor prijema nije mogao da se pročita. Identitet je sačuvan ako je browser skladište dostupno; ponovo izaberite iste fajlove."); return; }
+      if (r.podaci.idempotency_mode !== "receipt_v1" || !Array.isArray(r.podaci.rezultati)) {
+        poruka("pd-poruka", "nepoznato", "Server nije potvrdio podršku za identitet prijema. Ishod ostaje nepoznat; ne menjajte fajlove niti započinjite novi prijem dok se isto slanje ne razreši.");
+        return;
+      }
+      var selected = {}; receiptIds.forEach(function (id) { selected[id] = true; });
+      var byReceipt = {}, protocolValid = true;
       r.podaci.rezultati.forEach(function (x) {
-        if (x && x.ok && ispravanId(x.job_id)) dodajPosao(tekst(x.job_id), tekst(x.filename), !!x.already_submitted);
-        else neuspeli.push(tekst(x && x.filename) + ": " + (tekst(x && x.greska) || "nije primljen"));
+        if (!x || !validReceiptId(x.receipt_id) || !selected[x.receipt_id] || byReceipt[x.receipt_id]) protocolValid = false;
+        else byReceipt[x.receipt_id] = x;
       });
+      if (!protocolValid) {
+        poruka("pd-poruka", "nepoznato", "Odgovor ne odgovara identitetima poslatih fajlova. Ishod ostaje nepoznat; ponovite iste fajlove u ovoj kartici.");
+        return;
+      }
+      var neuspeli = [], nepoznati = [], poznati = [], prihvaceni = [];
+      receiptIds.forEach(function (id, idx) {
+        var x = byReceipt[id];
+        if (!x) { nepoznati.push(tekst(fajlovi[idx].name)); return; }
+        if (x.ishod === "prihvaceno" && x.ok === true && ispravanId(x.job_id)) {
+          prihvaceni.push({ receiptId: id, id: tekst(x.job_id), ime: tekst(x.filename), vecPoslat: !!x.already_submitted });
+          poznati.push(id); return;
+        }
+        if (x.ishod === "odbijeno" && x.ok === false) {
+          poznati.push(id); neuspeli.push(tekst(x.filename || fajlovi[idx].name) + ": " + (tekst(x.greska) || "prijem nije prihvaćen")); return;
+        }
+        nepoznati.push(tekst(x.filename || fajlovi[idx].name));
+      });
+
+      // Persist accepted job IDs before adding jobs starts any status GET.
+      var nastavakZaPredmet = P === "pd" && !!(trenutni && trenutni.id);
+      var nastavakSacuvan = prihvaceni.length
+        ? (nastavakZaPredmet ? sacuvajNastavak(prihvaceni.map(function (x) { return x.id; })) : false)
+        : true;
+      var uklonjeniReceiptIds = poznati.slice();
+      if (nastavakZaPredmet && prihvaceni.length && !nastavakSacuvan) {
+        // Retain the confirmed receipt ID as a same-receipt fallback if its job pointer could not be stored.
+        var prihvaceniPoReceipt = {};
+        prihvaceni.forEach(function (x) { prihvaceniPoReceipt[x.receiptId] = true; });
+        uklonjeniReceiptIds = uklonjeniReceiptIds.filter(function (id) { return !prihvaceniPoReceipt[id]; });
+      }
+      ukloniReceiptIds(uklonjeniReceiptIds);
+      $("pd-forma").reset();
+      prihvaceni.forEach(function (x) { dodajPosao(x.id, x.ime, x.vecPoslat, false); });
       var delovi = [];
       if (neuspeli.length) delovi.push("Nije primljeno — " + neuspeli.join("; ") + ".");
+      if (nepoznati.length) delovi.push("Ishod nije poznat za: " + nepoznati.join(", ") + ". Ponovo izaberite samo te fajlove; identitet prijema ostaje sačuvan." + (receiptStorageOk ? "" : " Nastavak posle osvežavanja nije dostupan jer browser skladište nije omogućeno."));
       if (r.podaci.nastavlja && Array.isArray(r.podaci.preostali_fajlovi) && r.podaci.preostali_fajlovi.length)
         delovi.push("Server je obradio deo fajlova; ponovo otpremite preostale: " + r.podaci.preostali_fajlovi.map(tekst).join(", ") + ".");
-      poruka("pd-poruka", delovi.length ? "greska" : "uspeh", delovi.length ? delovi.join(" ") : "Dokumenti su primljeni i obrađuju se. Obrada se nastavlja na serveru i ako napustite ovu stranicu.");
+      if (prihvaceni.length && nastavakZaPredmet && !nastavakSacuvan) delovi.push(upozorenjeNastavka());
+      if (prihvaceni.length && !nastavakZaPredmet) delovi.push("Nastavak statusa za prijem pre otvaranja predmeta nije sačuvan za povratak posle osvežavanja. Ostanite u ovom prikazu dok predmet ne bude otvoren.");
+      var imaNepotpuno = nepoznati.length > 0 || (r.podaci.nastavlja && r.podaci.preostali_fajlovi && r.podaci.preostali_fajlovi.length);
+      var porukaStanje = imaNepotpuno ? "nepoznato"
+        : (neuspeli.length ? "greska" : (nastavakZaPredmet && prihvaceni.length && !nastavakSacuvan ? "nepoznato" : "uspeh"));
+      poruka("pd-poruka", porukaStanje, delovi.length ? delovi.join(" ") : "Dokumenti su primljeni i obrađuju se. Obrada se nastavlja na serveru i ako napustite ovu stranicu.");
     }
 
     /* ── Posao ── */
-    function dodajPosao(id, ime, vecPoslat) {
-      if (poslovi.some(function (p) { return p.id === id; })) return;
-      var p = { id: id, ime: ime, vecPoslat: vecPoslat, gen: gen, od: Date.now(), podaci: null, tajmer: null, k: null, radi: false, li: el("li", "intake") };
+    function dodajPosao(id, ime, vecPoslat, obnovljen) {
+      if (!ispravanId(id) || poslovi.some(function (p) { return p.id === id; })) return;
+      var p = { id: id, ime: ime, vecPoslat: vecPoslat, obnovljen: obnovljen === true, gen: gen, od: Date.now(), podaci: null,
+        tajmer: null, k: null, radi: false, radiStatusa: false, pracenjeZaustavljeno: false, li: el("li", "intake") };
       p.li.dataset.posao = id;
       poslovi.push(p);
       $("pd-poslovi").append(p.li);
@@ -132,26 +317,30 @@
      * pregled, prikačivanje) i dalje pokreće jedno sveže čitanje i kad je rok prošao. */
     function zakazi(p, ms, napomena) {
       if (Date.now() + ms - p.od > NAJDUZE_MS) {
-        prikazi(p, (napomena ? napomena + " " : "") + "Praćenje je zaustavljeno posle 5 minuta. Obrada se nastavlja na serveru — ponovo otpremite isti fajl da biste videli njen ishod.");
+        p.pracenjeZaustavljeno = true;
+        prikazi(p, (napomena ? napomena + " " : "") + "Praćenje je zaustavljeno posle 5 minuta. Obrada se nastavlja na serveru; možete ručno proveriti stanje. Ponovno slanje istih bajtova bi započelo novi prijem.");
         return;
       }
       if (napomena) prikazi(p, napomena);
       p.tajmer = setTimeout(function () { prati(p); }, ms);
     }
 
-    async function prati(p) {
+    async function prati(p, rucno) {
+      if (rucno && p.radiStatusa) return;
       zaustaviPracenje(p);
       if (!zivi(p)) return;
+      p.radiStatusa = true;
       var k = p.k = new AbortController(), istekao = false;
       var rok = setTimeout(function () { istekao = true; k.abort(); }, ZAHTEV_MS);
       var r = await api.get("/api/smart-intake/jobs/" + encodeURIComponent(p.id), { token: sesija.token(), signal: k.signal,
         oblik: function (x) { return x.job && typeof x.job.status === "string" && Array.isArray(x.entiteti); } });
       clearTimeout(rok);
       if (!zivi(p) || p.k !== k) return;                       // novo čitanje ili gašenje praćenja je preuzelo posao
-      p.k = null;
+      p.k = null; p.radiStatusa = false;
       if (!r.ok) {
         var g = r.greska || {};
         if (g.kod === "ABORTED" && !istekao) return;
+        if (g.kod === "NOT_FOUND") { ukloniNastavakPosla(p.id); p.podaci = null; p.ime = ""; p.pracenjeZaustavljeno = false; }
         if (KONACNE_GRESKE[g.kod]) { p.greske = 0; prikazi(p, KONACNE_GRESKE[g.kod]); return; }
         p.greske = (p.greske || 0) + 1;
         zakazi(p, cekanjePosleGreske(g, p.greske), g.kod === "RATE_LIMITED"
@@ -161,18 +350,37 @@
       }
       p.greske = 0;
       p.podaci = r.podaci;
+      if (p.obnovljen) {
+        var nazivSaServera = tekst(p.podaci.job.original_filename);
+        if (nazivSaServera) p.ime = nazivSaServera;
+        p.obnovljen = false;
+      }
       if (p.otvara) usvojiIliOslobodi(p);
       else if (p.usvojen && prikacivanje(p.podaci.job) !== "U_TOKU") {
         p.usvojen = false;
         var mu = PORUKE_USVOJENOG[prikacivanje(p.podaci.job)];
         if (mu) javi(p, mu[0], mu[1]);
       }
-      var st = tekst(p.podaci.job.status);
-      if (ZAVRSNA[st] && prikacivanje(p.podaci.job) !== "U_TOKU") { prikazi(p, null); return; }
+      var st = tekst(p.podaci.job.status), signalPrikacivanja = prikacivanje(p.podaci.job);
+      if (signalPrikacivanja === "PRIKACENO" && ispravanId(p.podaci.job.predmet_id)) ukloniNastavakPosla(p.id);
+      if (ZAVRSNA[st] && signalPrikacivanja !== "U_TOKU") {
+        p.pracenjeZaustavljeno = signalPrikacivanja === "NEPOZNATO"
+          || (signalPrikacivanja === "PRIKACENO" && !ispravanId(p.podaci.job.predmet_id));
+        prikazi(p, null); return;
+      }
       prikazi(p, null);
       zakazi(p, RAZMAK_MS, null);
     }
 
+    function dodajRucnuProveru(akcije, p, j) {
+      var pr = j ? prikacivanje(j) : "";
+      if (p.pracenjeZaustavljeno || pr === "NEPOZNATO" || (pr === "PRIKACENO" && !ispravanId(j.predmet_id))) {
+        akcije.append(dugme("Proveri stanje obrade", "text-btn", function (b) {
+          if (!p.radiStatusa && zivi(p)) { b.disabled = true; prati(p, true); }
+        }));
+        akcije.lastChild.disabled = !!p.radiStatusa;
+      }
+    }
     function prikazi(p, napomena) {
       var li = p.li, x = p.podaci;
       li.replaceChildren();
@@ -184,10 +392,16 @@
       stanje.dataset.stanje = st || "ucitavanje";
       glava.append(stanje);
       li.append(glava);
-      if (p.vecPoslat) li.append(el("p", "field__help", "Ovaj sadržaj je već bio poslat — prikazuje se postojeći posao, bez duplikata."));
+      if (p.vecPoslat) li.append(el("p", "field__help", "Ovaj prijem je već bio prihvaćen — prikazuje se postojeći posao, bez duplikata."));
       if (napomena) { var n = el("p", "notice", napomena); n.dataset.stanje = "nepoznato"; li.append(n); }
-      if (!x) return;
+      var akcije = el("div", "form__actions");
+      if (!x) {
+        dodajRucnuProveru(akcije, p, null);
+        if (akcije.childNodes.length) li.append(akcije);
+        return;
+      }
       var j = x.job;
+      akcije.append(dugme("Preuzmi original", "text-btn", function (b) { preuzmiOriginal(p, b); }));
       if (st === "failed") { var f = el("p", "notice", "Obrada nije uspela posle više pokušaja. Dokument nije prikačen; otpremite ga ponovo ili ga dodajte drugim putem."); f.dataset.stanje = "greska"; li.append(f); }
       var dok = x.dokument, provera = x.potrebna_provera;
       /* OCR001: svi razlozi pregleda; `ocr_failed` SA opisom znači da deo dokumenta nije pročitan (ostatak jeste),
@@ -253,7 +467,6 @@
         });
         li.append(dl);
       }
-      var akcije = el("div", "form__actions");
       if (st === "awaiting_review" && !j.predmet_id) {
         akcije.append(dugme("Potvrđujem pregled", "text-btn text-btn--primary", function (b) { odluci(p, "resolve", b); }));
         akcije.append(dugme("Odbij dokument", "text-btn", function (b) { odluci(p, "reject", b); }));
@@ -265,6 +478,10 @@
       if (st === "completed" && pr === "NIJE_PRIKACENO") akcije.append(dugme(trenutni.id ? "Prikači ovom predmetu" : "Otvori predmet iz ovog dokumenta",
         "text-btn text-btn--primary", function (b) { prikaci(p, b); }));
       if (pr === "U_TOKU") { var ut = el("p", "notice", "Prikačivanje je u toku ili je upravo prekinuto. Dokument još nije potvrđen u predmetu; stanje se ponovo proverava."); ut.dataset.stanje = "nepoznato"; li.append(ut); }
+      else if (pr === "NEPOZNATO" || (pr === "PRIKACENO" && !ispravanId(j.predmet_id))) {
+        var npr = el("p", "notice", "Stanje prikačivanja nije potvrđeno. Podatak o predmetu sam po sebi nije potvrda.");
+        npr.dataset.stanje = "nepoznato"; li.append(npr);
+      }
       else if (pr === "NEPOTPUNO" && p.bezTeksta) {
         /* N1: server ne prikačuje dokument iz kog nije izdvojen tekst (`prazan_tekst`) — ponavljanje ne može da uspe. */
         var bt = el("p", "notice", PORUKA_BEZ_TEKSTA); bt.dataset.stanje = "greska"; li.append(bt);
@@ -273,8 +490,9 @@
         np.dataset.stanje = "greska"; li.append(np);
         if (st === "completed") akcije.append(dugme("Ponovi prikačivanje", "text-btn text-btn--primary", function (b) { prikaci(p, b); }));
       } else if (pr === "NEPOTPUNO") { var nd = el("p", "notice", "Prikačivanje ovog dokumenta drugom vašem predmetu nije završeno. Nastavite ga iz tog predmeta."); nd.dataset.stanje = "greska"; li.append(nd); }
-      else if (pr === "PRIKACENO" && j.predmet_id === trenutni.id) li.append(el("p", "intake__done", "Prikačeno ovom predmetu."));
-      else if (pr === "PRIKACENO") li.append(el("p", "notice", "Ovaj dokument je već prikačen drugom vašem predmetu."));
+      else if (pr === "PRIKACENO" && ispravanId(j.predmet_id) && j.predmet_id === trenutni.id) li.append(el("p", "intake__done", "Prikačeno ovom predmetu."));
+      else if (pr === "PRIKACENO" && ispravanId(j.predmet_id)) li.append(el("p", "notice", "Ovaj dokument je već prikačen drugom vašem predmetu (" + tekst(j.predmet_id) + ")."));
+      dodajRucnuProveru(akcije, p, j);
       if (akcije.childNodes.length) li.append(akcije);
       var por = el("p", "notice intake__msg"); por.hidden = true; por.setAttribute("role", "status"); li.append(por);
       p.poruka = por;
@@ -288,6 +506,37 @@
       if (g.ishodNepoznat) { javi(p, "nepoznato", "Ishod nije poznat. Stanje posla se ponovo učitava — proverite ga pre ponovnog pokušaja."); prati(p); return; }
       javi(p, "greska", ({ NOT_FOUND: "Posao nije dostupan. ", CONFLICT: "Posao trenutno nije u stanju za ovu radnju. ", RATE_LIMITED: "Previše zahteva. ",
         AUTH_REQUIRED: "Prijava više nije važeća. ", PROTECTION_UNAVAILABLE: "Zaštita od dvostrukog upisa nije dostupna. " }[g.kod] || "Server je odbio zahtev. ") + nista);
+    }
+
+    async function preuzmiOriginal(p, b) {
+      if (p.radi || !zivi(p)) return;
+      var moja = gen;
+      zakljucaj(p, b, true); javi(p, "ucitavanje", "Preuzimanje originala…");
+      var r = await api.preuzmi("/api/smart-intake/jobs/" + encodeURIComponent(p.id) + "/original", {
+        metod: "GET", token: sesija.token(), tip: "application/octet-stream"
+      });
+      if (moja !== gen || !zivi(p)) return;
+      zakljucaj(p, b, false);
+      if (!r.ok) {
+        javi(p, "greska", r.greska && r.greska.kod === "AUTH_REQUIRED"
+          ? "Prijava nije važeća. Original nije preuzet."
+          : "Original nije dostupan za ovaj prijem. Status obrade i pregled nisu promenjeni.");
+        return;
+      }
+      try {
+        var url = root.URL.createObjectURL(r.blob), a = d.createElement("a");
+        var unos = { url: url, tajmer: 0 };
+        originalUrls.push(unos);
+        a.href = url; a.download = r.ime || p.ime || "original"; a.rel = "noopener";
+        d.body.append(a); a.click(); a.remove();
+        unos.tajmer = setTimeout(function () {
+          try { root.URL.revokeObjectURL(url); } catch (_) {}
+          originalUrls = originalUrls.filter(function (x) { return x !== unos; });
+        }, 10000);
+        javi(p, "uspeh", "Preuzimanje originala je pokrenuto. Ovo ne beleži potvrdu pregleda.");
+      } catch (_) {
+        javi(p, "greska", "Original je preuzet sa servera, ali pregledač nije pokrenuo preuzimanje.");
+      }
     }
 
     async function ispravi(p, e, ulaz, b) {
@@ -379,6 +628,12 @@
         var x = r.podaci, delovi = [];
         if (x.predmet_id && x.predmet_id !== pid) delovi.push("Ovaj dokument je već bio prikačen drugom vašem predmetu; ovde nije ponovo prikačen.");
         else delovi.push("Dokument je prikačen predmetu. Podaci predmeta nisu menjani.");
+        var preparation=x.preparation;
+        if(preparation && preparation.preparation)delovi.push('Dozvoljena priprema je sačuvana; pitanje ili rezultat otvorite u prikazu Nacrt.');
+        if(preparation && preparation.preparation_rule){
+          var reason=preparation.preparation_rule.reason;
+          delovi.push(reason==='MULTIPLE_INSTRUCTIONS_REQUIRE_CHOICE'?'Više uputstava odgovara ulazu. Razjasnite izbor u podešavanjima ili zadajte pojedinačni zadatak.':reason==='MATTER_REQUIRED'?'Predmet nije potvrđen. Najpre proverite odredište.':'Nema odgovarajućeg aktivnog uputstva. Postojeći pojedinačni zadatak ostaje dostupan.');
+        }
         if (x.rok_dodat === true) delovi.push("Rok pronađen u dokumentu upisan je u hronologiju predmeta kao podatak iz dokumenta — proverite ga.");
         dodajPorukeRoka(x, delovi);
         javi(p, delovi[0].indexOf("Dokument je prikačen") === 0 ? "uspeh" : "nepoznato", delovi.join(" "));
@@ -462,21 +717,54 @@
     }
 
     function postavi(predmet) {
-      if (trenutni && trenutni.id === predmet.id && trenutni.korisnik === sesija.stanje().korisnik) return;
+      var s = sesija.stanje(), id = tekst(predmet && predmet.id);
+      if (!predmet || !ispravanId(id) || s.stanje !== sesija.STANJA.PRIJAVLJEN || !ispravanId(s.korisnik)) { ocisti(); return; }
+      if (trenutni && trenutni.id === id && trenutni.korisnik === s.korisnik) return;
       ocisti();
-      trenutni = { id: predmet.id, korisnik: sesija.stanje().korisnik };
+      trenutni = { id: id, korisnik: s.korisnik };
+      ucitajReceiptEvidenciju(trenutni.korisnik);
+      obnoviNastavak();
     }
     /** „Nov predmet → Iz dokumenta“: prijem bez predmeta (prvi finalize ga otvara). */
     function pocniNov() {
       if (trenutni && trenutni.nov && trenutni.korisnik === sesija.stanje().korisnik) return;
       ocisti();
       trenutni = { id: null, nov: true, otvara: false, korisnik: sesija.stanje().korisnik };
+      ucitajReceiptEvidenciju(trenutni.korisnik);
+    }
+
+    /** Predaje privremeno izabrane File objekte postojećoj formi predmeta.
+     * Ne pravi receipt, ne šalje zahtev i ne čuva sadržaj van memorije ove stranice. */
+    function pripremiIzabraneFajlove(fajlovi, nazivPredmeta) {
+      var s = sesija.stanje();
+      if (P !== "pd" || !trenutni || !trenutni.id || !Array.isArray(fajlovi) || !fajlovi.length
+          || s.stanje !== sesija.STANJA.PRIJAVLJEN || s.korisnik !== trenutni.korisnik) return false;
+      try {
+        if (typeof root.DataTransfer !== "function") return false;
+        var transfer = new root.DataTransfer();
+        fajlovi.forEach(function (f) { transfer.items.add(f); });
+        $("pd-fajlovi").files = transfer.files;
+        $("pd-fajlovi").dispatchEvent(new root.Event("change", { bubbles: true }));
+        poruka("pd-poruka", "informacija", "Izabrani fajlovi su pripremljeni za predmet „" + tekst(nazivPredmeta || "bez naziva")
+          + "“. Nisu poslati. Pregledajte izbor i kliknite „Otpremi“ da pokrenete prijem i obradu.");
+        return true;
+      } catch (_) { return false; }
     }
 
     $("pd-forma").addEventListener("submit", function (e) { e.preventDefault(); otpremi(); });
-    var odjavi = sesija.naPromenu(function (novo, staro) { if (novo.korisnik !== staro.korisnik || novo.stanje !== staro.stanje) ocisti(); });
+    var odjavi = sesija.naPromenu(function (novo, staro) {
+      var odjava = (staro.stanje === sesija.STANJA.PRIJAVLJEN || staro.stanje === sesija.STANJA.ISTEKLA)
+        && novo.stanje === sesija.STANJA.NEPRIJAVLJEN;
+      var promenaKorisnika = !!staro.korisnik && !!novo.korisnik && novo.korisnik !== staro.korisnik;
+      if (odjava || promenaKorisnika) ukloniNastavkeKorisnika(staro.korisnik);
+      if (novo.korisnik !== staro.korisnik || novo.stanje !== staro.stanje) {
+        ocisti();
+        receiptUser = null; receiptEntries = []; receiptStorageOk = true;
+      }
+    });
 
-    return { postavi: postavi, pocniNov: pocniNov, aktiviraj: function () {}, ocisti: ocisti, zaustavi: function () { odjavi(); ocisti(); } };
+    return { postavi: postavi, pocniNov: pocniNov, pripremiIzabraneFajlove: pripremiIzabraneFajlove,
+      aktiviraj: function () {}, ocisti: ocisti, zaustavi: function () { odjavi(); ocisti(); } };
   }
 
   root.VxPrijemPredmeta = Object.freeze({ napravi: napravi });
