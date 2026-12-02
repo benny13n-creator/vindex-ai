@@ -32,6 +32,7 @@
     "verify:session-contract": "node tests/session-contract.mjs",
     "verify:brand": "node tests/brand-identity.mjs",
     "verify:pwa-install": "node tests/pwa-install.mjs",
+    "verify:pwa-contract": "node --test tests/pwa-install-contract.mjs",
     "verify:live-analiza": "node tests/live-analiza.mjs",
     "verify:live-pregled-zivi": "node tests/live-pregled-zivi.mjs",
     "verify:live-cg001-kontinuitet": "node tests/live-cg001-kontinuitet.mjs",

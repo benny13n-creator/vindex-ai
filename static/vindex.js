@@ -17092,16 +17092,26 @@ function _vxPrompt(msg, defaultVal, onOk, onCancel) {
 
 // ── PWA Install prompt ──
 var _pwaPrompt = null;
+var _pwaInstalling = false;
 // iPadOS 13+ se maskira kao Macintosh — detekcija po touch points
 var _pwaIsIOS = (/iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 var _pwaIsAndroid = /Android/.test(navigator.userAgent);
 var _pwaIsMobile = _pwaIsIOS || _pwaIsAndroid;
-var _pwaIsStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+var _pwaIsStandalone = window.matchMedia('(display-mode: standalone)').matches ||
+  window.matchMedia('(display-mode: window-controls-overlay)').matches ||
+  window.navigator.standalone === true;
 
-// Ako je već instaliran kao standalone — ne prikazuj dugme
+function _pwaHideInstallButtons() {
+  ['pwa-install-btn', 'mob-more-install-btn'].forEach(function(id) {
+    var button = document.getElementById(id);
+    if (button) button.style.display = 'none';
+  });
+}
+
 if (!_pwaIsStandalone) {
   document.addEventListener('DOMContentLoaded', function() {
+    if (_pwaIsStandalone) return;
     var btn = document.getElementById('pwa-install-btn');
     if (btn) btn.style.display = 'flex';
     var mobBtn = document.getElementById('mob-more-install-btn');
@@ -17111,42 +17121,48 @@ if (!_pwaIsStandalone) {
 
 window.addEventListener('beforeinstallprompt', function(e) {
   e.preventDefault();
-  _pwaPrompt = e; // sačuvaj za direktnu instalaciju
+  if (!_pwaIsStandalone) _pwaPrompt = e;
 });
 
 window.addEventListener('appinstalled', function() {
+  _pwaIsStandalone = true;
   _pwaPrompt = null;
-  var btn = document.getElementById('pwa-install-btn');
-  if (btn) btn.style.display = 'none';
+  _pwaHideInstallButtons();
 });
 
-function pwaInstall() {
-  // iOS — uvek manuelno uputstvo
+function _pwaDesktopInstructions() {
+  return 'Chrome: meni ⋮ → Cast, save, and share → Install page as app. Edge: meni ⋯ → Apps → Install this site as an app.';
+}
+
+async function pwaInstall() {
+  if (_pwaIsStandalone || _pwaInstalling) return;
   if (_pwaIsIOS) {
     var m = document.getElementById('ios-install-modal');
     if (m) m.style.display = 'flex';
     return;
   }
-  // Android/Desktop sa native promptom — koristi ga
   if (_pwaPrompt) {
-    _pwaPrompt.prompt();
-    _pwaPrompt.userChoice.then(function(result) {
-      if (result.outcome === 'accepted') {
-        var btn = document.getElementById('pwa-install-btn');
-        if (btn) btn.style.display = 'none';
-      }
-      _pwaPrompt = null;
-    });
+    var instalacija = _pwaPrompt;
+    _pwaPrompt = null;
+    _pwaInstalling = true;
+    try {
+      await instalacija.prompt();
+      var izbor = await instalacija.userChoice;
+      if (izbor && izbor.outcome === 'accepted') _pwaHideInstallButtons();
+      else showToast('Instalacija nije završena. ' + _pwaDesktopInstructions(), 'info');
+    } catch (greska) {
+      showToast('Pregledač nije pokrenuo instalaciju. ' + _pwaDesktopInstructions(), 'info');
+    } finally {
+      _pwaInstalling = false;
+    }
     return;
   }
-  // Android bez prompta — manuelno uputstvo za Chrome meni
   if (_pwaIsAndroid) {
     var m2 = document.getElementById('android-install-modal');
     if (m2) m2.style.display = 'flex';
     return;
   }
-  // Desktop bez prompta
-  showToast('Klikni na ikonu za instalaciju u adresnoj traci pregledača (desno od URL-a).', 'info');
+  showToast(_pwaDesktopInstructions(), 'info');
 }
 
 

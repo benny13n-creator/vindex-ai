@@ -8,7 +8,7 @@ import http from "node:http";
 
 const NG = fileURLToPath(new URL("..", import.meta.url));
 const REPO = fileURLToPath(new URL("../..", import.meta.url));
-const PORT = 4387;
+const PORT = Number(process.env.VINDEX_PWA_TEST_PORT || 4387);
 const BASE = `http://127.0.0.1:${PORT}`;
 const proc = spawn(process.execPath, ["serve.mjs", String(PORT)], { cwd: NG, stdio: "ignore" });
 let browser;
@@ -42,26 +42,41 @@ try {
   await page.goto(`${BASE}/?instaliraj=1`);
   const dlg = page.locator("#install-app-dialog");
   check("veza sa sajta može direktno da otvori instalaciono uputstvo", await dlg.evaluate(e => e.open));
-  check("desktop ima jasno uputstvo", /Chrome-u ili Edge-u/.test(await page.locator("#install-app-instructions").textContent()));
+  check("desktop Chrome ima aktuelni put kroz meni", /Chrome-u/.test(await page.locator("#install-app-instructions").textContent()) && /Install page as app/.test(await page.locator("#install-app-instructions").textContent()));
   await page.locator("#install-app-close").click();
 
   const eventState = await page.evaluate(() => {
     const e = new Event("beforeinstallprompt", { cancelable: true });
-    e.prompt = async () => { window.__installPromptCalled = true; };
+    e.prompt = async () => { window.__installPromptCalled = true; window.__installGesture = navigator.userActivation.isActive; };
     e.userChoice = Promise.resolve({ outcome: "accepted", platform: "web" });
     window.dispatchEvent(e);
     return e.defaultPrevented;
   });
   check("browser native prompt događaj je sačuvan za klik korisnika", eventState);
   await page.locator("#install-app-btn").click();
-  check("native install dugme se prikaže unutar otvorenog uputstva", !(await page.locator("#install-app-native").isHidden()));
-  await page.locator("#install-app-confirm").click();
   await page.waitForFunction(() => window.__installPromptCalled === true);
-  check("native install prompt se poziva tek posle korisničkog klika", await page.evaluate(() => window.__installPromptCalled === true));
+  check("glavno Instaliraj dugme direktno poziva dostupnu ponudu", await page.evaluate(() => window.__installPromptCalled === true));
+  check("poziv zadržava stvarnu browser korisničku aktivaciju", await page.evaluate(() => window.__installGesture === true));
   check("prihvaćena instalacija zatvara dijalog", !(await dlg.evaluate(e => e.open)));
   await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
   check("već instalirana aplikacija uklanja dugme", await page.locator("#install-app-btn").isHidden());
   check("nema grešaka u browser konzoli", consoleErrors.length === 0, consoleErrors.join(" | "));
+  const fallback = await ctx.newPage();
+  await fallback.goto(BASE);
+  await fallback.locator("#install-app-btn").click();
+  check("bez browser ponude dugme otvara dostupno uputstvo", await fallback.locator("#install-app-dialog").evaluate(e => e.open));
+  await fallback.evaluate(() => {
+    const e = new Event("beforeinstallprompt", { cancelable: true });
+    e.prompt = () => Promise.reject(new Error("synthetic browser refusal"));
+    e.userChoice = Promise.resolve({ outcome: "dismissed" });
+    window.dispatchEvent(e);
+  });
+  await fallback.locator("#install-app-confirm").click();
+  await fallback.waitForFunction(() => document.getElementById("install-app-instructions").textContent.includes("nije pokrenuo"));
+  check("odbijena ponuda prikazuje stvaran meni, ne prazno dugme", /Install page as app/.test(await fallback.locator("#install-app-instructions").textContent()));
+  check("dugme je ponovo upotrebljivo posle greške", await fallback.locator("#install-app-btn").isEnabled());
+  await fallback.keyboard.press("Escape");
+  check("Escape zatvara uputstvo", !(await fallback.locator("#install-app-dialog").evaluate(e => e.open)));
   await ctx.close();
 
   const ios = await browser.newContext({
