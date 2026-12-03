@@ -124,8 +124,8 @@ const nearBounds=(actual,expected)=>actual.forEach((n,i)=>assert.ok(Math.abs(n-e
 
 test('the original traced capsules remain unchanged beneath the separate open working frame',()=>{
   // Independent bounds/point-count oracles from approved reference ea000349d3833630dec23833dfdf538d7f3e4e5076b09ea2238b294142044491.
-  const mark=vector(64),front=matching(mark,'beni-sheet-front')[0],gaze=matching(mark,'beni-sheet-eyes')[0],blink=matching(mark,'beni-eye-blink')[0],eyes=matching(mark,'beni-sheet-eye');
-  assert.deepEqual(front.children,[gaze,matching(mark,'beni-working-glasses')[0]]);assert.deepEqual(gaze.children,[blink]);assert.deepEqual(blink.children,eyes);assert.equal(eyes.length,2);
+  const mark=vector(64),front=matching(mark,'beni-sheet-front')[0],gaze=matching(mark,'beni-sheet-eyes')[0],expression=matching(mark,'beni-eye-expression')[0],blink=matching(mark,'beni-eye-blink')[0],eyes=matching(mark,'beni-sheet-eye');
+  assert.deepEqual(front.children,[gaze,matching(mark,'beni-working-glasses')[0]]);assert.deepEqual(gaze.children,[expression]);assert.deepEqual(expression.children,[blink]);assert.deepEqual(blink.children,eyes);assert.equal(eyes.length,2);
   assert.equal(front.attrs.transform,'translate(-1.6 -0.5)');
   const expected=[{points:108,bounds:[13.18952,15.17238,15.69355,19.7631]},{points:103,bounds:[20.49294,15.9375,22.92742,20.52823]}];
   eyes.forEach((eye,i)=>{
@@ -215,7 +215,7 @@ test('idle four-second fidget and distinct work clocks preserve front paper with
   assert.doesNotMatch(css,/animation-play-state\s*:\s*paused|\[data-beni-pose="back"\]|scaleX\(/);
   assert.match(css,/\.beni-sheet-front \{ visibility:visible; opacity:1; \}/);
   assert.match(css,/\.beni-sheet-life,\.beni-sheet-paper,\.beni-sheet-eyes,\.beni-eye-blink \{ animation:none!important; \}/);
-  assert.match(css,/\.beni-sheet-life,\.beni-sheet-front \{ transition:none!important; \}/);
+  assert.match(css,/\.beni-sheet-life,\.beni-sheet-front,\.beni-eye-expression \{ transition:none!important; \}/);
   assert.match(css,/\[data-beni-pose="attentive"\]\[data-beni-listening="true"\] \.beni-sheet-life \{ transform:rotate\(6deg\); \}/);
   assert.match(css,/transition:transform 200ms ease-in-out/);
 });
@@ -231,14 +231,23 @@ test('three gold rays and curl edge appear only for ready without active work',(
   assert.doesNotMatch(css,/\[data-beni-ready="true"\] \.beni-sheet-ready|\[data-beni-(?:working|speaking|urgent|listening)="true"\] \.beni-sheet-ready/);
 });
 
-test('actual work alone selects two open black glasses while keeping the real eyes and business flags',()=>{
-  const mark=vector(64),front=matching(mark,'beni-sheet-front')[0],gaze=matching(mark,'beni-sheet-eyes')[0],blink=matching(mark,'beni-eye-blink')[0],glasses=matching(mark,'beni-working-glasses')[0],rims=matching(mark,'beni-glasses-rim'),bridge=matching(mark,'beni-glasses-bridge')[0];
-  assert.ok(front.children.includes(glasses));assert.equal(descendants(gaze).includes(glasses),false);assert.equal(descendants(blink).includes(glasses),false);
-  assert.equal(glasses.attrs.fill,'none');assert.equal(glasses.attrs.stroke,'#232422');assert.equal(glasses.attrs['stroke-width'],'.66');assert.deepEqual(glasses.children,[...rims,bridge]);assert.equal(rims.length,2);
-  const expected=[{x:'11.7',y:'14.6',width:'5.7',height:'6.4',rx:'1.05'},{x:'19.1',y:'15.1',width:'5.9',height:'6.4',rx:'1.05'}];
-  rims.forEach((rim,i)=>{assert.equal(rim.tag,'rect');assert.deepEqual(rim.attrs,expected[i]);});assert.equal(bridge.tag,'path');
+test('actual work alone selects two thin round open black rims while keeping the real eyes and business flags',()=>{
+  const mark=vector(64),front=matching(mark,'beni-sheet-front')[0],gaze=matching(mark,'beni-sheet-eyes')[0],expression=matching(mark,'beni-eye-expression')[0],blink=matching(mark,'beni-eye-blink')[0],glasses=matching(mark,'beni-working-glasses')[0],rims=matching(mark,'beni-glasses-rim'),bridge=matching(mark,'beni-glasses-bridge')[0];
+  assert.ok(front.children.includes(glasses));assert.equal(descendants(gaze).includes(glasses),false);assert.equal(descendants(expression).includes(glasses),false);assert.equal(descendants(blink).includes(glasses),false);
+  assert.equal(glasses.attrs.fill,'none');assert.equal(glasses.attrs.stroke,'#232422');assert.equal(glasses.attrs['stroke-width'],'.46');assert.deepEqual(glasses.children,[...rims,bridge]);assert.equal(rims.length,2);
+  const expected=[{cx:'14.44',cy:'17.47',r:'3'},{cx:'21.71',cy:'18.23',r:'3'}];
+  rims.forEach((rim,i)=>{assert.equal(rim.tag,'circle');assert.deepEqual(rim.attrs,expected[i]);});assert.equal(bridge.tag,'path');
   const css=readFileSync(new URL('../src/beni.css',import.meta.url),'utf8');assert.match(css,/\.beni-working-glasses \{ display:none; fill:none; stroke:#232422; \}/);
   assert.match(css,/\[data-beni-working="true"\] \.beni-working-glasses \{ display:block; \}/);assert.doesNotMatch(css,/\[data-beni-(?:ready|speaking|urgent|listening)="true"\] \.beni-working-glasses/);
+});
+
+test('idle listening and work expressions preserve capsule geometry and meaningful static reduced state',()=>{
+  const css=readFileSync(new URL('../src/beni.css',import.meta.url),'utf8'),base=css.match(/(?:^|\n)\.beni-eye-expression \{([^}]+)\}/),work='[data-beni-working="true"] .beni-eye-expression { scale:1 .82; }',listening='[data-beni-listening="true"] .beni-eye-expression { scale:1.08 1.12; }';
+  assert.ok(base);assert.match(base[1],/transform-box:view-box/);assert.match(base[1],/transform-origin:18\.075px 17\.85px/);assert.match(base[1],/scale:1 1/);assert.doesNotMatch(base[1],/animation:/);
+  assert.ok(css.indexOf(work)>=0);assert.ok(css.indexOf(listening)>css.indexOf(work),'explicit listening expression wins when work also remains active');
+  assert.match(css,/\[data-beni-ambient="true"\] \.beni-eye-expression \{ transition:scale 160ms ease-in-out; \}/);
+  assert.doesNotMatch(css,/\[data-beni-(?:ready|urgent|speaking|visual)=[^\]]+\] \.beni-eye-expression/);
+  const reduced=css.slice(css.indexOf('@media(prefers-reduced-motion:reduce)'));assert.match(reduced,/\.beni-sheet-life,\.beni-sheet-front,\.beni-eye-expression \{ transition:none!important; \}/);assert.doesNotMatch(reduced,/\.beni-eye-expression[^}]*scale\s*:/);
 });
 
 test('explicit pause reduced motion and unknown state cancel owned finite gestures without new motion',()=>{

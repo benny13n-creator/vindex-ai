@@ -22,14 +22,14 @@
     image.addEventListener('load',function(){svg.setAttribute('data-beni-asset-status','ready');});
     image.addEventListener('error',function(){svg.setAttribute('data-beni-asset-status','error');});
     if(paperURL)image.setAttribute('href',paperURL);else svg.setAttribute('data-beni-asset-status','error');
-    var front=node('g',{transform:'translate(-1.6 -0.5)'},paper,'beni-sheet-front'),gaze=node('g',{},front,'beni-sheet-eyes'),blink=node('g',{},gaze,'beni-eye-blink');
+    var front=node('g',{transform:'translate(-1.6 -0.5)'},paper,'beni-sheet-front'),gaze=node('g',{},front,'beni-sheet-eyes'),expression=node('g',{},gaze,'beni-eye-expression'),blink=node('g',{},expression,'beni-eye-blink');
     eyeContours.forEach(function(d){node('path',{d:d,fill:'#30302e',stroke:'none'},blink,'beni-sheet-eye');});
     // Presentation of actual work only: open rims keep the original eyes
     // visible. The frame moves with the paper, never with the gaze or blink.
-    var glasses=node('g',{fill:'none',stroke:'#232422','stroke-width':'.66','stroke-linecap':'round','stroke-linejoin':'round'},front,'beni-working-glasses');
-    node('rect',{x:'11.7',y:'14.6',width:'5.7',height:'6.4',rx:'1.05'},glasses,'beni-glasses-rim');
-    node('rect',{x:'19.1',y:'15.1',width:'5.9',height:'6.4',rx:'1.05'},glasses,'beni-glasses-rim');
-    node('path',{d:'M17.4 17.2Q18.25 16.9 19.1 17.6M11.7 16.1L9.9 15.5M25 16.9L26.5 16.9'},glasses,'beni-glasses-bridge');
+    var glasses=node('g',{fill:'none',stroke:'#232422','stroke-width':'.46','stroke-linecap':'round','stroke-linejoin':'round'},front,'beni-working-glasses');
+    node('circle',{cx:'14.44',cy:'17.47',r:'3'},glasses,'beni-glasses-rim');
+    node('circle',{cx:'21.71',cy:'18.23',r:'3'},glasses,'beni-glasses-rim');
+    node('path',{d:'M17.4 17.25Q18.1 16.85 18.75 17.8M11.5 16.85L10.1 16.3M24.65 17.64L26 17.3'},glasses,'beni-glasses-bridge');
     // The raster already contains the real curl and shading. These are only
     // operational ready accents; there is no invented vector fold.
     var ready=node('g',{},paper,'beni-sheet-ready');

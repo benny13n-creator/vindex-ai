@@ -59,6 +59,10 @@
 .beni-sheet-life { x:0; y:0; width:32px; height:40px; fill:inherit; stroke:none; transform-box:view-box; transform-origin:16px 20px; transform:rotate(0deg); animation:var(--beni-life-animation,none); }
 .beni-sheet-paper { transform-box:view-box; transform-origin:16px 37.5px; rotate:0deg; animation:var(--beni-paper-animation,none); }
 .beni-sheet-eyes { fill:#30302e; stroke:none; translate:0px 0px; animation:var(--beni-eye-animation,none); }
+.beni-eye-expression { transform-box:view-box; transform-origin:18.075px 17.85px; scale:1 1; }
+.beni-identity[data-beni-working="true"] .beni-eye-expression { scale:1 .82; }
+.beni-identity[data-beni-listening="true"] .beni-eye-expression { scale:1.08 1.12; }
+.beni-identity[data-beni-ambient="true"] .beni-eye-expression { transition:scale 160ms ease-in-out; }
 .beni-eye-blink { transform-box:view-box; transform-origin:18.075px 17.85px; scale:1 1; animation:var(--beni-blink-animation,none); }
 .beni-sheet-front { visibility:visible; opacity:1; }
 .beni-working-glasses { display:none; fill:none; stroke:#232422; }
@@ -151,5 +155,5 @@
 @media(prefers-reduced-motion:reduce) {
   .beni-panel *,.beni-button,.beni-notice { scroll-behavior:auto; }
   .beni-sheet-life,.beni-sheet-paper,.beni-sheet-eyes,.beni-eye-blink { animation:none!important; }
-  .beni-sheet-life,.beni-sheet-front { transition:none!important; }
+  .beni-sheet-life,.beni-sheet-front,.beni-eye-expression { transition:none!important; }
 }
