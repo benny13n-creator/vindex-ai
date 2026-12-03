@@ -9,50 +9,109 @@
 /* One paper plane keeps the raster curl, fixed capsules and accents aligned.
    Render quality is checked on the actual display, including reduced motion. */
 @keyframes beni-weight-shift {
-  0%,100% { x:0; y:0; width:32px; }
-  25% { x:2px; y:-.25px; width:30.4px; }
-  75% { x:-.4px; y:-.1px; width:30.4px; }
+  0%,12%,88%,100% { x:0; y:0; width:32px; }
+  28%,42% { x:2.13px; y:0; width:31.04px; }
+  58%,72% { x:-1.17px; y:0; width:31.04px; }
 }
 @keyframes beni-weight-lean {
-  0%,100% { rotate:0deg; }
-  25% { rotate:2.4deg; }
-  75% { rotate:-2.4deg; }
+  0%,12%,88%,100% { rotate:0deg; }
+  28%,42% { rotate:4.2deg; }
+  58%,72% { rotate:-4.2deg; }
 }
 @keyframes beni-weight-look {
   0%,100% { translate:0px 0px; }
-  25% { translate:.25px 0px; }
-  75% { translate:-.25px .05px; }
+  25% { translate:.32px 0px; }
+  75% { translate:-.32px .04px; }
+}
+@keyframes beni-upper-look {
+  0%,50%,100% { transform:skewX(0deg); }
+  62%,68% { transform:skewX(7.5deg); }
+  82%,88% { transform:skewX(-7.5deg); }
+}
+@keyframes beni-upper-gaze {
+  0%,50%,100% { translate:0px 0px; }
+  62%,68% { translate:-.65px 0px; }
+  82%,88% { translate:.65px 0px; }
+}
+@keyframes beni-natural-blink {
+  0%,96%,100% { scale:1 1; }
+  97.5% { scale:1 .06; }
+  99% { scale:1 1; }
+}
+@keyframes beni-focused-shift {
+  0%,100% { x:0; y:0; width:32px; }
+  35% { x:.45px; y:.3px; width:31.8px; }
+  70% { x:-.25px; y:.15px; width:31.8px; }
+}
+@keyframes beni-focused-nod {
+  0%,100% { rotate:0deg; }
+  35% { rotate:1.2deg; }
+  70% { rotate:-.6deg; }
+}
+@keyframes beni-read-look {
+  0%,100% { translate:0px .2px; }
+  35% { translate:.4px .45px; }
+  75% { translate:-.4px .25px; }
+}
+@keyframes beni-work-expression {
+  0%,100% { scale:1 .78; }
+  35% { scale:1 .68; }
+  70% { scale:1 .82; }
+}
+@keyframes beni-listening-nod {
+  0%,18%,70%,100% { scale:1 1; }
+  36%,44% { scale:1 .975; }
 }
 .beni-identity[data-beni-ambient="true"]:is([data-beni-visual="idle"],[data-beni-visual="attention"],[data-beni-visual="ready"],[data-beni-working="true"]) {
-  --beni-life-animation:beni-weight-shift 8s ease-in-out infinite;
-  --beni-paper-animation:beni-weight-lean 8s ease-in-out infinite;
-  --beni-eye-animation:beni-weight-look 8s ease-in-out infinite;
+  --beni-life-animation:beni-weight-shift 4s ease-in-out infinite;
+  --beni-paper-animation:beni-weight-lean 4s ease-in-out infinite;
+  --beni-eye-animation:beni-weight-look 4s ease-in-out infinite;
+  --beni-blink-animation:beni-natural-blink 7.4s ease-in-out infinite;
+}
+.beni-identity[data-beni-ambient="true"]:is([data-beni-visual="idle"],[data-beni-visual="attention"],[data-beni-visual="ready"]):not([data-beni-working="true"]):not([data-beni-listening="true"]):not([data-beni-speaking="true"]) {
+  --beni-upper-animation:beni-upper-look 5s ease-in-out infinite;
+  --beni-eye-animation:beni-upper-gaze 5s ease-in-out infinite;
+}
+.beni-identity[data-beni-ambient="true"][data-beni-working="true"] {
+  --beni-life-animation:beni-focused-shift 2.8s ease-in-out infinite;
+  --beni-paper-animation:beni-focused-nod 2.8s ease-in-out infinite;
+  --beni-eye-animation:beni-read-look 2.2s ease-in-out infinite;
+  --beni-expression-animation:beni-work-expression 3.2s ease-in-out infinite;
+}
+/* An explicit input/listening fact holds one clear pose. It does not stop or
+   clear the independent working, readiness, speaking or urgency facts. */
+.beni-identity[data-beni-ambient="true"][data-beni-listening="true"] {
+  --beni-life-animation:none;
+  --beni-paper-animation:beni-listening-nod 3.8s ease-in-out infinite;
+  --beni-upper-animation:none;
+  --beni-eye-animation:none;
+  --beni-expression-animation:none;
 }
 /* Own the inner viewport's rest geometry and paint: the global SVG icon
    defaults must not resize or outline this character when motion is off. */
-.beni-sheet-life { x:0; y:0; width:32px; height:40px; fill:inherit; stroke:none; transform-box:view-box; transform-origin:16px 20px; transform:rotate(0deg) scaleX(1); animation:var(--beni-life-animation,none); }
-.beni-sheet-paper { transform-box:view-box; transform-origin:16px 37.5px; rotate:0deg; animation:var(--beni-paper-animation,none); }
+.beni-sheet-life { x:0; y:0; width:32px; height:40px; fill:inherit; stroke:none; transform-box:view-box; transform-origin:16px 20px; transform:rotate(0deg); animation:var(--beni-life-animation,none); }
+.beni-identity[data-beni-listening="true"] .beni-sheet-life { transform-origin:16px 37.5px; transform:skewX(-6deg); }
+.beni-sheet-paper { transform-box:view-box; transform-origin:16px 37.5px; rotate:0deg; scale:1 1; animation:var(--beni-paper-animation,none); }
+.beni-paper-upper { transform-box:view-box; transform-origin:16px 26px; transform:skewX(0deg); animation:var(--beni-upper-animation,none); }
 .beni-sheet-eyes { fill:#30302e; stroke:none; translate:0px 0px; animation:var(--beni-eye-animation,none); }
+.beni-sheet-eye { translate:0px 0px; }
+.beni-identity[data-beni-working="true"]:not([data-beni-listening="true"]) .beni-eye-left { translate:0px .38px; }
+.beni-identity[data-beni-working="true"]:not([data-beni-listening="true"]) .beni-eye-right { translate:0px -.38px; }
+.beni-identity[data-beni-working="true"] .beni-sheet-eyes { translate:0px .2px; }
+.beni-identity[data-beni-listening="true"] .beni-sheet-eyes { translate:0px 0px; }
+.beni-eye-expression { transform-box:view-box; transform-origin:18.075px 17.85px; scale:1 1; animation:var(--beni-expression-animation,none); }
+.beni-identity[data-beni-working="true"] .beni-eye-expression { scale:1 .78; }
+.beni-identity[data-beni-listening="true"] .beni-eye-expression { scale:1 1; }
+.beni-identity[data-beni-ambient="true"] .beni-eye-expression { transition:scale 160ms ease-in-out; }
+.beni-eye-blink { transform-box:view-box; transform-origin:18.075px 17.85px; scale:1 1; animation:var(--beni-blink-animation,none); }
 .beni-sheet-front { visibility:visible; opacity:1; }
-.beni-identity[data-beni-ambient="true"]:is([data-beni-visual="idle"],[data-beni-visual="attention"],[data-beni-visual="ready"],[data-beni-working="true"]) .beni-sheet-life { transition:transform 300ms ease-in-out; }
-.beni-identity[data-beni-ambient="true"]:not([data-beni-pose="back"]):is([data-beni-visual="idle"],[data-beni-visual="attention"],[data-beni-visual="ready"]) .beni-sheet-front { transition:visibility 0s linear 250ms,opacity 50ms linear 250ms; }
-.beni-identity:is(:hover,:focus-within) .beni-sheet-life,
-.beni-identity:is(:hover,:focus-within) .beni-sheet-paper,
-.beni-identity:is(:hover,:focus-within) .beni-sheet-eyes,
-.beni-head:has(:focus-visible) .beni-sheet-life,
-.beni-head:has(:focus-visible) .beni-sheet-paper,
-.beni-head:has(:focus-visible) .beni-sheet-eyes { animation-play-state:paused!important; }
-.beni-identity:is(:hover,:focus-within) .beni-sheet-life,
-.beni-identity:is(:hover,:focus-within) .beni-sheet-front,
-.beni-head:has(:focus-visible) .beni-sheet-life,
-.beni-head:has(:focus-visible) .beni-sheet-front { transition:none!important; }
+.beni-working-glasses { display:none; fill:none; stroke:#232422; }
+.beni-identity[data-beni-working="true"] .beni-working-glasses { display:block; }
+.beni-identity[data-beni-ambient="true"]:is([data-beni-visual="idle"],[data-beni-visual="attention"],[data-beni-visual="ready"],[data-beni-working="true"]) .beni-sheet-life { transition:transform 200ms ease-in-out; }
 .beni-sheet-ready { display:none; fill:none; stroke:var(--beni-brass); stroke-width:1.2; stroke-linecap:round; }
-.beni-ready-edge { stroke-width:.45; opacity:.9; }
-.beni-identity[data-beni-ready="true"] .beni-sheet-ready { display:block; }
-.beni-identity[data-beni-pose="attentive"] .beni-sheet-life { transform:rotate(9deg) scaleX(1); }
-.beni-identity[data-beni-pose="back"] .beni-sheet-life { transform:rotate(0deg) scaleX(-1); }
-.beni-identity[data-beni-pose="back"] .beni-sheet-front,
-.beni-identity[data-beni-pose="back"] .beni-sheet-eyes { visibility:hidden; opacity:0; transition:none; }
+.beni-ready-rays { stroke-width:1.35; }
+.beni-ready-edge { stroke-width:.65; opacity:1; }
+.beni-identity[data-beni-ready="true"][data-beni-working="false"] .beni-sheet-ready { display:block; }
 .beni-urgent { flex:none; font-family:var(--font-ui); font-size:12px; line-height:1.3; border:1px solid var(--beni-brass); color:var(--beni-ivory); background:var(--beni-graphite); border-radius:4px; padding:3px 6px; }
 .beni-button > .beni-urgent { position:absolute; right:10px; top:7px; }
 .beni-button { display:flex; align-items:center; gap:16px; position:fixed; right:var(--sp-4); bottom:calc(72px + env(safe-area-inset-bottom)); z-index:35; width:240px; height:96px; max-width:calc(100vw - 32px); padding:12px 18px; background:var(--beni-graphite); color:var(--beni-ivory); border:1px solid var(--line-strong); border-radius:12px; text-align:left; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
@@ -134,6 +193,6 @@
 }
 @media(prefers-reduced-motion:reduce) {
   .beni-panel *,.beni-button,.beni-notice { scroll-behavior:auto; }
-  .beni-sheet-life,.beni-sheet-paper,.beni-sheet-eyes { animation:none!important; }
-  .beni-sheet-life,.beni-sheet-front { transition:none!important; }
+  .beni-sheet-life,.beni-sheet-paper,.beni-paper-upper,.beni-sheet-eyes,.beni-eye-expression,.beni-eye-blink { animation:none!important; }
+  .beni-sheet-life,.beni-sheet-front,.beni-eye-expression { transition:none!important; }
 }

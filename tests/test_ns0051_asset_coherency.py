@@ -27,7 +27,10 @@ import pytest
 
 KOREN = Path(__file__).resolve().parent.parent
 NG = KOREN / "frontend-v2-ng"
-BENI_REFERENCE_ASSET = "src/beni-assets/beni-paper-reference-v1.png"
+BENI_REFERENCE_ASSETS = (
+    "src/beni-assets/beni-paper-upright-v2.png",
+    "src/beni-assets/beni-paper-reference-v1.png",
+)
 SHA_A = "aaaaaaa1111111111111111111111111111111aa"
 SHA_B = "bbbbbbb2222222222222222222222222222222bb"
 TOK_A, TOK_B = SHA_A[:7], SHA_B[:7]
@@ -142,11 +145,13 @@ def beni_reference_routes():
     from fastapi.testclient import TestClient
     from shared import build_info
 
-    paths = {
-        "current": f"/v2/app/@{TOK_B}/{BENI_REFERENCE_ASSET}",
-        "wrong_token": f"/v2/app/@{TOK_A}/{BENI_REFERENCE_ASSET}",
-        "preview": f"/v2/preview/{BENI_REFERENCE_ASSET}",
-    }
+    # Both fixed masters are shipped: upright by default, original v1 only
+    # during explicit listening. Each must obey the same build/cache boundary.
+    paths = {asset: {
+        "current": f"/v2/app/@{TOK_B}/{asset}",
+        "wrong_token": f"/v2/app/@{TOK_A}/{asset}",
+        "preview": f"/v2/preview/{asset}",
+    } for asset in BENI_REFERENCE_ASSETS}
     with pytest.MonkeyPatch.context() as patch:
         for name, value in {**UKLJUCEN, "VINDEX_V2_NG_PREVIEW_ENABLED": "1", "GIT_SHA": SHA_B}.items():
             patch.setenv(name, value)
@@ -166,7 +171,7 @@ def beni_reference_routes():
         client = TestClient(application.app, follow_redirects=False)
         try:
             responses = {}
-            for path in paths.values():
+            for path in (path for routes in paths.values() for path in routes.values()):
                 response = client.get(path)
                 responses[path] = {
                     "status": response.status_code,
@@ -244,21 +249,23 @@ def test_b_server_b_servira_sve_svoje_immutable_i_bajt_identicno(deploy_b):
 
 def test_b_beni_reference_png_is_current_build_immutable_and_byte_identical(beni_reference_routes):
     responses, paths = beni_reference_routes
-    source = (NG / BENI_REFERENCE_ASSET).read_bytes()
-    assert source.startswith(b"\x89PNG\r\n\x1a\n")
-    response = responses[paths["current"]]
-    assert response["status"] == 200
-    assert response["ct"] == "image/png"
-    assert response["cc"] == "public, max-age=31536000, immutable"
-    assert response["xcto"] == "nosniff"
-    assert response["sha"] == hashlib.sha256(source).hexdigest()
+    for asset, routes in paths.items():
+        source = (NG / asset).read_bytes()
+        assert source.startswith(b"\x89PNG\r\n\x1a\n"), asset
+        response = responses[routes["current"]]
+        assert response["status"] == 200, asset
+        assert response["ct"] == "image/png", asset
+        assert response["cc"] == "public, max-age=31536000, immutable", asset
+        assert response["xcto"] == "nosniff", asset
+        assert response["sha"] == hashlib.sha256(source).hexdigest(), asset
 
 
 def test_b_beni_reference_png_wrong_token_is_not_served_or_cached(beni_reference_routes):
     responses, paths = beni_reference_routes
-    response = responses[paths["wrong_token"]]
-    assert (response["status"], response["cc"]) == (404, "no-store")
-    assert response["sha"] != responses[paths["current"]]["sha"]
+    for asset, routes in paths.items():
+        response = responses[routes["wrong_token"]]
+        assert (response["status"], response["cc"]) == (404, "no-store"), asset
+        assert response["sha"] != responses[routes["current"]]["sha"], asset
 
 
 # ── C. POTPUN INVENTAR ───────────────────────────────────────────────────────
@@ -309,11 +316,12 @@ D_RUTE = ["/app-legacy", "/app-legacy?posle=app", "/app-v2", "/v2/preview/?rezim
 
 def test_d_beni_reference_png_preview_and_primary_serve_the_same_source(beni_reference_routes):
     responses, paths = beni_reference_routes
-    expected = hashlib.sha256((NG / BENI_REFERENCE_ASSET).read_bytes()).hexdigest()
-    for name in ("current", "preview"):
-        response = responses[paths[name]]
-        assert (response["status"], response["ct"]) == (200, "image/png"), name
-        assert response["sha"] == expected, name
+    for asset, routes in paths.items():
+        expected = hashlib.sha256((NG / asset).read_bytes()).hexdigest()
+        for name in ("current", "preview"):
+            response = responses[routes[name]]
+            assert (response["status"], response["ct"]) == (200, "image/png"), (asset, name)
+            assert response["sha"] == expected, (asset, name)
 
 
 def test_d_postojece_rute_iste_sa_i_bez_primarnog():
