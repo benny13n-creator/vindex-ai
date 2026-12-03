@@ -251,7 +251,8 @@ async def upload_intake_documents(
             continue
 
         content_sha256 = hashlib.sha256(raw).hexdigest()
-        idempotency_key = (f"{user['user_id']}:receipt:v1:{receipt_id}" if receipt_id is not None
+        from shared.email_ingress_context import intake_receipt_key
+        idempotency_key = (intake_receipt_key(user['user_id'], receipt_id) if receipt_id is not None
                            else f"{user['user_id']}:{content_sha256}")
 
         # Program Intake Sprint 002 (2026-08-05) -- pre-check PRE storage

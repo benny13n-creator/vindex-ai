@@ -1,0 +1,174 @@
+"""Owned native LAB: real Auth/PG/REST/Storage/worker and fixed synthetic mail.
+
+Only OAuth/MIME HTTP and the existing declared loopback model/vector boundaries
+are doubles. No business job, extracted document or Beni card is seeded here.
+"""
+import base64
+import hashlib
+import io
+import json
+import os
+from types import SimpleNamespace
+from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
+from email import policy
+from uuid import UUID
+import zipfile
+import httpx
+
+assert os.environ.get("R13_CI_LAB") == "1"
+assert os.environ.get("R13_MAILBOX_QUALIFICATION") == "1"
+assert os.environ["SUPABASE_URL"] == "http://api-gw:8000"
+# Existing P guards still require the exact four admitted loopback/local targets.
+# No server is provisioned; install() explicitly doubles model/vector transport.
+assert os.environ.get("VINDEX_MAILBOX_POLL_ENABLED", "") != "1"
+_PROCESSOR = "http://127.0.0.1:18765"
+os.environ["OPENAI_BASE_URL"] = _PROCESSOR
+os.environ["PINECONE_HOST"] = _PROCESSOR
+from scripts.r13_ci_lab.app_entry import install, record
+install()
+import api
+from routers import mailboxes
+from shared.mailbox_security import GMAIL_SCOPE
+from fastapi import Depends, HTTPException, Request
+
+
+def _synthetic_mail():
+    from docx import Document
+    document = Document()
+    document.add_paragraph("Organ: SYNTHETIC BENI SOURCE.")
+    document.add_paragraph("Fixed mailbox LAB fixture only; no real client or legal deadline.")
+    original = io.BytesIO(); document.save(original)
+    frozen = io.BytesIO()
+    with zipfile.ZipFile(original) as source, zipfile.ZipFile(frozen, "w", zipfile.ZIP_DEFLATED) as target:
+        for name in sorted(source.namelist()):
+            info = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            target.writestr(info, source.read(name))
+    attachment = frozen.getvalue()
+    message = EmailMessage(policy=policy.SMTP)
+    message["From"] = "synthetic-sender@example.invalid"
+    message["To"] = "founder-mailbox@example.invalid"
+    message["Subject"] = "Fixed synthetic mailbox intake qualification"
+    message["Date"] = "Sat, 07 Nov 2026 12:00:00 +0000"
+    message["Message-ID"] = "<mailbox-native-09@example.invalid>"
+    message.set_content("SYNTHETIC: existing-owner case intake; professional review required.")
+    message.add_attachment(attachment, maintype="application", subtype="vnd.openxmlformats-officedocument.wordprocessingml.document",
+                           filename="synthetic-mailbox-native.docx")
+    message.set_boundary("vindex-native-mailbox-09-fixed")
+    return message.as_bytes(), attachment
+
+
+_RAW, _ATTACHMENT = _synthetic_mail()
+_OCCURRENCE = "SyntheticMailboxNative09"
+_PIPELINE = None
+
+
+def _mail_response(request):
+    assert _PIPELINE is not None and request.method == "GET"
+    assert request.headers["authorization"] == "Bearer synthetic-mail-access"
+    origin = "https://gmail.googleapis.com/gmail/v1/users/me"
+    if str(request.url).startswith(origin + "/history?"):
+        query = dict(request.url.params)
+        assert set(query) == {"startHistoryId", "labelId", "maxResults"}
+        assert query["labelId"] == "SyntheticLabel" and query["maxResults"] == "100"
+        assert query["startHistoryId"] in {_PIPELINE["start"], _PIPELINE["next"]}
+        history = [] if query["startHistoryId"] == _PIPELINE["next"] else [{
+            "id": _PIPELINE["next"], "messagesAdded": [{"message": {
+                "id": _OCCURRENCE, "labelIds": ["SyntheticLabel"]}}]}]
+        record("MAILBOX_MIME_HTTP_MOCK", operation="history", real_provider_calls=0)
+        return httpx.Response(200, json={"history": history, "historyId": _PIPELINE["next"]})
+    assert str(request.url) == origin + "/messages/" + _OCCURRENCE + "?format=raw"
+    record("MAILBOX_MIME_HTTP_MOCK", operation="raw", raw_sha256=hashlib.sha256(_RAW).hexdigest(),
+           real_provider_calls=0)
+    return httpx.Response(200, json={"id": _OCCURRENCE,
+        "raw": base64.urlsafe_b64encode(_RAW).rstrip(b"=").decode("ascii")})
+
+
+@api.app.post("/__mailbox_native/admit", include_in_schema=False)
+async def admit_pipeline(request: Request, context=Depends(mailboxes.authenticated)):
+    """LAB-only fixed fixture admission, never a production authorization API."""
+    global _PIPELINE
+    body = await request.json()
+    if type(body) is not dict or set(body) != {"connection_id", "matter_id"}:
+        raise HTTPException(400, "Fixed LAB fixture references required")
+    try:
+        cid, mid = str(UUID(body["connection_id"])), str(UUID(body["matter_id"]))
+    except Exception:
+        raise HTTPException(400, "Fixed LAB fixture references required") from None
+    from shared.mailbox_runtime import load_runtime
+    from shared.mailbox_ingress import IntakeBridge, receipt_id
+    runtime = load_runtime(context.supa)
+    uid = context.actor.user_id
+    row = await runtime.repository.get_connection(uid, cid)
+    if not row or row["state"] != "ACTIVE" or row["selection"]["id"] != "SyntheticLabel":
+        raise HTTPException(404, "Fixture connection unavailable")
+    bridge = IntakeBridge(context.supa)
+    if not await bridge.matter(await bridge.user(uid), mid):
+        raise HTTPException(404, "Fixture matter unavailable")
+    if _PIPELINE is not None:
+        if (_PIPELINE["uid"], _PIPELINE["cid"], _PIPELINE["mid"]) != (uid, cid, mid):
+            raise HTTPException(409, "One exact LAB fixture only")
+        return _PIPELINE["public"]
+    start = row["cursor"]["history_id"]
+    grant = {"user_id": uid, "connection_id": cid, "selection_id": "SyntheticLabel",
+        "occurrence_id": _OCCURRENCE, "raw_sha256": hashlib.sha256(_RAW).hexdigest(),
+        "matter_id": mid, "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=30)).isoformat(),
+        "classification": "SYNTHETIC", "use_preparation_rules": True,
+        "processor_destinations": [["model", _PROCESSOR], ["embedding", _PROCESSOR],
+                                   ["vector", _PROCESSOR], ["ocr", "local:tesseract"]]}
+    public = {"connection_id": cid, "matter_id": mid, "occurrence_id": _OCCURRENCE,
+        "receipt_id": receipt_id(cid, _OCCURRENCE, 0), "raw_sha256": grant["raw_sha256"],
+        "attachment_sha256": hashlib.sha256(_ATTACHMENT).hexdigest(),
+        "start_history_id": start, "next_history_id": str(int(start) + 1)}
+    _PIPELINE = {"uid": uid, "cid": cid, "mid": mid, "start": start,
+                 "next": public["next_history_id"], "public": public}
+    os.environ["VINDEX_MAILBOX_SYNTHETIC_ADMISSIONS"] = json.dumps([grant])
+    # Startup already completed with polling OFF. Only the explicit tick below
+    # runs; no unmocked background reader is started by this runtime fixture.
+    os.environ["VINDEX_MAILBOX_POLL_ENABLED"] = "1"
+    record("MAILBOX_PIPELINE_ADMISSION", raw_sha256=grant["raw_sha256"],
+           processing_policy="EXACT_EXISTING_LOOPBACK_LOCAL_GUARDS", card_seed=False)
+    return public
+
+
+@api.app.post("/__mailbox_native/tick", include_in_schema=False)
+async def tick_pipeline(context=Depends(mailboxes.authenticated)):
+    from shared.mailbox_runtime import load_runtime
+    from shared.mailbox_ingress import IntakeBridge, MailboxPoller
+    if _PIPELINE is None or context.actor.user_id != _PIPELINE["uid"]:
+        raise HTTPException(403, "Fixed LAB fixture unavailable")
+    if not await context.recheck(context.actor):
+        raise HTTPException(403, "Current fixture actor required")
+    result = await MailboxPoller(load_runtime(context.supa), IntakeBridge(context.supa),
+        transport=httpx.MockTransport(_mail_response)).tick(context.actor.user_id, _PIPELINE["cid"])
+    record("MAILBOX_PIPELINE_TICK", status=result["status"], checkpointed=result["checkpointed"])
+    return result
+
+_original = mailboxes.load_runtime
+def _runtime(supa):
+    value = _original(supa)
+    def response(request):
+        assert request.method in {"GET", "POST"}
+        if request.method == "POST" and str(request.url) == "https://oauth2.googleapis.com/token":
+            record("MAILBOX_OAUTH_HTTP_MOCK", operation="token", real_provider_calls=0)
+            return httpx.Response(200, json={"access_token":"synthetic-mail-access", "refresh_token":"synthetic-mail-refresh",
+                "token_type":"Bearer", "expires_in":3600, "scope":GMAIL_SCOPE})
+        if request.method == "GET" and str(request.url) == "https://gmail.googleapis.com/gmail/v1/users/me/labels":
+            record("MAILBOX_OAUTH_HTTP_MOCK",operation="labels",real_provider_calls=0)
+            return httpx.Response(200,json={"labels":[{"id":"SyntheticLabel","name":"Vindex-Test","type":"user"}]})
+        assert request.method == "GET" and str(request.url) == "https://gmail.googleapis.com/gmail/v1/users/me/profile"
+        record("MAILBOX_OAUTH_HTTP_MOCK", operation="profile", real_provider_calls=0)
+        return httpx.Response(200, json={"emailAddress":"founder-mailbox@example.invalid", "historyId":"100"})
+    def service(authorize):
+        result = value.service(authorize)
+        result._MailboxOAuthService__transport = httpx.MockTransport(response)
+        return result
+    return SimpleNamespace(repository=value.repository, configs=value.configs, service=service)
+mailboxes.load_runtime = _runtime
+assert not api.app.dependency_overrides
+record("MAILBOX_APP_BOUNDARY", auth="REAL_GOTRUE_SDK_NO_LOCAL_FALLBACK", store="REAL_POSTGREST_AND_STORAGE",
+       provider="FIXED_OAUTH_MIME_HTTPX_MOCK", model_vector="DECLARED_LOOPBACK_DOUBLES")
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(api.app,host="0.0.0.0",port=8000,log_level="error",access_log=False)

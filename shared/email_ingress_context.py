@@ -7,6 +7,7 @@ from dataclasses import dataclass
 class EmailReceiptContext:
     user_id: str
     receipts: tuple[str, ...]
+    mailbox: bool = False
 
 _current = ContextVar("email_ingress_receipt", default=None)
 
@@ -27,19 +28,53 @@ def intake_source(user_id, receipts):
         raise HTTPException(403, "Email receipt capability does not match authenticated upload.")
     return "email"
 
+@contextmanager
+def mailbox_receipts(user_id, receipts):
+    """New durable mailbox path only; unavailable to HTTP request fields."""
+    token = _current.set(EmailReceiptContext(user_id, tuple(receipts), True))
+    try: yield
+    finally: _current.reset(token)
+
+def intake_receipt_key(user_id, receipt_id):
+    context = _current.get()
+    if context is not None and context.mailbox:
+        if context.user_id != user_id or receipt_id not in context.receipts:
+            from fastapi import HTTPException
+            raise HTTPException(403, 'Mailbox receipt capability changed.')
+        return f'{user_id}:mailbox:v1:{receipt_id}'
+    return f'{user_id}:receipt:v1:{receipt_id}'
+
 _authorized = ContextVar("email_ingress_authorization", default=None)
+_async_authorized = ContextVar("mailbox_current_actor_authorization", default=None)
+_processor_check = ContextVar("mailbox_processor_authorization", default=None)
 
 @contextmanager
-def email_authorization(check):
+def email_authorization(check, async_check=None, processor_check=None):
     token = _authorized.set(check)
+    actor_token = _async_authorized.set(async_check)
+    processor_token = _processor_check.set(processor_check)
     try: yield
-    finally: _authorized.reset(token)
+    finally:
+        _authorized.reset(token)
+        _async_authorized.reset(actor_token)
+        _processor_check.reset(processor_token)
 
-def ensure_email_allowed():
+def ensure_email_allowed(operation=None):
     check = _authorized.get()
     if check is not None and not check():
         from fastapi import HTTPException
         raise HTTPException(403, "Email connection authorization changed.")
+    processor = _processor_check.get()
+    if operation is not None and processor is not None and processor(operation) is not True:
+        from fastapi import HTTPException
+        raise HTTPException(403, 'Mailbox processor authorization changed.')
+
+async def ensure_email_allowed_async(operation=None):
+    ensure_email_allowed(operation)
+    check = _async_authorized.get()
+    if check is not None and await check() is not True:
+        from fastapi import HTTPException
+        raise HTTPException(403, 'Mailbox current actor authorization changed.')
 
 def email_guarded(method):
     from functools import wraps

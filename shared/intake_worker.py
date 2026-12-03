@@ -30,6 +30,7 @@ from pathlib import Path
 from shared import intake_documents, intake_queue, intake_segments
 from shared.ai_provenance import scoped_request_context
 from shared.intake_segment import PageText, segment_document, uncertain_boundaries
+from shared.mailbox_ingress import durable_mailbox_job
 
 logger = logging.getLogger("vindex.intake_worker")
 
@@ -198,6 +199,7 @@ class IntakeWorker:
         await intake_queue.record_heartbeat(self.worker_id, self.jobs_processed, self.jobs_failed)
         return True
 
+    @durable_mailbox_job
     async def _process(self, job: dict) -> bool:
         """Faza 1A: decrypt+OCR → klasifikacija → ekstrakcija → review
         routing → processing_outcomes. Idempotentnost: ako je reap+retry
@@ -592,7 +594,7 @@ class IntakeWorker:
     @staticmethod
     def _extract_text(path: Path) -> tuple[str, bool, bool, list[str] | None, float | None]:
         from shared.email_ingress_context import ensure_email_allowed
-        ensure_email_allowed()
+        ensure_email_allowed('ocr')
         from uploaded_doc.extractor import extract
         return extract(path)
 
@@ -625,15 +627,15 @@ class IntakeWorker:
 
     @staticmethod
     async def _classify(text: str) -> dict:
-        from shared.email_ingress_context import ensure_email_allowed
-        ensure_email_allowed()
+        from shared.email_ingress_context import ensure_email_allowed_async
+        await ensure_email_allowed_async('model')
         from shared.intake_classify import classify
         return await classify(text)
 
     @staticmethod
     async def _extract_entities(text: str) -> list[dict]:
-        from shared.email_ingress_context import ensure_email_allowed
-        ensure_email_allowed()
+        from shared.email_ingress_context import ensure_email_allowed_async
+        await ensure_email_allowed_async('model')
         from shared.intake_extract import extract_all_entities
         return await extract_all_entities(text)
 

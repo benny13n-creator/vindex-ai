@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { chromium } from 'playwright';
+const { chromium } = await import(process.env.VX_PLAYWRIGHT_MODULE || 'playwright');
 import { pokreniFixture, json } from './fixtures/api-fixture.mjs';
 import { kombinuj, napraviPredmete, predmetiRuta } from './fixtures/predmeti-api.mjs';
 import { podesavanjaRuta, podesavanjaMock, KORISNICI, sesija, KLJUC } from './fixtures/podesavanja-api.mjs';
@@ -86,8 +86,14 @@ try {
   check('permission failure clears old mailbox content and disables connect', !/advokat@example.invalid/.test(await page.locator('#pn-mailbox-connections').innerText()) && await page.locator('#pn-mailbox-gmail-connect').isDisabled() && /Pristup nije potvrđen/.test(await page.locator('#pn-mailbox-status').innerText()));
   fail = 0; rows = []; await refresh();
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('#nav').waitFor({ state: 'hidden' });
   await page.locator('#pn-mailbox-gmail-address').fill('advokat@example.invalid'); await page.locator('#pn-mailbox-gmail-confirm').check();
   check('390px page has no horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.locator('#pn-mailbox-gmail-connect').scrollIntoViewIfNeeded();
+  check('390px connect control is in the viewport and unobscured after navigation closes', await page.locator('#pn-mailbox-gmail-connect').evaluate(button => {
+    const box = button.getBoundingClientRect();
+    return box.x >= 0 && box.y >= 0 && box.right <= innerWidth && box.bottom <= innerHeight && box.height >= 24 && document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === button;
+  }));
   await shot(page, 'mailbox-mobile');
   const before = fixture.zahtevi.filter(r => r.putanja === '/api/mailboxes/connections').length;
   await page.evaluate(([key, value]) => { localStorage.setItem(key, value); dispatchEvent(new Event('focus')); }, [KLJUC, sesija(KORISNICI.B)]);

@@ -8,6 +8,8 @@ def test_empty_scope_pending_refresh_and_recovery_are_distinct(beni_lab,monkeypa
     lab,repo=beni_lab
     empty=asyncio.run(beni.view(lab[1],'uid-A'));assert empty['items']==[] and empty['coverage']=='COMPLETE_SUPPORTED_SCOPE'
     assert empty['last_successful_source_check'] and empty['synthetic_email_freshness'].startswith('UNKNOWN')
+    assert 'ne potvrđuje ažurnost sandučeta' in empty['synthetic_email_freshness'] and 'Integracije' in empty['synthetic_email_freshness']
+    assert 'nije povezan' not in empty['synthetic_email_freshness']
     _,pid,*_=configured(lab,monkeypatch)
     original=repo.insert;monkeypatch.setattr(repo,'insert',lambda r:(_ for _ in ()).throw(OSError('controlled store failure')))
     _,prep=manual(lab,pid)
@@ -16,6 +18,7 @@ def test_empty_scope_pending_refresh_and_recovery_are_distinct(beni_lab,monkeypa
     assert asyncio.run(beni.reconcile(lab[1],'uid-A'))['business_jobs_started']==0
     recovered=asyncio.run(beni.view(lab[1],'uid-A'));assert recovered['coverage']=='COMPLETE_SUPPORTED_SCOPE' and recovered['count']==1
     assert recovered['last_successful_source_check']!=recovered['last_received_change']
+    assert recovered['synthetic_email_freshness']==empty['synthetic_email_freshness']
 
 def test_store_and_source_failure_never_masquerade_as_empty_success(beni_lab,monkeypatch):
     lab,repo=beni_lab;_,pid,*_=configured(lab,monkeypatch);manual(lab,pid)

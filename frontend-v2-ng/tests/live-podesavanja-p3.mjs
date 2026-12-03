@@ -1,6 +1,6 @@
 // Settings Master Sprint P3: Integracije — samo tačno stanje; nijedna integracija se ne prikazuje kao da radi
 // bez dokaza. Mailbox controls fail closed when their authenticated server route is unavailable.
-import { chromium } from "playwright";
+const { chromium } = await import(process.env.VX_PLAYWRIGHT_MODULE || "playwright");
 import { pokreniFixture } from "./fixtures/api-fixture.mjs";
 import { kombinuj, napraviPredmete, predmetiRuta } from "./fixtures/predmeti-api.mjs";
 import { podesavanjaRuta, podesavanjaMock, KORISNICI, sesija, KLJUC } from "./fixtures/podesavanja-api.mjs";
@@ -9,7 +9,7 @@ let pada = 0;
 function proveri(naziv, uslov) { console.log((uslov ? "PASS" : "FAIL") + "  " + naziv); if (!uslov) pada++; }
 const s = podesavanjaMock();
 const f = await pokreniFixture(kombinuj(predmetiRuta(Object.fromEntries(Object.values(KORISNICI).map(k => [k.token, { id: k.id, predmeti: napraviPredmete(k.id, 1) }]))), podesavanjaRuta(s)));
-const browser = await chromium.launch();
+const browser = await chromium.launch({ channel: process.env.VX_BROWSER_CHANNEL || undefined });
 const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
 await ctx.addInitScript(([k, v]) => localStorage.setItem(k, v), [KLJUC, sesija(KORISNICI.A)]);
 const zahtevi = [], spolja = [], greske = [];
@@ -38,5 +38,6 @@ proveri("Integracije: nijedan zahtev van loopback-a, nema grešaka skripte", spo
 await ctx.close();
 await browser.close();
 await f.zatvori();
+console.log(JSON.stringify({ scope: "settings-p3-ui", node_pid: process.pid, loopback_port: f.port, own_browser_and_fixture_closed: true }));
 if (pada) { console.error("P3: " + pada + " neuspešnih"); process.exit(1); }
 console.log("P3 Integracije: svi scenariji prošli.");
