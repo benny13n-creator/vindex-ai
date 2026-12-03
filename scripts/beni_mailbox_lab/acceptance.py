@@ -306,6 +306,30 @@ class Acceptance(unittest.TestCase):
                 if value["state"]!="PROCESSING":return value
                 if time.monotonic()>end:raise TimeoutError("Actual mailbox preparation did not settle")
                 time.sleep(.2)
+        def wait_review_projection(sid,result_id):
+            # Existing replace() commits the authoritative parent before it
+            # awaits notify_task(). Observe that later publication separately;
+            # never cause it through Beni GET, reconcile, or a seeded card.
+            end=time.monotonic()+60
+            while True:
+                stored=projection(uid,sid)
+                values=[r for r in stored if r["payload"]["active"] and r["payload"]["kind"]=="review"]
+                if len(values)==1 and values[0]["payload"]["state"]=="READY_FOR_REVIEW" and values[0]["payload"]["source"]["result_id"]==result_id:
+                    return values
+                if time.monotonic()>end:
+                    summary=[]
+                    for row in stored[:4]:
+                        value=row["payload"];source=value.get("source") or {}
+                        kind=value.get("kind");state=value.get("state");freshness=source.get("freshness")
+                        summary.append([
+                            kind if kind in ("clarification","review","delivery") else "UNKNOWN",
+                            state if state in ("WAITING_INPUT","PROCESSING","READY_FOR_REVIEW","FAILED","STALE","RESOLVED") else "UNKNOWN",
+                            value.get("active") if type(value.get("active")) is bool else None,
+                            freshness if freshness in ("CURRENT","UNKNOWN","STALE_OR_UNAVAILABLE") else "UNKNOWN",
+                            row.get("version") if type(row.get("version")) is int else None,
+                            source.get("result_id")==result_id])
+                    raise AssertionError("Independent projection not published; kind,state,active,freshness,version,result_match="+json.dumps(summary))
+                time.sleep(.2)
         before_beni=ok(app("GET","/api/beni")).json()
         assert before_beni["enabled"] is True and before_beni["coverage"]=="COMPLETE_SUPPORTED_SCOPE"
         before_ids={i["id"] for i in before_beni["items"]}
@@ -400,7 +424,7 @@ class Acceptance(unittest.TestCase):
         assert prepared["state"]=="READY_FOR_REVIEW"
         result=ok(app("GET","/api/staging/"+prepared["result_id"])).json()
         assert result["status"]=="pending" and result["predmet_id"]==mid
-        independent_review=[r for r in projection(uid,sid) if r["payload"]["active"] and r["payload"]["kind"]=="review"]
+        independent_review=wait_review_projection(sid,result["id"])
         assert len(independent_review)==1 and independent_review[0]["payload"]["state"]=="READY_FOR_REVIEW"
         assert independent_review[0]["payload"]["source"]["result_id"]==result["id"]
         reviewed=ok(app("GET","/api/beni")).json()

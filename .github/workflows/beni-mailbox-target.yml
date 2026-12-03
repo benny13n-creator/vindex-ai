@@ -9,6 +9,7 @@ on:
       - 'routers/mailboxes.py'
       - 'api.py'
       - 'tests/test_mailbox*.py'
+      - 'tests/test_sec034_migration_completeness.py'
       - 'tests/mailbox-callback.test.mjs'
       - 'scripts/beni_mailbox_lab/**'
       - 'scripts/r13_ci_lab/runner.py'
