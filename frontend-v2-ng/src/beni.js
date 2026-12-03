@@ -17,7 +17,7 @@
     var status=el('p',null,'notice'),scope=el('p',null,'field__help'),list=el('div',null,'beni-list');status.id='beni-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');list.id='beni-list';
     var pages=el('div',null,'beni-tools'),prev=el('button','Prethodne stavke','text-btn'),next=el('button','Sledeće stavke','text-btn');pages.id='beni-pages';pages.hidden=true;pages.append(prev,next);
     var voiceControls=el('section',null,'beni-voice'),voiceTitle=el('h3','Čitanje na zahtev'),voiceHelp=el('p','ElevenLabs · cloud obrada. Trenutno samo za odobrene sintetičke primere.','field__help'),voiceStatus=el('p','Izaberite Pročitaj uz odgovarajuću stavku. Govor se ne pokreće automatski.','field__help'),voiceButtons=el('div',null,'beni-tools'),pause=el('button','Pauza','text-btn'),resume=el('button','Nastavi','text-btn'),stop=el('button','Zaustavi','text-btn'),previewCaption=el('p',null,'field__help'),preview=el('p',null,'field__help');
-    voiceControls.id='beni-voice';voiceTitle.id='beni-voice-title';voiceControls.setAttribute('aria-labelledby',voiceTitle.id);voiceStatus.id='beni-voice-status';voiceStatus.setAttribute('role','status');voiceStatus.setAttribute('aria-live','polite');pause.id='beni-voice-pause';resume.id='beni-voice-resume';stop.id='beni-voice-stop';pause.disabled=resume.disabled=stop.disabled=true;preview.id='beni-voice-preview';preview.style.whiteSpace='pre-wrap';preview.style.overflowWrap='anywhere';preview.hidden=previewCaption.hidden=true;voiceButtons.append(pause,resume,stop);voiceControls.append(voiceTitle,voiceHelp,voiceStatus,voiceButtons,previewCaption,preview);
+    voiceControls.id='beni-voice';voiceTitle.id='beni-voice-title';voiceControls.setAttribute('aria-labelledby',voiceTitle.id);voiceStatus.id='beni-voice-status';voiceStatus.tabIndex=-1;voiceStatus.setAttribute('role','status');voiceStatus.setAttribute('aria-live','polite');pause.id='beni-voice-pause';resume.id='beni-voice-resume';stop.id='beni-voice-stop';pause.disabled=resume.disabled=stop.disabled=true;preview.id='beni-voice-preview';preview.style.whiteSpace='pre-wrap';preview.style.overflowWrap='anywhere';preview.hidden=previewCaption.hidden=true;voiceButtons.append(pause,resume,stop);voiceControls.append(voiceTitle,voiceHelp,voiceStatus,voiceButtons,previewCaption,preview);
     panel.append(head,headerStatus,tabs,voiceControls,status,scope,list,pages);d.body.append(button,panel);
     var voice=root.VxBeniAudio.create({
       context:function(){return {actor:s.stanje().korisnik,token:s.token(),hash:root.location.hash,generation:gen};},
@@ -32,6 +32,14 @@
       },
       onInvalid:function(){gen++;list.replaceChildren();pages.hidden=true;scope.textContent='';status.textContent='Govor je prekinut; proveravamo aktuelni dozvoljeni pregled.';visuals(null,null);fetchList(undefined,true);}
     });
+    function playVoice(ref){
+      var result=voice.play(ref);
+      if(panel.open&&voiceStatus.isConnected){
+        if(typeof voiceStatus.focus==='function')voiceStatus.focus({preventScroll:true});
+        if(typeof voiceControls.scrollIntoView==='function')voiceControls.scrollIntoView({behavior:'auto',block:'start',inline:'nearest'});
+      }
+      return result;
+    }
     pause.onclick=function(){voice.pause();};resume.onclick=function(){voice.resume();};stop.onclick=function(){voice.stop();};
     function visuals(globalValue,currentValue){
       refreshing=false;
@@ -81,8 +89,8 @@
       if(row.action&&src.currently_available_document_ids.length){var source=el('button','Otvori izvor','text-btn');source.dataset.beniAction='source';source.onclick=function(){navigate(row,'source');};actions.append(source);}
       var read=el('button','Označi kao pročitano','text-btn');read.dataset.beniRead=row.id;read.disabled=!row.unread;
       read.onclick=async function(){var g=gen;read.disabled=true;var r=await api.send('/api/beni/items/'+row.id+'/read',{metod:'POST',token:s.token(),telo:{version:row.version}});if(g!==gen)return;if(r.ok)await fetchList();else{clear();status.textContent='Čitanje nije potvrđeno. Učitajte aktuelni pregled.';}};
-      var speak=el('button','Pročitaj stavku','text-btn');speak.dataset.beniSpeak=row.id;speak.onclick=function(){voice.play({kind:'item',reference_id:row.id,expected_revision:row.version});};actions.append(speak);
-      if(row.active===true&&row.state==='READY_FOR_REVIEW'&&src.freshness==='CURRENT'&&typeof src.result_id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(src.result_id)&&Number.isSafeInteger(src.result_revision)&&src.result_revision>=1){var draftSpeech=el('button','Pročitaj sačuvani nacrt','text-btn');draftSpeech.dataset.beniSpeakDraft=src.result_id;draftSpeech.onclick=function(){voice.play({kind:'draft',reference_id:src.result_id,expected_revision:src.result_revision});};actions.append(draftSpeech);}
+      var speak=el('button','Pročitaj stavku','text-btn');speak.dataset.beniSpeak=row.id;speak.onclick=function(){playVoice({kind:'item',reference_id:row.id,expected_revision:row.version});};actions.append(speak);
+      if(row.active===true&&row.state==='READY_FOR_REVIEW'&&src.freshness==='CURRENT'&&typeof src.result_id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(src.result_id)&&Number.isSafeInteger(src.result_revision)&&src.result_revision>=1){var draftSpeech=el('button','Pročitaj sačuvani nacrt','text-btn');draftSpeech.dataset.beniSpeakDraft=src.result_id;draftSpeech.onclick=function(){playVoice({kind:'draft',reference_id:src.result_id,expected_revision:src.result_revision});};actions.append(draftSpeech);}
       actions.append(read);c.append(actions);return c;
     }
     async function readScope(matter,includeHistory){

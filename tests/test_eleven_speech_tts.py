@@ -553,7 +553,7 @@ async def test_full_sent_text_and_coherent_audio_bound_alignment_are_required(ca
     elif case == "backwards_pair": starts[0] = 0.5
     elif case == "backwards_starts": starts[-1] = 0
     elif case == "backwards_ends": ends[-1] = ends[-2] / 2
-    elif case == "outside_wav": ends[-1] = 1.01
+    elif case == "outside_wav": ends[-2] = ends[-1] = 1.01  # A lexical end remains strictly bounded.
     elif case == "boolean": starts[0] = False
     elif case == "string": starts[0] = "0"
     elif case == "infinity": ends[-1] = float("inf")
@@ -624,3 +624,43 @@ async def test_token_coverage_allows_blended_character_timings_and_zero_duration
     alignment["character_start_times_seconds"] = starts
     alignment["character_end_times_seconds"] = ends
     assert await adapter_with_body(json.dumps(payload).encode(), raw=True).synthesize(text) == wav_bytes(frames=24000)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("tail_seconds", [0.01, 0.08, 0.1])
+async def test_observed_final_period_tail_with_complete_134_char_alignment(tail_seconds):
+    # Frozen synthetic reproduction of actual CBC metadata: PCM10.56s,134
+    # submitted chars, last period ends10.64s. This is not an actual audio file.
+    original = ('KALIBRACIJA Otkaz ugovora o radu — Petrović protiv DOO Sever\n\n'
+                'Potrebna je dopuna zadatka.\n\nPostojeći posao čeka konkretan podatak.')
+    sent = ('/kalibrat͡sija/ Otkaz ugovora o radu — Petrović protiv DOO Sever\n\n'
+            'Potrebna je dopuna zadatka.\n\nPostojeći posao čeka konkretan podatak.')
+    assert len(original) == 130 and len(sent) == 134 and sent[-1] == '.'
+    audio = wav_bytes(frames=253440)
+    payload = timestamp_payload(audio, sent)
+    alignment = payload['alignment']
+    alignment['character_end_times_seconds'][-1] = 10.56 + tail_seconds
+    assert all(start <= 10.56 for start in alignment['character_start_times_seconds'])
+    assert all(end <= 10.56 for end in alignment['character_end_times_seconds'][:-1])
+    assert await adapter_with_body(json.dumps(payload).encode(), raw=True).synthesize(original) == audio
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("text,index,overrun,start_overrun", [
+    ('Nacrt', -1, 0.08, False),
+    ('Nacrt 1234', -1, 0.08, False),
+    ('Nacrt ', -1, 0.08, False),
+    ('Nacrt🙂', -1, 0.08, False),
+    ('Nacrt\u0301', -1, 0.08, False),
+    ('Nacrt. Dalje.', 5, 0.08, False),
+    ('Nacrt.', -1, 0.100001, False),
+    ('Nacrt.', -1, 0.08, True),
+])
+async def test_final_punctuation_exception_never_relaxes_other_audio_bounds(text, index, overrun, start_overrun):
+    payload = timestamp_payload(wav_bytes(frames=24000), text)
+    alignment = payload['alignment']
+    alignment['character_end_times_seconds'][index] = 1 + overrun
+    if start_overrun:
+        alignment['character_start_times_seconds'][index] = 1.01
+    with pytest.raises(ElevenSpeechError, match='^invalid_alignment$'):
+        await adapter_with_body(json.dumps(payload).encode(), raw=True).synthesize(text)
