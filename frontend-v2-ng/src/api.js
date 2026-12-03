@@ -301,7 +301,17 @@
       if ((opcije.signal && opcije.signal.aborted) || (e && e.name === "AbortError")) return greska("ABORTED", "Zahtev je otkazan.", 0);
       return greska("NETWORK_ERROR", "Server nije dostupan. Fajl nije preuzet.", 0);
     }
-    if (!odgovor.ok) return greska(kodPisanja(odgovor.status), "Server je odgovorio statusom " + odgovor.status + ".", odgovor.status);
+    if (!odgovor.ok) {
+      // Only this speech response may carry these two static budget outcomes.
+      // Never parse or expose an arbitrary provider/error body as a file.
+      var kod = kodPisanja(odgovor.status);
+      if (putanja === "/api/beni/speech/audio" && metod === "POST") {
+        var govorKod = odgovor.headers.get("X-Vindex-Speech-Error");
+        if ((odgovor.status === 429 && govorKod === "SPEECH_MONTHLY_BUDGET_EXHAUSTED")
+            || (odgovor.status === 503 && govorKod === "SPEECH_BUDGET_UNAVAILABLE")) kod = govorKod;
+      }
+      return greska(kod, "Server je odgovorio statusom " + odgovor.status + ".", odgovor.status);
+    }
     var vrsta = (odgovor.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
     if (vrsta !== opcije.tip.toLowerCase()) return greska("INVALID_RESPONSE", "Server nije vratio očekivani fajl.", odgovor.status);
     var blob;

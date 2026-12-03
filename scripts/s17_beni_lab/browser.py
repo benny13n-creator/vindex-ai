@@ -287,7 +287,8 @@ async def verify(control,base,output):
     key='sb-czsxymueizfqrbbgqqob-auth-token'
     assert cfg['session']['user']['id']==cfg['actor_id']
     assert cfg['other_session']['user']['id']==cfg['other_actor_id']
-    forbidden=[];errors=[];requests=[];proof={'class':'REAL_AUTH_TARGET_BACKEND_BROWSER','voice_in_release':False,
+    forbidden=[];errors=[];requests=[];proof={'class':'REAL_AUTH_TARGET_BACKEND_BROWSER',
+        'voice_ui':'REFERENCE_ONLY_SERVER_CONTROLLER_PRESENT_NO_AUTOPLAY','eleven_voice_quality':'NOT_VERIFIED',
         'client_runtime':'separate existing Playwright venv inside owned lab app container',
         'transport':'same-container loopback; isolated network unchanged',
         'client_uid':os.getuid(),'client_gid':os.getgid()}
@@ -343,8 +344,15 @@ async def verify(control,base,output):
                 assert await page.locator('#beni-button svg[data-beni-asset="living-sheet"]').count()==1
                 assert await page.locator('#beni-title ellipse').count()==2
                 assert await page.locator('#beni-title .beni-sheet-fold').count()==1
-                assert await page.locator('#beni-voice').count()==0
+                assert await page.locator('#beni-voice[data-phase="idle"]').count()==1
+                assert await page.evaluate("typeof VxBeniAudio==='object'&&typeof VxBeniAudio.create==='function'")
+                assert await page.locator('#beni-voice-preview').is_hidden()
+                assert await page.locator('#beni-voice-preview').text_content()==''
+                assert await page.locator('#beni-voice-pause').is_disabled()
+                assert await page.locator('#beni-voice-resume').is_disabled()
+                assert await page.locator('#beni-voice-stop').is_disabled()
                 assert await page.evaluate("typeof VxBeniVoice==='undefined'")
+                assert not any(row['path'].startswith('/api/beni/speech/') for row in requests)
                 await page.screenshot(path=output/'application-desktop.png',full_page=True)
                 await page.locator('[data-beni-item="'+ready['id']+'"] [data-beni-action="primary"]').click()
                 await page.locator('#nc-tekst').wait_for();original=await page.locator('#nc-tekst').input_value()
@@ -396,6 +404,7 @@ async def verify(control,base,output):
                 assert await page.locator('[data-beni-item="'+connected_review+'"]').count()==0
                 await closed()
                 assert not forbidden and not errors
+                assert not any(row['path'].startswith('/api/beni/speech/') for row in requests)
                 proof.update(browser_version=browser.version,real_session_isolation=True,actual_A_response_discarded=True,unsaved_preserved=True,saved_revision_unchanged=True,n07_new_approval_unavailable=True,reduced_motion=True,mobile_width=390,focus_return=True,external_attempts=forbidden,javascript_errors=errors,requests=requests)
                 proof['status']='PASS'
             except Exception as exc:

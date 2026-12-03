@@ -21,6 +21,24 @@ PROJECTION_LABEL = 'LAB_BASELINE_DEPENDENCY: predmeti.case_dna; present in appro
 # Exact dependency projection from d5055801:scripts/n07_lab/bootstrap.py, 03.2
 # historical catalog evidence. This is not a new production migration.
 PROJECTION_SQL = "ALTER TABLE public.predmeti ADD COLUMN case_dna jsonb DEFAULT '{}'::jsonb;"
+SPEECH_BUDGET_SOURCE = 'migrations/153_beni_speech_monthly_budget.sql'
+
+
+def speech_budget_bytes():
+    """Exact additive source, separate from the immutable151/152 package."""
+    data = (ROOT / SPEECH_BUDGET_SOURCE).read_bytes()
+    if data.startswith(b'\xef\xbb\xbf') or b'\r' in data or not data.endswith(b'\n'):
+        raise ValueError('Speech budget source must be canonical UTF-8/LF bytes')
+    data.decode('utf-8')
+    return data
+
+
+def speech_budget_manifest():
+    data = speech_budget_bytes()
+    return {'class': 'S17_ADDITIVE_SPEECH_BUDGET_SQL', 'path': SPEECH_BUDGET_SOURCE,
+            'sha256': hashlib.sha256(data).hexdigest(), 'bytes': len(data),
+            'order': 'after exact151/152 package; explicit disposable LAB only',
+            'selection': 'complete versioned file; no lab replacement function'}
 
 
 def sources():
@@ -80,6 +98,7 @@ def manifest():
         from scripts.s17_beni_lab.upgrade_schema import baseline_manifest
         baseline.extend(baseline_manifest())
         baseline.append(release_manifest())
+        baseline.append(speech_budget_manifest())
     return baseline
 
 
@@ -100,6 +119,7 @@ def statements():
     if os.environ.get('R13_LAB_SUITE') == 'beni':
         from scripts.s17_beni_lab.release_schema import package_bytes
         yield 'S17_EXACT_RELEASE_PACKAGE', package_bytes().decode('utf-8')
+        yield SPEECH_BUDGET_SOURCE, speech_budget_bytes().decode('utf-8')
 
 
 def projection_manifest():

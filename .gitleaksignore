@@ -151,3 +151,10 @@ d90995dea85175a475aabae05aff65a803a0258e:tests/n10_profile_browser_server.py:gen
 73c3987feff5d1c02877e59b8adad31a8f6cc6b4:scripts/r13_ci_lab/runner.py:generic-api-key:578
 73c3987feff5d1c02877e59b8adad31a8f6cc6b4:scripts/r13_ci_lab/runner.py:generic-api-key:580
 73c3987feff5d1c02877e59b8adad31a8f6cc6b4:scripts/r13_ci_lab/runner.py:generic-api-key:581
+
+# S17 Eldrin public voice-library identifier false positive (2026-12-03).
+# The fixed configuration test intentionally checks the independently specified
+# public voice identifier. It is not an authentication credential. Keep that
+# assertion unchanged; accept only this immutable commit/file/rule/line.
+# No path, regex, future-commit or rule-wide exclusion is added.
+79df874cd584ce342b0298fca9a7eb945a5ac1a3:tests/test_eleven_speech_tts.py:generic-api-key:88

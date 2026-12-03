@@ -16,7 +16,23 @@
     personal.id='beni-personal';matter.id='beni-matter';past.id='beni-history';refresh.id='beni-refresh';tabs.append(matter,personal,past,refresh);
     var status=el('p',null,'notice'),scope=el('p',null,'field__help'),list=el('div',null,'beni-list');status.id='beni-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');list.id='beni-list';
     var pages=el('div',null,'beni-tools'),prev=el('button','Prethodne stavke','text-btn'),next=el('button','Sledeće stavke','text-btn');pages.id='beni-pages';pages.hidden=true;pages.append(prev,next);
-    panel.append(head,headerStatus,tabs,status,scope,list,pages);d.body.append(button,panel);
+    var voiceControls=el('section',null,'beni-voice'),voiceTitle=el('h3','Čitanje na zahtev'),voiceHelp=el('p','ElevenLabs · cloud obrada. Trenutno samo za odobrene sintetičke primere.','field__help'),voiceStatus=el('p','Izaberite Pročitaj uz odgovarajuću stavku. Govor se ne pokreće automatski.','field__help'),voiceButtons=el('div',null,'beni-tools'),pause=el('button','Pauza','text-btn'),resume=el('button','Nastavi','text-btn'),stop=el('button','Zaustavi','text-btn'),previewCaption=el('p',null,'field__help'),preview=el('p',null,'field__help');
+    voiceControls.id='beni-voice';voiceTitle.id='beni-voice-title';voiceControls.setAttribute('aria-labelledby',voiceTitle.id);voiceStatus.id='beni-voice-status';voiceStatus.setAttribute('role','status');voiceStatus.setAttribute('aria-live','polite');pause.id='beni-voice-pause';resume.id='beni-voice-resume';stop.id='beni-voice-stop';pause.disabled=resume.disabled=stop.disabled=true;preview.id='beni-voice-preview';preview.style.whiteSpace='pre-wrap';preview.style.overflowWrap='anywhere';preview.hidden=previewCaption.hidden=true;voiceButtons.append(pause,resume,stop);voiceControls.append(voiceTitle,voiceHelp,voiceStatus,voiceButtons,previewCaption,preview);
+    panel.append(head,headerStatus,tabs,voiceControls,status,scope,list,pages);d.body.append(button,panel);
+    var voice=root.VxBeniAudio.create({
+      context:function(){return {actor:s.stanje().korisnik,token:s.token(),hash:root.location.hash,generation:gen};},
+      valid:function(c){return authenticated()&&panel.open&&c.actor===s.stanje().korisnik&&c.token===s.token()&&c.hash===root.location.hash&&c.generation===gen;},
+      visible:function(){return d.visibilityState==='visible';},
+      prepare:function(ref,options){return api.send('/api/beni/speech/prepare',{metod:'POST',token:options.context.token,signal:options.signal,telo:ref});},
+      audio:function(ref,options){return api.preuzmi('/api/beni/speech/audio',{metod:'POST',token:options.context.token,signal:options.signal,telo:ref,tip:'audio/wav'});},
+      onPreview:function(plan){preview.textContent=plan?plan.text:'';previewCaption.textContent=plan?'Tekst za čitanje · '+(plan.kind==='draft'?'sačuvani nacrt, revizija ':'stavka, verzija ')+plan.revision+' · '+plan.locale:'';preview.hidden=previewCaption.hidden=!plan;},
+      onChange:function(phase,message){
+        voiceControls.dataset.phase=phase;voiceStatus.textContent=message||'Govor je zaustavljen. Tekst ostaje dostupan.';pause.disabled=phase!=='playing';resume.disabled=phase!=='paused';stop.disabled=['idle','error'].includes(phase);
+        var context={speaking:phase==='playing',working:refreshing||['checking','loading'].includes(phase)};identity.pose(button,identity.presentation(lastGlobal),context);identity.pose(title,identity.presentation(lastCurrent),context);
+      },
+      onInvalid:function(){gen++;list.replaceChildren();pages.hidden=true;scope.textContent='';status.textContent='Govor je prekinut; proveravamo aktuelni dozvoljeni pregled.';visuals(null,null);fetchList(undefined,true);}
+    });
+    pause.onclick=function(){voice.pause();};resume.onclick=function(){voice.resume();};stop.onclick=function(){voice.stop();};
     function visuals(globalValue,currentValue){
       refreshing=false;
       var globalModel=identity.presentation(globalValue),currentModel=identity.presentation(currentValue),actor=s.stanje().korisnik;
@@ -32,11 +48,12 @@
     }
     function pid(){var m=/^#\/predmeti\/([0-9a-f-]{36})(?:\/|$)/i.exec(root.location.hash);return m?m[1]:null;}
     function authenticated(){return s.stanje().stanje===s.STANJA.PRIJAVLJEN;}
-    function clear(){gen++;list.replaceChildren();pages.hidden=true;status.textContent='';scope.textContent='';visuals(null,null);}
+    function clear(){voice.stop();gen++;list.replaceChildren();pages.hidden=true;status.textContent='';scope.textContent='';visuals(null,null);}
     function closed(){
       // Native close is queued. A close from the previous route/session must
       // not invalidate a newer authorized read or a newly opened dialog.
       if(panel.open)return;
+      voice.stop();
       var same=panelContext&&panelContext.actor===s.stanje().korisnik&&panelContext.token===s.token()&&panelContext.hash===root.location.hash;
       if(same){gen++;if(refreshing)visuals(null,null);}
       panel.removeAttribute('aria-modal');button.setAttribute('aria-expanded','false');if(same&&!button.hidden)button.focus();
@@ -44,6 +61,7 @@
     function rememberPanelContext(){if(panel.open)panelContext={actor:s.stanje().korisnik,token:s.token(),hash:root.location.hash};}
     function hide(){if(motion)motion.clear();motion=null;motionActor=null;clear();button.hidden=true;delete d.documentElement.dataset.beni;if(panel.open)panel.close();if(o.onClear)o.onClear();}
     async function navigate(row,kind){
+      voice.stop();
       var g=gen,actor=s.stanje().korisnik;
       var r=await api.get('/api/beni/items/'+encodeURIComponent(row.id)+'/action',{token:s.token(),parametri:{kind:kind}});
       if(g!==gen||actor!==s.stanje().korisnik)return;
@@ -63,6 +81,8 @@
       if(row.action&&src.currently_available_document_ids.length){var source=el('button','Otvori izvor','text-btn');source.dataset.beniAction='source';source.onclick=function(){navigate(row,'source');};actions.append(source);}
       var read=el('button','Označi kao pročitano','text-btn');read.dataset.beniRead=row.id;read.disabled=!row.unread;
       read.onclick=async function(){var g=gen;read.disabled=true;var r=await api.send('/api/beni/items/'+row.id+'/read',{metod:'POST',token:s.token(),telo:{version:row.version}});if(g!==gen)return;if(r.ok)await fetchList();else{clear();status.textContent='Čitanje nije potvrđeno. Učitajte aktuelni pregled.';}};
+      var speak=el('button','Pročitaj stavku','text-btn');speak.dataset.beniSpeak=row.id;speak.onclick=function(){voice.play({kind:'item',reference_id:row.id,expected_revision:row.version});};actions.append(speak);
+      if(row.active===true&&row.state==='READY_FOR_REVIEW'&&src.freshness==='CURRENT'&&typeof src.result_id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(src.result_id)&&Number.isSafeInteger(src.result_revision)&&src.result_revision>=1){var draftSpeech=el('button','Pročitaj sačuvani nacrt','text-btn');draftSpeech.dataset.beniSpeakDraft=src.result_id;draftSpeech.onclick=function(){voice.play({kind:'draft',reference_id:src.result_id,expected_revision:src.result_revision});};actions.append(draftSpeech);}
       actions.append(read);c.append(actions);return c;
     }
     async function readScope(matter,includeHistory){
@@ -78,7 +98,10 @@
       return null; // Never infer a complete personal state from a truncated page.
     }
     function onlyActive(value){var items=value.items.filter(function(x){return x.active;});return Object.assign({},value,{items:items,count:items.length,total_count:items.length});}
-    async function fetchList(start){
+    async function fetchList(start,preserveVoiceError){
+      // A voice/policy outage does not settle or permanently hide valid text
+      // work. Old cards are discarded first; only a new authorized read returns.
+      if(!preserveVoiceError)voice.stop();
       offset=typeof start==='number'?start:0;
       var g=++gen,actor=s.stanje().korisnik,m=mode==='matter'?pid():null;list.replaceChildren();pages.hidden=true;status.textContent='Provera podržanih poslova…';scope.textContent='';
       working();
@@ -108,7 +131,10 @@
     }
     prev.onclick=function(){fetchList(Math.max(0,offset-30));};next.onclick=function(){fetchList(offset+30);};
     button.onclick=function(){mode=pid()?'matter':'personal';history=false;panelContext={actor:s.stanje().korisnik,token:s.token(),hash:root.location.hash};panel.showModal();panel.setAttribute('aria-modal','true');button.setAttribute('aria-expanded','true');close.focus();fetchList();};
-    close.onclick=function(){panel.close();};panel.addEventListener('close',closed);
+    close.onclick=function(){voice.stop();panel.close();};
+    // Escape's native close event is queued; stop sensitive playback at the
+    // cancel gesture too, before the dialog disappears or focus is restored.
+    panel.addEventListener('cancel',function(){voice.stop();});panel.addEventListener('close',closed);
     panel.addEventListener('keydown',function(e){
       if(e.key!=='Tab')return;
       var controls=Array.from(panel.querySelectorAll('button:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')).filter(function(n){return n.getClientRects().length&&n.tabIndex>=0;});
@@ -116,12 +142,13 @@
       if(first&&((e.shiftKey&&d.activeElement===first)||(!e.shiftKey&&d.activeElement===last))){e.preventDefault();(e.shiftKey?last:first).focus();}
     });
     personal.onclick=function(){mode='personal';fetchList();};matter.onclick=function(){mode='matter';fetchList();};past.onclick=function(){history=!history;fetchList();};
-    refresh.onclick=async function(){var g=++gen;list.replaceChildren();working();status.textContent='Osvežavanje pregleda…';var r=await api.send('/api/beni/reconcile',{metod:'POST',token:s.token(),telo:{}});if(g!==gen)return;if(r.ok)fetchList();else{visuals(null,null);status.textContent='Osvežavanje nije potvrđeno; ne znamo da li je lista potpuna.';}};
+    refresh.onclick=async function(){voice.stop();var g=++gen;list.replaceChildren();working();status.textContent='Osvežavanje pregleda…';var r=await api.send('/api/beni/reconcile',{metod:'POST',token:s.token(),telo:{}});if(g!==gen)return;if(r.ok)fetchList();else{visuals(null,null);status.textContent='Osvežavanje nije potvrđeno; ne znamo da li je lista potpuna.';}};
     root.addEventListener('hashchange',function(){clear();if(authenticated()){mode=panel.open&&pid()?'matter':'personal';rememberPanelContext();fetchList();}});
     root.addEventListener('vx:beni-source-read',function(){if(authenticated())fetchList();});
-    s.naPromenu(function(n,old){if(n.korisnik!==old.korisnik||n.stanje!==old.stanje){hide();if(authenticated())fetchList();}else if(authenticated()){clear();rememberPanelContext();fetchList();}});
-    d.addEventListener('visibilitychange',function(){if(d.visibilityState==='visible'&&panel.open){clear();fetchList();}});
-    root.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',function(){var context={working:refreshing};identity.pose(button,identity.presentation(lastGlobal),context);identity.pose(title,identity.presentation(lastCurrent),context);});
+    s.naPromenu(function(n,old){voice.stop();if(n.korisnik!==old.korisnik||n.stanje!==old.stanje){hide();if(authenticated())fetchList();}else if(authenticated()){clear();rememberPanelContext();fetchList();}});
+    d.addEventListener('visibilitychange',function(){voice.stop();if(d.visibilityState==='visible'&&panel.open){clear();fetchList();}});
+    root.addEventListener('pagehide',function(){voice.stop();});
+    root.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',function(){var phase=voice.phase(),context={working:refreshing||['checking','loading'].includes(phase),speaking:phase==='playing'};identity.pose(button,identity.presentation(lastGlobal),context);identity.pose(title,identity.presentation(lastCurrent),context);});
     if(authenticated())fetchList();
     return {clear:hide};
   }

@@ -8,6 +8,9 @@ import re
 import tarfile
 
 
+HISTORICAL_UPGRADE_BASE_SHA = '779d913d1f1058b1713b4eeefc6eb9dfdc5f9d73'
+
+
 RECOVERY_BASELINE_SHA = 'f28344ee13f0df90c2ae6c07300fe3075102e963'
 RECOVERY_BASELINE_TREE = '1c5302abb75eecacbfac32dc63924c651c7414e4'
 RECOVERY_BASELINE_FILES = {
@@ -70,7 +73,10 @@ def prepare(r, s):
     assert os.environ.get('R13_LAB_SUITE') == 'beni'
     assert os.environ.get('GITHUB_ACTIONS') == 'true'
     r.verify(s)
-    base = os.environ['R13_BASE_SHA']
+    # A/B/D/recovery retain their already qualified historical release profile.
+    # The actual current PR base/head/tree remain in runner source.json and the
+    # candidate phase C identity; they are never relabeled as this old baseline.
+    base = HISTORICAL_UPGRADE_BASE_SHA
     assert re.fullmatch('[a-f0-9]{40}', base)
     # The same image is valid for old code only with identical production deps.
     for source in ('requirements.txt', 'Dockerfile'):
@@ -97,6 +103,9 @@ def prepare(r, s):
         blob = (old / source).read_bytes()
         expected[source] = hashlib.sha256(blob).hexdigest()
     r.save(f"upgrade-source-c{s['cycle']}.json", {
+        'profile': 'HISTORICAL_779_S17_SCHEMA_AND_RECOVERY_COMPATIBILITY',
+        'actual_pr_base': os.environ['R13_BASE_SHA'],
+        'actual_candidate_execution_sha': os.environ['GITHUB_SHA'],
         'old_commit': base, 'old_tree': r.run(['git', 'show', '-s', '--format=%T', base]).stdout.strip(),
         'archive_sha256': hashlib.sha256(archive.read_bytes()).hexdigest(),
         'old_files': expected, 'old_mount': '/lab/old-app',
