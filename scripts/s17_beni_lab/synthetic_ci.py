@@ -50,6 +50,15 @@ def run():
         # Export only execution/safety results, XML and named synthetic app UI.
         for p in sorted(e.glob('*-execution.json')):
             print('S17_SYNTHETIC '+json.dumps({'file':p.name,'data':json.loads(p.read_text())}),flush=True)
+        keyboard_trace=e/'a11y-browser/keyboard-trace.json'
+        if keyboard_trace.is_file():
+            value=json.loads(keyboard_trace.read_text())
+            assert set(value)=={'before','middle','after'}
+            for snapshot in value.values():
+                assert set(snapshot)=={'tag','id','inDocument','body','trigger','visible'}
+                assert all(type(snapshot[key]) is bool for key in ('inDocument','body','trigger','visible'))
+                assert all(isinstance(snapshot[key],str) and len(snapshot[key])<=80 for key in ('tag','id'))
+            print('S17_SYNTHETIC '+json.dumps({'file':'a11y-browser/keyboard-trace.json','data':value}),flush=True)
         junit=e/'docx.xml'
         if junit.exists():print('S17_SYNTHETIC_XML '+json.dumps({'file':junit.name,'xml':junit.read_text()}),flush=True)
         # One explicitly synthetic controller proof, never private session data

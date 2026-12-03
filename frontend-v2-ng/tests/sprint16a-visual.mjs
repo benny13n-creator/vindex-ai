@@ -25,6 +25,7 @@ export async function runVisual(o){
   check(geometry.every(x=>x.pixels.width===x.size&&x.pixels.height===x.size*1.25),'actual rendered dimensions, not only SVG attributes');
   await page.locator('#s16a-geometry').screenshot({path:join(SHOTS,'component-silhouette-sizes.png')});await page.locator('#s16a-geometry').evaluate(n=>n.remove());
   await page.screenshot({path:join(SHOTS,'app-existing-panel.png'),fullPage:true});await page.keyboard.press('Escape');
+  await page.locator('#beni-button[aria-expanded="false"]').waitFor(); // The real queued close handler acknowledged completion.
   check(await page.locator('#beni-button').evaluate(n=>n===document.activeElement),'focus returned');
   check(!o.external.length&&!o.jsErrors.length,'no outbound/JS errors');
   await writeFile(join(SHOTS,'visual-proof.json'),JSON.stringify({gate:o.gate,geometry,application_integration:true,isolated_geometry_only:true,one_trigger:true},null,2));console.log('PASS 16A real existing trigger/header vector, geometry sizes, panel and focus');
@@ -39,6 +40,7 @@ async function runAccessibility(o){
   await page.keyboard.press('Shift+Tab');keyboardTrace.middle=await focusSnapshot();
   await page.keyboard.press('Tab');keyboardTrace.after=await focusSnapshot();
   console.log('A11Y_KEYBOARD_OBSERVATION '+JSON.stringify(keyboardTrace));
+  await writeFile(join(SHOTS,'keyboard-trace.json'),JSON.stringify(keyboardTrace,null,2));
   check(keyboardTrace.middle.inDocument&&!keyboardTrace.middle.body&&!keyboardTrace.middle.trigger,'keyboard reaches an existing preceding page control');
   check(await page.locator('#beni-button').evaluate(n=>n===document.activeElement&&n.matches(':focus-visible')),'visible keyboard focus');
   const colors=await page.locator('#beni-button').evaluate(n=>{const s=getComputedStyle(n);return {ink:s.color,mark:getComputedStyle(n.querySelector('svg')).fill,eyes:getComputedStyle(n.querySelector('.beni-sheet-eyes')).fill,paper:getComputedStyle(n.querySelector('.beni-sheet-body')).fill,background:s.backgroundColor,brass:s.getPropertyValue('--beni-brass').trim(),focus:s.outlineColor,outline:s.outlineWidth,style:s.outlineStyle};});
