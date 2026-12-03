@@ -2,16 +2,23 @@
 (function(root){'use strict';
   var NS='http://www.w3.org/2000/svg';
   function mark(doc,size){
-    var svg=doc.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 32 40');svg.setAttribute('width',size);svg.setAttribute('height',size*1.25);svg.style.setProperty('--beni-mark-size',size+'px');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.setAttribute('data-beni-asset','living-sheet');svg.classList.add('beni-mark');
-    function path(d,cls){var p=doc.createElementNS(NS,'path');p.setAttribute('d',d);if(cls)p.classList.add(cls);svg.append(p);}
+    var svg=doc.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 32 40');svg.setAttribute('width',size);svg.setAttribute('height',size*1.25);svg.style.setProperty('--beni-mark-size',size+'px');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.setAttribute('shape-rendering','geometricPrecision');svg.setAttribute('data-beni-asset','living-sheet');svg.classList.add('beni-mark');
+    function path(d,cls,parent){var p=doc.createElementNS(NS,'path');p.setAttribute('d',d);if(cls)p.classList.add(cls);(parent||svg).append(p);return p;}
     // One paper outline, drawn from the approved Living Sheet reference.
     // The fold has restrained paper shading, never a second lobe or B notch.
     path('M9 3C6 3 5 5 4.5 8L2.2 31Q1 37 6.5 37.5L24.6 37.3Q27 37.2 27.6 33L30.5 15C31 12 26 6 22.6 4.7Q20.5 3.5 17.5 3.3Z','beni-sheet-body');
     path('M6.5 37.5Q24 34 29.6 18L27.6 33Q27 37.2 24.6 37.3Z','beni-sheet-edge');
     path('M20.7 4.1Q23 6 23.1 11.1Q23.3 14.2 28.7 14.3L30.4 16.9L30.5 15Q28.5 10 20.7 4.1Z','beni-sheet-fold-shadow');
     path('M20.2 3.8Q22.8 5.5 23.1 9.5Q23.5 12 25.1 12.5L29.1 13.7Q30.4 14.2 30.5 15C30.5 12 26 6 22.6 4.7Z','beni-sheet-fold');
+    var crease=path('M20.7 4.1C22.9 5.9 23 8.8 23.6 10.5C24.2 12 26.5 12.5 29.2 13.9','beni-sheet-fold-crease');crease.setAttribute('fill','none');crease.setAttribute('stroke','var(--beni-fold-line,#b29b76)');crease.setAttribute('stroke-width','0.55');crease.setAttribute('stroke-linecap','round');
+    // All front-only features share one group so the existing back pose can
+    // hide eyes and tie together. The tie is identity, never an urgency signal.
+    var front=doc.createElementNS(NS,'g');front.classList.add('beni-sheet-front');svg.append(front);
     var eyes=doc.createElementNS(NS,'g');eyes.classList.add('beni-sheet-eyes');
-    [[12.4,17.7],[20.7,18.3]].forEach(function(point){var eye=doc.createElementNS(NS,'ellipse');eye.setAttribute('cx',point[0]);eye.setAttribute('cy',point[1]);eye.setAttribute('rx','1.05');eye.setAttribute('ry','2.25');eye.setAttribute('transform','rotate(12 '+point[0]+' '+point[1]+')');eyes.append(eye);});svg.append(eyes);
+    [[12.4,17.7],[20.7,18.3]].forEach(function(point){var eye=doc.createElementNS(NS,'ellipse');eye.setAttribute('cx',point[0]);eye.setAttribute('cy',point[1]);eye.setAttribute('rx','1.35');eye.setAttribute('ry','2.7');eye.setAttribute('transform','rotate(12 '+point[0]+' '+point[1]+')');eyes.append(eye);});front.append(eyes);
+    var tie=doc.createElementNS(NS,'g');tie.classList.add('beni-sheet-tie');front.append(tie);
+    path('M16.1 26.8L17.3 26.9L17.9 30.8L16.2 32.2L14.9 30.6Z','beni-sheet-tie-blade',tie).setAttribute('fill','var(--beni-tie,#b53c46)');
+    path('M15.6 25.1L17.1 24.9L18 26.1L16.4 27.2L15.1 25.9Z','beni-sheet-tie-knot',tie).setAttribute('fill','var(--beni-tie-knot,#992f39)');
     path('M25.8 2.2L26.4 0.8M28.2 4.3L29.6 3.1M29.1 6.6L30.7 6.3','beni-sheet-ready');
     return svg;
   }
@@ -34,7 +41,7 @@
     var pill=target.querySelector('.beni-urgent');
     if(flags.urgent&&!pill){pill=target.ownerDocument.createElement('span');pill.className='beni-urgent';pill.textContent='Hitno';target.append(pill);}else if(!flags.urgent&&pill)pill.remove();
     var extra=(flags.working?' · Beni radi…':'')+(flags.speaking?' · Čitanje na zahtev':'');
-    if(target.__beniLabel)target.__beniLabel.textContent=target.dataset.beniScope+' · '+target.__beniBase+extra;
+    if(target.__beniLabel)target.__beniLabel.textContent=target.tagName==='BUTTON'?(flags.working?'Beni radi…':target.__beniBase)+(flags.speaking?' · Čita naglas':''):target.dataset.beniScope+' · '+target.__beniBase+extra;
     if(target.tagName==='BUTTON')target.setAttribute('aria-label','Beni — '+target.dataset.beniScope+': '+target.__beniBase+extra+(flags.urgent?' · Hitno':''));
     var reduced=root.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if(reduced)Array.from(target.querySelectorAll('svg *')).forEach(function(n){if(n.getAnimations)n.getAnimations().forEach(function(a){if(['beni-ready-lift','beni-working','beni-speaking'].includes(a.id))a.cancel();});});
@@ -46,10 +53,10 @@
     }
     movement(target.querySelector('.beni-sheet-fold'),'working',flags.working,oldWorking);movement(target.querySelector('.beni-sheet-body'),'speaking',flags.speaking,oldSpeaking);
   }
-  function paint(target,label,model,scope){
+  function paint(target,label,model,scope,context){
     target.dataset.beniVisual=model.state;target.dataset.beniScope=scope;
     target.__beniLabel=label;target.__beniBase=model.label;
-    pose(target,model);
+    pose(target,model,context);
   }
   function motion(actor,storage){
     var key='vindex.beni.motion.v1:'+actor,seen=new Set(),armed=false,disabled=false;
