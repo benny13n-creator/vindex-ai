@@ -8,6 +8,7 @@
     function icon(name){
       var svg=d.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','20');svg.setAttribute('height','20');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');
       var paths={play:'M8 5l11 7-11 7Z',pause:'M6 5h4v14H6ZM14 5h4v14h-4Z',stop:'M6 6h12v12H6Z',close:'M6 6l12 12M18 6L6 18',refresh:'M20 7v5h-5M4 17v-5h5M6.1 6.1A8 8 0 0 1 19.5 9M4.5 15a8 8 0 0 0 13.4 2.9',check:'M5 12l4 4L19 6',source:'M14 3h5v5M19 3l-9 9M10 5H5v14h14v-5',read:'M3 9h4l5-4v14l-5-4H3ZM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14',draft:'M14 3H5v18h14V8ZM14 3v5h5M9 11l6 3.5L9 18Z'};
+      paths.wave='M3 12c2-6 4-6 6 0s4 6 6 0s4-6 6 0';
       var path=d.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',paths[name]||paths.play);if(['play','pause','stop'].includes(name)){path.setAttribute('fill','currentColor');path.setAttribute('stroke','none');}svg.append(path);return svg;
     }
     function iconButton(label,name,extra){var n=el('button',null,'text-btn beni-icon-btn'+(extra?' '+extra:''));n.type='button';n.setAttribute('aria-label',label);n.title=label;n.append(icon(name));return n;}
@@ -18,7 +19,15 @@
     var head=el('header',null,'beni-head'),title=el('h2','Beni');title.id='beni-title';
     title.prepend(root.VxBeniIdentity.mark(d,56));
     title.classList.add('beni-identity');var headerStatus=el('p',null,'beni-caption');headerStatus.id='beni-header-status';
-    var close=iconButton('Zatvori Beni','close');close.id='beni-close';var heading=el('div',null,'beni-heading');heading.append(title,el('p','Operativni pregled','beni-subtitle'));head.append(heading,close);
+    var close=iconButton('Zatvori Beni','close');close.id='beni-close';var heading=el('div',null,'beni-heading');heading.append(title,el('p','Operativni pregled','beni-subtitle'));
+    var ambientPreference;try{ambientPreference=identity.ambient(root.sessionStorage);}catch(e){ambientPreference=identity.ambient(null);}
+    var ambientMedia=root.matchMedia('(prefers-reduced-motion: reduce)'),ambientToggle=iconButton('Animacija Benija','wave','beni-motion'),headActions=el('div',null,'beni-head-actions');ambientToggle.id='beni-motion-toggle';headActions.setAttribute('role','group');headActions.setAttribute('aria-label','Kontrole Beni panela');headActions.append(ambientToggle,close);head.append(heading,headActions);
+    function syncAmbient(){
+      var reduced=ambientMedia.matches,available=ambientPreference.available(),enabled=available&&ambientPreference.enabled()&&!reduced;
+      button.dataset.beniAmbient=title.dataset.beniAmbient=String(enabled);ambientToggle.disabled=reduced||!available;ambientToggle.setAttribute('aria-pressed',String(enabled));
+      ambientToggle.title=reduced?'Animacija je isključena zbog smanjenog pokreta na uređaju.':!available?'Animacija je isključena jer podešavanje ovog taba nije dostupno.':enabled?'Zaustavi animaciju Benija':'Pokreni animaciju Benija';
+    }
+    ambientToggle.onclick=function(){if(!ambientToggle.disabled){ambientPreference.toggle();syncAmbient();}};syncAmbient();
     var tabs=el('nav',null,'beni-tabs'),personal=el('button','Čeka na mene','text-btn'),matter=el('button','Ovaj predmet','text-btn'),past=el('button','Istorija','text-btn'),refresh=iconButton('Osveži pregled','refresh');tabs.setAttribute('aria-label','Beni prikaz');
     personal.id='beni-personal';matter.id='beni-matter';past.id='beni-history';refresh.id='beni-refresh';tabs.append(matter,personal,past);
     var sync=el('div',null,'beni-sync'),autoStatus=el('span','Automatski pregled','beni-sync-status');autoStatus.id='beni-auto-status';sync.append(autoStatus,refresh);
@@ -266,7 +275,7 @@
     root.addEventListener('online',function(){if(authenticated()&&d.visibilityState==='visible'){clear();fetchList();autoRefresh.start();}});
     root.addEventListener('pagehide',function(){clear();autoRefresh.stop();});
     root.addEventListener('pageshow',function(e){if(e.persisted&&authenticated()&&d.visibilityState==='visible'){clear();fetchList();autoRefresh.start();}});
-    root.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',function(){var phase=voice.phase(),context={working:refreshing||['checking','loading'].includes(phase),speaking:phase==='playing'};identity.pose(button,identity.presentation(lastGlobal),context);identity.pose(title,identity.presentation(lastCurrent),context);});
+    ambientMedia.addEventListener('change',function(){syncAmbient();var phase=voice.phase(),context={working:refreshing||['checking','loading'].includes(phase),speaking:phase==='playing'};identity.pose(button,identity.presentation(lastGlobal),context);identity.pose(title,identity.presentation(lastCurrent),context);});
     autoRefresh=root.VxBeniRefresh.create({active:function(){return authenticated()&&d.visibilityState==='visible'&&root.navigator.onLine!==false;},busy:function(){return readBusy||['checking','loading'].includes(voice.phase());},context:function(){return autoContext;},refresh:automaticRefresh});
     if(authenticated()){fetchList();autoRefresh.start();}
     return {clear:hide};

@@ -23,7 +23,8 @@ if scenario not in ('15.1','16.1'):env.update(VX_S15_GATE=scenario,VX_S15_KIND=a
 if scenario!='16.1':env.update(VX_S16_GATE=scenario,VX_S16_DB=str(temp/'beni.sqlite'))
 if a.kind=='expert':env['VX_SPRINT05']='1'
 if a.kind=='court':env['VX_SPRINT06']='1'
-before=digest();cmd=['node','tests/live-n10-profile-ui-e2e.mjs']
+driver='tests/beni-life-browser.mjs' if scenario=='beni.life' else 'tests/live-n10-profile-ui-e2e.mjs'
+before=digest();cmd=['node',driver]
 with (evidence/(a.gate+'-browser.log')).open('w',encoding='utf-8') as log:
     child=subprocess.Popen(cmd,cwd=ROOT/'frontend-v2-ng',env=env,stdout=log,stderr=subprocess.STDOUT)
     try:code=child.wait(timeout=220)

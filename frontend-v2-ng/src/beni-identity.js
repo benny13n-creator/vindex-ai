@@ -3,7 +3,8 @@
   var NS='http://www.w3.org/2000/svg';
   function mark(doc,size){
     var svg=doc.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 32 40');svg.setAttribute('width',size);svg.setAttribute('height',size*1.25);svg.style.setProperty('--beni-mark-size',size+'px');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.setAttribute('shape-rendering','geometricPrecision');svg.setAttribute('data-beni-asset','living-sheet');svg.classList.add('beni-mark');
-    function path(d,cls,parent){var p=doc.createElementNS(NS,'path');p.setAttribute('d',d);if(cls)p.classList.add(cls);(parent||svg).append(p);return p;}
+    var life=doc.createElementNS(NS,'svg');life.classList.add('beni-sheet-life');life.setAttribute('x','0');life.setAttribute('y','0');life.setAttribute('width','32');life.setAttribute('height','40');life.setAttribute('viewBox','0 0 32 40');life.setAttribute('overflow','visible');life.setAttribute('focusable','false');svg.append(life);
+    function path(d,cls,parent){var p=doc.createElementNS(NS,'path');p.setAttribute('d',d);if(cls)p.classList.add(cls);(parent||life).append(p);return p;}
     // One paper outline, drawn from the approved Living Sheet reference.
     // The fold has restrained paper shading, never a second lobe or B notch.
     path('M9 3C6 3 5 5 4.5 8L2.2 31Q1 37 6.5 37.5L24.6 37.3Q27 37.2 27.6 33L30.5 15C31 12 26 6 22.6 4.7Q20.5 3.5 17.5 3.3Z','beni-sheet-body');
@@ -13,9 +14,9 @@
     var crease=path('M20.7 4.1C22.9 5.9 23 8.8 23.6 10.5C24.2 12 26.5 12.5 29.2 13.9','beni-sheet-fold-crease');crease.setAttribute('fill','none');crease.setAttribute('stroke','var(--beni-fold-line,#b29b76)');crease.setAttribute('stroke-width','0.55');crease.setAttribute('stroke-linecap','round');
     // All front-only features share one group so the existing back pose can
     // hide eyes and tie together. The tie is identity, never an urgency signal.
-    var front=doc.createElementNS(NS,'g');front.classList.add('beni-sheet-front');svg.append(front);
+    var front=doc.createElementNS(NS,'g');front.classList.add('beni-sheet-front');life.append(front);
     var eyes=doc.createElementNS(NS,'g');eyes.classList.add('beni-sheet-eyes');
-    [[12.4,17.7],[20.7,18.3]].forEach(function(point){var eye=doc.createElementNS(NS,'ellipse');eye.setAttribute('cx',point[0]);eye.setAttribute('cy',point[1]);eye.setAttribute('rx','1.35');eye.setAttribute('ry','2.7');eye.setAttribute('transform','rotate(12 '+point[0]+' '+point[1]+')');eyes.append(eye);});front.append(eyes);
+    [[12.4,17.7],[20.7,18.3]].forEach(function(point){var eye=doc.createElementNS(NS,'ellipse');eye.setAttribute('cx',point[0]);eye.setAttribute('cy',point[1]);eye.setAttribute('rx','1.35');eye.setAttribute('ry','2.7');eye.setAttribute('transform','rotate(12 '+point[0]+' '+point[1]+')');eye.style.setProperty('--beni-eye-x',point[0]+'px');eye.style.setProperty('--beni-eye-y',point[1]+'px');eyes.append(eye);});front.append(eyes);
     var tie=doc.createElementNS(NS,'g');tie.classList.add('beni-sheet-tie');front.append(tie);
     path('M16.1 26.8L17.3 26.9L17.9 30.8L16.2 32.2L14.9 30.6Z','beni-sheet-tie-blade',tie).setAttribute('fill','var(--beni-tie,#b53c46)');
     path('M15.6 25.1L17.1 24.9L18 26.1L16.4 27.2L15.1 25.9Z','beni-sheet-tie-knot',tie).setAttribute('fill','var(--beni-tie-knot,#992f39)');
@@ -83,5 +84,15 @@
       if(upper&&upper.animate)upper.animate([{transform:'translateY(0)'},{transform:'translateY(-1.5px)',offset:0.45},{transform:'translateY(0)'}],{id:'beni-ready-lift',duration:360,iterations:1,easing:'cubic-bezier(.2,0,.2,1)'});
     });
   }
-  root.VxBeniIdentity=Object.freeze({mark:mark,presentation:presentation,paint:paint,pose:pose,motion:motion,lift:lift});
+  function ambient(storage){
+    // One non-sensitive per-tab preference. Storage refusal stays static.
+    var key='vindex.beni.ambient.v1',enabled=false,available=false;
+    try{var saved=storage.getItem(key);if(saved!==null&&saved!=='true'&&saved!=='false')throw Error('Invalid ambient preference');enabled=saved===null||saved==='true';storage.setItem(key,String(enabled));available=true;}catch(e){enabled=false;}
+    return Object.freeze({
+      enabled:function(){return available&&enabled;},
+      available:function(){return available;},
+      toggle:function(){if(!available)return false;var next=!enabled;try{storage.setItem(key,String(next));enabled=next;}catch(e){available=false;enabled=false;}return available&&enabled;}
+    });
+  }
+  root.VxBeniIdentity=Object.freeze({mark:mark,presentation:presentation,paint:paint,pose:pose,motion:motion,lift:lift,ambient:ambient});
 })(window);

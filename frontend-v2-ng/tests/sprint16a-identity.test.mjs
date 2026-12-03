@@ -33,7 +33,7 @@ test('initial unknown then initial ready stays still',()=>{const m=I.motion('A',
 test('reduced motion creates no native animation',()=>{window.matchMedia=()=>({matches:true});let calls=0;I.lift([{getClientRects:()=>[1],querySelector:()=>({animate(){calls++;}})}]);assert.equal(calls,0);});
 
 function vector(size){
-  const doc={createElementNS(ns,tag){assert.equal(ns,'http://www.w3.org/2000/svg');return {tag,attrs:{},children:[],classList:new Set(),style:{setProperty(){}},setAttribute(k,v){this.attrs[k]=String(v);},append(...nodes){this.children.push(...nodes);}};}};
+  const doc={createElementNS(ns,tag){assert.equal(ns,'http://www.w3.org/2000/svg');return {tag,attrs:{},children:[],classList:new Set(),style:{values:{},setProperty(k,v){this.values[k]=String(v);}},setAttribute(k,v){this.attrs[k]=String(v);},append(...nodes){this.children.push(...nodes);}};}};
   return I.mark(doc,size);
 }
 const descendants=node=>[node,...node.children.flatMap(descendants)];
@@ -93,4 +93,49 @@ test('tie stays small below the eyes and fold shading has a restrained vector cr
   assert.ok(Math.min(...ys)>eyeBottom&&Math.max(...ys)<35);
   const crease=matching(mark,'beni-sheet-fold-crease')[0];assert.equal(crease.attrs.fill,'none');assert.ok(Number(crease.attrs['stroke-width'])<=0.6);
   assert.equal(crease.attrs['stroke-linecap'],'round');assert.match(crease.attrs.stroke,/^var\(--beni-fold-line,#[0-9a-f]{6}\)$/);
+});
+
+test('ambient motion adds one inner layer and preserves every approved vector path',()=>{
+  const mark=vector(52),life=matching(mark,'beni-sheet-life');assert.equal(life.length,1);assert.deepEqual(mark.children,[life[0]]);
+  assert.equal(life[0].tag,'svg');assert.deepEqual(life[0].attrs,{x:'0',y:'0',width:'32',height:'40',viewBox:'0 0 32 40',overflow:'visible',focusable:'false'});
+  assert.ok(life[0].children.includes(matching(mark,'beni-sheet-front')[0]));
+  assert.deepEqual(descendants(mark).filter(n=>n.tag==='path').map(n=>n.attrs.d),[
+    'M9 3C6 3 5 5 4.5 8L2.2 31Q1 37 6.5 37.5L24.6 37.3Q27 37.2 27.6 33L30.5 15C31 12 26 6 22.6 4.7Q20.5 3.5 17.5 3.3Z',
+    'M6.5 37.5Q24 34 29.6 18L27.6 33Q27 37.2 24.6 37.3Z',
+    'M20.7 4.1Q23 6 23.1 11.1Q23.3 14.2 28.7 14.3L30.4 16.9L30.5 15Q28.5 10 20.7 4.1Z',
+    'M20.2 3.8Q22.8 5.5 23.1 9.5Q23.5 12 25.1 12.5L29.1 13.7Q30.4 14.2 30.5 15C30.5 12 26 6 22.6 4.7Z',
+    'M20.7 4.1C22.9 5.9 23 8.8 23.6 10.5C24.2 12 26.5 12.5 29.2 13.9',
+    'M16.1 26.8L17.3 26.9L17.9 30.8L16.2 32.2L14.9 30.6Z',
+    'M15.6 25.1L17.1 24.9L18 26.1L16.4 27.2L15.1 25.9Z',
+    'M25.8 2.2L26.4 0.8M28.2 4.3L29.6 3.1M29.1 6.6L30.7 6.3'
+  ]);
+  assert.deepEqual(descendants(mark).filter(n=>n.tag==='ellipse').map(n=>n.attrs),[
+    {cx:'12.4',cy:'17.7',rx:'1.35',ry:'2.7',transform:'rotate(12 12.4 17.7)'},
+    {cx:'20.7',cy:'18.3',rx:'1.35',ry:'2.7',transform:'rotate(12 20.7 18.3)'}
+  ]);
+  for(const eye of descendants(mark).filter(n=>n.tag==='ellipse'))assert.deepEqual(eye.style.values,{'--beni-eye-x':eye.attrs.cx+'px','--beni-eye-y':eye.attrs.cy+'px'});
+});
+test('ambient preference defaults on only after a successful per-tab storage write',()=>{
+  const s=storage(),a=I.ambient(s);assert.equal(a.available(),true);assert.equal(a.enabled(),true);assert.equal(s.getItem('vindex.beni.ambient.v1'),'true');
+});
+test('ambient pause persists across same-tab recreation and resumes only explicitly',()=>{
+  const s=storage(),a=I.ambient(s);assert.equal(a.toggle(),false);assert.equal(a.enabled(),false);assert.equal(I.ambient(s).enabled(),false);
+  assert.equal(a.toggle(),true);assert.equal(I.ambient(s).enabled(),true);
+});
+test('ambient preference uses only its non-sensitive boolean key, separate from ready receipts',()=>{
+  const calls=[],s={getItem(k){calls.push(['get',k]);return null;},setItem(k,v){calls.push(['set',k,v]);}};
+  const a=I.ambient(s);a.toggle();assert.ok(calls.every(x=>x[1]==='vindex.beni.ambient.v1'));assert.deepEqual(calls.filter(x=>x[0]==='set').map(x=>x[2]),['true','false']);
+});
+test('blocked preference read leaves ambient motion static with no write attempt',()=>{
+  let writes=0;const a=I.ambient({getItem(){throw Error('blocked');},setItem(){writes++;}});assert.equal(a.available(),false);assert.equal(a.enabled(),false);assert.equal(a.toggle(),false);assert.equal(writes,0);
+});
+test('blocked initial write disables ambient motion even when reading is allowed',()=>{
+  const a=I.ambient({getItem(){return null;},setItem(){throw Error('blocked');}});assert.equal(a.available(),false);assert.equal(a.enabled(),false);
+});
+test('malformed saved preference stays static instead of guessing a setting',()=>{
+  for(const malformed of ['1','TRUE','{"enabled":true}','null']){const s=storage();s.setItem('vindex.beni.ambient.v1',malformed);const a=I.ambient(s);assert.equal(a.available(),false);assert.equal(a.enabled(),false);}
+});
+test('failed later preference write stops motion and never silently retries',()=>{
+  let writes=0;const a=I.ambient({getItem(){return null;},setItem(){if(++writes>1)throw Error('blocked');}});
+  assert.equal(a.enabled(),true);assert.equal(a.toggle(),false);assert.equal(a.available(),false);assert.equal(a.enabled(),false);assert.equal(a.toggle(),false);assert.equal(writes,2);
 });
