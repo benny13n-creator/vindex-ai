@@ -3,6 +3,7 @@
 Only OAuth/MIME HTTP and the existing declared loopback model/vector boundaries
 are doubles. No business job, extracted document or Beni card is seeded here.
 """
+import asyncio
 import base64
 import hashlib
 import io
@@ -144,6 +145,84 @@ async def tick_pipeline(context=Depends(mailboxes.authenticated)):
         transport=httpx.MockTransport(_mail_response)).tick(context.actor.user_id, _PIPELINE["cid"])
     record("MAILBOX_PIPELINE_TICK", status=result["status"], checkpointed=result["checkpointed"])
     return result
+
+
+@api.app.post("/__mailbox_native/guarded-recovery", include_in_schema=False)
+async def guarded_recovery(request: Request, context=Depends(mailboxes.authenticated)):
+    """Fixed LAB-only pending-job probe; never runs the queue/tick or rewrites rows."""
+    body = await request.json()
+    if type(body) is not dict or set(body) != {"job_id"}:
+        raise HTTPException(400, "Fixed LAB job reference required")
+    try:
+        jid = str(UUID(body["job_id"]))
+    except Exception:
+        raise HTTPException(400, "Fixed LAB job reference required") from None
+    if not await context.recheck(context.actor):
+        raise HTTPException(403, "Current fixture actor required")
+    uid = context.actor.user_id
+    if _PIPELINE is None or uid != _PIPELINE["uid"]:
+        raise HTTPException(404, "Fixed LAB job unavailable")
+    receipt = _PIPELINE["public"]["receipt_id"]
+    async with asyncio.timeout(2):
+        response = await asyncio.to_thread(lambda: context.supa.table("intake_jobs").select("*")
+            .eq("id", jid).eq("uploaded_by", uid).maybe_single().execute())
+    job = getattr(response, "data", None)
+    if (type(job) is not dict or job.get("id") != jid or job.get("uploaded_by") != uid
+            or job.get("source") != "email" or job.get("idempotency_key") != uid + ":mailbox:v1:" + receipt
+            or job.get("storage_path") != uid + "/receipt/" + receipt
+            or job.get("content_sha256") != hashlib.sha256(_ATTACHMENT).hexdigest()):
+        raise HTTPException(404, "Fixed LAB job unavailable")
+    if job.get("status") != "preprocessing":
+        raise HTTPException(409, "Fixed LAB job is not pending")
+    if not await context.recheck(context.actor):
+        raise HTTPException(403, "Current fixture actor required")
+    from shared.intake_worker import IntakeWorker
+    from shared.mailbox_security import MailboxSecurityError
+    worker = IntakeWorker(worker_id="mailbox-native-guarded-recovery")
+    entries = {"storage": 0, "ocr": 0, "classify": 0, "extract": 0}
+    download, ocr = worker._download_and_decrypt, worker._extract_text
+    classify, extract = worker._classify, worker._extract_entities
+    async def observe_download(path):
+        entries["storage"] += 1
+        return await download(path)
+    def observe_ocr(path):
+        entries["ocr"] += 1
+        return ocr(path)
+    async def observe_classify(text):
+        entries["classify"] += 1
+        return await classify(text)
+    async def observe_extract(text):
+        entries["extract"] += 1
+        return await extract(text)
+    worker._download_and_decrypt, worker._extract_text = observe_download, observe_ocr
+    worker._classify, worker._extract_entities = observe_classify, observe_extract
+    names = ("VINDEX_MAILBOX_ENABLED", "VINDEX_MAILBOX_POLL_ENABLED")
+    previous = {name: os.environ.get(name) for name in names}
+    denied = False
+    try:
+        for name in names:
+            os.environ[name] = "0"
+        try:
+            # Keep the actual decorated entrypoint. The wrappers only observe
+            # downstream entry and delegate; no guard or body is substituted.
+            await asyncio.wait_for(worker._process(job), timeout=2)
+        except MailboxSecurityError as error:
+            denied = error.code == "MAILBOX_NOT_CONFIGURED"
+        except Exception:
+            denied = False
+    finally:
+        for name, value in previous.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
+    restored = all(os.environ.get(name) == value for name, value in previous.items())
+    if not denied or not restored or any(entries.values()) or worker._task is not None:
+        raise HTTPException(500, "Fixed LAB guarded recovery did not satisfy its boundary")
+    record("MAILBOX_GUARDED_RECOVERY", code="MAILBOX_NOT_CONFIGURED", **entries,
+           flags_restored=True, queue_tick=False)
+    return {"denied": True, "code": "MAILBOX_NOT_CONFIGURED", "entries": entries,
+            "flags_restored": True, "queue_tick": False}
 
 _original = mailboxes.load_runtime
 def _runtime(supa):

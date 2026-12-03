@@ -373,6 +373,47 @@ class Acceptance(unittest.TestCase):
             current=run(repo().get_connection(uid,self.cid))
             assert current["cursor"]["history_id"]==configured["start_history_id"]
             assert receipt_count()==0
+            # The actual admitted worker has acknowledged its existing
+            # pre-download barrier. Keep it held until flags are restored;
+            # lock only its exact real row for independent state snapshots.
+            with pg() as connection:
+                connection.execute("SET LOCAL lock_timeout='2s'")
+                locked=connection.execute('SELECT to_jsonb(j) FROM public.intake_jobs j WHERE id=%s FOR UPDATE',
+                    (jid,)).fetchone()[0]
+                assert locked['uploaded_by']==uid and locked['source']=='email'
+                assert locked['status']=='preprocessing' and locked['idempotency_key']==key
+                assert locked['content_sha256']==configured['attachment_sha256']
+                def snapshot():
+                    return {
+                        'job':connection.execute('SELECT to_jsonb(j) FROM public.intake_jobs j WHERE id=%s',(jid,)).fetchone()[0],
+                        'links':connection.execute('SELECT to_jsonb(l) FROM public.beni_mailbox_intake_links l WHERE connection_id=%s AND receipt_id=%s ORDER BY receipt_id',(self.cid,receipt)).fetchall(),
+                        'receipts':connection.execute('SELECT to_jsonb(r) FROM public.beni_mailbox_receipts r WHERE connection_id=%s ORDER BY occurrence_id',(self.cid,)).fetchall(),
+                        'documents':connection.execute('SELECT to_jsonb(d) FROM public.intake_documents d WHERE intake_job_id=%s ORDER BY id',(jid,)).fetchall(),
+                        'sources':connection.execute('SELECT to_jsonb(d) FROM public.predmet_dokumenti d WHERE source_intake_job_id=%s ORDER BY id',(jid,)).fetchall(),
+                    }
+                before=snapshot()
+                assert len(before['links'])==1 and before['documents']==[] and before['sources']==[]
+                containment_boundary_start=len(base.boundary())
+                endpoint=APP+'/__mailbox_native/guarded-recovery'
+                denied=base.req('POST',endpoint,token=self.tb,json={'job_id':jid})
+                assert denied.status_code==404 and snapshot()==before
+                assert len(base.boundary())==containment_boundary_start
+                guarded=ok(base.req('POST',endpoint,token=self.ta,json={'job_id':jid})).json()
+                assert guarded=={'denied':True,'code':'MAILBOX_NOT_CONFIGURED',
+                    'entries':{'storage':0,'ocr':0,'classify':0,'extract':0},
+                    'flags_restored':True,'queue_tick':False}
+                assert snapshot()==before
+                events=base.boundary()[containment_boundary_start:]
+                assert len(events)==1 and events[0]['kind']=='MAILBOX_GUARDED_RECOVERY'
+                assert events[0]['code']=='MAILBOX_NOT_CONFIGURED'
+                assert all(events[0][name]==0 for name in ('storage','ocr','classify','extract'))
+            PROOF['guarded_recovery']={'execution':'REAL_AUTH_DB_DECORATED_INTAKE_WORKER',
+                'pending_marked_job':True,'existing_download_barrier':'ACKNOWLEDGED_AND_HELD',
+                'mailbox_and_poll_off':True,'denial_code':'MAILBOX_NOT_CONFIGURED',
+                'worker_timeout_seconds':2,'storage_ocr_classify_extract_entries':0,
+                'wrong_owner_404':True,'job_link_receipt_document_source_snapshot_unchanged':True,
+                'exact_environment_restored':True,'queue_tick':False,
+                'tick_pause_retry_or_full_app_rollback':'NOT_CLAIMED'}
         finally:
             # Keep release visible until the actual worker has settled; no
             # timing assumption or retry substitutes for this acknowledgement.
