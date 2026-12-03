@@ -528,8 +528,8 @@ def execute():
                  'app_and_worker': 'service_role via real Supabase client; not separate invented DB roles'})
             sql(s, "NOTIFY pgrst, 'reload schema';")
             if MAILBOX:
-                from scripts.beni_mailbox_lab.prepare import prepare
-                prepare(sys.modules[__name__], s)
+                from scripts.beni_mailbox_lab.prepare import prepare as prepare_mailbox
+                prepare_mailbox(sys.modules[__name__], s)
             elif SUITE == 'beni':
                 from scripts.s17_beni_lab import upgrade_runtime
                 from scripts.s17_beni_lab.upgrade_schema import SQLResult, LabContext, run_negative_preflights
