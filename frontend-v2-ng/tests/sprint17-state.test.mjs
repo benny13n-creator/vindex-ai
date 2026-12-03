@@ -27,4 +27,4 @@ test('truthy strings and numbers cannot manufacture working speech readiness att
     assert.equal(x.pose,'front');for(const key of ['working','speaking','ready','attention','listening','urgent'])assert.equal(x[key],false);
   }
 });
-test('exit clears only facts that actually ended',()=>{const x=derive({speaking:false,working:false,confirmedUrgent:true});assert.equal(x.pose,'front');assert.equal(x.speaking,false);assert.equal(x.urgent,true);});
+test('work completion clears only ended presentation facts while ready and urgency remain',()=>{const x=derive({speaking:false,working:false,ready:true,attention:true,confirmedUrgent:true});assert.equal(x.pose,'front');assert.equal(x.working,false);assert.equal(x.speaking,false);assert.equal(x.ready,true);assert.equal(x.attention,true);assert.equal(x.urgent,true);});
