@@ -15,7 +15,8 @@ jobs:
        github.event.pull_request.head.ref == 'codex/s17-beni-eldrin-9e76369eb8' ||
        github.event.pull_request.head.ref == 'codex/s17-voice-correction-3da82f9f78' ||
        github.event.pull_request.head.ref == 'codex/beni-upgrade-1796300644155-17b2d1bf' ||
-       github.event.pull_request.head.ref == 'codex/beni-life-1796311963993-6b4ae107')
+       github.event.pull_request.head.ref == 'codex/beni-life-1796311963993-6b4ae107' ||
+       github.event.pull_request.head.ref == 'codex/beni-character-1796318902279-9abf8904')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
@@ -42,7 +43,7 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Explicit Beni state, presentation and server-audio controller unit nodes
         run: node --test frontend-v2-ng/tests/sprint16a-identity.test.mjs frontend-v2-ng/tests/sprint17-state.test.mjs frontend-v2-ng/tests/beni-refresh.test.mjs frontend-v2-ng/tests/beni-audio.test.mjs frontend-v2-ng/tests/beni-audio-api-budget.test.mjs
-      - name: Ten affected app browser scenarios and three exact DOCX XML nodes
+      - name: Twelve affected app browser scenarios, DOCX XML and reference asset delivery nodes
         run: python -B scripts/s17_beni_lab/synthetic_ci.py run
       - name: Own runtime cleanup
         if: always()

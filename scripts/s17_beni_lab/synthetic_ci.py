@@ -27,7 +27,7 @@ def run():
     from tiktoken.load import read_file_cached
     lock=json.loads((ROOT/'scripts/r13_ci_lab/sources.json').read_text())['tokenizer']
     read_file_cached(lock['url'],lock['sha256'])
-    scenarios=[('client','16.14','client'),('expert','16.14','expert'),('court','16.14','court'),('context','16.13','client'),('a11y','16A.8','client'),('motion','16A.5','client'),('touch','16A.6','client'),('audio','voice.htmlaudio','client'),('upgrade','beni.upgrade','client'),('life','beni.life','client')]
+    scenarios=[('client','16.14','client'),('expert','16.14','expert'),('court','16.14','court'),('context','16.13','client'),('a11y','16A.8','client'),('motion','16A.5','client'),('touch','16A.6','client'),('audio','voice.htmlaudio','client'),('upgrade','beni.upgrade','client'),('life','beni.life','client'),('sheet','17.sheet.2','client'),('poses','17.sheet.3','client')]
     rc=0
     try:
         for label,scenario,kind in scenarios:
@@ -45,6 +45,11 @@ def run():
         if rc==0:
             (e/'FLOW-PROOF-INDEX.json').write_text(json.dumps({k:k+'-browser' for k in ['client','expert','court']}))
             rc=subprocess.run([sys.executable,'-B','scripts/sprint16/run_checks.py','--session',str(r),'--evidence',str(e),'docx','scripts/s17_beni_lab/check_synthetic_docx.py'],cwd=ROOT).returncode
+        if rc==0:
+            rc=subprocess.run([sys.executable,'-B','scripts/sprint16/run_checks.py','--session',str(r),'--evidence',str(e),'asset',
+                'tests/test_ns0051_asset_coherency.py::test_b_beni_reference_png_is_current_build_immutable_and_byte_identical',
+                'tests/test_ns0051_asset_coherency.py::test_b_beni_reference_png_wrong_token_is_not_served_or_cached',
+                'tests/test_ns0051_asset_coherency.py::test_d_beni_reference_png_preview_and_primary_serve_the_same_source'],cwd=ROOT).returncode
         return rc
     finally:
         # Export only execution/safety results, XML and named synthetic app UI.
@@ -59,8 +64,9 @@ def run():
                 assert all(type(snapshot[key]) is bool for key in ('inDocument','body','trigger','visible'))
                 assert all(isinstance(snapshot[key],str) and len(snapshot[key])<=80 for key in ('tag','id'))
             print('S17_SYNTHETIC '+json.dumps({'file':'a11y-browser/keyboard-trace.json','data':value}),flush=True)
-        junit=e/'docx.xml'
-        if junit.exists():print('S17_SYNTHETIC_XML '+json.dumps({'file':junit.name,'xml':junit.read_text()}),flush=True)
+        for junit_name in ('docx.xml','asset.xml'):
+            junit=e/junit_name
+            if junit.exists():print('S17_SYNTHETIC_XML '+json.dumps({'file':junit.name,'xml':junit.read_text()}),flush=True)
         # One explicitly synthetic controller proof, never private session data
         # or an arbitrary JSON/profile directory export.
         audio_proof=e/'audio-browser/audio-browser-proof.json'
@@ -80,7 +86,7 @@ def run():
             value=json.loads(life_proof.read_text(encoding='utf-8'))
             assert value['class']=='APP_UI_HTTP_DOUBLES' and value['provider_requests']==0 and value['speech_requests']==0
             print('S17_SYNTHETIC '+json.dumps({'file':'life-browser/life-proof.json','data':value}),flush=True)
-        for name in ['context-browser/beni-context-B-late-A-discarded.png','touch-browser/mobile-editor-save-visible.png','audio-browser/audio-desktop-real-app.png','audio-browser/audio-error-visible.png','audio-browser/audio-multisegment-second-active.png','audio-browser/audio-390-real-panel.png','audio-browser/audio-390-panel-top.png','upgrade-browser/beni-upgrade-trigger.png','upgrade-browser/beni-upgrade-desktop.png','upgrade-browser/beni-upgrade-working-back.png','upgrade-browser/beni-upgrade-390.png','upgrade-browser/beni-upgrade-quiet-playing.png','upgrade-browser/beni-upgrade-unknown-cleared.png','life-browser/life-desktop.png','life-browser/life-paused.png','life-browser/life-back.png','life-browser/life-390.png','life-browser/life-390-moving.png']:
+        for name in ['context-browser/beni-context-B-late-A-discarded.png','touch-browser/mobile-editor-save-visible.png','audio-browser/audio-desktop-real-app.png','audio-browser/audio-error-visible.png','audio-browser/audio-multisegment-second-active.png','audio-browser/audio-390-real-panel.png','audio-browser/audio-390-panel-top.png','upgrade-browser/beni-upgrade-trigger.png','upgrade-browser/beni-upgrade-desktop.png','upgrade-browser/beni-upgrade-working-back.png','upgrade-browser/beni-upgrade-390.png','upgrade-browser/beni-upgrade-quiet-playing.png','upgrade-browser/beni-upgrade-unknown-cleared.png','life-browser/life-desktop.png','life-browser/life-paused.png','life-browser/life-back.png','life-browser/life-back-moving.png','sheet-browser/actual-panel-64.png','sheet-browser/mobile-390-real-panel.png','poses-browser/actual-working-back.png','poses-browser/component-independent-signals.png','life-browser/life-390.png','life-browser/life-390-moving.png']:
             p=e/name
             if p.is_file():
                 blob=p.read_bytes();encoded=base64.b64encode(blob).decode();parts=[encoded[i:i+24000] for i in range(0,len(encoded),24000)]
