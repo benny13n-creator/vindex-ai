@@ -69,7 +69,7 @@ def run():
             assert value['eleven_quality']=='NOT_TESTED_SYNTHETIC_TONE_ONLY'
             assert value['class']=='REAL_APP_HTTP_CSP_AND_SPEECH_RESOLVER_WITH_SYNTHETIC_AUTH_STORAGE_MODEL_ELEVEN_TRANSPORT'
             print('S17_SYNTHETIC '+json.dumps({'file':'audio-browser/audio-browser-proof.json','data':value}),flush=True)
-        for name in ['context-browser/beni-context-B-late-A-discarded.png','touch-browser/mobile-editor-save-visible.png','audio-browser/audio-desktop-real-app.png','audio-browser/audio-390-real-panel.png','audio-browser/audio-390-panel-top.png']:
+        for name in ['context-browser/beni-context-B-late-A-discarded.png','touch-browser/mobile-editor-save-visible.png','audio-browser/audio-desktop-real-app.png','audio-browser/audio-multisegment-second-active.png','audio-browser/audio-390-real-panel.png','audio-browser/audio-390-panel-top.png']:
             p=e/name
             if p.is_file():
                 blob=p.read_bytes();encoded=base64.b64encode(blob).decode();parts=[encoded[i:i+24000] for i in range(0,len(encoded),24000)]

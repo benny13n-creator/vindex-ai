@@ -5,6 +5,7 @@ Only storage/source/identity boundaries are synthetic; no prebuilt speech plan o
 provider result bypasses the real resolver, policy, ElevenLabs binary adapter or WAV validator.
 """
 import asyncio
+import base64
 import copy
 import hashlib
 import io
@@ -138,19 +139,26 @@ def lab(monkeypatch):
     monkeypatch.setattr(UsageService, "refund", debit)
     async def provider(request):
         assert state.budget_reserved, "Provider must follow a confirmed character reservation"
-        assert str(request.url) == SYNTHESIS_URL and request.method == "POST"
+        assert str(request.url) == SYNTHESIS_URL == "https://api.elevenlabs.io/v1/text-to-speech/6WwXjDDEMyNmFG95zycZ/with-timestamps?output_format=wav_24000"
+        assert request.method == "POST"
         body = json.loads(request.content)
-        assert set(body) == {"model_id", "language_code", "inputs", "settings"}
+        assert set(body) == {"model_id", "language_code", "text", "voice_settings"}
         assert body["model_id"] == MODEL_ID and body["language_code"] == "sr"
-        assert body["settings"] == {"stability": 0.5, "similarity": 0.75}
-        assert len(body["inputs"]) == 1 and set(body["inputs"][0]) == {"text", "voice_id"}
-        assert body["inputs"][0]["voice_id"] == VOICE
-        state.calls.append({"text": body["inputs"][0]["text"], "voice": body["inputs"][0]["voice_id"]})
+        assert body["voice_settings"] == {"stability": 0.5, "similarity_boost": 0.75}
+        assert type(body["text"]) is str and body["text"].strip()
+        state.calls.append({"text": body["text"], "voice": VOICE})
         if state.callback:
             result = state.callback()
             if asyncio.iscoroutine(result): await result
         if state.provider_timeout: raise httpx.ReadTimeout("PRIVATE_PROVIDER_MARKER", request=request)
-        return httpx.Response(state.provider_status, headers={"Content-Type": "audio/wav"}, stream=Wire(wav()))
+        # Metadata and a synthetic PCM tone prove the transport contract only.
+        # They never establish what a real provider audio clip says.
+        text = body["text"]
+        alignment = {"characters": list(text),
+                     "character_start_times_seconds": [i / len(text) / 1000 for i in range(len(text))],
+                     "character_end_times_seconds": [(i + 1) / len(text) / 1000 for i in range(len(text))]}
+        envelope = json.dumps({"audio_base64": base64.b64encode(wav()).decode("ascii"), "alignment": alignment}).encode()
+        return httpx.Response(state.provider_status, headers={"Content-Type": "application/json"}, stream=Wire(envelope))
     monkeypatch.setattr(speech, "transport", lambda: ElevenSpeechTTS(
         ElevenSpeechConfig("SYNTHETIC_DISABLED_KEY"), httpx.MockTransport(provider)))
     app = FastAPI()
@@ -250,6 +258,40 @@ def test_actual_handlers_exact_reference_text_wav_no_business_mutation(lab, monk
     assert lab.calls == [{"text": ref.text, "voice": VOICE}]
     assert len(lab.auth_calls) == 5  # prepare, audio handler, before reserve, after DB wait, after egress
     assert lab.budget_calls == [len(ref.text)] and lab.budget_reserved == [len(ref.text)]
+    unchanged(lab, before)
+
+
+def test_actual_item_handler_reserves_original_130_not_phonetic_wire_134(lab, monkeypatch):
+    # Independently frozen source and wire oracles. Never derive the expected
+    # pronunciation with the implementation helper, or alter a saved source.
+    original = ('KALIBRACIJA Otkaz ugovora o radu — Petrović protiv DOO Sever\n\n'
+                'Potrebna je dopuna zadatka.\n\nPostojeći posao čeka konkretan podatak.')
+    sent = ('/kalibrat͡sija/ Otkaz ugovora o radu — Petrović protiv DOO Sever\n\n'
+            'Potrebna je dopuna zadatka.\n\nPostojeći posao čeka konkretan podatak.')
+    assert len(original) == 130 and len(sent) == 134
+    ref = record(lab, kind='item')
+    matter = next(row for row in lab.db.tables['predmeti'] if row['id'] == ref.matter)
+    matter['naziv'] = 'KALIBRACIJA Otkaz ugovora o radu — Petrović protiv DOO Sever'
+    ref.text = original
+    ref.grant['text_sha256'] = sha(original)
+    approve(lab, monkeypatch)
+    before = copy.deepcopy(lab.db.tables)
+    expected_reference = copy.deepcopy(ref.body)
+    expected_grant = copy.deepcopy(ref.grant)
+    prepared = prepare(lab, ref)
+    assert prepared.status_code == 200, prepared.text
+    plan = prepared.json()
+    assert plan['text'] == original and plan['text_sha256'] == sha(original)
+    assert plan['revision'] == expected_reference['expected_revision'] == 1
+    assert plan['segments'] == [{'index': 0, 'text': original}]
+    response = audio(lab, ref, plan)
+    assert response.status_code == 200 and response.content == wav()
+    assert lab.calls == [{'text': sent, 'voice': VOICE}]
+    assert lab.budget_calls == [130] and lab.budget_reserved == [130]
+    assert ref.body == expected_reference and ref.grant == expected_grant
+    again = prepare(lab, ref)
+    assert again.status_code == 200 and again.json() == plan
+    no_store(response)
     unchanged(lab, before)
 
 

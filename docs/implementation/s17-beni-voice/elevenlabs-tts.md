@@ -1,9 +1,12 @@
-# Beni Eldrin voice: local integration candidate
+# Beni Eldrin voice correction candidate
 
-This continues S17 on main `9769f2e1cd2ab6ab3d324e119188e9f3dcb98cfa`.
-It prepares one reference-only server speech path. No production activation,
-new purchase, credential provisioning, migration or deployment is performed.
-The previous Azure/Google work and native failures remain preserved locally.
+Current LIVE is rolled back to `9769f2e1cd2ab6ab3d324e119188e9f3dcb98cfa`
+after the founder reported truncated speech and mispronunciation from the
+deployed dialogue transport. The earlier dialogue evaluation and release
+evidence remains recorded below. It does not qualify this correction candidate
+or override the later failure report. An audible fix and a corrected release
+remain unverified. The previous Azure/Google work and native failures remain
+preserved locally.
 
 ## Evaluated voice and limits of that evidence
 
@@ -37,7 +40,11 @@ local-session logout on actual HTMLAudio playback. The total was six calls and
 shell, separate from real-backend CI and deployed-application listening. The
 approved headed Windows in-app browser was tested; phone/PWA sound is not claimed.
 
-## Fixed server transport
+## Historical dialogue transport
+
+The earlier evaluations and released implementation used the following
+dialogue contract. These statements describe that implementation, which was
+subsequently rolled back.
 
 - Existing HTTPX dependency; no new SDK or installation.
 - `POST https://api.elevenlabs.io/v1/text-to-dialogue?output_format=wav_24000`.
@@ -61,6 +68,41 @@ approved headed Windows in-app browser was tested; phone/PWA sound is not claime
   alternate host/model/provider. An ambiguous failed attempt is not retried.
 - Provider errors expose safe classes only. No key, source text, response body
   or provider diagnostic is logged or returned.
+
+## Current correction candidate
+
+The local adapter now targets
+`POST https://api.elevenlabs.io/v1/text-to-speech/6WwXjDDEMyNmFG95zycZ/with-timestamps?output_format=wav_24000`.
+It fixes a single Eldrin voice in the path, `model_id: eleven_v4`,
+`language_code: sr` and
+`voice_settings: {stability: 0.5, similarity_boost: 0.75}`.
+Real-provider compatibility and audible results for this request still require
+a bounded authorized probe.
+
+The candidate expects a JSON response containing canonical `audio_base64` and
+the original `alignment` arrays. It bounds the response to 6 MiB, decodes at
+most 4 MiB of complete PCM16 mono 24 kHz WAV, and requires the alignment to
+cover every character of the exact sent text with coherent finite timings
+inside the audio duration. Every lexical token requires a positive timed span.
+Normalized alignment cannot replace missing original coverage. These checks
+validate provider metadata and the audio container. They cannot establish
+audible words, negations, numbers, completeness or pronunciation, even when
+every metadata check passes.
+
+One explicit prototype rule maps only complete ASCII case variants of
+`Kalibracija` to `/kalibrat͡sija/` in the provider request. The saved source,
+displayed text and authorization fingerprints retain the original text. The
+frozen 130-source-character sample becomes 134 sent characters. The monthly
+application reservation still counts the 130 source characters, while provider
+usage may follow its own billing rules. The rule neither generalizes to other
+lexemes nor establishes correct Serbian pronunciation. Its IPA interpretation
+and returned alignment require the same real-provider probe.
+
+The current offline tests use synthetic PCM and alignment arrays to exercise
+the adapter and app controls. The prior listening results apply to the
+historical dialogue path. There is no new listening PASS or corrected deploy
+in this document. Authorization, source checks, the monthly source-character
+ceiling, privacy boundaries and the N07 hold remain the release constraints.
 
 ## Authorization and processor policy
 
@@ -89,6 +131,10 @@ own isolated schema proposal. Speech does not create work, mark read, approve, s
 debit Vindex credits. ElevenLabs usage would consume its own provider credits.
 
 ## Application-wide monthly character ceiling
+
+The schema proposal language below records the original preparation. The
+separately approved exact migration 153 was applied for the earlier release.
+This correction introduces no schema or budget-contract change.
 
 The founder requested a maximum of **300,000 source characters per calendar
 month**, shared by all Beni speech users. The database derives the month in
@@ -156,7 +202,7 @@ Production processing, spending limits, configuration,
 review/CI and real deployed-app listening need their concrete release scope.
 No changes to schema 151/152, N07 hold, billing, P or prior release acceptance.
 
-Official contract references checked during preparation:
+Historical contract references checked during the dialogue preparation:
 
 - https://elevenlabs.io/docs/api-reference/text-to-dialogue/convert.md
 - https://elevenlabs.io/docs/overview/capabilities/text-to-dialogue
