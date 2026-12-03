@@ -140,6 +140,7 @@ def beni_reference_routes():
     """
     import importlib.util
     from fastapi.testclient import TestClient
+    from shared import build_info
 
     paths = {
         "current": f"/v2/app/@{TOK_B}/{BENI_REFERENCE_ASSET}",
@@ -149,6 +150,12 @@ def beni_reference_routes():
     with pytest.MonkeyPatch.context() as patch:
         for name, value in {**UKLJUCEN, "VINDEX_V2_NG_PREVIEW_ENABLED": "1", "GIT_SHA": SHA_B}.items():
             patch.setenv(name, value)
+        # Full-suite collection may have cached the real CI build before this
+        # fixture. Resolve the synthetic identity via the existing test hook,
+        # and restore the original cache together with the scoped environment.
+        patch.setattr(build_info, "_BUILD_INFO", build_info.get_build_info())
+        build_info.refresh()
+        assert build_info.get_build_info()["commit"] == SHA_B
         module_name = "_ns0051_beni_reference_app"
         spec = importlib.util.spec_from_file_location(module_name, KOREN / "api.py")
         assert spec is not None and spec.loader is not None
