@@ -58,6 +58,10 @@
   35% { scale:1 .68; }
   70% { scale:1 .82; }
 }
+@keyframes beni-listening-nod {
+  0%,18%,70%,100% { scale:1 1; }
+  36%,44% { scale:1 .975; }
+}
 .beni-identity[data-beni-ambient="true"]:is([data-beni-visual="idle"],[data-beni-visual="attention"],[data-beni-visual="ready"],[data-beni-working="true"]) {
   --beni-life-animation:beni-weight-shift 4s ease-in-out infinite;
   --beni-paper-animation:beni-weight-lean 4s ease-in-out infinite;
@@ -78,7 +82,7 @@
    clear the independent working, readiness, speaking or urgency facts. */
 .beni-identity[data-beni-ambient="true"][data-beni-listening="true"] {
   --beni-life-animation:none;
-  --beni-paper-animation:none;
+  --beni-paper-animation:beni-listening-nod 3.8s ease-in-out infinite;
   --beni-upper-animation:none;
   --beni-eye-animation:none;
   --beni-expression-animation:none;
@@ -86,17 +90,17 @@
 /* Own the inner viewport's rest geometry and paint: the global SVG icon
    defaults must not resize or outline this character when motion is off. */
 .beni-sheet-life { x:0; y:0; width:32px; height:40px; fill:inherit; stroke:none; transform-box:view-box; transform-origin:16px 20px; transform:rotate(0deg); animation:var(--beni-life-animation,none); }
-.beni-sheet-paper { transform-box:view-box; transform-origin:16px 37.5px; rotate:0deg; animation:var(--beni-paper-animation,none); }
+.beni-sheet-paper { transform-box:view-box; transform-origin:16px 37.5px; rotate:0deg; scale:1 1; animation:var(--beni-paper-animation,none); }
 .beni-paper-upper { transform-box:view-box; transform-origin:16px 26px; transform:skewX(0deg); animation:var(--beni-upper-animation,none); }
 .beni-sheet-eyes { fill:#30302e; stroke:none; translate:0px 0px; animation:var(--beni-eye-animation,none); }
 .beni-sheet-eye { translate:0px 0px; }
-.beni-identity[data-beni-working="true"] .beni-eye-left { translate:0px .38px; }
-.beni-identity[data-beni-working="true"] .beni-eye-right { translate:0px -.38px; }
+.beni-identity[data-beni-working="true"]:not([data-beni-listening="true"]) .beni-eye-left { translate:0px .38px; }
+.beni-identity[data-beni-working="true"]:not([data-beni-listening="true"]) .beni-eye-right { translate:0px -.38px; }
 .beni-identity[data-beni-working="true"] .beni-sheet-eyes { translate:0px .2px; }
-.beni-identity[data-beni-listening="true"] .beni-sheet-eyes { translate:-.9px -.1px; }
+.beni-identity[data-beni-listening="true"] .beni-sheet-eyes { translate:0px 0px; }
 .beni-eye-expression { transform-box:view-box; transform-origin:18.075px 17.85px; scale:1 1; animation:var(--beni-expression-animation,none); }
 .beni-identity[data-beni-working="true"] .beni-eye-expression { scale:1 .78; }
-.beni-identity[data-beni-listening="true"] .beni-eye-expression { scale:1.10 1.18; }
+.beni-identity[data-beni-listening="true"] .beni-eye-expression { scale:1 1; }
 .beni-identity[data-beni-ambient="true"] .beni-eye-expression { transition:scale 160ms ease-in-out; }
 .beni-eye-blink { transform-box:view-box; transform-origin:18.075px 17.85px; scale:1 1; animation:var(--beni-blink-animation,none); }
 .beni-sheet-front { visibility:visible; opacity:1; }
@@ -107,7 +111,6 @@
 .beni-ready-rays { stroke-width:1.35; }
 .beni-ready-edge { stroke-width:.65; opacity:1; }
 .beni-identity[data-beni-ready="true"][data-beni-working="false"] .beni-sheet-ready { display:block; }
-.beni-identity[data-beni-pose="attentive"][data-beni-listening="true"] .beni-sheet-life { transform:rotate(12deg); }
 .beni-urgent { flex:none; font-family:var(--font-ui); font-size:12px; line-height:1.3; border:1px solid var(--beni-brass); color:var(--beni-ivory); background:var(--beni-graphite); border-radius:4px; padding:3px 6px; }
 .beni-button > .beni-urgent { position:absolute; right:10px; top:7px; }
 .beni-button { display:flex; align-items:center; gap:16px; position:fixed; right:var(--sp-4); bottom:calc(72px + env(safe-area-inset-bottom)); z-index:35; width:240px; height:96px; max-width:calc(100vw - 32px); padding:12px 18px; background:var(--beni-graphite); color:var(--beni-ivory); border:1px solid var(--line-strong); border-radius:12px; text-align:left; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
