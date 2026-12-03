@@ -1,12 +1,13 @@
 # Beni Eldrin voice correction candidate
 
-Current LIVE is rolled back to `9769f2e1cd2ab6ab3d324e119188e9f3dcb98cfa`
-after the founder reported truncated speech and mispronunciation from the
-deployed dialogue transport. The earlier dialogue evaluation and release
-evidence remains recorded below. It does not qualify this correction candidate
-or override the later failure report. An audible fix and a corrected release
-remain unverified. The previous Azure/Google work and native failures remain
-preserved locally.
+The deployed correction at `cbc611f67702a2651856e51d5a4155aa9ee879c9`
+failed the founder's next LIVE trial: its response validator rejected the
+provider's audio. This candidate corrects the narrow punctuation timing bound
+described below and makes playback failures visible at the selected card.
+The earlier dialogue evaluation, rollback and release evidence remains
+recorded below. It does not qualify this candidate or override the later
+failure report. An audible fix and a corrected release remain unverified.
+The previous Azure/Google work and native failures remain preserved locally.
 
 ## Evaluated voice and limits of that evidence
 
@@ -71,19 +72,25 @@ subsequently rolled back.
 
 ## Current correction candidate
 
-The local adapter now targets
+The current adapter targets
 `POST https://api.elevenlabs.io/v1/text-to-speech/6WwXjDDEMyNmFG95zycZ/with-timestamps?output_format=wav_24000`.
 It fixes a single Eldrin voice in the path, `model_id: eleven_v4`,
 `language_code: sr` and
 `voice_settings: {stability: 0.5, similarity_boost: 0.75}`.
-Real-provider compatibility and audible results for this request still require
-a bounded authorized probe.
+A bounded real-provider diagnosis on the CBC release returned HTTP200, a valid
+10.56-second WAV and all134 sent characters. The old alignment guard rejected
+only its final-period end timestamp, which extended80ms past the PCM. This is
+a response-validation defect, separate from authorization and audible quality.
 
 The candidate expects a JSON response containing canonical `audio_base64` and
 the original `alignment` arrays. It bounds the response to 6 MiB, decodes at
 most 4 MiB of complete PCM16 mono 24 kHz WAV, and requires the alignment to
-cover every character of the exact sent text with coherent finite timings
-inside the audio duration. Every lexical token requires a positive timed span.
+cover every character of the exact sent text with coherent finite timings.
+Every start, lexical end and non-final end keeps the PCM-duration bound. Only
+the final Unicode punctuation end may extend up to100ms when its start is
+inside the WAV; a letter, number, whitespace, symbol or combining mark does
+not qualify. Every lexical token still requires a positive timed span. This
+bounded tail-metadata exception does not shorten or rewrite any audio/text.
 Normalized alignment cannot replace missing original coverage. These checks
 validate provider metadata and the audio container. They cannot establish
 audible words, negations, numbers, completeness or pronunciation, even when
@@ -100,9 +107,12 @@ and returned alignment require the same real-provider probe.
 
 The current offline tests use synthetic PCM and alignment arrays to exercise
 the adapter and app controls. The prior listening results apply to the
-historical dialogue path. There is no new listening PASS or corrected deploy
-in this document. Authorization, source checks, the monthly source-character
-ceiling, privacy boundaries and the N07 hold remain the release constraints.
+historical dialogue path. Actual fixed-adapter acceptance and human listening
+are recorded separately; offline tests do not prove either sound quality or
+LIVE delivery. The existing voice status is focused/scrolled into the panel
+viewport after an explicit read, so a provider failure is visible instead of
+remaining above the clicked card. Authorization, source checks, the monthly
+source-character ceiling, privacy boundaries and the N07 hold are unchanged.
 
 ## Authorization and processor policy
 

@@ -203,14 +203,21 @@ def _validate_alignment(value, sent_text: str, duration: float) -> None:
     prior_start = prior_end = 0.0
     positive_span = False
     token_active = token_positive = False
-    for character, start, end in zip(characters, starts, ends):
-        if (type(start) not in (int, float) or type(end) not in (int, float)
-            or not 0 <= start <= end <= duration + 1 / 24000
+    for index, (character, start, end) in enumerate(zip(characters, starts, ends)):
+        if type(start) not in (int, float) or type(end) not in (int, float):
+            raise ElevenSpeechError("invalid_alignment", 200)
+        category = unicodedata.category(character)
+        end_limit = duration + 1 / 24000
+        if index == len(characters) - 1 and category[0] == "P" and start <= duration:
+            # Observed provider punctuation metadata can end after the PCM.
+            # Only this final punctuation END gets up to100ms; no lexical end,
+            # start time, non-final punctuation or other guard is relaxed.
+            end_limit = duration + 0.1
+        if (not 0 <= start <= end or start > duration + 1 / 24000 or end > end_limit
             or not math.isfinite(start) or not math.isfinite(end)
             or start < prior_start or end < prior_end):
             raise ElevenSpeechError("invalid_alignment", 200)
         positive_span = positive_span or (not character.isspace() and end > start)
-        category = unicodedata.category(character)
         if category[0] in ("L", "N"):
             token_active = True
             token_positive = token_positive or end > start
