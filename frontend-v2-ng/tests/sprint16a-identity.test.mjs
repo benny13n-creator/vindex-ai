@@ -127,10 +127,11 @@ test('the original traced capsules remain unchanged beneath the separate open wo
   const mark=vector(64),front=matching(mark,'beni-sheet-front')[0],gaze=matching(mark,'beni-sheet-eyes')[0],expression=matching(mark,'beni-eye-expression')[0],blink=matching(mark,'beni-eye-blink')[0],eyes=matching(mark,'beni-sheet-eye');
   assert.deepEqual(front.children,[gaze,matching(mark,'beni-working-glasses')[0]]);assert.deepEqual(gaze.children,[expression]);assert.deepEqual(expression.children,[blink]);assert.deepEqual(blink.children,eyes);assert.equal(eyes.length,2);
   assert.equal(front.attrs.transform,'translate(-1.6 -0.5)');
-  const expected=[{points:108,bounds:[13.18952,15.17238,15.69355,19.7631]},{points:103,bounds:[20.49294,15.9375,22.92742,20.52823]}];
+  const expected=[{points:108,bounds:[13.18952,15.17238,15.69355,19.7631],sha:'5e3061c5a2be889ad283b44633f742ab0366b039b79c808a530bf44a937a4d9a'},{points:103,bounds:[20.49294,15.9375,22.92742,20.52823],sha:'fd692c234ae7ceb36f2b0a3424712cd1d453e9b7f4bbb731e90e749094449554'}];
   eyes.forEach((eye,i)=>{
     assert.equal(eye.tag,'path');assert.match(eye.attrs.d,/^M[MLZ0-9. -]+Z$/);assert.equal((eye.attrs.d.match(/[ML]/g)||[]).length,expected[i].points);
     assert.equal(eye.attrs.fill,'#30302e');assert.equal(eye.attrs.stroke,'none');assert.equal(eye.attrs.transform,undefined);
+    assert.equal(createHash('sha256').update(eye.attrs.d).digest('hex'),expected[i].sha);
     const b=pointBounds(eye.attrs.d);nearBounds(b,expected[i].bounds);assert.ok((b[3]-b[1])/(b[2]-b[0])>1.8);
   });
   assert.equal(descendants(gaze).some(n=>n.tag==='ellipse'),false);
@@ -234,11 +235,21 @@ test('three gold rays and curl edge appear only for ready without active work',(
 test('actual work alone selects two thin round open black rims while keeping the real eyes and business flags',()=>{
   const mark=vector(64),front=matching(mark,'beni-sheet-front')[0],gaze=matching(mark,'beni-sheet-eyes')[0],expression=matching(mark,'beni-eye-expression')[0],blink=matching(mark,'beni-eye-blink')[0],glasses=matching(mark,'beni-working-glasses')[0],rims=matching(mark,'beni-glasses-rim'),bridge=matching(mark,'beni-glasses-bridge')[0];
   assert.ok(front.children.includes(glasses));assert.equal(descendants(gaze).includes(glasses),false);assert.equal(descendants(expression).includes(glasses),false);assert.equal(descendants(blink).includes(glasses),false);
-  assert.equal(glasses.attrs.fill,'none');assert.equal(glasses.attrs.stroke,'#232422');assert.equal(glasses.attrs['stroke-width'],'.46');assert.deepEqual(glasses.children,[...rims,bridge]);assert.equal(rims.length,2);
-  const expected=[{cx:'14.44',cy:'17.47',r:'3'},{cx:'21.71',cy:'18.23',r:'3'}];
-  rims.forEach((rim,i)=>{assert.equal(rim.tag,'circle');assert.deepEqual(rim.attrs,expected[i]);});assert.equal(bridge.tag,'path');
+  assert.equal(glasses.attrs.fill,'none');assert.equal(glasses.attrs.stroke,'#232422');assert.equal(glasses.attrs['stroke-width'],'.36');assert.deepEqual(glasses.children,[...rims,bridge]);assert.equal(rims.length,2);
+  const expected=[{cx:'14.44',cy:'17.85',r:'2.8'},{cx:'21.71',cy:'17.85',r:'2.8'}];
+  rims.forEach((rim,i)=>{assert.equal(rim.tag,'circle');assert.deepEqual(rim.attrs,expected[i]);});assert.equal(bridge.tag,'path');assert.equal(bridge.attrs.d,'M17.21 17.45Q18.075 16.95 18.94 17.45M11.73 17.15L10.65 16.95M24.42 17.15L25.5 16.95');
   const css=readFileSync(new URL('../src/beni.css',import.meta.url),'utf8');assert.match(css,/\.beni-working-glasses \{ display:none; fill:none; stroke:#232422; \}/);
   assert.match(css,/\[data-beni-working="true"\] \.beni-working-glasses \{ display:block; \}/);assert.doesNotMatch(css,/\[data-beni-(?:ready|speaking|urgent|listening)="true"\] \.beni-working-glasses/);
+});
+
+test('only working aligns the unchanged capsule pair with level round rims and shared restrained gaze',()=>{
+  const eyes=matching(vector(64),'beni-sheet-eye');assert.equal(eyes[0].classList.has('beni-eye-left'),true);assert.equal(eyes[1].classList.has('beni-eye-right'),true);
+  const css=readFileSync(new URL('../src/beni.css',import.meta.url),'utf8');assert.match(css,/\.beni-sheet-eye \{ translate:0px 0px; \}/);
+  assert.match(css,/\[data-beni-working="true"\] \.beni-eye-left \{ translate:0px \.38px; \}/);assert.match(css,/\[data-beni-working="true"\] \.beni-eye-right \{ translate:0px -\.38px; \}/);
+  assert.doesNotMatch(css,/\[data-beni-(?:listening|ready|urgent|speaking|visual)=[^\]]+\] \.beni-eye-(?:left|right)/);
+  const centered=eyes.map((eye,i)=>{const b=pointBounds(eye.attrs.d);return (b[1]+b[3])/2+(i===0?.38:-.38);});assert.ok(Math.abs(centered[0]-centered[1])<.006);assert.ok(centered.every(y=>Math.abs(y-17.85)<.003));
+  const read=css.match(/@keyframes beni-read-look \{([\s\S]*?)\n\}/);assert.ok(read);assert.match(read[1],/0%,100% \{ translate:0px 0px; \}/);assert.match(read[1],/35% \{ translate:\.1px \.06px; \}/);assert.match(read[1],/75% \{ translate:-\.1px \.06px; \}/);
+  assert.doesNotMatch(css,/\.beni-eye-(?:left|right) \{[^}]*animation:/);
 });
 
 test('idle listening and work expressions preserve capsule geometry and meaningful static reduced state',()=>{

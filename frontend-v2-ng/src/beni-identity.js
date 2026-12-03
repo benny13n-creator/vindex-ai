@@ -23,13 +23,13 @@
     image.addEventListener('error',function(){svg.setAttribute('data-beni-asset-status','error');});
     if(paperURL)image.setAttribute('href',paperURL);else svg.setAttribute('data-beni-asset-status','error');
     var front=node('g',{transform:'translate(-1.6 -0.5)'},paper,'beni-sheet-front'),gaze=node('g',{},front,'beni-sheet-eyes'),expression=node('g',{},gaze,'beni-eye-expression'),blink=node('g',{},expression,'beni-eye-blink');
-    eyeContours.forEach(function(d){node('path',{d:d,fill:'#30302e',stroke:'none'},blink,'beni-sheet-eye');});
+    eyeContours.forEach(function(d,index){var eye=node('path',{d:d,fill:'#30302e',stroke:'none'},blink,'beni-sheet-eye');eye.classList.add(index===0?'beni-eye-left':'beni-eye-right');});
     // Presentation of actual work only: open rims keep the original eyes
     // visible. The frame moves with the paper, never with the gaze or blink.
-    var glasses=node('g',{fill:'none',stroke:'#232422','stroke-width':'.46','stroke-linecap':'round','stroke-linejoin':'round'},front,'beni-working-glasses');
-    node('circle',{cx:'14.44',cy:'17.47',r:'3'},glasses,'beni-glasses-rim');
-    node('circle',{cx:'21.71',cy:'18.23',r:'3'},glasses,'beni-glasses-rim');
-    node('path',{d:'M17.4 17.25Q18.1 16.85 18.75 17.8M11.5 16.85L10.1 16.3M24.65 17.64L26 17.3'},glasses,'beni-glasses-bridge');
+    var glasses=node('g',{fill:'none',stroke:'#232422','stroke-width':'.36','stroke-linecap':'round','stroke-linejoin':'round'},front,'beni-working-glasses');
+    node('circle',{cx:'14.44',cy:'17.85',r:'2.8'},glasses,'beni-glasses-rim');
+    node('circle',{cx:'21.71',cy:'17.85',r:'2.8'},glasses,'beni-glasses-rim');
+    node('path',{d:'M17.21 17.45Q18.075 16.95 18.94 17.45M11.73 17.15L10.65 16.95M24.42 17.15L25.5 16.95'},glasses,'beni-glasses-bridge');
     // The raster already contains the real curl and shading. These are only
     // operational ready accents; there is no invented vector fold.
     var ready=node('g',{},paper,'beni-sheet-ready');
