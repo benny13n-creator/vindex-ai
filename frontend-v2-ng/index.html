@@ -540,11 +540,11 @@
               <p class="notice" id="pn-sef-poruka" role="status" aria-live="polite" hidden></p>
             </form>
           </section>
-          <!-- P3 Integracije: samo tačno stanje postojećih veza (inventar u SETTINGS_MASTER_SPRINT_STATE.md). Bez kontrola,
-               bez tehničkih webhook putanja, bez ključeva. Ništa se ne povezuje niti šalje iz ovog ekrana. -->
+          <!-- Mailbox connections use the authenticated settings controller; other integration states remain informational. -->
           <section class="matter__section matter__section--first" id="pn-integracije" data-pn-sekcija="integracije" hidden aria-labelledby="pn-integr-naslov">
             <h2 class="matter__h2" id="pn-integr-naslov">Integracije</h2>
-            <p class="field__help">Stanje postojećih veza sa drugim servisima. Nijedna veza se ne pokreće iz ovog ekrana.</p>
+            <p class="field__help">Proveren status dostupnih veza i odvojeni pregled ostalih integracija.</p>
+            <div id="pn-mailboxes"></div>
             <ul class="people" id="pn-integr-lista" aria-label="Integracije">
               <li class="people__item" data-integracija="sef"><span class="people__name">SEF — sistem elektronskih faktura</span>
                 <span class="people__meta">Dostupno za podešavanje: podaci prodavca i API ključ su u odeljku <a href="#/podesavanja/finansije">Finansije i plan</a>. Slanje faktura na SEF iz ovog prikaza nije dostupno.</span></li>
@@ -1388,6 +1388,7 @@
   <script src="src/podesavanja-nalog.js"></script>
   <script src="src/podesavanja-izgled.js"></script>
   <script src="src/podesavanja-privatnost.js"></script>
+  <script src="src/podesavanja-mailboxes.js"></script>
   <script src="src/podesavanja-kancelarija.js"></script>
   <script src="src/podesavanja-finansije.js"></script>
   <script src="src/podesavanja.js"></script>
