@@ -1,19 +1,13 @@
 /* Beni-local vector identity. No workflow, permission or priority decisions. */
 (function(root){'use strict';
   var NS='http://www.w3.org/2000/svg';
-  // These immutable paths use only absolute point-pair commands. Compute the
-  // two native vector poses once; CSS interpolates geometry, never a bitmap.
+  // Compute only the gaze centers once, around the same bottom anchor used
+  // by the paths' individual CSS rotation. The source paths remain untouched.
   function leanedPoint(x,y,degrees){var a=degrees*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return [16+(x-16)*c-(y-37.5)*s,37.5+(x-16)*s+(y-37.5)*c];}
-  function leanedPath(d,degrees){
-    if(/[^MLCQZ0-9.\s-]/.test(d))throw Error('Unsupported Beni vector command');
-    var tokens=d.match(/[MLCQZ]|-?\d+(?:\.\d+)?/g),out=[];
-    for(var i=0;i<tokens.length;){if(/^[MLCQZ]$/.test(tokens[i]))out.push(tokens[i++]);else {var p=leanedPoint(Number(tokens[i++]),Number(tokens[i++]),degrees);out.push(p.map(function(n){return String(Math.round(n*100000)/100000);}).join(' '));}}
-    return out.join(' ');
-  }
   function mark(doc,size){
     var svg=doc.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 32 40');svg.setAttribute('width',size);svg.setAttribute('height',size*1.25);svg.style.setProperty('--beni-mark-size',size+'px');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.setAttribute('shape-rendering','geometricPrecision');svg.setAttribute('data-beni-asset','living-sheet');svg.classList.add('beni-mark');
     var life=doc.createElementNS(NS,'svg');life.classList.add('beni-sheet-life');life.setAttribute('x','0');life.setAttribute('y','0');life.setAttribute('width','32');life.setAttribute('height','40');life.setAttribute('viewBox','0 0 32 40');life.setAttribute('preserveAspectRatio','none');life.setAttribute('overflow','visible');life.setAttribute('focusable','false');svg.append(life);
-    function path(d,cls,parent){var p=doc.createElementNS(NS,'path');p.setAttribute('d',d);if(cls)p.classList.add(cls);p.classList.add('beni-geometry-path');p.style.setProperty('--beni-path-rest','path("'+d+'")');p.style.setProperty('--beni-path-left','path("'+leanedPath(d,-2.4)+'")');p.style.setProperty('--beni-path-right','path("'+leanedPath(d,2.4)+'")');(parent||life).append(p);return p;}
+    function path(d,cls,parent){var p=doc.createElementNS(NS,'path');p.setAttribute('d',d);if(cls)p.classList.add(cls);p.classList.add('beni-geometry-path');(parent||life).append(p);return p;}
     // One paper outline, drawn from the approved Living Sheet reference.
     // The fold has restrained paper shading, never a second lobe or B notch.
     path('M9 3C6 3 5 5 4.5 8L2.2 31Q1 37 6.5 37.5L24.6 37.3Q27 37.2 27.6 33L30.5 15C31 12 26 6 22.6 4.7Q20.5 3.5 17.5 3.3Z','beni-sheet-body');

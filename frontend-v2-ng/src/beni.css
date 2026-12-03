@@ -9,17 +9,18 @@
 .beni-sheet-fold-shadow { fill:#b6a17c; opacity:.42; }
 .beni-sheet-fold { fill:#fff4df; }
 .beni-sheet-eyes { fill:#242826; }
-/* The anchored lean interpolates native SVG paths. Sideways weight and the
-   small yaw cue use viewport geometry; none of these loops raster-transform. */
+/* Each SVG path leans around the same bottom anchor using individual rotate,
+   independently of finite working/speaking transforms. Weight and the small
+   yaw cue use viewport geometry; render quality requires an actual preview. */
 @keyframes beni-weight-shift {
   0%,100% { x:0; y:0; width:32px; }
   25% { x:2px; y:-.25px; width:30.4px; }
   75% { x:-.4px; y:-.1px; width:30.4px; }
 }
 @keyframes beni-weight-lean {
-  0%,100% { d:var(--beni-path-rest); }
-  25% { d:var(--beni-path-right); }
-  75% { d:var(--beni-path-left); }
+  0%,100% { rotate:0deg; }
+  25% { rotate:2.4deg; }
+  75% { rotate:-2.4deg; }
 }
 @keyframes beni-weight-look {
   0%,100% { cx:var(--beni-eye-x); cy:var(--beni-eye-y); }
@@ -34,7 +35,7 @@
 /* Own the inner viewport's rest geometry and paint: the global SVG icon
    defaults must not resize or outline this character when motion is off. */
 .beni-sheet-life { x:0; y:0; width:32px; height:40px; fill:inherit; stroke:none; animation:var(--beni-life-animation,none); }
-.beni-geometry-path { animation:var(--beni-path-animation,none); }
+.beni-geometry-path { transform-box:view-box; transform-origin:16px 37.5px; rotate:0deg; animation:var(--beni-path-animation,none); }
 .beni-sheet-eyes ellipse { animation:var(--beni-eye-animation,none); }
 .beni-sheet-front { visibility:visible; opacity:1; }
 .beni-identity[data-beni-ambient="true"]:is([data-beni-visual="idle"],[data-beni-visual="attention"],[data-beni-visual="ready"],[data-beni-working="true"]) .beni-mark { transition:transform 300ms ease-in-out; }

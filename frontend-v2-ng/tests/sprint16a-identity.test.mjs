@@ -113,19 +113,13 @@ test('native movement preserves every approved paper and fold path with explicit
   }
 });
 
-test('each native lean uses the same exact commands and a rigid 2.4 degree bottom anchor',()=>{
+test('each path uses individual rotation around the same bottom anchor without a CSS d dependency',()=>{
   const paths=descendants(vector(52)).filter(n=>n.tag==='path');assert.equal(paths.length,6);
-  const numbers=d=>d.match(/-?\d+(?:\.\d+)?/g).map(Number);
-  for(const path of paths){
-    assert.ok(path.classList.has('beni-geometry-path'));assert.equal(path.style.values['--beni-path-rest'],'path("'+path.attrs.d+'")');
-    const base=numbers(path.attrs.d);
-    for(const [name,degrees] of [['left',-2.4],['right',2.4]]){
-      const value=path.style.values['--beni-path-'+name];assert.match(value,/^path\("[MLCQZ0-9. -]+"\)$/);
-      const d=value.slice(6,-2),lean=numbers(d);assert.equal(lean.length,base.length);assert.equal(d.match(/[MLCQZ]/g).join(''),path.attrs.d.match(/[MLCQZ]/g).join(''));
-      const a=degrees*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
-      for(let i=0;i<base.length;i+=2){const x=base[i]-16,y=base[i+1]-37.5;assert.ok(Math.abs(lean[i]-(16+x*c-y*s))<.00001);assert.ok(Math.abs(lean[i+1]-(37.5+x*s+y*c))<.00001);}
-    }
-  }
+  for(const path of paths){assert.ok(path.classList.has('beni-geometry-path'));assert.deepEqual(path.style.values,{});}
+  const css=readFileSync(new URL('../src/beni.css',import.meta.url),'utf8'),rule=css.match(/(?:^|\n)\.beni-geometry-path\s*\{([^}]+)\}/);
+  assert.ok(rule);assert.match(rule[1],/transform-box:\s*view-box\s*;/);assert.match(rule[1],/transform-origin:\s*16px 37\.5px\s*;/);assert.match(rule[1],/rotate:\s*0deg\s*;/);
+  const lean=css.match(/@keyframes beni-weight-lean \{([\s\S]*?)\n\}/);assert.ok(lean);assert.match(lean[1],/0%,100% \{ rotate:0deg; \}/);assert.match(lean[1],/25% \{ rotate:2\.4deg; \}/);assert.match(lean[1],/75% \{ rotate:-2\.4deg; \}/);
+  assert.doesNotMatch(css,/(?:\{|;)\s*d\s*:|--beni-path-(?:rest|left|right)/);
 });
 
 test('decorative contract has three geometry clocks, continuous real working, and static pause/reduce',()=>{
