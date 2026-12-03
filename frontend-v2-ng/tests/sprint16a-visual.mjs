@@ -14,10 +14,10 @@ export async function runVisual(o){
   await page.locator('#beni-button').click();await page.locator('#beni-panel[open]').waitFor();await page.locator('#beni-title').screenshot({path:join(SHOTS,'header-small.png')});
   const geometry=await page.evaluate(()=>{
     const box=document.createElement('section');box.className='beni-component-preview';box.id='s16a-geometry';box.style.cssText='position:fixed;inset:100px auto auto 260px;background:#171a1b;color:#f2e9d8;padding:24px;z-index:100000;display:flex;align-items:center;gap:32px';
-    box.append(document.createTextNode('KOMPONENTNA PROVERA SILUETE'));
-    const results=[20,24,48].map(size=>{const svg=VxBeniIdentity.mark(document,size);box.append(svg);return {size,paths:[...svg.querySelectorAll('path')].map(p=>p.getAttribute('d')),body:svg.querySelectorAll('.beni-sheet-body').length,fold:svg.querySelectorAll('.beni-sheet-fold').length,eyes:[...svg.querySelectorAll('ellipse')].map(e=>({rx:Number(e.getAttribute('rx')),ry:Number(e.getAttribute('ry'))})),asset:svg.dataset.beniAsset};});
+    box.append(document.createTextNode('KOMPONENTNA PROVERA SILUETE'));const renders=[];
+    const results=[20,24,48].map(size=>{const svg=VxBeniIdentity.mark(document,size);renders.push(svg);box.append(svg);return {size,paths:[...svg.querySelectorAll('path')].map(p=>p.getAttribute('d')),body:svg.querySelectorAll('.beni-sheet-body').length,fold:svg.querySelectorAll('.beni-sheet-fold').length,eyes:[...svg.querySelectorAll('ellipse')].map(e=>({rx:Number(e.getAttribute('rx')),ry:Number(e.getAttribute('ry'))})),asset:svg.dataset.beniAsset};});
     document.querySelector('#beni-panel').append(box);
-    return results.map((r,i)=>{const svg=box.querySelectorAll('svg')[i],b=svg.getBBox(),p=svg.getBoundingClientRect();return {...r,pixels:{width:p.width,height:p.height},bbox:{x:b.x,y:b.y,width:b.width,height:b.height},viewBox:svg.getAttribute('viewBox'),decorative:svg.getAttribute('aria-hidden')};});
+    return results.map((r,i)=>{const svg=renders[i],b=svg.getBBox(),p=svg.getBoundingClientRect();return {...r,pixels:{width:p.width,height:p.height},bbox:{x:b.x,y:b.y,width:b.width,height:b.height},viewBox:svg.getAttribute('viewBox'),decorative:svg.getAttribute('aria-hidden')};});
   });
   check(geometry.every(x=>x.body===1&&x.fold===1&&x.eyes.length===2&&x.eyes.every(e=>e.ry>e.rx*1.5)&&x.asset==='living-sheet'&&x.bbox.x>=0&&x.bbox.y>=0&&x.bbox.x+x.bbox.width<=32&&x.bbox.y+x.bbox.height<=40&&x.decorative==='true'),'no clipping, same drawn silhouette, decorative SVG');
   check(geometry.every(x=>JSON.stringify(x.paths)===JSON.stringify(geometry[0].paths)),'one geometry across sizes');
