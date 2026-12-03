@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import threading
 import time
 import unittest
@@ -27,6 +28,72 @@ def run(coro): return asyncio.run(coro)
 def repo(): return MailboxRepository(create_client(base.GATEWAY,base.ADMIN))
 def provider_calls():
     return len([r for r in base.boundary() if r["kind"]=="MAILBOX_OAUTH_HTTP_MOCK"])
+
+
+# Failure diagnostics remain LAB-only and omit exception messages, SQL text,
+# arbitrary locals, identifiers, credentials, bodies and cursor contents.
+_SQLSTATES=frozenset(("08001","08003","08006","21000","22007","22023","22P02",
+    "23502","23503","23505","23514","25006","40001","40P01","42501","42601",
+    "42703","42P01","42883","55P03","57014","57P01","57P03","P0001","P0002","P0003","PT409"))
+
+
+def _exception_diagnostic(error, tb=None):
+    root=Path.cwd().resolve();chain=[];seen=set()
+    while error is not None and id(error) not in seen and len(chain)<6:
+        seen.add(id(error));name=type(error).__name__
+        item={"exception":name if re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]{0,79}",name) else "Exception",
+              "sqlstates":[],"frames":[]}
+        for attribute in ("sqlstate","pgcode","code"):
+            code=getattr(error,attribute,None)
+            if isinstance(code,str) and code in _SQLSTATES and code not in item["sqlstates"]:
+                item["sqlstates"].append(code)
+        current=tb if tb is not None else error.__traceback__
+        while current is not None:
+            frame=current.tb_frame
+            try:relative=Path(frame.f_code.co_filename).resolve().relative_to(root).as_posix()
+            except ValueError:relative=None
+            if relative and relative.startswith(("scripts/","shared/","routers/","tests/")):
+                item["frames"].append([relative,current.tb_lineno,frame.f_code.co_name[:80]])
+            current=current.tb_next
+        item["frames"]=item["frames"][-12:]
+        chain.append(item);error=error.__context__;tb=None
+    return chain
+
+
+def _connection_diagnostic(test):
+    cid=getattr(test,"cid",None);actor=getattr(test,"a",None)
+    if not cid or not actor:return {"available":False,"reason":"NO_CURRENT_LAB_CONNECTION"}
+    with pg() as connection:
+        connection.execute("SET LOCAL transaction_read_only=on")
+        connection.execute("SET LOCAL statement_timeout='2s'")
+        row=connection.execute("SELECT version,state,lease_owner IS NOT NULL,"
+            "GREATEST(0,EXTRACT(EPOCH FROM lease_until-clock_timestamp()))::float8,"
+            "(SELECT count(*) FROM public.beni_mailbox_receipts WHERE connection_id=c.id),"
+            "(SELECT count(*) FROM public.beni_mailbox_intake_links WHERE connection_id=c.id) "
+            "FROM public.beni_mailbox_connections c WHERE id=%s AND user_id=%s",
+            (cid,actor["id"])).fetchone()
+    if row is None:return {"available":False,"reason":"CURRENT_LAB_CONNECTION_ABSENT"}
+    return {"available":True,"version":row[0],"state":row[1],"lease_present":row[2],
+            "lease_remaining_seconds":row[3],"receipt_count":row[4],"link_count":row[5]}
+
+
+class DiagnosticResult(base.Result):
+    def __init__(self):super().__init__();self.diagnostics=[]
+    def _capture(self,test,err):
+        value={"node":test._testMethodName}
+        try:
+            value["exception_chain"]=_exception_diagnostic(err[1],err[2])
+            try:value["connection"]=_connection_diagnostic(test)
+            except Exception as error:
+                value["connection"]={"available":False,"snapshot_error":_exception_diagnostic(error)}
+        except Exception:
+            value={"node":test._testMethodName,"diagnostic":"UNAVAILABLE_ORIGINAL_RESULT_RETAINED"}
+        self.diagnostics.append(value)
+    def addError(self,test,err):
+        super().addError(test,err);self._capture(test,err)
+    def addFailure(self,test,err):
+        super().addFailure(test,err);self._capture(test,err)
+
 
 class Acceptance(unittest.TestCase):
     @classmethod
@@ -371,12 +438,13 @@ if __name__=="__main__":
     expected={f"test_{n:02}_" for n in range(1,10)}
     suite=unittest.defaultTestLoader.loadTestsFromTestCase(Acceptance)
     assert len(list(suite))==9 and {t._testMethodName[:8] for t in suite}==expected
-    result=base.Result();suite.run(result)
+    result=DiagnosticResult();suite.run(result)
     passed=result.wasSuccessful() and result.testsRun==9 and not result.skipped
     data={"status":"MAILBOX_TARGET_BACKEND_PASS" if passed else "MAILBOX_TARGET_BACKEND_FAIL",
           "tests":result.testsRun,"nodes":result.nodes,"failures":len(result.failures),"errors":len(result.errors),
           "skips":len(result.skipped),"proof":PROOF,"provider":"FIXED_OAUTH_MIME_HTTPX_AND_LOOPBACK_MODEL_VECTOR_DOUBLES",
-          "real_mail":"NOT_RUN","real_oauth_consent":"NOT_RUN","requests":base.TRACE}
+          "real_mail":"NOT_RUN","real_oauth_consent":"NOT_RUN","requests":base.TRACE,
+          "diagnostics":result.diagnostics}
     (CONTROL/"acceptance.json").write_text(json.dumps(data,indent=2))
     xml=ET.Element("testsuite",name="mailbox-native-auth-pg-rest",tests=str(result.testsRun),
                    failures=str(len(result.failures)),errors=str(len(result.errors)),skipped=str(len(result.skipped)))

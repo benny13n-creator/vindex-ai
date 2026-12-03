@@ -11,13 +11,32 @@ from scripts.beni_mailbox_lab import prepare
 def test_exact_proposal_manifest_is_source_only_and_contains_single_transaction():
     manifest=prepare.manifest();data=prepare.proposal_bytes()
     assert manifest["sha256"]==hashlib.sha256(data).hexdigest()
-    assert manifest["sha256"]=="c0dc7f5d908b1e5e2b217fed7a19316f386127a190bfe576cbde760089166133"
+    assert manifest["sha256"]=="fc9d80b4935837438d05a88351836219cd30d85cbe926bcf2f3e6a1a9437501b"
     assert manifest["production_applied"] is False and manifest["status"]=="PROPOSAL_SOURCE_DISPOSABLE_LAB_ONLY"
     text=data.decode()
     assert text.count("\nBEGIN;")==1 and text.count("\nCOMMIT;")==1
     assert "DROP " not in text and "CREATE OR REPLACE" not in text
     assert "AND v_job.storage_path=v_uid::text||'/receipt/'||receipt_id::text" in text
     assert "has_table_privilege(v_role,v_oid" in text
+
+
+def test_explicit_business_conflicts_do_not_request_transport_serialization_retries():
+    source=prepare.proposal_bytes().decode('utf-8')
+    raises=re.findall(r"RAISE EXCEPTION 'MAILBOX_(?:OCCURRENCE_CONFLICT|LEASE_EXPIRED)' USING ERRCODE='([^']+)'",source)
+    assert raises==['PT409','PT409','PT409']
+    assert "ERRCODE='40001'" not in source
+    assert source.count('\nBEGIN;')==source.count('\nCOMMIT;')==1
+    # They remain transaction-aborting business exceptions; no normal-success
+    # acknowledgment or exception handler may swallow an immutable conflict.
+    assert "RAISE EXCEPTION 'MAILBOX_OCCURRENCE_CONFLICT'" in source
+
+
+def test_intake_owner_predicate_matches_authoritative_text_owner_column():
+    foundation=(prepare.ROOT/'migrations/073_intake_foundations.sql').read_text(encoding='utf-8-sig')
+    assert re.search(r'\buploaded_by\s+TEXT\s+NOT\s+NULL\b',foundation,re.I)
+    source=prepare.proposal_bytes().decode('utf-8')
+    assert "id=(p_data->>'job_id')::uuid AND uploaded_by=v_uid::text;" in source
+    assert "AND uploaded_by=v_uid;" not in source
 
 
 def test_existing_launcher_mailbox_mode_is_separate_and_retains_historical_suite():

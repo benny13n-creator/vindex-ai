@@ -169,7 +169,7 @@ BEGIN
 
   IF p_action IN ('authorize_receipt','authorize_intake') THEN
     IF p_action='authorize_intake' THEN
-      SELECT * INTO v_job FROM public.intake_jobs WHERE id=(p_data->>'job_id')::uuid AND uploaded_by=v_uid;
+      SELECT * INTO v_job FROM public.intake_jobs WHERE id=(p_data->>'job_id')::uuid AND uploaded_by=v_uid::text;
       IF NOT FOUND OR v_job.source<>'email' OR v_job.idempotency_key NOT LIKE v_uid::text||':mailbox:v1:%' THEN
         RETURN jsonb_build_object('status','not_found','row',NULL);
       END IF;
@@ -305,7 +305,7 @@ BEGIN
           RAISE EXCEPTION 'MAILBOX_INTAKE_RECEIPT_CONFLICT' USING ERRCODE='22023';
         END IF;
       END LOOP;
-      IF v_connection.lease_until<=clock_timestamp() THEN RAISE EXCEPTION 'MAILBOX_LEASE_EXPIRED' USING ERRCODE='40001'; END IF;
+      IF v_connection.lease_until<=clock_timestamp() THEN RAISE EXCEPTION 'MAILBOX_LEASE_EXPIRED' USING ERRCODE='PT409'; END IF;
       UPDATE public.beni_mailbox_connections SET version=version+1,updated_at=v_now WHERE id=v_id RETURNING * INTO v_connection;
     ELSIF p_action='replace_credentials' THEN
       UPDATE public.beni_mailbox_connections SET credential_envelope=p_data->>'credential_envelope',
@@ -331,12 +331,12 @@ BEGIN
         SELECT fingerprint INTO STRICT v_fingerprint FROM public.beni_mailbox_receipts
           WHERE connection_id=v_id AND occurrence_id=v_receipt->>'occurrence_id';
         IF v_fingerprint IS DISTINCT FROM v_receipt->>'fingerprint' THEN
-          RAISE EXCEPTION 'MAILBOX_OCCURRENCE_CONFLICT' USING ERRCODE='40001';
+          RAISE EXCEPTION 'MAILBOX_OCCURRENCE_CONFLICT' USING ERRCODE='PT409';
         END IF;
         v_count:=v_count+1;
       END LOOP;
       IF v_connection.lease_until<=clock_timestamp() THEN
-        RAISE EXCEPTION 'MAILBOX_LEASE_EXPIRED' USING ERRCODE='40001';
+        RAISE EXCEPTION 'MAILBOX_LEASE_EXPIRED' USING ERRCODE='PT409';
       END IF;
       UPDATE public.beni_mailbox_connections SET cursor=p_data->'next_cursor',version=version+1,updated_at=v_now
         WHERE id=v_id RETURNING * INTO v_connection;
