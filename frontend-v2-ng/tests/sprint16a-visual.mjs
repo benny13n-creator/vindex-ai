@@ -46,7 +46,7 @@ async function runAccessibility(o){
   check(await page.locator('#beni-button').evaluate(n=>n===document.activeElement&&n.matches(':focus-visible')),'visible keyboard focus');
   const colors=await page.locator('#beni-button').evaluate(n=>{const s=getComputedStyle(n);return {ink:s.color,mark:getComputedStyle(n.querySelector('svg')).fill,eyes:getComputedStyle(n.querySelector('.beni-sheet-eyes')).fill,background:s.backgroundColor,brass:s.getPropertyValue('--beni-brass').trim(),focus:s.outlineColor,outline:s.outlineWidth,style:s.outlineStyle};});
   const reference=await readReferenceGeometry(page,['#beni-button .beni-mark']);
-  const paperColors=reference[0].paperSamples.map(p=>'rgb('+p.r+','+p.g+','+p.b+')');colors.paper=paperColors;
+  const paperColors=reference[0].paperCompositedSamples.map(p=>'rgb('+p.r+','+p.g+','+p.b+')');colors.paper=paperColors;colors.paperRaw=reference[0].paperSamples;colors.paperBackdrop=reference[0].paperBackdrop;
   function rgb(c){return c.startsWith('#')?c.slice(1).match(/../g).map(x=>parseInt(x,16)):c.match(/[\d.]+/g).slice(0,3).map(Number);}
   function luminance(c){const v=rgb(c).map(x=>{x/=255;return x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4;});return .2126*v[0]+.7152*v[1]+.0722*v[2];}
   function contrast(a,b){const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
