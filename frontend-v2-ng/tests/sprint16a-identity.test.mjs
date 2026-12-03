@@ -33,7 +33,7 @@ test('unknown never animates or consumes a new trusted ready transition',()=>{co
 test('unavailable receipt storage disables motion without disabling information',()=>{const m=I.motion('A',{getItem(){throw Error('unavailable');},setItem(){throw Error('unavailable');}});m.observe(waiting());assert.equal(keys(m.observe(ready())),'[]');assert.equal(ready().label,'Spremno za pregled');});
 test('clearing one user does not clear another users motion receipts',()=>{const s=storage(),a=I.motion('A',s),b=I.motion('B',s);a.observe(ready());b.observe(ready());a.clear();assert.equal(s.getItem('vindex.beni.motion.v1:A'),null);assert.ok(s.getItem('vindex.beni.motion.v1:B'));});
 test('initial unknown then initial ready stays still',()=>{const m=I.motion('A',storage());m.observe(I.presentation(null));assert.equal(keys(m.observe(ready())),'[]');});
-test('reduced motion creates no native animation',()=>{window.matchMedia=()=>({matches:true});let calls=0;I.lift([{getClientRects:()=>[1],querySelector:()=>({animate(){calls++;}})}]);assert.equal(calls,0);});
+test('reduced motion creates no native animation',()=>{const saved=window.matchMedia;try{window.matchMedia=()=>({matches:true});let calls=0;I.lift([{getClientRects:()=>[1],querySelector:()=>({animate(){calls++;}})}]);assert.equal(calls,0);}finally{window.matchMedia=saved;}});
 
 function vector(size,identity=I){
   const doc={createElementNS(ns,tag){assert.equal(ns,'http://www.w3.org/2000/svg');return {tag,attrs:{},children:[],listeners:{},classList:new Set(),style:{values:{},setProperty(k,v){this.values[k]=String(v);}},setAttribute(k,v){this.attrs[k]=String(v);},append(...nodes){this.children.push(...nodes);},addEventListener(name,callback){assert.equal(typeof callback,'function');this.listeners[name]=callback;}};}};
@@ -59,12 +59,31 @@ test('working paint keeps readiness and independent confirmed urgency visible',(
   const target=identityTarget(),label={},pill={remove(){}};
   target.querySelector=selector=>selector==='.beni-urgent'?pill:null;
   I.paint(target,label,{...ready(),confirmedUrgent:true},'Čeka na mene',{working:true,speaking:true});
-  assert.equal(target.dataset.beniPose,'back');assert.equal(target.dataset.beniUrgent,'true');
+  assert.equal(target.dataset.beniPose,'front');assert.equal(target.dataset.beniListening,'false');assert.equal(target.dataset.beniUrgent,'true');
   assert.equal(target.dataset.beniReady,'true');assert.equal(target.dataset.beniSpeaking,'true');
   assert.equal(label.textContent,'Beni radi… · Čita naglas');assert.match(target.attrs['aria-label'],/Hitno$/);
   const header=identityTarget('H2'),headerLabel={};
   I.paint(header,headerLabel,waiting(),'Ovaj predmet',{working:false,speaking:false});
-  assert.equal(headerLabel.textContent,'Ovaj predmet · Čeka postupanje');assert.equal(header.dataset.beniPose,'attentive');
+  assert.equal(headerLabel.textContent,'Ovaj predmet · Čeka postupanje');assert.equal(header.dataset.beniPose,'front');assert.equal(header.dataset.beniListening,'false');
+});
+
+test('listening is a transient explicit UI context, never an item field or waiting state',()=>{
+  vm.runInNewContext(readFileSync(new URL('../src/beni-state.js',import.meta.url),'utf8'),{window});
+  const target=identityTarget(),label={},model={...waiting(),listening:true};
+  I.paint(target,label,model,'Čeka na mene');assert.equal(target.dataset.beniListening,'false');assert.equal(target.dataset.beniPose,'front');
+  I.pose(target,model,{listening:true,working:true,speaking:true});assert.equal(target.dataset.beniListening,'true');assert.equal(target.dataset.beniPose,'attentive');assert.equal(target.dataset.beniWorking,'true');assert.equal(target.dataset.beniSpeaking,'true');
+  assert.doesNotMatch(label.textContent,/Sluša|mikrofon/);assert.doesNotMatch(target.attrs['aria-label'],/Sluša|mikrofon/);
+  I.pose(target,model);assert.equal(target.dataset.beniListening,'false');assert.equal(target.dataset.beniPose,'front');assert.equal(target.dataset.beniWorking,'false');assert.equal(target.dataset.beniSpeaking,'false');
+  I.pose(target,model,{listening:'true'});assert.equal(target.dataset.beniListening,'false');assert.equal(target.dataset.beniPose,'front');
+});
+
+test('only a current saved ready result enables gold ready presentation, independently of urgency',()=>{
+  vm.runInNewContext(readFileSync(new URL('../src/beni-state.js',import.meta.url),'utf8'),{window});
+  for(const model of [waiting(),I.presentation(value([row('FAILED')])),I.presentation(value([row('STALE')])),I.presentation(value([])),I.presentation(null)]){
+    const target=identityTarget(),label={},pill={remove(){}};target.querySelector=selector=>selector==='.beni-urgent'?pill:null;
+    I.paint(target,label,{...model,confirmedUrgent:true},'Čeka na mene');assert.equal(target.dataset.beniReady,'false');assert.equal(target.dataset.beniUrgent,'true');assert.equal(target.dataset.beniPose,'front');
+  }
+  const target=identityTarget(),label={};I.paint(target,label,ready(),'Čeka na mene');assert.equal(target.dataset.beniReady,'true');assert.equal(target.dataset.beniUrgent,'false');assert.equal(target.dataset.beniPose,'front');
 });
 test('reference artwork stays decorative with the same viewbox at component and actual 64px sizes',()=>{
   const sizes=[20,24,64],marks=sizes.map(size=>vector(size));
@@ -97,8 +116,8 @@ const nearBounds=(actual,expected)=>actual.forEach((n,i)=>assert.ok(Math.abs(n-e
 
 test('only the original traced capsule paths occupy the front, without ellipse approximations or added features',()=>{
   // Independent bounds/point-count oracles from approved reference ea000349d3833630dec23833dfdf538d7f3e4e5076b09ea2238b294142044491.
-  const mark=vector(64),front=matching(mark,'beni-sheet-front')[0],gaze=matching(mark,'beni-sheet-eyes')[0],eyes=matching(mark,'beni-sheet-eye');
-  assert.deepEqual(front.children,[gaze]);assert.deepEqual(gaze.children,eyes);assert.equal(eyes.length,2);
+  const mark=vector(64),front=matching(mark,'beni-sheet-front')[0],gaze=matching(mark,'beni-sheet-eyes')[0],blink=matching(mark,'beni-eye-blink')[0],eyes=matching(mark,'beni-sheet-eye');
+  assert.deepEqual(front.children,[gaze]);assert.deepEqual(gaze.children,[blink]);assert.deepEqual(blink.children,eyes);assert.equal(eyes.length,2);
   const expected=[{points:108,bounds:[13.18952,15.17238,15.69355,19.7631]},{points:103,bounds:[20.49294,15.9375,22.92742,20.52823]}];
   eyes.forEach((eye,i)=>{
     assert.equal(eye.tag,'path');assert.match(eye.attrs.d,/^M[MLZ0-9. -]+Z$/);assert.equal((eye.attrs.d.match(/[ML]/g)||[]).length,expected[i].points);
@@ -170,19 +189,44 @@ test('missing loaded script base leaves artwork unavailable without an unversion
   }
 });
 
-test('three native clocks move one whole paper plane and translate fixed capsule paths without morphing them',()=>{
-  const css=readFileSync(new URL('../src/beni.css',import.meta.url),'utf8'),loops=[...css.matchAll(/@keyframes (beni-weight-[a-z]+) \{([\s\S]*?)\n\}/g)];
-  assert.deepEqual(loops.map(x=>x[1]),['beni-weight-shift','beni-weight-lean','beni-weight-look']);assert.equal((css.match(/8s ease-in-out infinite/g)||[]).length,3);
-  const lean=loops[1][2],look=loops[2][2],paper=css.match(/(?:^|\n)\.beni-sheet-paper\s*\{([^}]+)\}/)[1];
-  assert.match(lean,/0%,100% \{ rotate:0deg; \}/);assert.match(lean,/25% \{ rotate:2\.4deg; \}/);assert.match(lean,/75% \{ rotate:-2\.4deg; \}/);
+test('four bounded native clocks preserve front paper and capsule contours without hover or focus freezing',()=>{
+  const css=readFileSync(new URL('../src/beni.css',import.meta.url),'utf8'),loops=[...css.matchAll(/@keyframes (beni-(?:weight-[a-z]+|natural-blink)) \{([\s\S]*?)\n\}/g)];
+  assert.deepEqual(loops.map(x=>x[1]),['beni-weight-shift','beni-weight-lean','beni-weight-look','beni-natural-blink']);
+  assert.equal((css.match(/5\.2s ease-in-out infinite/g)||[]).length,3);assert.equal((css.match(/7\.4s ease-in-out infinite/g)||[]).length,1);
+  const lean=loops[1][2],look=loops[2][2],blink=loops[3][2],paper=css.match(/(?:^|\n)\.beni-sheet-paper\s*\{([^}]+)\}/)[1];
+  assert.match(lean,/0%,100% \{ rotate:0deg; \}/);assert.match(lean,/25% \{ rotate:3\.2deg; \}/);assert.match(lean,/75% \{ rotate:-3\.2deg; \}/);
   assert.match(paper,/transform-box:view-box/);assert.match(paper,/transform-origin:16px 37\.5px/);assert.match(paper,/animation:var\(--beni-paper-animation,none\)/);
-  assert.match(look,/translate:\.25px 0px/);assert.match(look,/translate:-\.25px \.05px/);assert.doesNotMatch(css,/(?:\{|;)\s*d\s*:|--beni-eye-(?:x|y)|\.beni-sheet-eye\s*\{\s*animation/);
+  assert.match(look,/translate:\.32px 0px/);assert.match(look,/translate:-\.32px \.04px/);
+  assert.match(blink,/0%,96%,100% \{ scale:1 1; \}/);assert.match(blink,/97\.5% \{ scale:1 \.06; \}/);assert.match(blink,/99% \{ scale:1 1; \}/);
+  assert.match(css,/\.beni-eye-blink \{[^}]*scale:1 1;[^}]*animation:var\(--beni-blink-animation,none\)/);
+  assert.doesNotMatch(css,/(?:\{|;)\s*d\s*:|--beni-eye-(?:x|y)|\.beni-sheet-eye\s*\{\s*animation/);
   assert.match(css,/\[data-beni-working="true"\]/);assert.doesNotMatch(css,/\[data-beni-working="false"\]|\[data-beni-speaking="false"\]/);
-  assert.match(css,/\.beni-identity:is\(:hover,:focus-within\) \.beni-sheet-paper/);assert.match(css,/\.beni-head:has\(:focus-visible\) \.beni-sheet-eyes/);
-  assert.match(css,/\.beni-sheet-life,\.beni-sheet-paper,\.beni-sheet-eyes \{ animation:none!important; \}/);
-  assert.match(css,/transition:transform 300ms ease-in-out/);assert.match(css,/transition:visibility 0s linear 250ms,opacity 50ms linear 250ms/);
+  assert.doesNotMatch(css,/animation-play-state\s*:\s*paused|\[data-beni-pose="back"\]|scaleX\(/);
+  assert.match(css,/\.beni-sheet-front \{ visibility:visible; opacity:1; \}/);
+  assert.match(css,/\.beni-sheet-life,\.beni-sheet-paper,\.beni-sheet-eyes,\.beni-eye-blink \{ animation:none!important; \}/);
   assert.match(css,/\.beni-sheet-life,\.beni-sheet-front \{ transition:none!important; \}/);
-  assert.match(css,/\[data-beni-pose="attentive"\] \.beni-sheet-life \{ transform:rotate\(9deg\) scaleX\(1\); \}/);
+  assert.match(css,/\[data-beni-pose="attentive"\]\[data-beni-listening="true"\] \.beni-sheet-life \{ transform:rotate\(4deg\); \}/);
+  assert.match(css,/transition:transform 200ms ease-in-out/);
+});
+
+test('three restrained gold ready rays and curl edge are confined to the ready group',()=>{
+  const mark=vector(64),group=matching(mark,'beni-sheet-ready')[0],rays=matching(mark,'beni-ready-rays')[0],edge=matching(mark,'beni-ready-edge')[0];
+  assert.deepEqual(group.children,[rays,edge]);assert.equal((rays.attrs.d.match(/M/g)||[]).length,3);assert.equal((rays.attrs.d.match(/L/g)||[]).length,3);
+  const p=rays.attrs.d.match(/-?\d+(?:\.\d+)?/g).map(Number);assert.equal(p.length,12);
+  for(let i=0;i<p.length;i+=4){const length=Math.hypot(p[i+2]-p[i],p[i+3]-p[i+1]);assert.ok(length>=2.1&&length<=2.7);}
+  const css=readFileSync(new URL('../src/beni.css',import.meta.url),'utf8');assert.match(css,/\.beni-sheet-ready \{ display:none;[^}]*stroke:var\(--beni-brass\)/);
+  assert.match(css,/\.beni-ready-rays \{ stroke-width:1\.35; \}/);assert.match(css,/\[data-beni-ready="true"\] \.beni-sheet-ready \{ display:block; \}/);
+  assert.doesNotMatch(css,/\[data-beni-(?:working|speaking|urgent|listening)="true"\] \.beni-sheet-ready/);
+});
+
+test('explicit pause reduced motion and unknown state cancel owned finite gestures without new motion',()=>{
+  vm.runInNewContext(readFileSync(new URL('../src/beni-state.js',import.meta.url),'utf8'),{window});const saved=window.matchMedia;
+  try{for(const mode of ['paused','reduced','unknown']){
+    window.matchMedia=()=>({matches:mode==='reduced'});let created=0;const cancelled=new Set(),animations=['beni-ready-lift','beni-working','beni-speaking'].map(id=>({id,cancel(){cancelled.add(id);}}));
+    const paper={getAnimations:()=>animations,animate(){created++;}},target=identityTarget();target.dataset.beniAmbient=mode==='paused'?'false':'true';target.querySelector=selector=>selector==='.beni-sheet-paper'?paper:null;target.querySelectorAll=()=>[paper];
+    I.pose(target,mode==='unknown'?I.presentation(null):ready(),mode==='unknown'?{}:{working:true,speaking:true});
+    assert.equal(created,0);assert.deepEqual([...cancelled].sort(),['beni-ready-lift','beni-speaking','beni-working']);assert.equal(target.dataset.beniPose,'front');assert.equal(target.dataset.beniListening,'false');
+  }}finally{window.matchMedia=saved;}
 });
 
 test('inner character viewport locally overrides generic SVG icon dimensions and paint while static',()=>{

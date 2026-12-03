@@ -22,12 +22,12 @@
     image.addEventListener('load',function(){svg.setAttribute('data-beni-asset-status','ready');});
     image.addEventListener('error',function(){svg.setAttribute('data-beni-asset-status','error');});
     if(paperURL)image.setAttribute('href',paperURL);else svg.setAttribute('data-beni-asset-status','error');
-    var front=node('g',{},paper,'beni-sheet-front'),gaze=node('g',{},front,'beni-sheet-eyes');
-    eyeContours.forEach(function(d){node('path',{d:d,fill:'#30302e',stroke:'none'},gaze,'beni-sheet-eye');});
+    var front=node('g',{},paper,'beni-sheet-front'),gaze=node('g',{},front,'beni-sheet-eyes'),blink=node('g',{},gaze,'beni-eye-blink');
+    eyeContours.forEach(function(d){node('path',{d:d,fill:'#30302e',stroke:'none'},blink,'beni-sheet-eye');});
     // The raster already contains the real curl and shading. These are only
     // operational ready accents; there is no invented vector fold.
     var ready=node('g',{},paper,'beni-sheet-ready');
-    node('path',{d:'M25.8 2.2L26.4 0.8M28.2 4.3L29.6 3.1M29.1 6.6L30.7 6.3'},ready,'beni-ready-rays');
+    node('path',{d:'M25.8 3L26.5 0.8M28.2 5.1L30.2 3.5M29.3 7.6L31.4 7.2'},ready,'beni-ready-rays');
     node('path',{d:'M21.7 4.3C24 6.2 23.6 9.6 25.1 11.3C26.2 12.5 28.3 12.7 29.4 13.4'},ready,'beni-ready-edge');
     return svg;
   }
@@ -45,8 +45,10 @@
   }
   function pose(target,model,context){
     context=context||{};
-    var flags=root.VxBeniState.derive({confirmedUrgent:model.confirmedUrgent===true,working:!!(model.working||context.working),speaking:context.speaking===true,ready:model.state==='ready',attention:model.attention===true}),oldWorking=target.dataset.beniWorking,oldSpeaking=target.dataset.beniSpeaking;
-    target.dataset.beniPose=flags.pose;target.dataset.beniWorking=String(flags.working);target.dataset.beniSpeaking=String(flags.speaking);target.dataset.beniUrgent=String(flags.urgent);target.dataset.beniReady=String(flags.ready);
+    // Listening is only an explicit UI fact. No production caller currently
+    // supplies it; attention, work and speech never imply microphone input.
+    var flags=root.VxBeniState.derive({confirmedUrgent:model.confirmedUrgent===true,working:!!(model.working||context.working),speaking:context.speaking===true,listening:context.listening===true,ready:model.state==='ready',attention:model.attention===true}),oldWorking=target.dataset.beniWorking,oldSpeaking=target.dataset.beniSpeaking;
+    target.dataset.beniPose=flags.pose;target.dataset.beniListening=String(flags.listening);target.dataset.beniWorking=String(flags.working);target.dataset.beniSpeaking=String(flags.speaking);target.dataset.beniUrgent=String(flags.urgent);target.dataset.beniReady=String(flags.ready);
     var pill=target.querySelector('.beni-urgent');
     if(flags.urgent&&!pill){pill=target.ownerDocument.createElement('span');pill.className='beni-urgent';pill.textContent='Hitno';target.append(pill);}else if(!flags.urgent&&pill)pill.remove();
     var extra=(flags.working?' · Beni radi…':'')+(flags.speaking?' · Čitanje na zahtev':'');
