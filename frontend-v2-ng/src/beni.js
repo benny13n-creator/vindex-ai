@@ -13,11 +13,11 @@
     }
     function iconButton(label,name,extra){var n=el('button',null,'text-btn beni-icon-btn'+(extra?' '+extra:''));n.type='button';n.setAttribute('aria-label',label);n.title=label;n.append(icon(name));return n;}
     var button=el('button',null,'text-btn beni-button beni-identity');button.id='beni-button';button.type='button';button.hidden=true;button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls','beni-panel');button.setAttribute('aria-expanded','false');
-    button.prepend(root.VxBeniIdentity.mark(d,52));
+    button.prepend(root.VxBeniIdentity.mark(d,64));
     var copy=el('span',null,'beni-trigger-copy'),name=el('span','Beni'),triggerStatus=el('span',null,'beni-trigger-status'),triggerNotice=el('span',null,'beni-trigger-notice'),badge=el('span',null,'beni-badge');name.className='beni-trigger-name';triggerNotice.id='beni-new-change';triggerNotice.hidden=true;triggerNotice.setAttribute('role','status');triggerNotice.setAttribute('aria-live','polite');triggerNotice.setAttribute('aria-atomic','true');badge.hidden=true;badge.setAttribute('aria-hidden','true');copy.append(name,triggerStatus,triggerNotice);button.append(copy,badge);
     var panel=el('dialog',null,'beni-panel');panel.id='beni-panel';panel.setAttribute('aria-labelledby','beni-title');
     var head=el('header',null,'beni-head'),title=el('h2','Beni');title.id='beni-title';
-    title.prepend(root.VxBeniIdentity.mark(d,56));
+    title.prepend(root.VxBeniIdentity.mark(d,64));
     title.classList.add('beni-identity');var headerStatus=el('p',null,'beni-caption');headerStatus.id='beni-header-status';
     var close=iconButton('Zatvori Beni','close');close.id='beni-close';var heading=el('div',null,'beni-heading');heading.append(title,el('p','Operativni pregled','beni-subtitle'));
     var ambientPreference;try{ambientPreference=identity.ambient(root.sessionStorage);}catch(e){ambientPreference=identity.ambient(null);}

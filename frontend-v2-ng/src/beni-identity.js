@@ -1,29 +1,34 @@
-/* Beni-local vector identity. No workflow, permission or priority decisions. */
+/* Beni-local reference artwork. No workflow, permission or priority decisions. */
 (function(root){'use strict';
-  var NS='http://www.w3.org/2000/svg';
-  // Compute only the gaze centers once, around the same bottom anchor used
-  // by the paths' individual CSS rotation. The source paths remain untouched.
-  function leanedPoint(x,y,degrees){var a=degrees*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return [16+(x-16)*c-(y-37.5)*s,37.5+(x-16)*s+(y-37.5)*c];}
+  var NS='http://www.w3.org/2000/svg',nextMark=0;
+  // Capture the actual loaded script URL now, before later mark() calls.
+  // Resolving beside it preserves primary @build, preview and local prefixes.
+  var script=root.document&&root.document.currentScript,paperURL=null;
+  if(script&&script.src)paperURL=new URL('./beni-assets/beni-paper-reference-v1.png',script.src).href;
+  // Fixed capsule contours traced from the approved original, ea000349… .
+  var eyeContours=["M13.25907 18.23286L13.25907 18.02419L13.32863 18.02419L13.32863 17.74597L13.39819 17.74597L13.39819 17.46774L13.46774 17.46774L13.46774 17.25907L13.5373 17.25907L13.5373 16.98085L13.60685 16.98085L13.60685 16.70262L13.67641 16.70262L13.67641 16.49395L13.74597 16.49395L13.74597 16.28528L13.81552 16.28528L13.81552 16.07661L13.88508 16.07661L13.88508 15.9375L13.95464 15.9375L13.95464 15.79839L14.02419 15.79839L14.02419 15.72883L14.09375 15.72883L14.09375 15.58972L14.16331 15.58972L14.16331 15.52016L14.23286 15.52016L14.23286 15.4506L14.30242 15.4506L14.30242 15.38105L14.37198 15.38105L14.37198 15.31149L14.51109 15.31149L14.51109 15.24194L14.6502 15.24194L14.6502 15.17238L15.1371 15.17238L15.1371 15.24194L15.27621 15.24194L15.27621 15.31149L15.34577 15.31149L15.34577 15.38105L15.41532 15.38105L15.41532 15.4506L15.48488 15.4506L15.48488 15.52016L15.55444 15.52016L15.55444 15.65927L15.62399 15.65927L15.62399 15.9375L15.69355 15.9375L15.69355 16.35484L15.62399 16.35484L15.62399 16.70262L15.55444 16.70262L15.55444 17.0504L15.48488 17.0504L15.48488 17.25907L15.41532 17.25907L15.41532 17.5373L15.34577 17.5373L15.34577 17.81552L15.27621 17.81552L15.27621 18.02419L15.20665 18.02419L15.20665 18.30242L15.1371 18.30242L15.1371 18.51109L15.06754 18.51109L15.06754 18.78931L14.99798 18.78931L14.99798 18.92843L14.92843 18.92843L14.92843 19.06754L14.85887 19.06754L14.85887 19.20665L14.78931 19.20665L14.78931 19.27621L14.71976 19.27621L14.71976 19.41532L14.6502 19.41532L14.6502 19.48488L14.58065 19.48488L14.58065 19.55444L14.44153 19.55444L14.44153 19.62399L14.37198 19.62399L14.37198 19.69355L14.23286 19.69355L14.23286 19.7631L13.74597 19.7631L13.74597 19.69355L13.5373 19.69355L13.5373 19.62399L13.46774 19.62399L13.46774 19.55444L13.39819 19.55444L13.39819 19.48488L13.32863 19.48488L13.32863 19.34577L13.25907 19.34577L13.25907 19.1371L13.18952 19.1371L13.18952 18.37198L13.25907 18.37198L13.25907 18.23286Z","M21.11895 20.52823L20.91028 20.52823L20.91028 20.45867L20.77117 20.45867L20.77117 20.38911L20.70161 20.38911L20.70161 20.31956L20.63206 20.31956L20.63206 20.18044L20.5625 20.18044L20.5625 20.04133L20.49294 20.04133L20.49294 18.99798L20.5625 18.99798L20.5625 18.71976L20.63206 18.71976L20.63206 18.44153L20.70161 18.44153L20.70161 18.23286L20.77117 18.23286L20.77117 17.95464L20.84073 17.95464L20.84073 17.67641L20.91028 17.67641L20.91028 17.46774L20.97984 17.46774L20.97984 17.18952L21.0494 17.18952L21.0494 16.98085L21.11895 16.98085L21.11895 16.84173L21.18851 16.84173L21.18851 16.70262L21.25806 16.70262L21.25806 16.56351L21.32762 16.56351L21.32762 16.4244L21.39718 16.4244L21.39718 16.35484L21.46673 16.35484L21.46673 16.28528L21.53629 16.28528L21.53629 16.21573L21.60585 16.21573L21.60585 16.14617L21.6754 16.14617L21.6754 16.07661L21.74496 16.07661L21.74496 16.00706L21.95363 16.00706L21.95363 15.9375L22.30141 15.9375L22.44052 15.9375L22.44052 16.00706L22.57964 16.00706L22.57964 16.07661L22.71875 16.07661L22.71875 16.21573L22.78831 16.21573L22.78831 16.28528L22.85786 16.28528L22.85786 16.49395L22.92742 16.49395L22.92742 17.39819L22.85786 17.39819L22.85786 17.74597L22.78831 17.74597L22.78831 18.02419L22.71875 18.02419L22.71875 18.30242L22.64919 18.30242L22.64919 18.51109L22.57964 18.51109L22.57964 18.71976L22.51008 18.71976L22.51008 18.99798L22.44052 18.99798L22.44052 19.20665L22.37097 19.20665L22.37097 19.41532L22.30141 19.41532L22.30141 19.62399L22.23185 19.62399L22.23185 19.7631L22.1623 19.7631L22.1623 19.90222L22.09274 19.90222L22.09274 20.04133L22.02319 20.04133L22.02319 20.11089L21.95363 20.11089L21.95363 20.18044L21.88407 20.18044L21.88407 20.25L21.81452 20.25L21.81452 20.31956L21.74496 20.31956L21.74496 20.38911L21.6754 20.38911L21.6754 20.45867L21.53629 20.45867L21.53629 20.52823L21.11895 20.52823Z"];
   function mark(doc,size){
-    var svg=doc.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 32 40');svg.setAttribute('width',size);svg.setAttribute('height',size*1.25);svg.style.setProperty('--beni-mark-size',size+'px');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.setAttribute('shape-rendering','geometricPrecision');svg.setAttribute('data-beni-asset','living-sheet');svg.classList.add('beni-mark');
-    var life=doc.createElementNS(NS,'svg');life.classList.add('beni-sheet-life');life.setAttribute('x','0');life.setAttribute('y','0');life.setAttribute('width','32');life.setAttribute('height','40');life.setAttribute('viewBox','0 0 32 40');life.setAttribute('preserveAspectRatio','none');life.setAttribute('overflow','visible');life.setAttribute('focusable','false');svg.append(life);
-    function path(d,cls,parent){var p=doc.createElementNS(NS,'path');p.setAttribute('d',d);if(cls)p.classList.add(cls);p.classList.add('beni-geometry-path');(parent||life).append(p);return p;}
-    // One paper outline, drawn from the approved Living Sheet reference.
-    // The fold has restrained paper shading, never a second lobe or B notch.
-    path('M9 3C6 3 5 5 4.5 8L2.2 31Q1 37 6.5 37.5L24.6 37.3Q27 37.2 27.6 33L30.5 15C31 12 26 6 22.6 4.7Q20.5 3.5 17.5 3.3Z','beni-sheet-body');
-    path('M6.5 37.5Q24 34 29.6 18L27.6 33Q27 37.2 24.6 37.3Z','beni-sheet-edge');
-    path('M20.7 4.1Q23 6 23.1 11.1Q23.3 14.2 28.7 14.3L30.4 16.9L30.5 15Q28.5 10 20.7 4.1Z','beni-sheet-fold-shadow');
-    path('M20.2 3.8Q22.8 5.5 23.1 9.5Q23.5 12 25.1 12.5L29.1 13.7Q30.4 14.2 30.5 15C30.5 12 26 6 22.6 4.7Z','beni-sheet-fold');
-    var crease=path('M20.7 4.1C22.9 5.9 23 8.8 23.6 10.5C24.2 12 26.5 12.5 29.2 13.9','beni-sheet-fold-crease');crease.setAttribute('fill','none');crease.setAttribute('stroke','var(--beni-fold-line,#b29b76)');crease.setAttribute('stroke-width','0.55');crease.setAttribute('stroke-linecap','round');
-    // The only front-only features are the two eyes. The back hides both.
-    var front=doc.createElementNS(NS,'g');front.classList.add('beni-sheet-front');life.append(front);
-    var eyes=doc.createElementNS(NS,'g');eyes.classList.add('beni-sheet-eyes');
-    [[12.4,17.7],[20.7,18.3]].forEach(function(point){
-      var eye=doc.createElementNS(NS,'ellipse');eye.setAttribute('cx',point[0]);eye.setAttribute('cy',point[1]);eye.setAttribute('rx','2');eye.setAttribute('ry','3.8');eye.setAttribute('transform','rotate(12 '+point[0]+' '+point[1]+')');eye.style.setProperty('--beni-eye-x',point[0]+'px');eye.style.setProperty('--beni-eye-y',point[1]+'px');
-      [-1,1].forEach(function(side){var p=leanedPoint(point[0],point[1],side*2.4),a=-12*Math.PI/180,dx=p[0]-point[0]+side*.45,dy=p[1]-point[1],name=side<0?'left':'right';eye.style.setProperty('--beni-eye-'+name+'-x',(point[0]+dx*Math.cos(a)-dy*Math.sin(a))+'px');eye.style.setProperty('--beni-eye-'+name+'-y',(point[1]+dx*Math.sin(a)+dy*Math.cos(a))+'px');});
-      eyes.append(eye);
-    });front.append(eyes);
-    path('M25.8 2.2L26.4 0.8M28.2 4.3L29.6 3.1M29.1 6.6L30.7 6.3','beni-sheet-ready');
+    var svg=doc.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 32 40');svg.setAttribute('width',size);svg.setAttribute('height',size*1.25);svg.style.setProperty('--beni-mark-size',size+'px');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.setAttribute('shape-rendering','geometricPrecision');svg.setAttribute('data-beni-asset','living-sheet');svg.setAttribute('data-beni-artwork','reference-v1');svg.setAttribute('data-beni-asset-status','loading');svg.classList.add('beni-mark');
+    function node(tag,attrs,parent,cls){var n=doc.createElementNS(NS,tag);Object.keys(attrs||{}).forEach(function(k){n.setAttribute(k,attrs[k]);});if(cls)n.classList.add(cls);if(parent)parent.append(n);return n;}
+    var defs=node('defs',{},svg),shadowID='beni-paper-contact-'+(++nextMark),clipID='beni-paper-clip-'+nextMark,gradient=node('radialGradient',{id:shadowID,cx:'50%',cy:'50%',r:'50%'},defs);
+    node('stop',{offset:'0%','stop-color':'#000000','stop-opacity':'.32'},gradient);node('stop',{offset:'100%','stop-color':'#000000','stop-opacity':'0'},gradient);
+    // Clip only the bitmap's alpha debris, never the eyes, accents or shadow.
+    var clip=node('clipPath',{id:clipID,clipPathUnits:'userSpaceOnUse'},defs);
+    node('path',{d:"M13.54155 3.00076L14.90927 3.00076L16.33915 3.1251L18.63941 3.56028L20.50448 4.11981L21.40593 4.49282L22.33847 5.02126L23.17775 5.70512L24.0792 6.57548L26.00644 8.72032L27.52959 10.5543L29.02164 12.45046L29.82984 13.60059L30.07852 14.06685L30.26502 14.71963L30.26502 15.49674L30.04743 16.30494L27.93368 20.65678L27.21874 22.52185L26.41054 25.16403L25.94427 27.09127L25.47801 29.6402L24.79415 34.73807L24.42113 35.88819L24.0792 36.38555L23.76836 36.66531L23.30209 36.94507L22.64931 37.16266L21.43702 37.31808L18.857 37.41134L11.8319 37.50459L5.95692 37.50459L4.9933 37.41134L3.96751 37.10049L3.31474 36.69639L2.66196 35.91928L2.44437 35.45301L2.25786 34.73807L2.19569 33.58794L2.50654 30.66599L3.1904 26.09657L3.781 22.77052L5.30415 15.1859L6.17451 11.61118L7.2003 8.12971L7.72874 6.76199L8.28826 5.64295L8.72344 5.02126L9.25188 4.46174L10.18442 3.80896L11.14804 3.40486L12.29817 3.1251L13.54155 3.00076Z"},clip,'beni-paper-clip');
+    node('ellipse',{cx:'16.1',cy:'38.1',rx:'12.8',ry:'1.1',fill:'url(#'+shadowID+')',opacity:'.38',stroke:'none'},svg,'beni-sheet-contact');
+    var life=node('svg',{x:'0',y:'0',width:'32',height:'40',viewBox:'0 0 32 40',preserveAspectRatio:'none',overflow:'visible',focusable:'false'},svg,'beni-sheet-life');
+    var paper=node('g',{},life,'beni-sheet-paper');
+    var image=node('image',{x:'-2.84',y:'.514',width:'38.98',height:'38.98',preserveAspectRatio:'xMidYMid meet','clip-path':'url(#'+clipID+')'},paper,'beni-paper-image');
+    image.addEventListener('load',function(){svg.setAttribute('data-beni-asset-status','ready');});
+    image.addEventListener('error',function(){svg.setAttribute('data-beni-asset-status','error');});
+    if(paperURL)image.setAttribute('href',paperURL);else svg.setAttribute('data-beni-asset-status','error');
+    var front=node('g',{},paper,'beni-sheet-front'),gaze=node('g',{},front,'beni-sheet-eyes');
+    eyeContours.forEach(function(d){node('path',{d:d,fill:'#30302e',stroke:'none'},gaze,'beni-sheet-eye');});
+    // The raster already contains the real curl and shading. These are only
+    // operational ready accents; there is no invented vector fold.
+    var ready=node('g',{},paper,'beni-sheet-ready');
+    node('path',{d:'M25.8 2.2L26.4 0.8M28.2 4.3L29.6 3.1M29.1 6.6L30.7 6.3'},ready,'beni-ready-rays');
+    node('path',{d:'M21.7 4.3C24 6.2 23.6 9.6 25.1 11.3C26.2 12.5 28.3 12.7 29.4 13.4'},ready,'beni-ready-edge');
     return svg;
   }
   var labels={idle:'Nema zahteva za pažnju',attention:'Čeka postupanje',ready:'Spremno za pregled',unknown:'Pregled nije potvrđen',urgent:'Hitno'};
@@ -47,15 +52,15 @@
     var extra=(flags.working?' · Beni radi…':'')+(flags.speaking?' · Čitanje na zahtev':'');
     if(target.__beniLabel)target.__beniLabel.textContent=target.tagName==='BUTTON'?(flags.working?'Beni radi…':target.__beniBase)+(flags.speaking?' · Čita naglas':''):target.dataset.beniScope+' · '+target.__beniBase+extra;
     if(target.tagName==='BUTTON')target.setAttribute('aria-label','Beni — '+target.dataset.beniScope+': '+target.__beniBase+extra+(flags.urgent?' · Hitno':''));
-    var reduced=root.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if(reduced)Array.from(target.querySelectorAll('svg *')).forEach(function(n){if(n.getAnimations)n.getAnimations().forEach(function(a){if(['beni-ready-lift','beni-working','beni-speaking'].includes(a.id))a.cancel();});});
+    var reduced=root.matchMedia('(prefers-reduced-motion: reduce)').matches,still=reduced||target.dataset.beniAmbient==='false'||(model.state==='unknown'&&!flags.working&&!flags.speaking);
+    if(still)Array.from(target.querySelectorAll('svg *')).forEach(function(n){if(n.getAnimations)n.getAnimations().forEach(function(a){if(['beni-ready-lift','beni-working','beni-speaking'].includes(a.id))a.cancel();});});
     function movement(node,kind,active,previous){
       if(!node)return;
-      if(node.getAnimations)node.getAnimations().forEach(function(a){if(a.id==='beni-'+kind&&(!active||reduced))a.cancel();});
-      if(reduced||!active||previous==='true'||!node.animate||!target.getClientRects().length)return;
+      if(node.getAnimations)node.getAnimations().forEach(function(a){if(a.id==='beni-'+kind&&(!active||still))a.cancel();});
+      if(still||!active||previous==='true'||!node.animate||!target.getClientRects().length)return;
       node.animate([{transform:'translateY(0)'},{transform:'translateY(-0.8px)',offset:0.5},{transform:'translateY(0)'}],{id:'beni-'+kind,duration:420,iterations:1,easing:'ease-in-out'});
     }
-    movement(target.querySelector('.beni-sheet-fold'),'working',flags.working,oldWorking);movement(target.querySelector('.beni-sheet-body'),'speaking',flags.speaking,oldSpeaking);
+    movement(target.querySelector('.beni-sheet-paper'),'working',flags.working,oldWorking);movement(target.querySelector('.beni-sheet-paper'),'speaking',flags.speaking,oldSpeaking);
   }
   function paint(target,label,model,scope,context){
     target.dataset.beniVisual=model.state;target.dataset.beniScope=scope;
@@ -82,9 +87,9 @@
   function lift(targets){
     if(root.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     targets.forEach(function(target){
-      if(!target.getClientRects().length)return;
-      var upper=target.querySelector('.beni-sheet-fold');
-      if(upper&&upper.animate)upper.animate([{transform:'translateY(0)'},{transform:'translateY(-1.5px)',offset:0.45},{transform:'translateY(0)'}],{id:'beni-ready-lift',duration:360,iterations:1,easing:'cubic-bezier(.2,0,.2,1)'});
+      if(!target.getClientRects().length||(target.dataset&&target.dataset.beniAmbient==='false'))return;
+      var paper=target.querySelector('.beni-sheet-paper');
+      if(paper&&paper.animate)paper.animate([{transform:'translateY(0)'},{transform:'translateY(-1.5px)',offset:0.45},{transform:'translateY(0)'}],{id:'beni-ready-lift',duration:360,iterations:1,easing:'cubic-bezier(.2,0,.2,1)'});
     });
   }
   function ambient(storage){

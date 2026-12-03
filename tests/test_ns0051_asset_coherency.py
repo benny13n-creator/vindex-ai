@@ -27,6 +27,7 @@ import pytest
 
 KOREN = Path(__file__).resolve().parent.parent
 NG = KOREN / "frontend-v2-ng"
+BENI_REFERENCE_ASSET = "src/beni-assets/beni-paper-reference-v1.png"
 SHA_A = "aaaaaaa1111111111111111111111111111111aa"
 SHA_B = "bbbbbbb2222222222222222222222222222222bb"
 TOK_A, TOK_B = SHA_A[:7], SHA_B[:7]
@@ -129,6 +130,49 @@ def deploy_b(html_a, html_b):
     return _pokreni({**UKLJUCEN, "GIT_SHA": SHA_B}, putanje), ref_a, ref_b, van
 
 
+@pytest.fixture(scope="module")
+def beni_reference_routes():
+    """Actual static routes in-process; keep N09's no-child/network guard intact.
+
+    Static routes are registered at import time. A private module namespace
+    avoids reloading another test's api.app or depending on collection order.
+    TestClient is deliberately not entered: application lifespan never starts.
+    """
+    import importlib.util
+    from fastapi.testclient import TestClient
+
+    paths = {
+        "current": f"/v2/app/@{TOK_B}/{BENI_REFERENCE_ASSET}",
+        "wrong_token": f"/v2/app/@{TOK_A}/{BENI_REFERENCE_ASSET}",
+        "preview": f"/v2/preview/{BENI_REFERENCE_ASSET}",
+    }
+    with pytest.MonkeyPatch.context() as patch:
+        for name, value in {**UKLJUCEN, "VINDEX_V2_NG_PREVIEW_ENABLED": "1", "GIT_SHA": SHA_B}.items():
+            patch.setenv(name, value)
+        module_name = "_ns0051_beni_reference_app"
+        spec = importlib.util.spec_from_file_location(module_name, KOREN / "api.py")
+        assert spec is not None and spec.loader is not None
+        application = importlib.util.module_from_spec(spec)
+        patch.setitem(sys.modules, module_name, application)
+        spec.loader.exec_module(application)
+        assert application._V2_NG_TOKEN == TOK_B
+        client = TestClient(application.app, follow_redirects=False)
+        try:
+            responses = {}
+            for path in paths.values():
+                response = client.get(path)
+                responses[path] = {
+                    "status": response.status_code,
+                    "ct": response.headers.get("content-type", ""),
+                    "cc": response.headers.get("cache-control", ""),
+                    "xcto": response.headers.get("x-content-type-options", ""),
+                    "sha": hashlib.sha256(response.content).hexdigest(),
+                }
+        finally:
+            client.close()
+    return responses, paths
+
+
 # ── A. BUILD-ADRESIRANJE ──────────────────────────────────────────────────────
 
 def test_token_je_kanonski_build_identitet(html_a, html_b):
@@ -191,6 +235,25 @@ def test_b_server_b_servira_sve_svoje_immutable_i_bajt_identicno(deploy_b):
         assert r["sha"] == hashlib.sha256(fajl.read_bytes()).hexdigest(), put
 
 
+def test_b_beni_reference_png_is_current_build_immutable_and_byte_identical(beni_reference_routes):
+    responses, paths = beni_reference_routes
+    source = (NG / BENI_REFERENCE_ASSET).read_bytes()
+    assert source.startswith(b"\x89PNG\r\n\x1a\n")
+    response = responses[paths["current"]]
+    assert response["status"] == 200
+    assert response["ct"] == "image/png"
+    assert response["cc"] == "public, max-age=31536000, immutable"
+    assert response["xcto"] == "nosniff"
+    assert response["sha"] == hashlib.sha256(source).hexdigest()
+
+
+def test_b_beni_reference_png_wrong_token_is_not_served_or_cached(beni_reference_routes):
+    responses, paths = beni_reference_routes
+    response = responses[paths["wrong_token"]]
+    assert (response["status"], response["cc"]) == (404, "no-store")
+    assert response["sha"] != responses[paths["current"]]["sha"]
+
+
 # ── C. POTPUN INVENTAR ───────────────────────────────────────────────────────
 
 def test_c_inventar_js_css_fontovi_brand(html_b):
@@ -235,6 +298,15 @@ def test_c_van_ugovora_nije_izlozeno(deploy_b):
 
 D_RUTE = ["/app-legacy", "/app-legacy?posle=app", "/app-v2", "/v2/preview/?rezim=live", "/v2/preview/src/app.js",
           "/v2/preview/fonts/ibm-plex-sans/400.css", "/sw.js", "/"]
+
+
+def test_d_beni_reference_png_preview_and_primary_serve_the_same_source(beni_reference_routes):
+    responses, paths = beni_reference_routes
+    expected = hashlib.sha256((NG / BENI_REFERENCE_ASSET).read_bytes()).hexdigest()
+    for name in ("current", "preview"):
+        response = responses[paths[name]]
+        assert (response["status"], response["ct"]) == (200, "image/png"), name
+        assert response["sha"] == expected, name
 
 
 def test_d_postojece_rute_iste_sa_i_bez_primarnog():

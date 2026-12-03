@@ -43,7 +43,7 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Explicit Beni state, presentation and server-audio controller unit nodes
         run: node --test frontend-v2-ng/tests/sprint16a-identity.test.mjs frontend-v2-ng/tests/sprint17-state.test.mjs frontend-v2-ng/tests/beni-refresh.test.mjs frontend-v2-ng/tests/beni-audio.test.mjs frontend-v2-ng/tests/beni-audio-api-budget.test.mjs
-      - name: Twelve affected app browser scenarios and three exact DOCX XML nodes
+      - name: Twelve affected app browser scenarios, DOCX XML and reference asset delivery nodes
         run: python -B scripts/s17_beni_lab/synthetic_ci.py run
       - name: Own runtime cleanup
         if: always()

@@ -6,7 +6,7 @@ EXCLUDES=None
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def manifest():
     ps=subprocess.check_output(['git',*(['-c','core.excludesfile='+str(EXCLUDES)] if EXCLUDES else []),'ls-files','--cached','--others','--exclude-standard'],cwd=ROOT,text=True).splitlines()
-    return {p:sha(ROOT/p) for p in sorted(set(ps)) if (p.endswith(('.py','.js','.mjs','.html','.css','.json','.sql')) or p=='.gitattributes') and not p.startswith('artifacts/')}
+    return {p:sha(ROOT/p) for p in sorted(set(ps)) if (p.endswith(('.py','.js','.mjs','.html','.css','.json','.sql')) or p=='.gitattributes' or p.startswith('frontend-v2-ng/src/beni-assets/')) and not p.startswith('artifacts/')}
 def digest():return hashlib.sha256(json.dumps(list(manifest().items()),separators=(',',':')).encode()).hexdigest()
 def owned(session, evidence):
     global EXCLUDES

@@ -1,6 +1,7 @@
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {runRules,addManual} from './sprint15-rules.mjs';
+import {readReferenceGeometry} from './sprint17-living-sheet.mjs';
 export async function runVisual(o){
   if(o.gate==='16A.4'||o.gate==='16A.4-sequence')return runStates(o);
   if(o.gate==='16A.5')return runMotion(o);
@@ -8,21 +9,21 @@ export async function runVisual(o){
   if(o.gate==='16A.7')return runScopes(o);
   if(o.gate==='16A.8')return runAccessibility(o);
   const {page,BASE,SHOTS}=o;const check=(v,m)=>{if(!v)throw Error('16A '+m);};
-  await page.goto(BASE+'/app');await page.locator('#beni-button').waitFor({state:'visible'});
+  await page.goto(BASE+'/app');await page.locator('#beni-button .beni-mark[data-beni-asset-status="ready"]').waitFor({state:'visible'});
   check(await page.locator('#beni-button').count()===1&&await page.locator('#beni-panel').count()===1,'one existing trigger and panel');
   await page.locator('#beni-button').screenshot({path:join(SHOTS,'trigger-small.png')});
   await page.locator('#beni-button').click();await page.locator('#beni-panel[open]').waitFor();await page.locator('#beni-title').screenshot({path:join(SHOTS,'header-small.png')});
-  const geometry=await page.evaluate(()=>{
+  await page.evaluate(()=>{
     const box=document.createElement('section');box.className='beni-component-preview';box.id='s16a-geometry';box.style.cssText='position:fixed;inset:100px auto auto 260px;background:#171a1b;color:#f2e9d8;padding:24px;z-index:100000;display:flex;align-items:center;gap:32px';
-    box.append(document.createTextNode('KOMPONENTNA PROVERA SILUETE'));const renders=[];
-    const results=[20,24,48].map(size=>{const svg=VxBeniIdentity.mark(document,size);renders.push(svg);box.append(svg);return {size,paths:[...svg.querySelectorAll('path')].map(p=>p.getAttribute('d')),body:svg.querySelectorAll('.beni-sheet-body').length,fold:svg.querySelectorAll('.beni-sheet-fold').length,eyes:[...svg.querySelectorAll('ellipse')].map(e=>({rx:Number(e.getAttribute('rx')),ry:Number(e.getAttribute('ry'))})),asset:svg.dataset.beniAsset};});
-    document.querySelector('#beni-panel').append(box);
-    return results.map((r,i)=>{const svg=renders[i],b=svg.getBBox(),p=svg.getBoundingClientRect();return {...r,pixels:{width:p.width,height:p.height},bbox:{x:b.x,y:b.y,width:b.width,height:b.height},viewBox:svg.getAttribute('viewBox'),decorative:svg.getAttribute('aria-hidden')};});
+    box.append(document.createTextNode('KOMPONENTNA PROVERA REFERENTNOG LIKA'));
+    [20,24,64].forEach(size=>{const svg=VxBeniIdentity.mark(document,size);svg.id='beni-preview-'+size;box.append(svg);});document.querySelector('#beni-panel').append(box);
   });
-  check(geometry.every(x=>x.body===1&&x.fold===1&&x.eyes.length===2&&x.eyes.every(e=>e.ry>e.rx*1.5)&&x.asset==='living-sheet'&&x.bbox.x>=0&&x.bbox.y>=0&&x.bbox.x+x.bbox.width<=32&&x.bbox.y+x.bbox.height<=40&&x.decorative==='true'),'no clipping, same drawn silhouette, decorative SVG');
-  check(geometry.every(x=>JSON.stringify(x.paths)===JSON.stringify(geometry[0].paths)),'one geometry across sizes');
+  const geometry=await readReferenceGeometry(page,[20,24,64].map(size=>'#beni-preview-'+size));
+  check(geometry.every(x=>x.image.count===1&&x.image.tag==='image'&&x.image.naturalWidth===1254&&x.image.naturalHeight===1254&&x.eyes.count===2&&x.frontEllipseCount===0&&x.extraFeatures===0&&x.asset==='living-sheet'&&x.artwork==='reference-v1'&&x.status==='ready'&&x.decorative==='true'),'decoded same reference paper with two original capsule paths, no accessories or ellipse approximation');
+  check(geometry.every(x=>x.image.clipRef==='url(#'+x.clip.id+')'&&x.paintBox.x>=0&&x.paintBox.y>=0&&x.paintBox.x+x.paintBox.width<=32&&x.paintBox.y+x.paintBox.height<=40&&x.contact.count===1),'bitmap clip and actual capsule/contact paint stay inside the viewBox');
+  check(geometry.every(x=>JSON.stringify(x.eyes.paths)===JSON.stringify(geometry[0].eyes.paths)&&x.clip.d===geometry[0].clip.d&&x.image.url===geometry[0].image.url),'one reference texture and exact capsule/clip geometry across sizes');
   await writeFile(join(SHOTS,'geometry-readback.json'),JSON.stringify(geometry,null,2));
-  check(geometry.every(x=>x.pixels.width===x.size&&x.pixels.height===x.size*1.25),'actual rendered dimensions, not only SVG attributes');
+  check(geometry.every((x,i)=>x.pixels.width===[20,24,64][i]&&x.pixels.height===[25,30,80][i]),'actual rendered dimensions, not only SVG attributes');
   await page.locator('#s16a-geometry').screenshot({path:join(SHOTS,'component-silhouette-sizes.png')});await page.locator('#s16a-geometry').evaluate(n=>n.remove());
   await page.screenshot({path:join(SHOTS,'app-existing-panel.png'),fullPage:true});await page.keyboard.press('Escape');
   await page.locator('#beni-button[aria-expanded="false"]').waitFor(); // The real queued close handler acknowledged completion.
@@ -43,11 +44,13 @@ async function runAccessibility(o){
   await writeFile(join(SHOTS,'keyboard-trace.json'),JSON.stringify(keyboardTrace,null,2));
   check(keyboardTrace.middle.inDocument&&!keyboardTrace.middle.body&&!keyboardTrace.middle.trigger,'keyboard reaches an existing preceding page control');
   check(await page.locator('#beni-button').evaluate(n=>n===document.activeElement&&n.matches(':focus-visible')),'visible keyboard focus');
-  const colors=await page.locator('#beni-button').evaluate(n=>{const s=getComputedStyle(n);return {ink:s.color,mark:getComputedStyle(n.querySelector('svg')).fill,eyes:getComputedStyle(n.querySelector('.beni-sheet-eyes')).fill,paper:getComputedStyle(n.querySelector('.beni-sheet-body')).fill,background:s.backgroundColor,brass:s.getPropertyValue('--beni-brass').trim(),focus:s.outlineColor,outline:s.outlineWidth,style:s.outlineStyle};});
+  const colors=await page.locator('#beni-button').evaluate(n=>{const s=getComputedStyle(n);return {ink:s.color,mark:getComputedStyle(n.querySelector('svg')).fill,eyes:getComputedStyle(n.querySelector('.beni-sheet-eyes')).fill,background:s.backgroundColor,brass:s.getPropertyValue('--beni-brass').trim(),focus:s.outlineColor,outline:s.outlineWidth,style:s.outlineStyle};});
+  const reference=await readReferenceGeometry(page,['#beni-button .beni-mark']);
+  const paperColors=reference[0].paperSamples.map(p=>'rgb('+p.r+','+p.g+','+p.b+')');colors.paper=paperColors;
   function rgb(c){return c.startsWith('#')?c.slice(1).match(/../g).map(x=>parseInt(x,16)):c.match(/[\d.]+/g).slice(0,3).map(Number);}
   function luminance(c){const v=rgb(c).map(x=>{x/=255;return x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4;});return .2126*v[0]+.7152*v[1]+.0722*v[2];}
   function contrast(a,b){const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
-  const ratios={eyes:contrast(colors.eyes,colors.paper),text:contrast(colors.ink,colors.background),icon:contrast(colors.mark,colors.background),marker:contrast(colors.brass,colors.background),focus:contrast(colors.focus,colors.background)};check(ratios.eyes>=4.5&&ratios.text>=4.5&&ratios.icon>=3&&ratios.marker>=3&&ratios.focus>=3&&colors.outline==='2px'&&colors.style==='solid','measured local contrast and outline');
+  const ratios={eyes:Math.min(...paperColors.map(p=>contrast(colors.eyes,p))),text:contrast(colors.ink,colors.background),icon:Math.min(...paperColors.map(p=>contrast(p,colors.background))),marker:contrast(colors.brass,colors.background),focus:contrast(colors.focus,colors.background)};check(ratios.eyes>=4.5&&ratios.text>=4.5&&ratios.icon>=3&&ratios.marker>=3&&ratios.focus>=3&&colors.outline==='2px'&&colors.style==='solid','measured local contrast and outline');
   await page.screenshot({path:join(SHOTS,'desktop-keyboard-focus.png'),fullPage:true});
   check((await page.locator('#beni-button').getAttribute('aria-label')).startsWith('Beni — Čeka na mene:'),'meaningful scoped accessible name');check(await page.locator('#beni-button').getAttribute('aria-controls')==='beni-panel','existing dialog relationship');
   await page.keyboard.press('Enter');await page.locator('#beni-panel[open][aria-modal="true"]').waitFor();check(await page.locator('#beni-close').evaluate(n=>n===document.activeElement),'opening focus');
@@ -68,7 +71,7 @@ async function runAccessibility(o){
   await page.locator('#beni-button[data-beni-working="false"][data-beni-visual="idle"]').waitFor();
   await page.locator('#beni-title[data-beni-working="false"][data-beni-visual="idle"]').waitFor();
   await page.evaluate(()=>{const box=document.createElement('section');box.className='beni-component-preview beni-identity';box.id='a11y-urgent';box.style.cssText='background:#171a1b;color:#f2e9d8;padding:24px;box-sizing:border-box;width:100%';const note=document.createElement('p');note.textContent='KOMPONENTNA PROVERA — NEMA BACKEND HITNOSTI';const label=document.createElement('p');box.append(note,VxBeniIdentity.mark(document,24),label);document.querySelector('#beni-panel').prepend(box);VxBeniIdentity.paint(box,label,{state:'urgent',label:'Hitno',confirmedUrgent:true},'Izolovani izgled');});
-  check(await page.locator('#a11y-urgent').getByText('Izolovani izgled · Hitno',{exact:true}).count()===1,'urgent has literal readable text');check(await page.locator('#beni-button').getAttribute('data-beni-visual')==='idle','isolated urgent does not alter runtime state');check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#beni-panel').scrollWidth<=document.querySelector('#beni-panel').clientWidth),'390 no overflow');await page.screenshot({path:join(SHOTS,'mobile-component-only-urgent.png'),fullPage:true});await page.locator('#a11y-urgent').evaluate(n=>n.remove());await page.keyboard.press('Escape');
+  await readReferenceGeometry(page,['#a11y-urgent .beni-mark']);check(await page.locator('#a11y-urgent').getByText('Izolovani izgled · Hitno',{exact:true}).count()===1,'urgent has literal readable text');check(await page.locator('#beni-button').getAttribute('data-beni-visual')==='idle','isolated urgent does not alter runtime state');check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#beni-panel').scrollWidth<=document.querySelector('#beni-panel').clientWidth),'390 no overflow');await page.screenshot({path:join(SHOTS,'mobile-component-only-urgent.png'),fullPage:true});await page.locator('#a11y-urgent').evaluate(n=>n.remove());await page.keyboard.press('Escape');
   check(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),'reduced-motion preference retained');check(!o.external.length&&!o.jsErrors.length,'no outbound/JS errors');await writeFile(join(SHOTS,'accessibility-proof.json'),JSON.stringify({colors,ratios,keyboard_enter_space_escape:true,modal_focus:true,decorative_svg:true,no_interrupting_identity_live_region:true,versionNotice,liveRegions,version_notice_dedup_scenario:'beni.upgrade (separate execution)',reduced_motion:true,urgent_component_only:true,backend_urgency:false},null,2));console.log('PASS 16A keyboard/focus/names/contrast, sole polite version-notice contract, reduced-motion and component-only urgent390');
 }
 
