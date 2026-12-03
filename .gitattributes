@@ -1,3 +1,4 @@
 # Release SQL has identical reviewed bytes on Windows, CI and operator host.
 migrations/151_beni_operational_projection.sql text eol=lf
 migrations/152_n06_pending_publication.sql text eol=lf
+migrations/153_beni_speech_monthly_budget.sql text eol=lf

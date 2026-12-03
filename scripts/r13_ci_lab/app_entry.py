@@ -124,6 +124,7 @@ def install_speech(app):
     if '/api/beni/speech/audio' not in paths:
         return  # Historical old/rescue app has no speech implementation.
     import hashlib
+    import base64
     import io
     import stat
     import wave
@@ -152,16 +153,24 @@ def install_speech(app):
 
     async def eleven(request):
         assert request.method == 'POST' and str(request.url) == SYNTHESIS_URL
+        assert str(request.url) == 'https://api.elevenlabs.io/v1/text-to-speech/6WwXjDDEMyNmFG95zycZ/with-timestamps?output_format=wav_24000'
         body = json.loads(request.content)
-        assert set(body) == {'model_id', 'language_code', 'inputs', 'settings'}
+        assert set(body) == {'model_id', 'language_code', 'text', 'voice_settings'}
         assert body['model_id'] == 'eleven_v4' and body['language_code'] == LANGUAGE_CODE
-        assert body['settings'] == {'stability': 0.5, 'similarity': 0.75}
-        assert len(body['inputs']) == 1 and set(body['inputs'][0]) == {'voice_id', 'text'}
-        assert body['inputs'][0]['voice_id'] == VOICE
-        text = body['inputs'][0]['text']
-        assert isinstance(text, str) and 0 < len(text) <= 400
+        assert body['voice_settings'] == {'stability': 0.5, 'similarity_boost': 0.75}
+        text = body['text']
+        assert isinstance(text, str) and 0 < len(text) <= 2000  # Provider wire bound.
+        source = text
+        if '/kalibrat͡sija/' in text:
+            # Frozen independent oracle; no production pronunciation helper.
+            assert text == ('/kalibrat͡sija/ Otkaz ugovora o radu — Petrović protiv DOO Sever\n\n'
+                            'Potrebna je dopuna zadatka.\n\nPostojeći posao čeka konkretan podatak.')
+            source = ('KALIBRACIJA Otkaz ugovora o radu — Petrović protiv DOO Sever\n\n'
+                      'Potrebna je dopuna zadatka.\n\nPostojeći posao čeka konkretan podatak.')
+            assert len(source) == 130 and len(text) == 134
+        assert 0 < len(source) <= 400  # Original application reservation unit.
         record('ELEVEN_SPEECH_MOCK', text_sha256=hashlib.sha256(text.encode()).hexdigest(),
-               characters=len(text), voice=VOICE, locale=LANGUAGE_CODE,
+               characters=len(source), sent_characters=len(text), voice=VOICE, locale=LANGUAGE_CODE,
                endpoint=request.url.host, transport='httpx.MockTransport', real_provider_calls=0)
         if (CONTROL / 'speech-provider-pause').exists():
             (CONTROL / 'speech-provider-entered').write_text('entered')
@@ -174,7 +183,13 @@ def install_speech(app):
         with wave.open(stream, 'wb') as audio:
             audio.setnchannels(1); audio.setsampwidth(2); audio.setframerate(24000)
             audio.writeframes(b'\0\0' * 24)
-        return httpx.Response(200, headers={'Content-Type': 'audio/wav'}, stream=AudioStream(stream.getvalue()))
+        # Synthetic metadata and PCM only: no claim of real words or quality.
+        alignment = {'characters': list(text),
+                     'character_start_times_seconds': [i / len(text) / 1000 for i in range(len(text))],
+                     'character_end_times_seconds': [(i + 1) / len(text) / 1000 for i in range(len(text))]}
+        envelope = json.dumps({'audio_base64': base64.b64encode(stream.getvalue()).decode('ascii'),
+                               'alignment': alignment}).encode('utf-8')
+        return httpx.Response(200, headers={'Content-Type': 'application/json'}, stream=AudioStream(envelope))
 
     beni_speech.transport = lambda: ElevenSpeechTTS(
         ElevenSpeechConfig('lab-only-not-a-credential'), httpx.MockTransport(eleven))

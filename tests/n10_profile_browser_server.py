@@ -377,7 +377,7 @@ if os.environ.get('VX_S15_GATE')=='15.12' or os.environ.get('VX_S16_GATE'):
 if os.environ.get('VX_S16_GATE') == 'voice.htmlaudio':
     # This setup lives ONLY in the disposable test entrypoint. No production
     # selector, card seed, prepared-plan fixture or speech handler replacement.
-    import copy, io, math, struct, wave
+    import base64, copy, io, math, struct, wave
     import httpx
     from tests.ns005_harness import TOKENI
     from shared import beni_speech as _speech
@@ -445,19 +445,34 @@ if os.environ.get('VX_S16_GATE') == 'voice.htmlaudio':
         def __init__(self,data):self.data=data
         async def __aiter__(self):yield self.data
     async def _voice_provider(request):
+        assert str(request.url)=='https://api.elevenlabs.io/v1/text-to-speech/6WwXjDDEMyNmFG95zycZ/with-timestamps?output_format=wav_24000'
         assert str(request.url)==SYNTHESIS_URL and request.method=='POST'
+        assert request.headers['Accept']=='application/json' and request.headers['Accept-Encoding']=='identity'
         body=json.loads(request.content)
-        assert set(body)=={'model_id','language_code','inputs','settings'}
+        assert set(body)=={'model_id','language_code','text','voice_settings'}
         assert body['model_id']=='eleven_v4' and body['language_code']==LANGUAGE_CODE
-        assert body['settings']=={'stability':0.5,'similarity':0.75}
-        assert len(body['inputs'])==1 and set(body['inputs'][0])=={'voice_id','text'}
-        assert body['inputs'][0]['voice_id']==VOICE
-        text=body['inputs'][0]['text']
-        assert isinstance(text,str) and 0<len(text)<=400
+        assert body['voice_settings']=={'stability':0.5,'similarity_boost':0.75}
+        assert VOICE=='6WwXjDDEMyNmFG95zycZ'
+        text=body['text']
+        assert isinstance(text,str) and 0<len(text)<=2000  # Provider wire bound, not source budget.
+        source=text
+        if '/kalibrat͡sija/' in text:
+            # Independent frozen oracle for the one explicitly approved lexeme.
+            assert text==('/kalibrat͡sija/ Otkaz ugovora o radu — Petrović protiv DOO Sever\n\n'
+                          'Potrebna je dopuna zadatka.\n\nPostojeći posao čeka konkretan podatak.')
+            source=('KALIBRACIJA Otkaz ugovora o radu — Petrović protiv DOO Sever\n\n'
+                    'Potrebna je dopuna zadatka.\n\nPostojeći posao čeka konkretan podatak.')
+            assert len(source)==130 and len(text)==134
+        assert 0<len(source)<=400
         assert len(_voice_state['budget_reservations'])>len(_voice_state['provider_calls'])
-        assert _voice_state['budget_reservations'][-1]['characters']==len(text)
+        assert _voice_state['budget_reservations'][-1]['characters']==len(source)
         _voice_state['provider_calls'].append({'text_sha256':hashlib.sha256(text.encode('utf-8')).hexdigest(),'voice':VOICE,'locale':LANGUAGE_CODE,'endpoint':request.url.host})
-        return httpx.Response(503 if _voice_state['provider_error'] else 200,headers={'Content-Type':'audio/wav'},stream=_VoiceAudio(_voice_wav))
+        # Provider metadata is synthetic and complete for exactly the sent
+        # characters. It exercises strict alignment validation, not speech/ASR.
+        alignment={'characters':list(text),'character_start_times_seconds':[i*20/len(text) for i in range(len(text))],
+            'character_end_times_seconds':[(i+1)*20/len(text) for i in range(len(text))]}
+        payload=json.dumps({'audio_base64':base64.b64encode(_voice_wav).decode('ascii'),'alignment':alignment},ensure_ascii=False).encode('utf-8')
+        return httpx.Response(503 if _voice_state['provider_error'] else 200,headers={'Content-Type':'application/json'},stream=_VoiceAudio(payload))
     mp.setattr(_speech,'transport',lambda:ElevenSpeechTTS(ElevenSpeechConfig('SYNTHETIC_DISABLED_KEY'),httpx.MockTransport(_voice_provider)))
     @api.app.get('/__voice/state',include_in_schema=False)
     async def _voice_readback():
@@ -472,6 +487,42 @@ if os.environ.get('VX_S16_GATE') == 'voice.htmlaudio':
             row=next(r for r in BAZA.tabele['staging_memory'] if r['id']==_voice_question['staging_id'])
             if mode=='source-change':row['quality_detail']['preparation']['rev']+=1
             else:row['quality_detail']=copy.deepcopy(_voice_metadata[row['id']])
+        elif mode=='long-draft':
+            # TEST ONLY: make a real saved revision through the existing app
+            # command, then explicitly permit that synthetic revision/hash.
+            # No prepared speech plan, Beni card or resolver is replaced.
+            def save_long_draft():
+                assert not _voice_state.get('long_draft'), 'one fixture revision only'
+                ref=_voice_refs[-1]
+                read=KLIENT.get('/api/staging/'+ref['reference_id'],headers=_voice_headers)
+                assert read.status_code==200
+                old=read.json()
+                text='\n'.join([
+                    'SYNTHETIC višedeoni nacrt za proveru redosleda.',
+                    'Prva rečenica ostaje na početku i ne sme biti preskočena.',
+                    'Rok nije potvrđen. Dokument nije poslat i nacrt nije odobren.',
+                    'Advokat proverava sadržaj pre bilo kakve dalje radnje.',
+                    'Drugi pasus sadrži č, ć, š, ž i đ bez promene izvornog teksta.',
+                    'Predmet i sačuvana revizija moraju ostati isti tokom čitanja.',
+                    'Ovo je sintetički tekst; ne opisuje stvarnog klijenta ili postupak.',
+                    'Završna rečenica mora biti uključena samo jednom.',
+                ])
+                assert len(text)==465 and 400<len(text)<800
+                saved=KLIENT.patch('/api/staging/'+ref['reference_id']+'/tekst',
+                    headers=_voice_headers,json={'tekst':text,'rev':old['rev'],'sha256':old['sha256']})
+                assert saved.status_code==200,(saved.status_code,saved.text)
+                changed=saved.json()
+                assert changed['sacuvano'] is True and changed['rev']==old['rev']+1
+                ref['expected_revision']=changed['rev']
+                resolved=asyncio.run(_speech.resolve(BAZA,_voice_a,_speech.SpeechReference(**ref)))
+                assert resolved.text==text and resolved.text_sha256==changed['sha256']
+                _voice_grants.append({'classification':'SYNTHETIC','processor':'elevenlabs',
+                    'user_id':_voice_a,'matter_id':resolved.matter_id,'kind':resolved.kind,
+                    'reference_id':resolved.reference_id,'revision':resolved.revision,
+                    'text_sha256':resolved.text_sha256,'locale':'sr','policy_revision':'browser.synthetic.v1'})
+                os.environ[_speech.GRANTS_ENV]=json.dumps(_voice_grants)
+                _voice_state['long_draft']={'revision':resolved.revision,'text_sha256':resolved.text_sha256,'characters':len(text)}
+            await asyncio.to_thread(save_long_draft)
         else:return JSONResponse({'error':'unknown test-only mode'},status_code=422)
         return {'test_only':True,'mode':mode,'run_id':RUN_ID}
 
