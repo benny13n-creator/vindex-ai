@@ -1,10 +1,19 @@
 /* Beni-local vector identity. No workflow, permission or priority decisions. */
 (function(root){'use strict';
   var NS='http://www.w3.org/2000/svg';
+  // These immutable paths use only absolute point-pair commands. Compute the
+  // two native vector poses once; CSS interpolates geometry, never a bitmap.
+  function leanedPoint(x,y,degrees){var a=degrees*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return [16+(x-16)*c-(y-37.5)*s,37.5+(x-16)*s+(y-37.5)*c];}
+  function leanedPath(d,degrees){
+    if(/[^MLCQZ0-9.\s-]/.test(d))throw Error('Unsupported Beni vector command');
+    var tokens=d.match(/[MLCQZ]|-?\d+(?:\.\d+)?/g),out=[];
+    for(var i=0;i<tokens.length;){if(/^[MLCQZ]$/.test(tokens[i]))out.push(tokens[i++]);else {var p=leanedPoint(Number(tokens[i++]),Number(tokens[i++]),degrees);out.push(p.map(function(n){return String(Math.round(n*100000)/100000);}).join(' '));}}
+    return out.join(' ');
+  }
   function mark(doc,size){
     var svg=doc.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 32 40');svg.setAttribute('width',size);svg.setAttribute('height',size*1.25);svg.style.setProperty('--beni-mark-size',size+'px');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.setAttribute('shape-rendering','geometricPrecision');svg.setAttribute('data-beni-asset','living-sheet');svg.classList.add('beni-mark');
-    var life=doc.createElementNS(NS,'svg');life.classList.add('beni-sheet-life');life.setAttribute('x','0');life.setAttribute('y','0');life.setAttribute('width','32');life.setAttribute('height','40');life.setAttribute('viewBox','0 0 32 40');life.setAttribute('overflow','visible');life.setAttribute('focusable','false');svg.append(life);
-    function path(d,cls,parent){var p=doc.createElementNS(NS,'path');p.setAttribute('d',d);if(cls)p.classList.add(cls);(parent||life).append(p);return p;}
+    var life=doc.createElementNS(NS,'svg');life.classList.add('beni-sheet-life');life.setAttribute('x','0');life.setAttribute('y','0');life.setAttribute('width','32');life.setAttribute('height','40');life.setAttribute('viewBox','0 0 32 40');life.setAttribute('preserveAspectRatio','none');life.setAttribute('overflow','visible');life.setAttribute('focusable','false');svg.append(life);
+    function path(d,cls,parent){var p=doc.createElementNS(NS,'path');p.setAttribute('d',d);if(cls)p.classList.add(cls);p.classList.add('beni-geometry-path');p.style.setProperty('--beni-path-rest','path("'+d+'")');p.style.setProperty('--beni-path-left','path("'+leanedPath(d,-2.4)+'")');p.style.setProperty('--beni-path-right','path("'+leanedPath(d,2.4)+'")');(parent||life).append(p);return p;}
     // One paper outline, drawn from the approved Living Sheet reference.
     // The fold has restrained paper shading, never a second lobe or B notch.
     path('M9 3C6 3 5 5 4.5 8L2.2 31Q1 37 6.5 37.5L24.6 37.3Q27 37.2 27.6 33L30.5 15C31 12 26 6 22.6 4.7Q20.5 3.5 17.5 3.3Z','beni-sheet-body');
@@ -12,14 +21,14 @@
     path('M20.7 4.1Q23 6 23.1 11.1Q23.3 14.2 28.7 14.3L30.4 16.9L30.5 15Q28.5 10 20.7 4.1Z','beni-sheet-fold-shadow');
     path('M20.2 3.8Q22.8 5.5 23.1 9.5Q23.5 12 25.1 12.5L29.1 13.7Q30.4 14.2 30.5 15C30.5 12 26 6 22.6 4.7Z','beni-sheet-fold');
     var crease=path('M20.7 4.1C22.9 5.9 23 8.8 23.6 10.5C24.2 12 26.5 12.5 29.2 13.9','beni-sheet-fold-crease');crease.setAttribute('fill','none');crease.setAttribute('stroke','var(--beni-fold-line,#b29b76)');crease.setAttribute('stroke-width','0.55');crease.setAttribute('stroke-linecap','round');
-    // All front-only features share one group so the existing back pose can
-    // hide eyes and tie together. The tie is identity, never an urgency signal.
+    // The only front-only features are the two eyes. The back hides both.
     var front=doc.createElementNS(NS,'g');front.classList.add('beni-sheet-front');life.append(front);
     var eyes=doc.createElementNS(NS,'g');eyes.classList.add('beni-sheet-eyes');
-    [[12.4,17.7],[20.7,18.3]].forEach(function(point){var eye=doc.createElementNS(NS,'ellipse');eye.setAttribute('cx',point[0]);eye.setAttribute('cy',point[1]);eye.setAttribute('rx','1.35');eye.setAttribute('ry','2.7');eye.setAttribute('transform','rotate(12 '+point[0]+' '+point[1]+')');eye.style.setProperty('--beni-eye-x',point[0]+'px');eye.style.setProperty('--beni-eye-y',point[1]+'px');eyes.append(eye);});front.append(eyes);
-    var tie=doc.createElementNS(NS,'g');tie.classList.add('beni-sheet-tie');front.append(tie);
-    path('M16.1 26.8L17.3 26.9L17.9 30.8L16.2 32.2L14.9 30.6Z','beni-sheet-tie-blade',tie).setAttribute('fill','var(--beni-tie,#b53c46)');
-    path('M15.6 25.1L17.1 24.9L18 26.1L16.4 27.2L15.1 25.9Z','beni-sheet-tie-knot',tie).setAttribute('fill','var(--beni-tie-knot,#992f39)');
+    [[12.4,17.7],[20.7,18.3]].forEach(function(point){
+      var eye=doc.createElementNS(NS,'ellipse');eye.setAttribute('cx',point[0]);eye.setAttribute('cy',point[1]);eye.setAttribute('rx','2');eye.setAttribute('ry','3.8');eye.setAttribute('transform','rotate(12 '+point[0]+' '+point[1]+')');eye.style.setProperty('--beni-eye-x',point[0]+'px');eye.style.setProperty('--beni-eye-y',point[1]+'px');
+      [-1,1].forEach(function(side){var p=leanedPoint(point[0],point[1],side*2.4),a=-12*Math.PI/180,dx=p[0]-point[0]+side*.45,dy=p[1]-point[1],name=side<0?'left':'right';eye.style.setProperty('--beni-eye-'+name+'-x',(point[0]+dx*Math.cos(a)-dy*Math.sin(a))+'px');eye.style.setProperty('--beni-eye-'+name+'-y',(point[1]+dx*Math.sin(a)+dy*Math.cos(a))+'px');});
+      eyes.append(eye);
+    });front.append(eyes);
     path('M25.8 2.2L26.4 0.8M28.2 4.3L29.6 3.1M29.1 6.6L30.7 6.3','beni-sheet-ready');
     return svg;
   }

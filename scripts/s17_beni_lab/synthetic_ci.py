@@ -27,7 +27,7 @@ def run():
     from tiktoken.load import read_file_cached
     lock=json.loads((ROOT/'scripts/r13_ci_lab/sources.json').read_text())['tokenizer']
     read_file_cached(lock['url'],lock['sha256'])
-    scenarios=[('client','16.14','client'),('expert','16.14','expert'),('court','16.14','court'),('context','16.13','client'),('a11y','16A.8','client'),('motion','16A.5','client'),('touch','16A.6','client'),('audio','voice.htmlaudio','client'),('upgrade','beni.upgrade','client'),('life','beni.life','client')]
+    scenarios=[('client','16.14','client'),('expert','16.14','expert'),('court','16.14','court'),('context','16.13','client'),('a11y','16A.8','client'),('motion','16A.5','client'),('touch','16A.6','client'),('audio','voice.htmlaudio','client'),('upgrade','beni.upgrade','client'),('life','beni.life','client'),('sheet','17.sheet.2','client'),('poses','17.sheet.3','client')]
     rc=0
     try:
         for label,scenario,kind in scenarios:
@@ -80,7 +80,7 @@ def run():
             value=json.loads(life_proof.read_text(encoding='utf-8'))
             assert value['class']=='APP_UI_HTTP_DOUBLES' and value['provider_requests']==0 and value['speech_requests']==0
             print('S17_SYNTHETIC '+json.dumps({'file':'life-browser/life-proof.json','data':value}),flush=True)
-        for name in ['context-browser/beni-context-B-late-A-discarded.png','touch-browser/mobile-editor-save-visible.png','audio-browser/audio-desktop-real-app.png','audio-browser/audio-error-visible.png','audio-browser/audio-multisegment-second-active.png','audio-browser/audio-390-real-panel.png','audio-browser/audio-390-panel-top.png','upgrade-browser/beni-upgrade-trigger.png','upgrade-browser/beni-upgrade-desktop.png','upgrade-browser/beni-upgrade-working-back.png','upgrade-browser/beni-upgrade-390.png','upgrade-browser/beni-upgrade-quiet-playing.png','upgrade-browser/beni-upgrade-unknown-cleared.png','life-browser/life-desktop.png','life-browser/life-paused.png','life-browser/life-back.png','life-browser/life-390.png','life-browser/life-390-moving.png']:
+        for name in ['context-browser/beni-context-B-late-A-discarded.png','touch-browser/mobile-editor-save-visible.png','audio-browser/audio-desktop-real-app.png','audio-browser/audio-error-visible.png','audio-browser/audio-multisegment-second-active.png','audio-browser/audio-390-real-panel.png','audio-browser/audio-390-panel-top.png','upgrade-browser/beni-upgrade-trigger.png','upgrade-browser/beni-upgrade-desktop.png','upgrade-browser/beni-upgrade-working-back.png','upgrade-browser/beni-upgrade-390.png','upgrade-browser/beni-upgrade-quiet-playing.png','upgrade-browser/beni-upgrade-unknown-cleared.png','life-browser/life-desktop.png','life-browser/life-paused.png','life-browser/life-back.png','life-browser/life-back-moving.png','sheet-browser/actual-panel-56.png','sheet-browser/mobile-390-real-panel.png','poses-browser/actual-working-back.png','poses-browser/component-independent-signals.png','life-browser/life-390.png','life-browser/life-390-moving.png']:
             p=e/name
             if p.is_file():
                 blob=p.read_bytes();encoded=base64.b64encode(blob).decode();parts=[encoded[i:i+24000] for i in range(0,len(encoded),24000)]
