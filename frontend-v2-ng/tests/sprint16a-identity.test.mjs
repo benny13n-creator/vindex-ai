@@ -94,7 +94,8 @@ test('reference artwork stays decorative with the same viewbox at component and 
     assert.equal(mark.attrs.viewBox,'0 0 32 40');assert.equal(mark.attrs.width,String(sizes[i]));assert.equal(mark.attrs.height,String(sizes[i]*1.25));
     assert.equal(mark.attrs['aria-hidden'],'true');assert.equal(mark.attrs.focusable,'false');
     assert.equal(descendants(mark).filter(n=>n.tag==='image').length,1);
-    assert.equal(descendants(mark).some(n=>['text','use','foreignObject','filter'].includes(n.tag)),false);
+    const master=matching(mark,'beni-paper-image')[0],copies=descendants(mark).filter(n=>n.tag==='use');assert.equal(copies.length,2);assert.ok(copies.every(n=>n.attrs.href==='#'+master.attrs.id));
+    assert.equal(descendants(mark).some(n=>['text','foreignObject','filter'].includes(n.tag)),false);
   }
 });
 
@@ -140,13 +141,22 @@ test('the original traced capsules remain unchanged beneath the separate open wo
 });
 
 test('bitmap-only clipping keeps actual painted paper inside the viewport without clipping eyes or accents',()=>{
-  const mark=vector(64),defs=mark.children[0],clip=descendants(defs).find(n=>n.tag==='clipPath'),shape=matching(mark,'beni-paper-clip')[0],image=matching(mark,'beni-paper-image')[0];
+  const mark=vector(64),defs=mark.children[0],clip=descendants(defs).find(n=>n.tag==='clipPath'),shape=matching(mark,'beni-paper-clip')[0],image=matching(mark,'beni-paper-image')[0],layers=matching(mark,'beni-paper-layer');
   assert.equal(clip.attrs.clipPathUnits,'userSpaceOnUse');assert.deepEqual(clip.children,[shape]);
   assert.equal((shape.attrs.d.match(/[ML]/g)||[]).length,49);nearBounds(pointBounds(shape.attrs.d),[3.51841,3,28.48159,37.5]);
   assert.equal(image.attrs['clip-path'],'url(#'+clip.attrs.id+')');
-  for(const node of descendants(mark).filter(n=>n!==image))assert.equal(node.attrs['clip-path'],undefined);
+  assert.equal(layers.length,2);for(const node of descendants(mark).filter(n=>n!==image&&!layers.includes(n)))assert.equal(node.attrs['clip-path'],undefined);
   // Transparent padding extends above/right of the viewport; paint bounds are the clip, not this image box.
   assert.ok(Number(image.attrs.y)<0);assert.ok(Number(image.attrs.x)+Number(image.attrs.width)>32);
+});
+
+test('one unchanged bitmap master renders two locally clipped halves meeting at the fixed y26 hinge',()=>{
+  const mark=vector(64),defs=mark.children[0],image=matching(mark,'beni-paper-image')[0],paper=matching(mark,'beni-sheet-paper')[0],lower=matching(mark,'beni-paper-lower')[0],upper=matching(mark,'beni-paper-upper')[0],lowerUse=lower.children[0],upperUse=upper.children[0],front=matching(mark,'beni-sheet-front')[0],readyGroup=matching(mark,'beni-sheet-ready')[0];
+  assert.ok(defs.children.includes(image));assert.equal(descendants(paper).includes(image),false);assert.match(image.attrs.id,/^beni-paper-master-\d+$/);
+  assert.deepEqual(paper.children,[lower,upper]);assert.deepEqual(lower.attrs,{});assert.deepEqual(lower.children,[lowerUse]);assert.deepEqual(upper.children,[upperUse,front,readyGroup]);
+  const bands=[{node:upperUse,shape:matching(mark,'beni-upper-clip')[0],expected:{x:'0',y:'-4',width:'32',height:'30.6'}},{node:lowerUse,shape:matching(mark,'beni-lower-clip')[0],expected:{x:'0',y:'25.4',width:'32',height:'18.6'}}];
+  for(const band of bands){const clip=descendants(defs).find(n=>n.tag==='clipPath'&&n.children.includes(band.shape));assert.equal(clip.attrs.clipPathUnits,'userSpaceOnUse');assert.equal(band.shape.tag,'rect');assert.deepEqual(band.shape.attrs,band.expected);assert.equal(band.node.tag,'use');assert.equal(band.node.attrs.href,'#'+image.attrs.id);assert.equal(band.node.attrs['clip-path'],'url(#'+clip.attrs.id+')');}
+  const upperEnd=Number(bands[0].shape.attrs.y)+Number(bands[0].shape.attrs.height),lowerStart=Number(bands[1].shape.attrs.y);assert.ok(Math.abs(upperEnd-lowerStart-1.2)<1e-12);assert.ok(lowerStart<26&&upperEnd>26);
 });
 
 test('each mark has a unique subtle stationary contact gradient outside the moving paper plane',()=>{
@@ -160,7 +170,8 @@ test('each mark has a unique subtle stationary contact gradient outside the movi
     assert.ok(Number(shadow.attrs.opacity)<=.4);assert.equal(shadow.attrs.stroke,'none');
     assert.deepEqual(mark.children,[defs,shadow,life]);assert.deepEqual(life.children,[paper]);
     assert.equal(descendants(paper).includes(shadow),false);assert.equal(descendants(mark).filter(n=>n.tag==='ellipse').length,1);
-    for(const id of [gradient.attrs.id,clip.attrs.id]){assert.equal(ids.has(id),false);ids.add(id);}
+    const identifiers=descendants(defs).filter(n=>n.attrs.id).map(n=>n.attrs.id);assert.equal(identifiers.length,5);assert.ok(identifiers.includes(gradient.attrs.id)&&identifiers.includes(clip.attrs.id));
+    for(const id of identifiers){assert.equal(ids.has(id),false);ids.add(id);}
   }
 });
 
@@ -200,13 +211,14 @@ test('missing loaded script base leaves artwork unavailable without an unversion
 });
 
 test('idle four-second fidget and distinct work clocks preserve front paper without hover or focus freezing',()=>{
-  const css=readFileSync(new URL('../src/beni.css',import.meta.url),'utf8'),loops=[...css.matchAll(/@keyframes (beni-(?:weight-[a-z]+|natural-blink|focused-[a-z]+|read-look)) \{([\s\S]*?)\n\}/g)];
-  assert.deepEqual(loops.map(x=>x[1]),['beni-weight-shift','beni-weight-lean','beni-weight-look','beni-natural-blink','beni-focused-shift','beni-focused-nod','beni-read-look']);
+  const css=readFileSync(new URL('../src/beni.css',import.meta.url),'utf8'),loops=[...css.matchAll(/@keyframes (beni-[a-z-]+) \{([\s\S]*?)\n\}/g)],frames=Object.fromEntries(loops.map(x=>[x[1],x[2]]));
+  assert.deepEqual(loops.map(x=>x[1]),['beni-weight-shift','beni-weight-lean','beni-weight-look','beni-upper-look','beni-upper-gaze','beni-natural-blink','beni-focused-shift','beni-focused-nod','beni-read-look','beni-work-expression']);
   assert.equal((css.match(/:beni-weight-[a-z]+ 4s ease-in-out infinite/g)||[]).length,3);assert.equal((css.match(/7\.4s ease-in-out infinite/g)||[]).length,1);
   const work=css.match(/\.beni-identity\[data-beni-ambient="true"\]\[data-beni-working="true"\] \{([^}]+)\}/);assert.ok(work);
-  assert.match(work[1],/--beni-life-animation:beni-focused-shift 2\.8s ease-in-out infinite/);assert.match(work[1],/--beni-paper-animation:beni-focused-nod 2\.8s ease-in-out infinite/);assert.match(work[1],/--beni-eye-animation:beni-read-look 3\.4s ease-in-out infinite/);
-  const lean=loops[1][2],look=loops[2][2],blink=loops[3][2],paper=css.match(/(?:^|\n)\.beni-sheet-paper\s*\{([^}]+)\}/)[1];
-  assert.match(lean,/0%,100% \{ rotate:0deg; \}/);assert.match(lean,/25% \{ rotate:4\.2deg; \}/);assert.match(lean,/75% \{ rotate:-4\.2deg; \}/);
+  assert.match(work[1],/--beni-life-animation:beni-focused-shift 2\.8s ease-in-out infinite/);assert.match(work[1],/--beni-paper-animation:beni-focused-nod 2\.8s ease-in-out infinite/);assert.match(work[1],/--beni-eye-animation:beni-read-look 2\.2s ease-in-out infinite/);assert.match(work[1],/--beni-expression-animation:beni-work-expression 3\.2s ease-in-out infinite/);
+  const lean=frames['beni-weight-lean'],shift=frames['beni-weight-shift'],look=frames['beni-weight-look'],blink=frames['beni-natural-blink'],paper=css.match(/(?:^|\n)\.beni-sheet-paper\s*\{([^}]+)\}/)[1];
+  assert.match(lean,/0%,12%,88%,100% \{ rotate:0deg; \}/);assert.match(lean,/28%,42% \{ rotate:4\.2deg; \}/);assert.match(lean,/58%,72% \{ rotate:-4\.2deg; \}/);
+  assert.match(shift,/0%,12%,88%,100% \{ x:0; y:0; width:32px; \}/);assert.match(shift,/28%,42% \{ x:2\.13px; y:0; width:31\.04px; \}/);assert.match(shift,/58%,72% \{ x:-1\.17px; y:0; width:31\.04px; \}/);assert.ok([...shift.matchAll(/\by:([^;]+);/g)].every(x=>x[1]==='0'));
   assert.match(paper,/transform-box:view-box/);assert.match(paper,/transform-origin:16px 37\.5px/);assert.match(paper,/animation:var\(--beni-paper-animation,none\)/);
   assert.match(look,/translate:\.32px 0px/);assert.match(look,/translate:-\.32px \.04px/);
   assert.match(blink,/0%,96%,100% \{ scale:1 1; \}/);assert.match(blink,/97\.5% \{ scale:1 \.06; \}/);assert.match(blink,/99% \{ scale:1 1; \}/);
@@ -215,10 +227,21 @@ test('idle four-second fidget and distinct work clocks preserve front paper with
   assert.match(css,/\[data-beni-working="true"\]/);assert.doesNotMatch(css,/\[data-beni-speaking="false"\]/);
   assert.doesNotMatch(css,/animation-play-state\s*:\s*paused|\[data-beni-pose="back"\]|scaleX\(/);
   assert.match(css,/\.beni-sheet-front \{ visibility:visible; opacity:1; \}/);
-  assert.match(css,/\.beni-sheet-life,\.beni-sheet-paper,\.beni-sheet-eyes,\.beni-eye-blink \{ animation:none!important; \}/);
+  assert.match(css,/\.beni-sheet-life,\.beni-sheet-paper,\.beni-paper-upper,\.beni-sheet-eyes,\.beni-eye-expression,\.beni-eye-blink \{ animation:none!important; \}/);
   assert.match(css,/\.beni-sheet-life,\.beni-sheet-front,\.beni-eye-expression \{ transition:none!important; \}/);
-  assert.match(css,/\[data-beni-pose="attentive"\]\[data-beni-listening="true"\] \.beni-sheet-life \{ transform:rotate\(6deg\); \}/);
+  assert.match(css,/\[data-beni-pose="attentive"\]\[data-beni-listening="true"\] \.beni-sheet-life \{ transform:rotate\(12deg\); \}/);
   assert.match(css,/transition:transform 200ms ease-in-out/);
+});
+
+test('five-second upper look keeps the y26 join fixed and gives no extra motion to the lower paper',()=>{
+  const css=readFileSync(new URL('../src/beni.css',import.meta.url),'utf8'),upper=css.match(/(?:^|\n)\.beni-paper-upper \{([^}]+)\}/),look=css.match(/@keyframes beni-upper-look \{([\s\S]*?)\n\}/),gaze=css.match(/@keyframes beni-upper-gaze \{([\s\S]*?)\n\}/);
+  assert.ok(upper&&look&&gaze);assert.match(upper[1],/transform-origin:16px 26px/);assert.match(upper[1],/transform:skewX\(0deg\)/);assert.match(upper[1],/animation:var\(--beni-upper-animation,none\)/);
+  assert.match(look[1],/0%,50%,100% \{ transform:skewX\(0deg\); \}/);assert.match(look[1],/62%,68% \{ transform:skewX\(7\.5deg\); \}/);assert.match(look[1],/82%,88% \{ transform:skewX\(-7\.5deg\); \}/);
+  assert.match(gaze[1],/62%,68% \{ translate:-\.65px 0px; \}/);assert.match(gaze[1],/82%,88% \{ translate:\.65px 0px; \}/);
+  const gate=css.match(/\.beni-identity\[data-beni-ambient="true"\]:is\(\[data-beni-visual="idle"\],\[data-beni-visual="attention"\],\[data-beni-visual="ready"\]\):not\(\[data-beni-working="true"\]\):not\(\[data-beni-listening="true"\]\):not\(\[data-beni-speaking="true"\]\) \{([^}]+)\}/);assert.ok(gate);
+  assert.match(gate[1],/--beni-upper-animation:beni-upper-look 5s ease-in-out infinite/);assert.match(gate[1],/--beni-eye-animation:beni-upper-gaze 5s ease-in-out infinite/);
+  assert.doesNotMatch(css,/\.beni-paper-lower[^{}]*\{[^}]*(?:animation|transform|translate|rotate)\s*:/);
+  for(const degrees of [-7.5,7.5]){const displacement=y=>(y-26)*Math.tan(degrees*Math.PI/180);assert.equal(Math.abs(displacement(26)),0);assert.ok(Math.abs(displacement(3))>3&&Math.abs(displacement(3))<3.1);assert.ok(Math.abs(displacement(26.6))<.079&&Math.abs(displacement(25.4))<.079);}
 });
 
 test('three gold rays and curl edge appear only for ready without active work',()=>{
@@ -248,17 +271,25 @@ test('only working aligns the unchanged capsule pair with level round rims and s
   assert.match(css,/\[data-beni-working="true"\] \.beni-eye-left \{ translate:0px \.38px; \}/);assert.match(css,/\[data-beni-working="true"\] \.beni-eye-right \{ translate:0px -\.38px; \}/);
   assert.doesNotMatch(css,/\[data-beni-(?:listening|ready|urgent|speaking|visual)=[^\]]+\] \.beni-eye-(?:left|right)/);
   const centered=eyes.map((eye,i)=>{const b=pointBounds(eye.attrs.d);return (b[1]+b[3])/2+(i===0?.38:-.38);});assert.ok(Math.abs(centered[0]-centered[1])<.006);assert.ok(centered.every(y=>Math.abs(y-17.85)<.003));
-  const read=css.match(/@keyframes beni-read-look \{([\s\S]*?)\n\}/);assert.ok(read);assert.match(read[1],/0%,100% \{ translate:0px 0px; \}/);assert.match(read[1],/35% \{ translate:\.1px \.06px; \}/);assert.match(read[1],/75% \{ translate:-\.1px \.06px; \}/);
+  const read=css.match(/@keyframes beni-read-look \{([\s\S]*?)\n\}/);assert.ok(read);assert.match(read[1],/0%,100% \{ translate:0px \.2px; \}/);assert.match(read[1],/35% \{ translate:\.4px \.45px; \}/);assert.match(read[1],/75% \{ translate:-\.4px \.25px; \}/);
   assert.doesNotMatch(css,/\.beni-eye-(?:left|right) \{[^}]*animation:/);
 });
 
 test('idle listening and work expressions preserve capsule geometry and meaningful static reduced state',()=>{
-  const css=readFileSync(new URL('../src/beni.css',import.meta.url),'utf8'),base=css.match(/(?:^|\n)\.beni-eye-expression \{([^}]+)\}/),work='[data-beni-working="true"] .beni-eye-expression { scale:1 .82; }',listening='[data-beni-listening="true"] .beni-eye-expression { scale:1.08 1.12; }';
-  assert.ok(base);assert.match(base[1],/transform-box:view-box/);assert.match(base[1],/transform-origin:18\.075px 17\.85px/);assert.match(base[1],/scale:1 1/);assert.doesNotMatch(base[1],/animation:/);
+  const css=readFileSync(new URL('../src/beni.css',import.meta.url),'utf8'),base=css.match(/(?:^|\n)\.beni-eye-expression \{([^}]+)\}/),work='[data-beni-working="true"] .beni-eye-expression { scale:1 .78; }',listening='[data-beni-listening="true"] .beni-eye-expression { scale:1.10 1.18; }';
+  assert.ok(base);assert.match(base[1],/transform-box:view-box/);assert.match(base[1],/transform-origin:18\.075px 17\.85px/);assert.match(base[1],/scale:1 1/);assert.match(base[1],/animation:var\(--beni-expression-animation,none\)/);
   assert.ok(css.indexOf(work)>=0);assert.ok(css.indexOf(listening)>css.indexOf(work),'explicit listening expression wins when work also remains active');
+  const focus=css.match(/@keyframes beni-work-expression \{([\s\S]*?)\n\}/);assert.ok(focus);assert.match(focus[1],/0%,100% \{ scale:1 \.78; \}/);assert.match(focus[1],/35% \{ scale:1 \.68; \}/);assert.match(focus[1],/70% \{ scale:1 \.82; \}/);
   assert.match(css,/\[data-beni-ambient="true"\] \.beni-eye-expression \{ transition:scale 160ms ease-in-out; \}/);
   assert.doesNotMatch(css,/\[data-beni-(?:ready|urgent|speaking|visual)=[^\]]+\] \.beni-eye-expression/);
   const reduced=css.slice(css.indexOf('@media(prefers-reduced-motion:reduce)'));assert.match(reduced,/\.beni-sheet-life,\.beni-sheet-front,\.beni-eye-expression \{ transition:none!important; \}/);assert.doesNotMatch(reduced,/\.beni-eye-expression[^}]*scale\s*:/);
+});
+
+test('explicit listening holds its opposite gaze and disables competing scene clocks while retaining the blink',()=>{
+  const css=readFileSync(new URL('../src/beni.css',import.meta.url),'utf8'),gate=css.match(/\.beni-identity\[data-beni-ambient="true"\]\[data-beni-listening="true"\] \{([^}]+)\}/);assert.ok(gate);
+  for(const name of ['life','paper','upper','eye','expression'])assert.ok(gate[1].includes('--beni-'+name+'-animation:none;'));assert.doesNotMatch(gate[1],/--beni-blink-animation/);
+  assert.match(css,/\[data-beni-listening="true"\] \.beni-sheet-eyes \{ translate:-\.9px -\.1px; \}/);assert.match(css,/\[data-beni-pose="attentive"\]\[data-beni-listening="true"\] \.beni-sheet-life \{ transform:rotate\(12deg\); \}/);
+  const working=css.indexOf('[data-beni-working="true"] {'),listening=css.indexOf('[data-beni-listening="true"] {');assert.ok(working>=0&&listening>working);
 });
 
 test('explicit pause reduced motion and unknown state cancel owned finite gestures without new motion',()=>{

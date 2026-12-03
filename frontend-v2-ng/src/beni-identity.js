@@ -10,19 +10,28 @@
   function mark(doc,size){
     var svg=doc.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 32 40');svg.setAttribute('width',size);svg.setAttribute('height',size*1.25);svg.style.setProperty('--beni-mark-size',size+'px');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.setAttribute('shape-rendering','geometricPrecision');svg.setAttribute('data-beni-asset','living-sheet');svg.setAttribute('data-beni-artwork','upright-v2');svg.setAttribute('data-beni-asset-status','loading');svg.classList.add('beni-mark');
     function node(tag,attrs,parent,cls){var n=doc.createElementNS(NS,tag);Object.keys(attrs||{}).forEach(function(k){n.setAttribute(k,attrs[k]);});if(cls)n.classList.add(cls);if(parent)parent.append(n);return n;}
-    var defs=node('defs',{},svg),shadowID='beni-paper-contact-'+(++nextMark),clipID='beni-paper-clip-'+nextMark,gradient=node('radialGradient',{id:shadowID,cx:'50%',cy:'50%',r:'50%'},defs);
+    var defs=node('defs',{},svg),shadowID='beni-paper-contact-'+(++nextMark),clipID='beni-paper-clip-'+nextMark,upperClipID='beni-paper-upper-'+nextMark,lowerClipID='beni-paper-lower-'+nextMark,imageID='beni-paper-master-'+nextMark,gradient=node('radialGradient',{id:shadowID,cx:'50%',cy:'50%',r:'50%'},defs);
     node('stop',{offset:'0%','stop-color':'#000000','stop-opacity':'.32'},gradient);node('stop',{offset:'100%','stop-color':'#000000','stop-opacity':'0'},gradient);
     // Clip only the bitmap's alpha debris, never the eyes, accents or shadow.
     var clip=node('clipPath',{id:clipID,clipPathUnits:'userSpaceOnUse'},defs);
     node('path',{d:"M12.45732 3.0L10.45429 3.23917L9.52751 3.50823L8.8997 3.7773L8.1224 4.28553L7.52448 4.85355L6.80698 5.89991L6.41833 6.67721L5.82041 8.29159L5.1029 11.04203L4.3854 14.95841L3.90706 18.7253L3.6081 22.58189L3.51841 26.13951L3.6081 32.92591L3.72769 34.27123L3.90706 35.2279L4.08644 35.70624L4.47509 36.36395L4.98332 36.84229L5.52145 37.14125L6.14926 37.35052L6.71729 37.44021L8.98938 37.5L22.3828 37.41031L23.75802 37.32062L24.50542 37.11135L24.92396 36.90208L25.55178 36.36395L26.00022 35.55676L26.17959 34.77946L26.26928 33.55373L26.26928 26.82712L26.47855 23.17981L26.80741 20.63865L27.13627 18.96447L28.3919 14.33059L28.48159 13.16464L28.30221 12.35745L28.03315 11.81932L27.6146 11.2214L26.35897 9.81629L22.29311 5.81023L21.42613 5.03293L20.58904 4.40511L19.54268 3.83709L18.16746 3.38865L16.85204 3.17938L14.60984 3.0Z"},clip,'beni-paper-clip');
     node('ellipse',{cx:'16.1',cy:'38.1',rx:'12.8',ry:'1.1',fill:'url(#'+shadowID+')',opacity:'.38',stroke:'none'},svg,'beni-sheet-contact');
+    // Both copies share the unchanged master bitmap and outline. Their join
+    // is y26; a 1.2-unit overlap fully covers the antialiased clip edges.
+    // The upper overlap edge moves less than .079 units; the hinge stays fixed.
+    var upperClip=node('clipPath',{id:upperClipID,clipPathUnits:'userSpaceOnUse'},defs),lowerClip=node('clipPath',{id:lowerClipID,clipPathUnits:'userSpaceOnUse'},defs);
+    node('rect',{x:'0',y:'-4',width:'32',height:'30.6'},upperClip,'beni-upper-clip');
+    node('rect',{x:'0',y:'25.4',width:'32',height:'18.6'},lowerClip,'beni-lower-clip');
     var life=node('svg',{x:'0',y:'0',width:'32',height:'40',viewBox:'0 0 32 40',preserveAspectRatio:'none',overflow:'visible',focusable:'false'},svg,'beni-sheet-life');
     var paper=node('g',{},life,'beni-sheet-paper');
-    var image=node('image',{x:'0.22985268630849198',y:'-1.5441941074523395',width:'32.46707105719238',height:'43.2894280762565',preserveAspectRatio:'xMidYMid meet','clip-path':'url(#'+clipID+')'},paper,'beni-paper-image');
+    var image=node('image',{id:imageID,x:'0.22985268630849198',y:'-1.5441941074523395',width:'32.46707105719238',height:'43.2894280762565',preserveAspectRatio:'xMidYMid meet','clip-path':'url(#'+clipID+')'},defs,'beni-paper-image');
     image.addEventListener('load',function(){svg.setAttribute('data-beni-asset-status','ready');});
     image.addEventListener('error',function(){svg.setAttribute('data-beni-asset-status','error');});
     if(paperURL)image.setAttribute('href',paperURL);else svg.setAttribute('data-beni-asset-status','error');
-    var front=node('g',{transform:'translate(-1.6 -0.5)'},paper,'beni-sheet-front'),gaze=node('g',{},front,'beni-sheet-eyes'),expression=node('g',{},gaze,'beni-eye-expression'),blink=node('g',{},expression,'beni-eye-blink');
+    var lower=node('g',{},paper,'beni-paper-lower'),upper=node('g',{},paper,'beni-paper-upper');
+    node('use',{href:'#'+imageID,'clip-path':'url(#'+lowerClipID+')'},lower,'beni-paper-layer');
+    node('use',{href:'#'+imageID,'clip-path':'url(#'+upperClipID+')'},upper,'beni-paper-layer');
+    var front=node('g',{transform:'translate(-1.6 -0.5)'},upper,'beni-sheet-front'),gaze=node('g',{},front,'beni-sheet-eyes'),expression=node('g',{},gaze,'beni-eye-expression'),blink=node('g',{},expression,'beni-eye-blink');
     eyeContours.forEach(function(d,index){var eye=node('path',{d:d,fill:'#30302e',stroke:'none'},blink,'beni-sheet-eye');eye.classList.add(index===0?'beni-eye-left':'beni-eye-right');});
     // Presentation of actual work only: open rims keep the original eyes
     // visible. The frame moves with the paper, never with the gaze or blink.
@@ -32,7 +41,7 @@
     node('path',{d:'M17.21 17.45Q18.075 16.95 18.94 17.45M11.73 17.15L10.65 16.95M24.42 17.15L25.5 16.95'},glasses,'beni-glasses-bridge');
     // The raster already contains the real curl and shading. These are only
     // operational ready accents; there is no invented vector fold.
-    var ready=node('g',{},paper,'beni-sheet-ready');
+    var ready=node('g',{},upper,'beni-sheet-ready');
     node('path',{d:'M25.8 3L26.5 0.8M28.2 5.1L30.2 3.5M29.3 7.6L31.4 7.2'},ready,'beni-ready-rays');
     node('path',{d:'M18 3.1C20.4 3.6 20 7.9 21.2 9.7C22.3 10.8 26.9 10.9 28.2 13.2'},ready,'beni-ready-edge');
     return svg;
