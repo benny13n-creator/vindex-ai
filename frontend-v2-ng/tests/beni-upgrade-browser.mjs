@@ -60,6 +60,10 @@ export async function runUpgrade(o){
   await advance();check((await page.evaluate(()=>__upgradeProbe.notices)).length===1,'same version never repeats the visible notice');
   const afterNotice=await effects();check(JSON.stringify(afterNotice)===JSON.stringify(before),'foreground discovery and real saved edit start no TTS, model or business job');
   await page.locator('#beni-button').screenshot({path:join(SHOTS,'beni-upgrade-trigger.png')});await open();check(await page.locator('#beni-new-change').isHidden(),'opening acknowledges only the visual notice');
+  const coverage=page.locator('#beni-panel .beni-coverage'),coverageSummary=coverage.locator('summary'),mailboxScopeNode=coverage.locator('p.field__help');
+  await coverageSummary.click();await mailboxScopeNode.waitFor({state:'visible'});
+  const mailboxScope=await mailboxScopeNode.innerText();check(mailboxScope.includes('Ovaj pregled ne potvrđuje ažurnost email sandučeta.')&&mailboxScope.includes('Podešavanja → Integracije')&&!mailboxScope.includes('nije povezan'),'operational source check makes no mailbox connection or freshness claim and points to Integracije');
+  await coverageSummary.click();await mailboxScopeNode.waitFor({state:'hidden'});
   const readSaved=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/beni/items/'+cfg.review_item_id+'/read'&&r.request().postDataJSON().version===versionChanged.version);
   await card(cfg.review_item_id).locator('[data-beni-read]').click();const readResponse=await readSaved;check(readResponse.status()===200,'mark-read receives the actual selected-version POST acknowledgement');const readAck=await readResponse.json();check(readAck.id===cfg.review_item_id&&readAck.version===versionChanged.version&&readAck.read_version===versionChanged.version&&readAck.resolved===false,'mark-read persists the displayed version without resolving work');
   await card(cfg.review_item_id).filter({hasText:'Pročitana verzija'}).locator('[data-beni-read]:disabled').waitFor();await current();
