@@ -9,21 +9,27 @@ from scripts.r13_ci_lab import schema
 def test_lab_consumes_the_exact_complete_release_bytes(monkeypatch):
     monkeypatch.setenv('R13_LAB_SUITE', 'beni')
     chunks = list(schema.statements())
-    label, text = chunks[-1]
+    label, text = chunks[-2]
     assert label == 'S17_EXACT_RELEASE_PACKAGE'
     assert text.encode('utf-8') == release.package_bytes()
     assert not any('proposed_n07_atomic_source_decisions' in label for label, _ in chunks)
-    assert not any('151_' in label or '152_' in label for label, _ in chunks[:-1])
-    labels = [label for label, _ in chunks[:-1]]
+    assert not any('151_' in label or '152_' in label for label, _ in chunks[:-2])
+    labels = [label for label, _ in chunks[:-2]]
     assert schema.PROJECTION_LABEL in labels  # baseline, not hidden release delta
     from scripts.s17_beni_lab.upgrade_schema import baseline_fragments
     fragments = baseline_fragments()
     assert [label for label in labels if label.startswith('LAB_BASELINE_R6_')] == [x['label'] for x in fragments]
     for item in fragments:
-        assert (item['label'], item['sql']) in chunks[:-1]
+        assert (item['label'], item['sql']) in chunks[:-2]
     manifest = release.manifest()
     assert hashlib.sha256(text.encode()).hexdigest() == manifest['package_sha256']
     assert [x['path'] for x in manifest['files']] == list(release.FILES)
+    budget_label, budget_text = chunks[-1]
+    assert budget_label == schema.SPEECH_BUDGET_SOURCE
+    assert budget_text.encode('utf-8') == schema.speech_budget_bytes()
+    budget = schema.speech_budget_manifest()
+    assert budget['sha256'] == hashlib.sha256(budget_text.encode('utf-8')).hexdigest()
+    assert budget['bytes'] == len(budget_text.encode('utf-8'))
 
 
 def test_one_atomic_transaction_preflights_and_no_approval_installation():

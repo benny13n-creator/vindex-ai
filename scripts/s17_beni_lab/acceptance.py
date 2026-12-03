@@ -741,6 +741,10 @@ class Acceptance(unittest.TestCase):
         from scripts.s17_beni_lab.speech import verify
         verify(self, PROOF.setdefault('reference_speech', {}))
 
+    def test_19_monthly_speech_budget_native_roles_concurrency_and_restart(self):
+        from scripts.s17_beni_lab.speech import verify_budget
+        verify_budget(self, PROOF.setdefault('monthly_speech_budget', {}))
+
 
 EXPECTED = {
     'test_01_actual_tasks_project_without_beni_get', 'test_02_confirmed_rule_and_real_manual_intake',
@@ -755,6 +759,7 @@ EXPECTED = {
     'test_16_native_source_publication_ordering_rollback_and_timeouts',
     'test_17_pending_reject_preserves_terminal_review_history',
     'test_18_reference_speech_real_auth_source_and_revoke',
+    'test_19_monthly_speech_budget_native_roles_concurrency_and_restart',
 }
 
 
@@ -773,7 +778,7 @@ class Result(unittest.TestResult):
 
 if __name__ == '__main__':
     collected = unittest.defaultTestLoader.loadTestsFromTestCase(Acceptance)
-    assert {test._testMethodName for test in collected} == EXPECTED and len(EXPECTED) == 18
+    assert {test._testMethodName for test in collected} == EXPECTED and len(EXPECTED) == 19
     result = Result(); collected.run(result)
     passed = result.wasSuccessful() and result.testsRun == len(EXPECTED) and not result.skipped
     data = {'execution_class': 'REAL_AUTH_POSTGREST_POSTGRES_STORAGE_WITH_APP', 'status': 'S17_NATIVE_ACCEPTANCE_PASS' if passed else 'S17_NATIVE_ACCEPTANCE_FAIL',

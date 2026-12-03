@@ -11,6 +11,7 @@ on:
       - 'docs/implementation/s17-beni-release/**'
       - 'migrations/151_beni_operational_projection.sql'
       - 'migrations/152_n06_pending_publication.sql'
+      - 'migrations/153_beni_speech_monthly_budget.sql'
       - 'shared/beni*.py'
       - 'shared/eleven_speech_tts.py'
       - 'routers/beni.py'

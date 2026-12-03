@@ -1,8 +1,9 @@
 """Reference-only, default-deny speech for explicitly granted synthetic records.
 
 This is not a new permission engine or a confidential processing mode. The
-existing actor/matter checks remain authoritative. No business/read-state writes,
-usage debits, response persistence, retries, or processor fallback are performed.
+existing actor/matter checks remain authoritative. A server-only monthly source-
+character reservation precedes provider egress. No business/read-state writes,
+credit debits, response persistence, retries, refunds or fallback are performed.
 """
 from __future__ import annotations
 
@@ -25,6 +26,7 @@ from shared.eleven_speech_tts import (
     LANGUAGE_CODE, MAX_TEXT_CHARS,
 )
 from shared.beni_contract import fingerprint
+from shared.beni_speech_budget import BudgetExhausted, BudgetUnavailable, reserve_characters
 
 MAX_SELECTED_CHARS = 6000
 # Short existing playback segments bound the next source/permission check.
@@ -66,7 +68,13 @@ class SyntheticGrant(BaseModel):
 
 class SpeechDenied(HTTPException):
     def __init__(self, status: int, code: str):
-        super().__init__(status, {"code": code, "message": "Govor nije potvrđen. Tekst ostaje dostupan."})
+        messages = {
+            "SPEECH_MONTHLY_BUDGET_EXHAUSTED": "Mesečni opseg od 300.000 znakova za govor je iskorišćen. Tekst ostaje dostupan.",
+            "SPEECH_BUDGET_UNAVAILABLE": "Provera mesečnog opsega za govor nije dostupna. Tekst ostaje dostupan.",
+        }
+        headers = {"X-Vindex-Speech-Error": code} if code in messages else None
+        super().__init__(status, {"code": code, "message": messages.get(code,
+            "Govor nije potvrđen. Tekst ostaje dostupan.")}, headers=headers)
 
 
 @dataclass(frozen=True)
@@ -306,7 +314,26 @@ async def synthesize(supa, uid: str, request: SpeechAudioRequest, reauthorize) -
     before = await prepare(supa, uid, request)
     verify_expected(before, request)
     try:
-        data = await transport().synthesize(before["segments"][request.segment_index]["text"], before["locale"])
+        provider = transport()
+        provider.ensure_configured()  # Inert validation, before any budget reservation.
+    except ElevenSpeechError:
+        raise SpeechDenied(503, "SPEECH_PROVIDER_UNAVAILABLE") from None
+    segment = before["segments"][request.segment_index]["text"]
+    try:
+        await reserve_characters(supa, len(segment))
+    except BudgetExhausted:
+        raise SpeechDenied(429, "SPEECH_MONTHLY_BUDGET_EXHAUSTED") from None
+    except BudgetUnavailable:
+        raise SpeechDenied(503, "SPEECH_BUDGET_UNAVAILABLE") from None
+    # The DB wait can outlive a session, permission, source or processing grant.
+    # Keep a committed/ambiguous reservation; never refund or repeat it here.
+    await reauthorize()
+    reserved = await prepare(supa, uid, request)
+    verify_expected(reserved, request)
+    if reserved != before:
+        raise SpeechDenied(409, "SPEECH_CONTEXT_CHANGED")
+    try:
+        data = await provider.synthesize(segment, before["locale"])
     except ElevenSpeechError as exc:
         status = 504 if exc.code == "timeout" else 503
         raise SpeechDenied(status, "SPEECH_PROVIDER_UNAVAILABLE") from None

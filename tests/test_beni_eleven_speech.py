@@ -22,7 +22,7 @@ from slowapi.errors import RateLimitExceeded
 from slowapi import _rate_limit_exceeded_handler
 
 from routers import beni as routes
-from shared import beni, beni_speech as speech, expert_review, permissions
+from shared import beni, beni_speech as speech, beni_speech_budget as budget, expert_review, permissions
 from shared.eleven_speech_tts import ElevenSpeechConfig, ElevenSpeechTTS, SYNTHESIS_URL, MAX_TEXT_CHARS, VOICE, MODEL_ID
 from shared.beni_repository import SupabaseRepository
 from shared.rate import limiter, reset_limiter_state
@@ -92,7 +92,23 @@ def lab(monkeypatch):
     monkeypatch.setenv(speech.GRANTS_ENV, "[]")
     db = Store()
     state = SimpleNamespace(db=db, grants=[], users={}, calls=[], permission="allow", callback=None,
-                            provider_status=200, provider_timeout=False, debits=[], auth_calls=[])
+                            provider_status=200, provider_timeout=False, debits=[], auth_calls=[],
+                            budget_calls=[], budget_reserved=[], budget_callback=None, budget_error=None)
+    # Explicit service-boundary double only. Atomic monthly storage is qualified
+    # by the repository/native lab tests, never by this in-memory reservation.
+    async def reserve(supa, characters):
+        assert supa is db and type(characters) is int and 1 <= characters <= 400
+        state.budget_calls.append(characters)
+        if state.budget_callback:
+            result = state.budget_callback()
+            if asyncio.iscoroutine(result): await result
+        if state.budget_error == "exhausted": raise budget.BudgetExhausted()
+        if state.budget_error == "ambiguous": state.budget_reserved.append(characters)
+        if state.budget_error: raise budget.BudgetUnavailable()
+        state.budget_reserved.append(characters)
+        used = sum(state.budget_reserved)
+        return budget.Reservation("2026-12", used, characters, 300000, 300000 - used)
+    monkeypatch.setattr(speech, "reserve_characters", reserve)
     original_auth = routes.get_current_user
     async def auth(request: Request, credentials=None):
         name = request.headers.get("Authorization", "").removeprefix("Bearer ")
@@ -121,6 +137,7 @@ def lab(monkeypatch):
     monkeypatch.setattr(UsageService, "consume", debit)
     monkeypatch.setattr(UsageService, "refund", debit)
     async def provider(request):
+        assert state.budget_reserved, "Provider must follow a confirmed character reservation"
         assert str(request.url) == SYNTHESIS_URL and request.method == "POST"
         body = json.loads(request.content)
         assert set(body) == {"model_id", "language_code", "inputs", "settings"}
@@ -226,12 +243,13 @@ def test_actual_handlers_exact_reference_text_wav_no_business_mutation(lab, monk
     assert all(len(s["text"]) <= 400 and len(s["text"]) <= MAX_TEXT_CHARS for s in plan["segments"])
     assert plan["provider"] == "elevenlabs" and plan["endpoint"] == "api.elevenlabs.io"
     assert plan["region"] == "standard" and plan["locale"] == "sr" and plan["model"] == MODEL_ID
-    assert lab.calls == []
+    assert lab.calls == [] and lab.budget_calls == []
     response = audio(lab, ref, plan); assert response.status_code == 200, response.text
     assert response.content == wav() and response.headers["content-type"] == "audio/wav"
     no_store(response)
     assert lab.calls == [{"text": ref.text, "voice": VOICE}]
-    assert len(lab.auth_calls) == 4  # prepare, audio handler, before/after egress
+    assert len(lab.auth_calls) == 5  # prepare, audio handler, before reserve, after DB wait, after egress
+    assert lab.budget_calls == [len(ref.text)] and lab.budget_reserved == [len(ref.text)]
     unchanged(lab, before)
 
 
@@ -388,6 +406,7 @@ def test_provider_failures_are_safe_not_fallback_or_debit(lab, monkeypatch, stat
     lab.provider_status, lab.provider_timeout = status, timeout
     response = audio(lab, ref, plan)
     assert response.status_code == expected and len(lab.calls) == 1
+    assert lab.budget_calls == [len(ref.text)] and lab.budget_reserved == [len(ref.text)]
     assert "PRIVATE_PROVIDER_MARKER" not in response.text and "SYNTHETIC_DISABLED_KEY" not in response.text
     no_store(response); unchanged(lab, before)
 
@@ -426,7 +445,7 @@ def test_service_rechecks_auth_and_context_before_any_egress(lab, monkeypatch, c
         if change == "policy": ref.grant["policy_revision"] = "synthetic-v2"; approve(lab, monkeypatch)
     with pytest.raises(HTTPException):
         asyncio.run(speech.synthesize(lab.db, ref.uid, request, reauthorize))
-    assert lab.calls == []
+    assert lab.calls == [] and lab.budget_calls == []
 
 
 @pytest.mark.parametrize("text", [
@@ -529,4 +548,113 @@ def test_cancellation_during_provider_is_not_a_successful_audio_or_business_outc
     with pytest.raises(asyncio.CancelledError):
         asyncio.run(speech.synthesize(lab.db, ref.uid, request, reauthorize))
     assert len(lab.calls) == 1
+    assert lab.budget_calls == [len(ref.text)] and lab.budget_reserved == [len(ref.text)]
     unchanged(lab, before)
+
+
+@pytest.mark.parametrize("failure,status,code", [
+    ("exhausted", 429, "SPEECH_MONTHLY_BUDGET_EXHAUSTED"),
+    ("unavailable", 503, "SPEECH_BUDGET_UNAVAILABLE"),
+    ("timeout", 503, "SPEECH_BUDGET_UNAVAILABLE"),
+    ("malformed", 503, "SPEECH_BUDGET_UNAVAILABLE"),
+    ("ambiguous", 503, "SPEECH_BUDGET_UNAVAILABLE"),
+])
+def test_budget_boundary_denial_never_calls_provider_or_refunds(lab, monkeypatch, failure, status, code):
+    # Error labels are service-boundary doubles, not native DB execution proof.
+    ref = record(lab, kind="draft"); approve(lab, monkeypatch)
+    plan = prepare(lab, ref).json()
+    before = copy.deepcopy(lab.db.tables)
+    lab.budget_error = failure
+    response = audio(lab, ref, plan)
+    assert response.status_code == status and response.json()["detail"]["code"] == code
+    assert response.headers["x-vindex-speech-error"] == code
+    assert "Tekst ostaje dostupan." in response.json()["detail"]["message"]
+    assert "300.000" in response.text if failure == "exhausted" else "nije dostupna" in response.text
+    assert lab.budget_calls == [len(ref.text)] and lab.calls == []
+    assert lab.budget_reserved == ([len(ref.text)] if failure == "ambiguous" else [])
+    no_store(response); unchanged(lab, before)
+
+
+def test_missing_provider_configuration_never_reserves_monthly_characters(lab, monkeypatch):
+    ref = record(lab); approve(lab, monkeypatch); plan = prepare(lab, ref).json()
+    monkeypatch.setattr(speech, "transport", lambda: ElevenSpeechTTS(ElevenSpeechConfig("")))
+    response = audio(lab, ref, plan)
+    assert response.status_code == 503 and response.json()["detail"]["code"] == "SPEECH_PROVIDER_UNAVAILABLE"
+    assert "x-vindex-speech-error" not in response.headers
+    assert lab.budget_calls == [] and lab.budget_reserved == [] and lab.calls == []
+
+
+@pytest.mark.parametrize("outcome,status,code", [
+    ("sdk_timeout", 503, "SPEECH_BUDGET_UNAVAILABLE"),
+    ("malformed_result", 503, "SPEECH_BUDGET_UNAVAILABLE"),
+    ("exhausted", 429, "SPEECH_MONTHLY_BUDGET_EXHAUSTED"),
+])
+def test_real_budget_client_failure_stops_service_with_one_rpc_attempt(lab, monkeypatch, outcome, status, code):
+    # The actual budget client/validator executes against a controlled RPC double.
+    # This is not proof of PostgreSQL atomics, roles or calendar-month behavior.
+    ref = record(lab, kind="draft"); approve(lab, monkeypatch); plan = prepare(lab, ref).json()
+    attempts = []
+    class RPC:
+        def execute(self):
+            if outcome == "sdk_timeout": raise TimeoutError("PRIVATE_BUDGET_DIAGNOSTIC")
+            if outcome == "malformed_result": return SimpleNamespace(data={"allowed": True})
+            return SimpleNamespace(data={"allowed": False, "period": "2026-12", "used_characters": 300000,
+                "reserved_characters": 0, "limit": 300000, "remaining": 0})
+    def rpc(name, params):
+        attempts.append((name, params)); return RPC()
+    monkeypatch.setattr(lab.db, "rpc", rpc, raising=False)
+    monkeypatch.setattr(speech, "reserve_characters", budget.reserve_characters)
+    before = copy.deepcopy(lab.db.tables)
+    response = audio(lab, ref, plan)
+    assert response.status_code == status and response.json()["detail"]["code"] == code
+    assert response.headers["x-vindex-speech-error"] == code
+    assert attempts == [("beni_reserve_speech_characters", {"p_characters": len(ref.text)})]
+    assert lab.calls == [] and "PRIVATE_BUDGET_DIAGNOSTIC" not in response.text
+    unchanged(lab, before)
+
+
+@pytest.mark.parametrize("change", ["source", "matter", "auth", "permission", "policy", "disabled", "p_active"])
+def test_db_reservation_wait_rechecks_current_access_and_source_before_provider(lab, monkeypatch, change):
+    ref = record(lab, kind="draft"); approve(lab, monkeypatch); plan = prepare(lab, ref).json()
+    async def mutate_during_db_wait():
+        assert lab.calls == [] and lab.budget_reserved == []
+        if change == "source": lab.db.sources[(ref.uid, ref.matter)]["revision"] = 2
+        if change == "matter": lab.db.tables["predmeti"][0]["user_id"] = str(uuid4())
+        if change == "auth": lab.users.clear()
+        if change == "permission": lab.permission = "deny"
+        if change == "policy": ref.grant["policy_revision"] = "synthetic-v2"; approve(lab, monkeypatch)
+        if change == "disabled": monkeypatch.delenv("VINDEX_BENI_ELEVEN_TTS_ENABLED", raising=False)
+        if change == "p_active": monkeypatch.setattr(speech, "processing_active", lambda: True)
+    lab.budget_callback = mutate_during_db_wait
+    response = audio(lab, ref, plan)
+    assert response.status_code in (401, 403, 404, 409), response.text
+    assert lab.budget_calls == [len(ref.text)] and lab.budget_reserved == [len(ref.text)]
+    assert lab.calls == [] and lab.db.writes == [] and lab.debits == []
+    assert "x-vindex-speech-error" not in response.headers
+    no_store(response)
+
+
+@pytest.mark.parametrize("change", ["auth", "matter", "source", "grant", "permission", "disabled"])
+def test_unapproved_audio_request_has_no_budget_or_provider_effect(lab, monkeypatch, change):
+    ref = record(lab, kind="draft"); approve(lab, monkeypatch); plan = prepare(lab, ref).json()
+    if change == "auth": lab.users.clear()
+    if change == "matter": lab.db.tables["predmeti"][0]["user_id"] = str(uuid4())
+    if change == "source": lab.db.sources[(ref.uid, ref.matter)]["revision"] = 2
+    if change == "grant": ref.grant["text_sha256"] = "0" * 64; approve(lab, monkeypatch)
+    if change == "permission": lab.permission = "deny"
+    if change == "disabled": monkeypatch.delenv("VINDEX_BENI_ELEVEN_TTS_ENABLED", raising=False)
+    response = audio(lab, ref, plan)
+    assert response.status_code in (401, 403, 404, 409), response.text
+    assert lab.budget_calls == [] and lab.budget_reserved == [] and lab.calls == []
+    assert lab.db.writes == [] and lab.debits == []
+
+
+def test_budget_counts_exact_source_codepoints_including_whitespace_not_utf8_bytes(lab, monkeypatch):
+    text = "SYNTHETIC Ћирилица ђчћшж. " + "\U0001f4c4" * 330 + " \n"
+    ref = record(lab, kind="draft", text=text); approve(lab, monkeypatch)
+    plan = prepare(lab, ref).json()
+    assert len(text.encode("utf-8")) > len(text) and len(text) <= 400
+    response = audio(lab, ref, plan)
+    assert response.status_code == 200
+    assert lab.budget_calls == [len(text)] and lab.budget_reserved == [len(text)]
+    assert lab.calls == [{"text": text, "voice": VOICE}]

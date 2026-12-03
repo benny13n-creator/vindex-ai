@@ -411,7 +411,29 @@ if os.environ.get('VX_S16_GATE') == 'voice.htmlaudio':
         resolved=asyncio.run(_speech.resolve(BAZA,_voice_a,_speech.SpeechReference(**ref)))
         _voice_grants.append({'classification':'SYNTHETIC','processor':'elevenlabs','user_id':_voice_a,'matter_id':resolved.matter_id,'kind':resolved.kind,'reference_id':resolved.reference_id,'revision':resolved.revision,'text_sha256':resolved.text_sha256,'locale':'sr','policy_revision':'browser.synthetic.v1'})
     os.environ[_speech.GRANTS_ENV]=json.dumps(_voice_grants)
-    _voice_state={'provider_calls':[],'provider_error':False}
+    _voice_state={'provider_calls':[],'provider_error':False,'budget_used':0,'budget_reservations':[]}
+    # TEST ONLY storage acknowledgement for the actual monthly-budget RPC client.
+    # No handler/policy/source replacement, production fallback, real DB atomics,
+    # Europe/Berlin calendar or distributed-concurrency proof is provided here.
+    _voice_original_rpc=BAZA.rpc
+    _voice_budget_lock=threading.Lock()
+    def _voice_rpc(name,params):
+        if name!='beni_reserve_speech_characters':return _voice_original_rpc(name,params)
+        assert set(params)=={'p_characters'} and type(params['p_characters']) is int
+        amount=params['p_characters']
+        assert 1<=amount<=400
+        class BudgetRPC:
+            def execute(self):
+                with _voice_budget_lock:
+                    allowed=_voice_state['budget_used']+amount<=300000
+                    if allowed:
+                        _voice_state['budget_used']+=amount
+                        _voice_state['budget_reservations'].append({'characters':amount,'used_characters':_voice_state['budget_used']})
+                    return types.SimpleNamespace(data={'allowed':allowed,'period':'2026-12',
+                        'used_characters':_voice_state['budget_used'],'reserved_characters':amount if allowed else 0,
+                        'limit':300000,'remaining':300000-_voice_state['budget_used']})
+        return BudgetRPC()
+    mp.setattr(BAZA,'rpc',_voice_rpc)
     _voice_before=len(BAZA.tabele['staging_memory'])
     _voice_metadata={r['id']:copy.deepcopy(r['quality_detail']) for r in BAZA.tabele['staging_memory'] if r['id']==_voice_question['staging_id']}
     _voice_buffer=io.BytesIO()
@@ -432,12 +454,14 @@ if os.environ.get('VX_S16_GATE') == 'voice.htmlaudio':
         assert body['inputs'][0]['voice_id']==VOICE
         text=body['inputs'][0]['text']
         assert isinstance(text,str) and 0<len(text)<=400
+        assert len(_voice_state['budget_reservations'])>len(_voice_state['provider_calls'])
+        assert _voice_state['budget_reservations'][-1]['characters']==len(text)
         _voice_state['provider_calls'].append({'text_sha256':hashlib.sha256(text.encode('utf-8')).hexdigest(),'voice':VOICE,'locale':LANGUAGE_CODE,'endpoint':request.url.host})
         return httpx.Response(503 if _voice_state['provider_error'] else 200,headers={'Content-Type':'audio/wav'},stream=_VoiceAudio(_voice_wav))
     mp.setattr(_speech,'transport',lambda:ElevenSpeechTTS(ElevenSpeechConfig('SYNTHETIC_DISABLED_KEY'),httpx.MockTransport(_voice_provider)))
     @api.app.get('/__voice/state',include_in_schema=False)
     async def _voice_readback():
-        return {'class':'REAL_APP_HTTP_CSP_AND_SPEECH_RESOLVER_WITH_SYNTHETIC_AUTH_STORAGE_MODEL_ELEVEN_TRANSPORT','run_id':RUN_ID,'actor_id':_voice_a,'other_actor_id':_voice_b,'matter_id':_voice_matter,'other_matter_id':_voice_other,'question_item_id':_voice_question_row['id'],'review_item_id':_voice_review['id'],'draft_id':_voice_refs[-1]['reference_id'],'draft_revision':_voice_refs[-1]['expected_revision'],'provider_calls':_voice_state['provider_calls'],'staging_rows_before':_voice_before,'staging_rows_now':len(BAZA.tabele['staging_memory']),'external_attempts':list(SPOLJNI_POKUSAJI)}
+        return {'class':'REAL_APP_HTTP_CSP_AND_SPEECH_RESOLVER_WITH_SYNTHETIC_AUTH_STORAGE_MODEL_ELEVEN_TRANSPORT','run_id':RUN_ID,'actor_id':_voice_a,'other_actor_id':_voice_b,'matter_id':_voice_matter,'other_matter_id':_voice_other,'question_item_id':_voice_question_row['id'],'review_item_id':_voice_review['id'],'draft_id':_voice_refs[-1]['reference_id'],'draft_revision':_voice_refs[-1]['expected_revision'],'provider_calls':_voice_state['provider_calls'],'budget_transport':'SYNTHETIC_IN_MEMORY_RPC_ACK_ONLY','budget_reservations':_voice_state['budget_reservations'],'budget_used':_voice_state['budget_used'],'staging_rows_before':_voice_before,'staging_rows_now':len(BAZA.tabele['staging_memory']),'external_attempts':list(SPOLJNI_POKUSAJI)}
     @api.app.post('/__voice/control/{mode}',include_in_schema=False)
     async def _voice_control(mode:str):
         if mode in ('revoke','restore'):

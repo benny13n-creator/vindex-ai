@@ -63,6 +63,10 @@
       try{r=await request(function(signal){return o.audio(body,{signal:signal,context:context});},50000);}catch(e){if(mine===epoch)fail('Govor nije dostupan. Tekst ostaje dostupan.',false);return;}
       if(mine!==epoch)return;
       if(!current(mine)){fail('Govor je zaustavljen: kontekst nije potvrđen.',true);return;}
+      if(r&&!r.ok&&r.greska){
+        if(r.status===429&&r.greska.kod==='SPEECH_MONTHLY_BUDGET_EXHAUSTED'){fail('Mesečni opseg od 300.000 znakova za govor je iskorišćen. Tekst ostaje dostupan.',false);return;}
+        if(r.status===503&&r.greska.kod==='SPEECH_BUDGET_UNAVAILABLE'){fail('Provera mesečnog opsega za govor nije dostupna. Tekst ostaje dostupan.',false);return;}
+      }
       if(!r||!r.ok||!r.blob||r.blob.type!=='audio/wav'||!r.blob.size||r.blob.size>4*1024*1024){fail('Govor nije potvrđen. Tekst ostaje dostupan.',true);return;}
       try{
         audio=new Audio();url=urls.createObjectURL(r.blob);audio.preload='none';audio.src=url;

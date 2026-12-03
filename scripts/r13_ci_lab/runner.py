@@ -538,6 +538,12 @@ def execute():
                 upgrade_runtime.switch(sys.modules[__name__], s, old=True)
                 upgrade_runtime.phase(sys.modules[__name__], s, 'A')
                 sql(s, release.decode('utf-8'))
+                # Separate, exact additive migration; never modify/rebuild the
+                # already released151/152 bytes or hide a lab-only budget RPC.
+                from scripts.r13_ci_lab.schema import speech_budget_bytes, speech_budget_manifest
+                budget_sql = speech_budget_bytes()
+                save(f'speech-budget-schema-c{cycle}.json', speech_budget_manifest())
+                sql(s, budget_sql.decode('utf-8'))
                 assert service_ready(s, 'rest'), 'Exact release schema not visible through REST'
                 upgrade_runtime.phase(sys.modules[__name__], s, 'B')
                 upgrade_runtime.switch(sys.modules[__name__], s, old=False)

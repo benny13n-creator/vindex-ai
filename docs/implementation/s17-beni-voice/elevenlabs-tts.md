@@ -27,6 +27,16 @@ one frozen synthetic status. The operator confirmed audible, understandable
 speech and both negations. Its seeded draft and synthetic Auth/store boundary
 do not prove the full Beni panel lifecycle or production authorization parity.
 
+A later bounded server API run covered all twelve frozen samples in four
+ordered segments. The founder listened to the complete actual output and
+confirmed understandable, professional speech, intact critical negations,
+names, identifiers, date, times and amounts, and no skipped/repeated content.
+Two explicit short replays then verified keyboard pause/resume/stop and active
+local-session logout on actual HTMLAudio playback. The total was six calls and
+2,351 source characters. This remains a private synthetic Auth/store/saved-draft
+shell, separate from real-backend CI and deployed-application listening. The
+approved headed Windows in-app browser was tested; phone/PWA sound is not claimed.
+
 ## Fixed server transport
 
 - Existing HTTPX dependency; no new SDK or installation.
@@ -74,8 +84,38 @@ inert and default-deny. The server requires:
 Unknown/malformed policy fails before egress. Azure or Google flags/grants
 cannot authorize ElevenLabs. The stricter processing mode continues to reject
 this cloud path. No new RBAC, global feature framework, table or migration is
-introduced. Speech does not create work, mark read, approve, send, index or
+introduced by the processor grant itself. The monthly budget below has its
+own isolated schema proposal. Speech does not create work, mark read, approve, send, index or
 debit Vindex credits. ElevenLabs usage would consume its own provider credits.
+
+## Application-wide monthly character ceiling
+
+The founder requested a maximum of **300,000 source characters per calendar
+month**, shared by all Beni speech users. The database derives the month in
+`Europe/Berlin`. Every code point, including spaces and line breaks, counts.
+This is not an LLM-token count or a provider-credit conversion.
+
+`migrations/153_beni_speech_monthly_budget.sql` is a separate additive proposal,
+not a production migration approval. It stores only a month and an aggregate
+reserved-character count, with no actor, matter, text or audio. Only the
+intended server role may execute its bounded reservation RPC; clients cannot
+read, reset or write the table. It changes neither 151/152 nor Vindex billing.
+
+The actual service reserves each exact segment atomically before synthesis,
+after source/permission/processor/configuration checks, then checks the current
+source and rights again after the database wait. Parallel workers share the
+same ceiling. An exhausted budget blocks synthesis; missing/unknown storage
+fails closed. There is no memory fallback, automatic retry or automatic refund
+of an ambiguous reservation. Provider failures and stopped playback do not
+return reserved capacity: the ceiling bounds attempted preparation, not only
+words the listener finished hearing. Reservation time determines the month.
+Previous-month totals remain intact; a new month gets its own aggregate.
+
+Provider-key credit caps are a separate financial safeguard. Their conversion
+and billing-cycle reset are not presented as an application character counter.
+Raising a ceiling does not buy credits, renew a cancelled plan or enable top-up.
+The new schema must be explicitly approved and applied before speech activation;
+there is no startup migration or silent no-budget execution path.
 
 ## Playback and privacy
 
@@ -109,8 +149,8 @@ does not receive PASS.
 
 Any further server evaluation requires a privately provisioned scoped,
 expiring synthesis key with a verified credit cap and no top-up. Never send it
-in chat, Git, public CI or evidence. The single-sample API probe does not close
-native pause/resume/context tests or the target-backend and deployed-app gates.
+in chat, Git, public CI or evidence. Native corpus/pause/resume/stop/local-logout
+proof is separate from real-backend, active-context and deployed-app gates.
 Do not enable access to real records or deploy on this preparation alone.
 Production processing, spending limits, configuration,
 review/CI and real deployed-app listening need their concrete release scope.

@@ -148,9 +148,13 @@ class ElevenSpeechTTS:
         self._config = config
         self._transport = transport
 
-    async def synthesize(self, text: str, locale: str = LANGUAGE_CODE) -> bytes:
+    def ensure_configured(self) -> None:
+        """Inert preflight before reserving the application's character budget."""
         if not self._config.api_key:
             raise ElevenSpeechError("configuration")
+
+    async def synthesize(self, text: str, locale: str = LANGUAGE_CODE) -> bytes:
+        self.ensure_configured()
         body = _request_body(text, locale)
         headers = {
             "xi-api-key": self._config.api_key,
