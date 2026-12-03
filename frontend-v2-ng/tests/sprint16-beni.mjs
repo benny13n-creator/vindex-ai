@@ -2,6 +2,7 @@ import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {runRules,addManual} from './sprint15-rules.mjs';
 export async function runBeni(o){
+  if(o.gate==='beni.upgrade'){const {runUpgrade}=await import('./beni-upgrade-browser.mjs');return runUpgrade(o);}
   if(o.gate==='voice.htmlaudio'){const {runAudio}=await import('./beni-audio-browser.mjs');return runAudio(o);}
   if(o.gate.startsWith('17.sheet.')){const {runLivingSheet}=await import('./sprint17-living-sheet.mjs');return runLivingSheet(o);}
   if(o.gate.startsWith('16A.')){const {runVisual}=await import('./sprint16a-visual.mjs');return runVisual(o);}
@@ -37,7 +38,7 @@ export async function runBeni(o){
     check(await page.locator('#beni-panel').getAttribute('open')!==null,'cancelled navigation keeps panel');await close();check(await page.locator('#nc-tekst').inputValue()===exact+'\nS16 UNSAVED; zadržati.','cancelled navigation keeps text');
     await page.locator('#nc-tekst').fill(exact);await open();
     const sourceResponse=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/action')&&new URL(r.url()).searchParams.get('kind')==='source');
-    await page.locator('[data-state="READY_FOR_REVIEW"] [data-beni-action="source"]').click();const source=(await (await sourceResponse).json());
+    const sourceControl=page.locator('[data-state="READY_FOR_REVIEW"] [data-beni-action="source"]');check(await sourceControl.getAttribute('aria-label')==='Otvori izvor'&&await sourceControl.getAttribute('title')==='Otvori izvor'&&(await sourceControl.textContent()).trim()==='','source icon retains its accessible name and title');await sourceControl.click();const source=(await (await sourceResponse).json());
     await page.locator('#dok-lista [data-dok="'+source.document_id+'"][aria-current="true"]').waitFor();await page.locator('#dok-tekst').filter({hasText:/S04|N10|SYNTHETIC/}).waitFor();
     await page.screenshot({path:join(SHOTS,'beni-exact-source-navigation.png'),fullPage:true});
     const delivered=await addManual(page,fixture,BASE);const task=delivered.preparation.staging_id;

@@ -27,7 +27,7 @@ def run():
     from tiktoken.load import read_file_cached
     lock=json.loads((ROOT/'scripts/r13_ci_lab/sources.json').read_text())['tokenizer']
     read_file_cached(lock['url'],lock['sha256'])
-    scenarios=[('client','16.14','client'),('expert','16.14','expert'),('court','16.14','court'),('context','16.13','client'),('a11y','16A.8','client'),('motion','16A.5','client'),('touch','16A.6','client'),('audio','voice.htmlaudio','client')]
+    scenarios=[('client','16.14','client'),('expert','16.14','expert'),('court','16.14','court'),('context','16.13','client'),('a11y','16A.8','client'),('motion','16A.5','client'),('touch','16A.6','client'),('audio','voice.htmlaudio','client'),('upgrade','beni.upgrade','client')]
     rc=0
     try:
         for label,scenario,kind in scenarios:
@@ -69,7 +69,13 @@ def run():
             assert value['eleven_quality']=='NOT_TESTED_SYNTHETIC_TONE_ONLY'
             assert value['class']=='REAL_APP_HTTP_CSP_AND_SPEECH_RESOLVER_WITH_SYNTHETIC_AUTH_STORAGE_MODEL_ELEVEN_TRANSPORT'
             print('S17_SYNTHETIC '+json.dumps({'file':'audio-browser/audio-browser-proof.json','data':value}),flush=True)
-        for name in ['context-browser/beni-context-B-late-A-discarded.png','touch-browser/mobile-editor-save-visible.png','audio-browser/audio-desktop-real-app.png','audio-browser/audio-error-visible.png','audio-browser/audio-multisegment-second-active.png','audio-browser/audio-390-real-panel.png','audio-browser/audio-390-panel-top.png']:
+        upgrade_proof=e/'upgrade-browser/beni-upgrade-proof.json'
+        if upgrade_proof.is_file():
+            value=json.loads(upgrade_proof.read_text(encoding='utf-8'))
+            assert value['quality']=='NOT_TESTED_SYNTHETIC_TONE_ONLY'
+            assert value['class']=='ACTUAL_APP_FOREGROUND_REFRESH_WITH_SYNTHETIC_AUTH_STORE_MODEL_TTS'
+            print('S17_SYNTHETIC '+json.dumps({'file':'upgrade-browser/beni-upgrade-proof.json','data':value}),flush=True)
+        for name in ['context-browser/beni-context-B-late-A-discarded.png','touch-browser/mobile-editor-save-visible.png','audio-browser/audio-desktop-real-app.png','audio-browser/audio-error-visible.png','audio-browser/audio-multisegment-second-active.png','audio-browser/audio-390-real-panel.png','audio-browser/audio-390-panel-top.png','upgrade-browser/beni-upgrade-trigger.png','upgrade-browser/beni-upgrade-desktop.png','upgrade-browser/beni-upgrade-working-back.png','upgrade-browser/beni-upgrade-390.png','upgrade-browser/beni-upgrade-quiet-playing.png','upgrade-browser/beni-upgrade-unknown-cleared.png']:
             p=e/name
             if p.is_file():
                 blob=p.read_bytes();encoded=base64.b64encode(blob).decode();parts=[encoded[i:i+24000] for i in range(0,len(encoded),24000)]

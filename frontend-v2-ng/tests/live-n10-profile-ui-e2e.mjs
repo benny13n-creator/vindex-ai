@@ -59,7 +59,9 @@ Object.assign(env, {
   VX_SPRINT09:process.env.VX_SPRINT09||'',VX_TEST_ARTIFACTS:process.env.VX_TEST_ARTIFACTS||'artifacts/sprint08',
   VX_S14_HOLD:process.env.VX_S14_HOLD||'',
   VX_S15_GATE:process.env.VX_S15_GATE||'',
-  VX_S16_GATE:process.env.VX_S16_GATE||'',VX_S16_DB:process.env.VX_S16_DB||'',
+  // The upgrade scenario reuses the existing actual-app voice fixture. Only
+  // the Python fixture selector is mapped; the browser gate remains distinct.
+  VX_S16_GATE:process.env.VX_S16_GATE==='beni.upgrade'?'voice.htmlaudio':process.env.VX_S16_GATE||'',VX_S16_DB:process.env.VX_S16_DB||'',
   N10_RUN_ID: RUN_ID, VX_SPRINT08: process.env.VX_SPRINT08 || "", VX_SPRINT07: process.env.VX_SPRINT07 || "", S07_OUTPUT_DIR: SHOTS, VX_SPRINT06: process.env.VX_SPRINT06 || "", VX_SPRINT05: process.env.VX_SPRINT05 || "", VX_SPRINT04: process.env.VX_SPRINT04 === "1" ? "1" : "",
 });
 const pyVersion = spawnSync(PY, ["--version"], { cwd: REPO, env, encoding: "utf8" });
@@ -135,7 +137,7 @@ try {
   await page.goto(`${BASE}/app#/predmeti/${fixture.predmet_id}`);
   await page.locator("#tab-pitanje").waitFor({ state: "visible" });
   await page.locator("#tab-pitanje").click();
-  if (process.env.VX_SPRINT04 === "1" && process.env.VX_SPRINT07 !== "1" && !process.env.VX_SPRINT08 && process.env.VX_S16_GATE !== 'voice.htmlaudio') {
+  if (process.env.VX_SPRINT04 === "1" && process.env.VX_SPRINT07 !== "1" && !process.env.VX_SPRINT08 && !['voice.htmlaudio','beni.upgrade'].includes(process.env.VX_S16_GATE)) {
     const inputs=process.env.VX_SPRINT06==="1" ? [{name:"s06-synthetic-notice.pdf",base64:fixture.s04_pdf_base64},{name:"s06-synthetic-material.pdf",base64:fixture.s05_pdf_base64}] : process.env.VX_SPRINT05==="1" ? [{name:"s05-nalaz.pdf",base64:fixture.s04_pdf_base64},{name:"s05-dokaz.pdf",base64:fixture.s05_pdf_base64}] : [{name:"s04-synthetic.pdf",base64:fixture.s04_pdf_base64}];
     for(const input of inputs){
     const pdf=Buffer.from(input.base64,"base64");
