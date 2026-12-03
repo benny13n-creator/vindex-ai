@@ -318,13 +318,17 @@ test('idle listening and work expressions preserve capsule geometry and meaningf
   const reduced=css.slice(css.indexOf('@media(prefers-reduced-motion:reduce)'));assert.match(reduced,/\.beni-sheet-life,\.beni-sheet-front,\.beni-eye-expression \{ transition:none!important; \}/);assert.doesNotMatch(reduced,/\.beni-eye-expression[^}]*scale\s*:/);
 });
 
-test('explicit listening keeps the reference gaze and a small foot-anchored nod while retaining the blink',()=>{
+test('explicit listening adds a foot-anchored lean and small nod while retaining the reference gaze and blink',()=>{
   const css=readFileSync(new URL('../src/beni.css',import.meta.url),'utf8'),gate=css.match(/\.beni-identity\[data-beni-ambient="true"\]\[data-beni-listening="true"\] \{([^}]+)\}/),nod=css.match(/@keyframes beni-listening-nod \{([\s\S]*?)\n\}/),paper=css.match(/(?:^|\n)\.beni-sheet-paper\s*\{([^}]+)\}/);assert.ok(gate&&nod&&paper);
   for(const name of ['life','upper','eye','expression'])assert.ok(gate[1].includes('--beni-'+name+'-animation:none;'));assert.doesNotMatch(gate[1],/--beni-blink-animation/);
   assert.match(gate[1],/--beni-paper-animation:beni-listening-nod 3\.8s ease-in-out infinite/);
   assert.match(nod[1],/0%,18%,70%,100% \{ scale:1 1; \}/);assert.match(nod[1],/36%,44% \{ scale:1 \.975; \}/);assert.doesNotMatch(nod[1],/rotate|translate|skew|scaleX/);
   assert.match(paper[1],/transform-origin:16px 37\.5px/);assert.match(paper[1],/rotate:0deg; scale:1 1/);
   const nodY=y=>37.5+(y-37.5)*.975;assert.equal(nodY(37.5),37.5);assert.ok(nodY(3)-3>.86&&nodY(3)-3<.87);
+  const lean=css.match(/(?:^|\n)\.beni-identity\[data-beni-listening="true"\] \.beni-sheet-life \{([^}]+)\}/);assert.ok(lean);assert.match(lean[1],/transform-origin:16px 37\.5px; transform:skewX\(-6deg\)/);
+  const shearX=(x,y)=>x+(y-37.5)*Math.tan(-6*Math.PI/180);for(const x of [3,16,29])assert.equal(shearX(x,37.5),x);assert.ok(shearX(16,3)-16>3.6&&shearX(16,3)-16<3.7);
+  // This static explicit-listening selector also applies when ambient motion is paused or reduced.
+  assert.equal((css.match(/transform:skewX\(-6deg\)/g)||[]).length,1);const reduced=css.slice(css.indexOf('@media(prefers-reduced-motion:reduce)'));assert.doesNotMatch(reduced,/\.beni-sheet-life[^{}]*\{[^}]*(?:transform|transform-origin)\s*:/);
   assert.match(css,/\[data-beni-listening="true"\] \.beni-sheet-eyes \{ translate:0px 0px; \}/);assert.doesNotMatch(css,/\[data-beni-listening="true"\][^{]*\.beni-sheet-life\s*\{[^}]*rotate/);
   const working=css.indexOf('[data-beni-working="true"] {'),listening=css.indexOf('[data-beni-listening="true"] {');assert.ok(working>=0&&listening>working);
 });

@@ -90,6 +90,7 @@
 /* Own the inner viewport's rest geometry and paint: the global SVG icon
    defaults must not resize or outline this character when motion is off. */
 .beni-sheet-life { x:0; y:0; width:32px; height:40px; fill:inherit; stroke:none; transform-box:view-box; transform-origin:16px 20px; transform:rotate(0deg); animation:var(--beni-life-animation,none); }
+.beni-identity[data-beni-listening="true"] .beni-sheet-life { transform-origin:16px 37.5px; transform:skewX(-6deg); }
 .beni-sheet-paper { transform-box:view-box; transform-origin:16px 37.5px; rotate:0deg; scale:1 1; animation:var(--beni-paper-animation,none); }
 .beni-paper-upper { transform-box:view-box; transform-origin:16px 26px; transform:skewX(0deg); animation:var(--beni-upper-animation,none); }
 .beni-sheet-eyes { fill:#30302e; stroke:none; translate:0px 0px; animation:var(--beni-eye-animation,none); }
