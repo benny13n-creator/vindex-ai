@@ -74,8 +74,10 @@ class TokenContext:
     kind: str
 
     def aad(self):
-        gmail_receipt = self.provider == "gmail" and self.kind == "gmail_form_post_receipt"
-        if self.provider not in _PROVIDERS or (self.kind not in {"credentials", "pkce_verifier"} and not gmail_receipt):
+        gmail_context = self.provider == "gmail" and self.kind in {
+            "gmail_form_post_receipt", "gmail_inbox_preview", "gmail_inbox_page",
+        }
+        if self.provider not in _PROVIDERS or (self.kind not in {"credentials", "pkce_verifier"} and not gmail_context):
             raise MailboxSecurityError("MAILBOX_TOKEN_UNAVAILABLE")
         if not isinstance(self.user_id, str) or not self.user_id or not isinstance(self.connection_id, str) or not self.connection_id:
             raise MailboxSecurityError("MAILBOX_TOKEN_UNAVAILABLE")

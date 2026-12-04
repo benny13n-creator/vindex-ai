@@ -171,7 +171,7 @@ async function ready(e) {
 test('only an explicit click on an active Gmail connection may show directions; reading needs a second click', async () => {
   const e = environment();
   await e.open(trialListing());
-  assert.equal(e.calls.length, 1); assert.deepEqual(clone(e.calls[0].options.parametri), {single_test: '1'});
+  assert.equal(e.calls.length, 1); assert.deepEqual(clone(e.calls[0].options.parametri), {single_test: '1', inbox_auto: '1'});
   const endpoint = '/api/mailboxes/connections/' + CID + '/test-message';
   assert.ok(!action(e, readTrial));
   e.reply({state: 'ready', subject: trialSubject}); await action(e, openTrial).emit('click');
@@ -275,4 +275,97 @@ test('leaving the tab clears a displayed message and returning never reloads its
   assert.doesNotMatch(e.get('connections').textContent, /jednokratni sadržaj/);
   assert.ok(!action(e, readTrial)); assert.equal(e.calls.length, 3);
   e.close();
+});
+
+const inboxListing = (value = connection()) => ({...list(true, [value]), inbox_auto_connection_id: CID});
+const inboxState = (state, issue = null) => ({state, issue, last_checked_at: null, skipped_count: 0});
+const inboxEndpoint = '/api/mailboxes/connections/' + CID + '/inbox-auto';
+const inboxButton = (e, text) => e.get('inbox').querySelectorAll('button').find(b => b.textContent === text);
+const exampleMail = {subject: 'A & B', text: '<b>Običan tekst</b>', received_at: '2026-12-04T12:00:00Z', availability: 'text'};
+async function openInbox(e, value, listing = inboxListing()) {
+  e.reply(listing); e.reply(value); e.controller.otvori(); await e.flush();
+}
+test('automatic Inbox controls require an explicit capability; opening status never fetches mail text', async () => {
+  const e = environment(); await e.open(trialListing()); assert.ok(e.get('inbox').hidden);
+  assert.equal(e.calls.length, 1);
+  assert.equal(e.pure.validListing({...inboxListing(), single_test_connection_id: CID}), true);
+  for (const bad of [null, 1, '22222222-3333-4444-aaaa-444444444444']) {
+    assert.equal(e.pure.validListing({...inboxListing(), inbox_auto_connection_id: bad}), false);
+  }
+  await openInbox(e, inboxState('off'));
+  assert.ok(!e.get('inbox').hidden); assert.ok(inboxButton(e, 'Uključi automatsko čitanje'));
+  assert.ok(!inboxButton(e, 'Prikaži primljene poruke')); assert.equal(e.calls.at(-1).path, inboxEndpoint);
+  assert.deepEqual(clone(e.calls.at(-2).options.parametri), {single_test: '1', inbox_auto: '1'});
+  const done = e.defer(), enable = inboxButton(e, 'Uključi automatsko čitanje');
+  const firstClick = enable.emit('click'); await enable.emit('click');
+  assert.equal(e.calls.filter(c => c.method === 'send').length, 1);
+  assert.equal(e.calls.at(-1).path, inboxEndpoint); assert.deepEqual(clone(e.calls.at(-1).options.telo), {action: 'enable'});
+  assert.doesNotMatch(e.get('inbox').textContent, /čitanje je uključeno/);
+  done({ok:true, status:200, podaci:inboxState('active')}); await firstClick;
+  assert.match(e.get('inbox').textContent, /Prva provera još nije potvrđena/);
+  assert.ok(inboxButton(e, 'Prikaži primljene poruke'));
+  assert.ok(!e.calls.some(c=>c.path.endsWith('/messages'))); e.close();
+});
+
+test('previews are fetched only on owner clicks, paged by server cursor, rendered as inert text, then cleared', async()=>{
+  const e=environment(); await openInbox(e, {...inboxState('active'), last_checked_at:'2026-12-04T13:00:00+00:00'});
+  assert.match(e.get('inbox').textContent, /Poslednja uspešna provera/);
+  e.reply({messages:[exampleMail], next_cursor:'2026-12-04T12:00:00Z_fixture'});
+  await inboxButton(e,'Prikaži primljene poruke').emit('click');
+  assert.equal(e.calls.at(-1).path,inboxEndpoint+'/messages'); assert.equal(e.calls.at(-1).options.parametri,undefined);
+  assert.ok(e.get('inbox').textContent.includes(exampleMail.text));
+  e.reply({messages:[{...exampleMail,subject:'Ograničen tekst',text:'deo',availability:'limited'},
+    {...exampleMail,subject:'Bez teksta',text:'',availability:'unavailable'}],next_cursor:null});
+  await inboxButton(e,'Starije poruke').emit('click');
+  assert.deepEqual(clone(e.calls.at(-1).options.parametri), {cursor:'2026-12-04T12:00:00Z_fixture'});
+  assert.ok(!e.get('inbox').textContent.includes(exampleMail.text)); assert.match(e.get('inbox').textContent,/Dostupan je deo teksta/);
+  assert.match(e.get('inbox').textContent,/Tekst ove poruke nije dostupan/); assert.ok(!inboxButton(e,'Starije poruke'));
+  const n=e.calls.length; e.hide(); e.show(); assert.equal(e.calls.length,n);
+  assert.doesNotMatch(e.get('inbox').textContent,/Ograničen tekst|Bez teksta|Sakrij preglede/); e.close();
+});
+
+test('pause clearly discloses purge, can be cancelled, and only a confirmed action changes state', async()=>{
+  const e=environment(); await openInbox(e,{...inboxState('needs_attention','history_gap'),skipped_count:2});
+  assert.match(e.get('inbox').textContent,/potpun zapis promena/);
+  e.reply({messages:[exampleMail],next_cursor:null}); await inboxButton(e,'Prikaži primljene poruke').emit('click');
+  const requests=e.calls.length; await inboxButton(e,'Pauziraj čitanje').emit('click');
+  assert.match(e.get('inbox').textContent,/briše sačuvane preglede/);
+  assert.ok(!e.get('inbox').textContent.includes(exampleMail.text));
+  await inboxButton(e,'Odustani').emit('click'); assert.equal(e.calls.length,requests);
+  await inboxButton(e,'Pauziraj čitanje').emit('click'); e.reply(inboxState('off'));
+  await inboxButton(e,'Potvrdi pauzu i obriši preglede').emit('click');
+  assert.deepEqual(clone(e.calls.at(-1).options.telo),{action:'pause'});
+  assert.match(e.get('inbox').textContent,/čitanje je isključeno/); assert.ok(!inboxButton(e,'Prikaži primljene poruke'));
+  assert.equal(e.calls.filter(c=>c.method==='send').length,1); e.close();
+});
+
+test('late or malformed saved previews cannot expose email after tab, route, account or session changes',async()=>{
+  for(const change of ['hide','pagehide','routeAway','rotate']) {
+    const e=environment(); await openInbox(e,inboxState('active'));
+    const finish=e.defer(); const req=inboxButton(e,'Prikaži primljene poruke').emit('click');
+    if(change==='rotate'){e.reply(list());await e.rotate('B');} else { e[change](); if(change==='hide')e.show(); }
+    finish({ok:true,status:200,podaci:{messages:[exampleMail],next_cursor:null}}); await req;
+    assert.ok(!e.get('inbox').textContent.includes(exampleMail.text)); e.close();
+  }
+  for(const invalid of [{messages:[{...exampleMail,private_token:'bad'}],next_cursor:null},
+    {messages:[{...exampleMail,availability:'unavailable'}],next_cursor:null},
+    {messages:[{...exampleMail,received_at:'2026-02-31T12:00:00Z'}],next_cursor:null},
+    {messages:[exampleMail],next_cursor:'https://outside.invalid/foo'}]) {
+    const e=environment(); await openInbox(e,inboxState('active')); e.reply(invalid);
+    await inboxButton(e,'Prikaži primljene poruke').emit('click');
+    assert.doesNotMatch(e.get('inbox').textContent,/A & B|Običan tekst/); e.close();
+  }
+});
+
+test('Inbox denial, malformed status and failed mutations never claim success or silently retry', async()=>{
+  for(const reply of [inboxState('wrong'),{...inboxState('off'),secret:'hidden'}, {...inboxState('active'),skipped_count:-1}]) {
+    const e=environment(); await openInbox(e,reply); assert.match(e.get('inbox').textContent,/nije potvrđen/);
+    assert.ok(!inboxButton(e,'Uključi automatsko čitanje')); assert.ok(!inboxButton(e,'Prikaži primljene poruke')); e.close();
+  }
+  for(const code of [403,503]){
+    const e=environment(); await openInbox(e,inboxState('off')); e.reply(null,code);
+    await inboxButton(e,'Uključi automatsko čitanje').emit('click');
+    assert.ok(e.get('inbox').hidden); assert.equal(e.calls.filter(c=>c.method==='send').length,1);
+    assert.doesNotMatch(e.get('inbox').textContent,/je uključeno/); e.close();
+  }
 });

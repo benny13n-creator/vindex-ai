@@ -715,6 +715,8 @@ from routers.mailboxes import install_routes as _install_mailbox_routes
 _install_mailbox_routes(app)  # Explicit VINDEX_MAILBOX_ENABLED=1 only; no startup mail processing.
 from shared.mailbox_ingress import install_lifecycle as _install_mailbox_lifecycle
 _install_mailbox_lifecycle(app)  # Separate exact synthetic policy; polling default OFF.
+from shared.mailbox_inbox_worker import install_lifecycle as _install_inbox_lifecycle
+_install_inbox_lifecycle(app)  # The owner must activate the configured connection before Google is contacted.
 app.include_router(dokument_router)
 app.include_router(komentari_router)
 app.include_router(praksa_router)
@@ -1278,7 +1280,9 @@ async def security_headers(request: Request, call_next):
         "frame-ancestors 'none'; "
         "report-uri /api/security/csp-report"
     )
-    if mailbox_callback or mailbox_test:
+    inbox_auto = path.startswith("/api/mailboxes/connections/") and path.endswith(("/inbox-auto", "/inbox-auto/messages"))
+    if mailbox_callback or mailbox_test or inbox_auto:
+        response.headers["Pragma"] = "no-cache"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Cache-Control"] = "no-store"

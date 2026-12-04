@@ -65,7 +65,10 @@ def test_existing_lab_setup_uses_exact_mailbox_sql_and_explicit_negative_fixture
                       "MAILBOX_PREFLIGHT_FUNCTION_NOT_ABSENT" if "CREATE FUNCTION" in fixture else "MAILBOX_PREFLIGHT_OBJECT_NOT_ABSENT")
             return SimpleNamespace(returncode=1,stderr="ERROR: "+expected)
     runner=Runner();prepare.prepare(runner,{"cycle":1})
-    assert runner.sqls[-1]==prepare.proposal_bytes().decode()
+    assert runner.sqls[-2]==prepare.proposal_bytes().decode()
+    inbox=(prepare.ROOT/"migrations/155_beni_gmail_inbox.sql").read_bytes()
+    assert runner.sqls[-1]==inbox.decode()
+    assert runner.saved["mailbox-inbox-schema-c1.json"]["sha256"]==hashlib.sha256(inbox).hexdigest()
     assert len(runner.saved["mailbox-negative-preflight-c1.json"])==3
     assert runner.saved['mailbox-negative-preflight-c1.json'][-1]['case']=='inherited_read'
     assert all(r['inherited_role_membership_persisted'] is False for r in runner.saved['mailbox-negative-preflight-c1.json'])

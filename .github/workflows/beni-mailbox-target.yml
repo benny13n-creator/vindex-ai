@@ -15,6 +15,7 @@ on:
       - 'scripts/r13_ci_lab/runner.py'
       - 'docs/implementation/beni-mailbox/**'
       - 'migrations/154_beni_mailbox_connections.sql'
+      - 'migrations/155_beni_gmail_inbox.sql'
 permissions:
   contents: read
 concurrency:
@@ -29,7 +30,8 @@ jobs:
        github.event.pull_request.head.ref == 'codex/gmail-connect-only-pilot' ||
        github.event.pull_request.head.ref == 'codex/gmail-callback-compat' ||
        github.event.pull_request.head.ref == 'codex/beni-gmail-form-post' ||
-       github.event.pull_request.head.ref == 'codex/beni-single-test-mail')
+       github.event.pull_request.head.ref == 'codex/beni-single-test-mail' ||
+       github.event.pull_request.head.ref == 'codex/beni-inbox-auto')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -48,6 +50,8 @@ jobs:
           python-version: '3.11'
       - name: Existing launcher dependency
         run: python -m pip install PyYAML==6.0.3
+      - name: New Inbox SQL, service-role ACL, checkpoint and lease contracts on disposable PostgreSQL
+        run: python scripts/beni_mailbox_lab/inbox_store_qualification.py
       - name: Same-origin callback script contracts
         run: node --test tests/mailbox-callback.test.mjs
       - name: Two mailbox-only cycles using existing isolated Auth PG REST launcher

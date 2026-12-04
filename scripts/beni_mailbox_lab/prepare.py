@@ -58,5 +58,10 @@ def prepare(runner,state):
     runner.save(f"mailbox-schema-c{state['cycle']}.json",manifest())
     print("MAILBOX_SCHEMA_MANIFEST "+json.dumps({"cycle":state["cycle"],**manifest()}),flush=True)
     runner.sql(state,proposal_bytes().decode("utf-8"))
+    inbox_source = "migrations/155_beni_gmail_inbox.sql"
+    inbox_bytes = (ROOT / inbox_source).read_bytes()
+    runner.sql(state,inbox_bytes.decode("utf-8"))
+    runner.save(f"mailbox-inbox-schema-c{state['cycle']}.json",
+                {"source":inbox_source, "bytes":len(inbox_bytes), "sha256":hashlib.sha256(inbox_bytes).hexdigest()})
     assert runner.service_ready(state,"rest"),"Existing app schema not visible"
     runner.compose(state,"up","-d","app",timeout=90)

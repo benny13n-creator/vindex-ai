@@ -76,7 +76,7 @@ def grant_for_link(link):
         raise MailboxSecurityError('MAILBOX_PROCESSING_POLICY_UNCONFIRMED')
     return grant
 
-async def worker_actor(supa,uid):
+async def worker_actor(supa,uid,*,require_confirmed_email=False):
     """Existing current identity/feature contract; no persisted user bearer."""
     from shared.permissions import PermissionService
     try:
@@ -84,6 +84,8 @@ async def worker_actor(supa,uid):
             result=await asyncio.to_thread(supa.auth.admin.get_user_by_id,uid)
             account=result.user
             if str(account.id)!=uid:raise ValueError()
+            if require_confirmed_email and (not getattr(account,'email_confirmed_at',None) or getattr(account,'deleted_at',None)):
+                raise ValueError()
             banned=getattr(account,'banned_until',None)
             if banned and datetime.fromisoformat(str(banned).replace('Z','+00:00'))>datetime.now(timezone.utc):raise ValueError()
             user={'user_id':uid,'email':getattr(account,'email','') or ''}

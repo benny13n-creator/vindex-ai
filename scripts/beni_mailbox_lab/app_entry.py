@@ -148,6 +148,90 @@ def _test_message_http(request):
 # runs. Only Gmail's upstream transport is replaced in the isolated LAB process.
 mailboxes.read_single_test = partial(mailboxes.read_single_test, transport=httpx.MockTransport(_test_message_http))
 
+# Only fixed Google transport and source arrivals are doubled. The real app
+# lifecycle, authorization, RPC and encrypted feed run behind the production API.
+from shared import mailbox_inbox_worker as inbox_worker
+
+_INBOX_SOURCE = {"arrival": None}
+_INBOX_SUBJECT = "Native founder INBOX qualification"
+_INBOX_TEXT = b"Synthetic INBOX preview from the detached scheduler."
+_REAL_INBOX_WORKER = inbox_worker.InboxWorker
+
+
+def _inbox_http(request):
+    assert request.method == "GET" and request.url.host == "gmail.googleapis.com"
+    assert request.headers["authorization"] == "Bearer synthetic-mail-access"
+    prefix = "/gmail/v1/users/me/"
+    q = request.url.params
+    if request.url.path == prefix + "profile":
+        assert dict(q) == {"fields":"emailAddress,historyId"}
+        op, payload = "baseline", {"emailAddress":"synthetic-a@example.invalid","historyId":"900"}
+    elif request.url.path == prefix + "history":
+        assert q["labelId"] == "INBOX" and q["historyTypes"] == "messageAdded"
+        assert _INBOX_SOURCE["arrival"] is not None
+        second = q.get("pageToken") == "after-first"
+        claim = {"id":"902" if second else "901","messagesAdded":[{"message":{"id":"badd00","labelIds":["INBOX"]}}]}
+        if q["startHistoryId"] == "902":
+            op, payload = "idle", {"historyId":"902"}
+        else:
+            assert q["startHistoryId"] == "900"
+            op, payload = "history", {"historyId":"902","history":[claim]}
+            if not second:
+                claim["messagesAdded"].append({"message":{"id":"00deed","labelIds":["INBOX"]}})
+                payload["nextPageToken"] = "after-first"
+    else:
+        mid = request.url.path.removeprefix(prefix+"messages/")
+        assert mid in {"badd00","00deed"} and _INBOX_SOURCE["arrival"] is not None
+        old = mid == "00deed"
+        payload = {"id":mid, "labelIds":["INBOX"],
+                   "internalDate":str(_INBOX_SOURCE["arrival"] - (86400000 if old else 0))}
+        if q["fields"] == "id,labelIds,internalDate":
+            op = "old-envelope" if old else "envelope"
+        elif q["format"] == "metadata":
+            assert not old
+            op = "headers"
+            payload["payload"] = {"headers":[{"name":"Subject","value":_INBOX_SUBJECT},
+                                               {"name":"Content-Type","value":"text/plain; charset=utf-8"}]}
+        else:
+            assert not old and q["format"] == "full" and "raw" not in q["fields"]
+            body = {"size":len(_INBOX_TEXT)}
+            if "data)" in q["fields"]:
+                op = "text"
+                body["data"] = base64.urlsafe_b64encode(_INBOX_TEXT).decode("ascii")
+            else:
+                op = "structure"
+            payload["payload"] = {"mimeType":"text/plain","body":body}
+    record("MAILBOX_INBOX_NATIVE", operation=op, real_provider_calls=0)
+    return httpx.Response(200, json=payload)
+
+
+def _lab_inbox_worker(supa, runtime=None):
+    core = _runtime(supa) if runtime is None else runtime
+    return _REAL_INBOX_WORKER(supa, runtime=core, transport=httpx.MockTransport(_inbox_http))
+
+
+mailboxes.InboxWorker = _lab_inbox_worker
+inbox_worker.InboxWorker = _lab_inbox_worker
+
+
+@api.app.post("/__mailbox_native/inbox/{cid}/{action}", include_in_schema=False)
+async def inbox_fixture(cid: UUID, action: str, context=Depends(mailboxes.authenticated)):
+    row = await mailboxes.load_runtime(context.supa).repository.get_connection(context.actor.user_id, str(cid))
+    if (row is None or row["state"] != "ACTIVE" or row["account_id"] != "synthetic-a@example.invalid"
+            or context.verified_email != row["account_id"] or row["selection"]["id"] != "SyntheticLabel"):
+        raise HTTPException(403, "Unknown synthetic fixture")
+    if action == "bind":
+        os.environ["VINDEX_MAILBOX_INBOX_CONNECTION_ID"] = str(cid)
+    elif action == "arrive" and os.environ.get("VINDEX_MAILBOX_INBOX_CONNECTION_ID") == str(cid):
+        _INBOX_SOURCE["arrival"] = int(datetime.now(timezone.utc).timestamp() * 1000)
+        # Registration already occurred at startup, before the dynamic fixture's connection existed.
+        startup, = (f for f in api.app.router.on_startup if f.__module__ == inbox_worker.__name__)
+        await startup()
+    else:
+        raise HTTPException(400, "Unknown fixture operation")
+    return {"accepted":True}
+
+
 
 @api.app.post("/__mailbox_native/admit", include_in_schema=False)
 async def admit_pipeline(request: Request, context=Depends(mailboxes.authenticated)):

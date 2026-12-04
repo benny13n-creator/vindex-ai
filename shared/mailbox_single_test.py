@@ -32,7 +32,7 @@ def _enabled_target(core, uid, cid):
             and gmail is not None and gmail.enabled)
 
 
-def _matches(row, uid, cid, mailbox):
+def matches_owned_gmail(row, uid, cid, mailbox):
     # SQL154 makes (user_id, provider, account_id) unique across reconsents.
     return (row is not None and row["id"] == cid and row["user_id"] == uid and row["provider"] == "gmail"
             and isinstance(mailbox, str) and bool(mailbox) and row["account_id"] == mailbox.casefold()
@@ -44,7 +44,7 @@ def _matches(row, uid, cid, mailbox):
 def single_test_available(core, context, row):
     uid, cid = context.actor.user_id, row["id"]
     return (row["state"] == "ACTIVE" and _enabled_target(core, uid, cid)
-            and _matches(row, uid, cid, context.verified_email))
+            and matches_owned_gmail(row, uid, cid, context.verified_email))
 
 
 async def _eligible(core, context, cid, mailbox):
@@ -52,7 +52,7 @@ async def _eligible(core, context, cid, mailbox):
     if not _enabled_target(core, uid, cid) or not await context.recheck(context.actor):
         raise MailboxSecurityError("MAILBOX_TEST_UNAVAILABLE")
     row = await core.repository.get_connection(uid, cid)
-    if not _matches(row, uid, cid, mailbox):
+    if not matches_owned_gmail(row, uid, cid, mailbox):
         raise MailboxSecurityError("MAILBOX_TEST_UNAVAILABLE")
     if row["state"] == "REAUTH_REQUIRED":
         raise MailboxSecurityError("MAILBOX_CONSENT_REQUIRED")

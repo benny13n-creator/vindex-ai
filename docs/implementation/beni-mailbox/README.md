@@ -4,6 +4,20 @@ Integration base: `bad0b7589f7279baff04b0fdd7b69f71656a4d13` (current main after
 
 Public synthetic fixture: `founder-mailbox@example.invalid`. Actual account/resource identifiers, credentials and private evidence stay outside Git. Gmail and Microsoft Graph have separate fixed read-only transports; other providers are not silently routed through them.
 
+## Automatic reading of new Gmail Inbox messages
+
+The signed-in owner can enable **Automatsko čitanje Gmaila** in **Podešavanja → Integracije**. A server-side worker checks Gmail approximately every minute while the service is running. The browser can be closed. This feature uses the existing Gmail read-only grant and does not invoke Smart Intake, an AI model, speech, outgoing mail, or Gmail modifications.
+
+The extra service setting `VINDEX_MAILBOX_INBOX_CONNECTION_ID` identifies the one permitted Gmail connection. The account must also match `VINDEX_MAILBOX_CONNECT_ONLY_USER_ID`, with Gmail enabled and the synthetic intake flag `VINDEX_MAILBOX_POLL_ENABLED=0`. Supplying the environment setting only exposes the control. Enabling in the authenticated app records a new consent boundary and Gmail history checkpoint. Existing messages and old messages later moved into Inbox are excluded. Removing the setting stops the monitor on the next deployment.
+
+The monitor reads message additions in Inbox after activation and rechecks eligibility before requesting content. It skips messages that have already left Inbox. Full plain text or text extracted from HTML is shown where a bounded projection can avoid file bytes. Multipart or oversized messages can show a labeled excerpt or only the subject. It never fetches an attachment or renders email HTML. Opening Integracije loads status. Viewing the messages requires a separate click. Previews are encrypted for the owner and available for up to seven days. Pausing removes the subscription and its local previews. A subsequent start uses a fresh checkpoint.
+
+Migration `155_beni_gmail_inbox.sql` adds two service-only tables and a narrow RPC. The worker stores its lease, cursor and encrypted previews transactionally. It resumes from its stored checkpoint after a restart, backs off on temporary failures, and stops for owner action if Google can no longer serve that checkpoint or requires a new grant. A fresh Google authorization, account change or disconnect ends the previous monitoring subscription. An external Google project in Testing has a seven-day refresh-token lifetime with the Gmail scope. [Google OAuth token expiration](https://developers.google.com/identity/protocols/oauth2#expiration)
+
+For release verification, use an isolated PostgreSQL database, the existing two-cycle native qualification with a simulated Google transport, and the V2 browser checks. On the running service, confirm the exact deployed commit, the owner's explicit activation, and advancing check timestamps. To verify a real arrival, use a separately authorized synthetic email sent after activation and match its individual hashed Gmail ID to an encrypted receipt. Keep private message contents and account identifiers out of release evidence.
+
+The original CONNECT_ONLY and synthetic intake qualification records below describe the earlier release.
+
 ## Source and boundaries
 
 | Source | Implemented contract | Evidence boundary |

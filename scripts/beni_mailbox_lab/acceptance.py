@@ -334,12 +334,62 @@ class Acceptance(unittest.TestCase):
             "body_requests":1,"delta_receipts":0,"delta_intake_links":0,"poll_started":False}
         return spent
 
+    def qualify_automatic_inbox(self):
+        route = "/connections/" + self.cid + "/inbox-auto"
+        fixture = APP + "/__mailbox_native/inbox/" + self.cid + "/"
+        operations = lambda: [r["operation"] for r in base.boundary() if r["kind"] == "MAILBOX_INBOX_NATIVE"]
+        headers = {"Origin":"https://mailbox.example.invalid", "Sec-Fetch-Site":"same-origin"}
+        assert self.request("GET", route).status_code == 403
+        assert base.req("POST", fixture+"bind", token=self.tb).status_code == 403
+        assert ok(base.req("POST", fixture+"bind", token=self.ta)).json() == {"accepted":True}
+        assert ok(self.request("GET", route)).json()["state"] == "off" and not operations()
+        assert self.request("POST", route, token=self.tb, headers=headers, json={"action":"enable"}).status_code == 403
+        assert self.request("GET", route+"/messages", token=self.tb).status_code == 403
+        control = lambda action: ok(self.request("POST", route, headers=headers, json={"action":action})).json()
+        assert control("enable")["state"] == "active" and operations() == ["baseline"]
+        assert control("enable")["state"] == "active" and operations() == ["baseline"]
+        assert ok(self.request("GET", route+"/messages")).json() == {"messages":[],"next_cursor":None}
+        assert ok(base.req("POST", fixture+"arrive", token=self.ta)).json() == {"accepted":True}
+        # No user-facing request triggers/assists processing while we observe the actual background checkpoint.
+        deadline = time.monotonic() + 100
+        while time.monotonic() < deadline:
+            with pg() as connection:
+                state = connection.execute("SELECT history_id,issue,skipped_count FROM public.beni_inbox_subscriptions "
+                                           "WHERE connection_id=%s",(self.cid,)).fetchone()
+            if state and state[0] == "902":
+                break
+            if state and state[1]:
+                raise AssertionError("Unconfirmed native inbox worker: " + state[1])
+            time.sleep(0.4)
+        assert state == ("902",None,1), state
+        relevant = operations()
+        assert relevant.count("text") == 1 and relevant.count("old-envelope") == 1 and relevant.count("history") == 2
+        with pg() as connection:
+            previews = connection.execute("SELECT message_id,envelope FROM public.beni_inbox_previews "
+                                         "WHERE connection_id=%s AND envelope IS NOT NULL",(self.cid,)).fetchall()
+        assert len(previews) == 1 and previews[0][0] == hashlib.sha256(b"badd00").hexdigest()
+        assert previews[0][1].startswith("mbx1:lab1:") and "Synthetic" not in previews[0][1]
+        page = ok(self.request("GET", route+"/messages")).json()
+        assert page["next_cursor"] is None and len(page["messages"]) == 1
+        message = page["messages"][0]
+        assert message["subject"] == "Native founder INBOX qualification" and message["availability"] == "text"
+        assert message["text"] == "Synthetic INBOX preview from the detached scheduler."
+        assert self.request("POST", route, token=self.tb, headers=headers, json={"action":"pause"}).status_code == 403
+        assert control("pause")["state"] == "off" and self.request("GET", route+"/messages").status_code == 409
+        with pg() as connection:
+            assert connection.execute("SELECT count(*) FROM public.beni_inbox_previews WHERE connection_id=%s",
+                                      (self.cid,)).fetchone() == (0,)
+        PROOF["inbox_auto"] = {"actual_auth_postgrest_pg_worker":True, "provider":"FIXED_HTTPX_MOCK",
+                              "browser_requests_while_processing":0,"old_body_requests":0,"new_body_requests":1,
+                              "duplicate_body_requests":0,"foreign_feed_denied":True,"pause_purged":True}
+
     def test_08_durable_mailbox_intake_admission_precedes_queue_and_revoke_never_revives(self):
         # Reconnect credentials through actual owner API, with mocked OAuth.
         begin=ok(self.request('POST','/gmail/connect',json={'mailbox':'synthetic-a@example.invalid',
             'selection':{'kind':'label','name':'Vindex-Test','allow_processing':False}})).json()
         assert ok(self.complete(self.form_receipt(begin))).json()['connection_id']==self.cid
         spent = self.qualify_single_test()
+        self.qualify_automatic_inbox()
         repository=repo();current=run(repository.get_connection(self.a['id'],self.cid));lease=str(uuid.uuid4())
         current=run(repository.claim(self.a['id'],self.cid,current['version'],lease))
         rid=str(uuid.uuid4());sha=hashlib.sha256(b'synthetic attachment bytes').hexdigest()
