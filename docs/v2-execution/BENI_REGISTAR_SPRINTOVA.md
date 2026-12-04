@@ -2,14 +2,16 @@
 
 Koordinator ažurira ovaj registar posle proverenog zadatka ili promene izdanja. [Plan svih sprintova](BENI_PLAN_IMPLEMENTACIJE_2026-12-04.md) · [Mandat osnivača](https://github.com/benny13n-creator/vindex-ai/pull/109) · [Izdanje S01](https://github.com/benny13n-creator/vindex-ai/pull/110) · [Nalog za S02](BENI_S02_CODEX.md)
 
-**Presek posle objave S01, 4. decembra 2026.** Sprint 01 razvojno je završen, pregledan, spojen i objavljen. Bojanovo korisničko prihvatanje je otvoreno. Sprint 02 je u radu, a 03–16 čekaju. Završen je 1 od 16 sprintova. Do završetka preostaje aktivni sprint i 14 narednih. Procenu ponovo kalibrišemo po razvojnom zatvaranju S02.
+**Presek 5. decembra 2026.** Sprint 01 razvojno je završen, pregledan, spojen i objavljen. Bojanovo korisničko prihvatanje je otvoreno. Sprint 02 je u radu, a 03–16 čekaju. Završen je 1 od 16 sprintova. Do završetka preostaje aktivni sprint i 14 narednih. Procenu ponovo kalibrišemo po razvojnom zatvaranju S02.
+
+**Odobrena odluka od 5. decembra.** Upravljani oblak sa zasebnom instancom i identitetom Benija za svaku kancelariju. Lokalna instalacija nije redovan proizvod. Izbor modela je potvrđen. Izolacija cloud infrastrukture i prihvatanje stvarnih podataka još čekaju dokaz. [Kanonska odluka](BENI_PLAN_IMPLEMENTACIJE_2026-12-04.md#odluka-osnivača-o-oblaku-od-5-decembra-2026) · [Draft PR za S02](https://github.com/benny13n-creator/vindex-ai/pull/111)
 
 **Pravilo koordinacije.** Pre svakog izvršnog naloga koordinator pokušava da obori pretpostavke poređenjem sa kodom, dokazima i najmanje jednim konkretnim slučajem u kojem bi predlog dao pogrešan ishod. U nalog ulaze proverljivi razvojni zadaci za jedan poslovni rezultat, najmanje deset redom. Obim se kalibriše prema prethodnim završenim poslovima, dostupnom okruženju i posledici greške. Za svaki zadatak postoji uslov za prelaz. Otvorena zavisnost se prikazuje uz konkretan zadatak.
 
 | Sprint | Isporuka iz plana | Razvoj | Dokaz ili sledeća obaveza |
 | --- | --- | --- | --- |
 | 01 | Izvor i odluka advokata | OBJAVLJEN | 12/12 zadataka, 12/12 primenljivih CI poslova, pregledan `f6055bd`. Produkcija služi `5a4c484`. Korisničko prihvatanje ostaje otvoreno. |
-| 02 | Dozvole i režim poverljivosti | U RADU | Ugovor i mapa odobrene putanje su evidentirani. Sledeći je S02-02, sintetička provera granice obrade. |
+| 02 | Dozvole i režim poverljivosti | U RADU | 1/12. Pregled putanje je prihvaćen. Sledeći je S02-02, dva radna procesa sa zasebnim identitetima i nezavisnim merenjem. |
 | 03 | Trajni interni posao | ČEKA | Ponovljeni događaj i oporavak sa jednim ishodom |
 | 04 | Dozvoljeni mejl i prilog | ČEKA | Posao, predmet ili razlog izdvajanja za svaki ulaz |
 | 05 | Obaveštavanje i prekid prijema | ČEKA | Isporuka i otvaranje pravog posla na zatvorenom telefonu |
@@ -116,19 +118,19 @@ Promene aplikacije su ograničene na razlog izvora, bezbedno mapiranje/poruke Da
 
 ## Sprint 02 — dozvole i poverljivost
 
-[Sekvencijalni nalog sa dokazima za prelaz](BENI_S02_CODEX.md). Osnovica je objavljeni S01. Otvaranje ovog razvojnog paketa ne aktivira sadržaj, nove provajdere ili naloge u produkciji. Jedna stavka može biti aktivna.
+[Sekvencijalni nalog sa dokazima za prelaz](BENI_S02_CODEX.md). Osnovica je objavljeni S01. Opseg je jedna namenski uključena putanja sa sintetičkim spisima. Odobrenje arhitekture je odluka o proizvodu. Razvoj, rezultat laboratorije, stvarna podešavanja provajdera i spremnost za pilot imaju zasebne statuse. Jedna stavka može biti aktivna.
 
 | Stavka | Isporuka | Stanje | Dokaz ili sledeći uslov |
 | --- | --- | --- | --- |
 | S02-01 | Opseg i mapa kontrole sadržaja i odredišta | PRIHVAĆENO | Pregled stvarnog čitača, režima pregleda, sintetičkog prijema, radnika, procesora i indeksiranja na osnovici izdanja. Matrica i granice su u nalogu. |
-| S02-02 | Sintetički primer dve kancelarije i merljive probe poziva | SLEDEĆI | Polazni slučajevi i nezavisno brojanje dopuštenih i zaustavljenih radnji. |
+| S02-02 | Dva sintetička radna procesa i nezavisan posmatrač | SLEDEĆI | Zasebni identiteti A i B, isti broj predmeta, pozitivne kontrole posmatrača i merilo pristupa, sadržaja i promene reda. |
 | S02-03 | Trajan, verzionisan mandat za obradu | ČEKA | — |
-| S02-04 | Autoritativno utvrđivanje pristupa kancelariji i predmetu | ČEKA | — |
+| S02-04 | Identitet instance, prava na resurse i pristup predmetu | ČEKA | — |
 | S02-05 | Ovlašćeno izdavanje, pregled i opoziv mandata | ČEKA | — |
 | S02-06 | Provera pre pristupa sadržaju na novoj putanji | ČEKA | — |
-| S02-07 | Vezivanje posla za verziju mandata i ponovno učitavanje | ČEKA | — |
+| S02-07 | Razdvojeno preuzimanje i oporavak poslova, provera mandata posle restarta | ČEKA | — |
 | S02-08 | Kontrola dokumenta pre dešifrovanja i OCR obrade | ČEKA | — |
-| S02-09 | Kontrola dozvoljenog obrađivača i odredišta | ČEKA | — |
+| S02-09 | Dozvoljena odredišta i zaštita teksta u indeksu i dnevnicima | ČEKA | — |
 | S02-10 | Opoziv i istek mandata između koraka | ČEKA | — |
 | S02-11 | Proba izolacije, kompatibilnosti i primenljivog radnog toka | ČEKA | — |
-| S02-12 | Završni kandidat, regresija, CI i pregled | ČEKA | — |
+| S02-12 | Završni kandidat, regresija, CI i predaja uslova za cloud pilot | ČEKA | — |
