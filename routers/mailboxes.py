@@ -218,20 +218,45 @@ _CALLBACK_SCRIPT = r"""/* Same-origin account-link completion; no token persiste
   var gmail=m&&m[1]==='gmail';
   var raw=gmail?u.hash.slice(1):u.search.slice(1);
   var correctChannel=gmail?!u.search:!u.hash;
+  if(gmail&&!correctChannel){
+    out.textContent='Google odgovor je stigao izvan očekivanog dela povratne adrese. Vratite se u Vindex.';
+    return;
+  }
+  if(gmail&&!raw){
+    out.textContent='Na ovoj stranici više nema Google odgovora. Vratite se u Vindex i osvežite veze.';
+    return;
+  }
   var params=new URLSearchParams(correctChannel&&raw.length<=16384?raw:'');
   var code=params.get('code'),state=params.get('state');
   var names=Array.from(params.keys()),aux=['scope','iss','error','error_description','error_uri'];
   if(gmail)aux=aux.concat(['authuser','prompt','hd']);
   if(m&&m[1]==='microsoft')aux=aux.concat(['session_state']);
-  var shape=m&&correctChannel&&names.every(function(k){
-    return ['code','state'].concat(aux).indexOf(k)>=0&&params.getAll(k).length===1&&params.get(k).length<=4096;
+  var known=['code','state'].concat(aux),seen=new Set();
+  var validCode=code&&code.length<=4096&&(!gmail||/^[\x21-\x7e]+$/.test(code));
+  var validState=state&&/^[A-Za-z0-9_-]{43}$/.test(state);
+  var hasError=params.has('error');
+  var canIgnoreExtension=gmail&&validCode&&validState&&!hasError;
+  var reservedGoogleField=/token|secret|password|verifier|assertion|credential|^error|^(?:response|authorization|authorization_code|expires_in|expires_at|at_hash|c_hash)$/i;
+  // Only code and state enter the authenticated POST. Ignore bounded extensions on
+  // Gmail code responses; token-bearing or ambiguous returns are a different flow.
+  var shape=m&&correctChannel&&(!gmail||(names.length<=32&&!/%(?![0-9a-f]{2})/i.test(raw)))&&names.every(function(k){
+    var value=params.get(k),key=gmail?k.toLowerCase():k;
+    if(seen.has(key)||value.length>4096)return false;
+    seen.add(key);
+    if(gmail&&/[\u0000-\u001f\u007f\ufffd]/.test(value))return false;
+    if(known.indexOf(k)>=0)return true;
+    return canIgnoreExtension&&/^[A-Za-z0-9._-]{1,64}$/.test(k)&&
+      known.indexOf(key)===-1&&!reservedGoogleField.test(k);
   });
+  if(gmail&&(hasError?params.has('code'):params.has('error_description')||params.has('error_uri')))shape=false;
   var cancelled=shape&&!code&&params.get('error');
-  var valid=shape&&!params.has('error')&&
-    params.getAll('code').length===1&&params.getAll('state').length===1&&
-    code&&code.length<=4096&&state&&/^[A-Za-z0-9_-]{43}$/.test(state);
+  var valid=shape&&!hasError&&validCode&&validState;
   if(cancelled){out.textContent='Povezivanje je otkazano ili nije odobreno. Vratite se u Vindex.';return;}
-  if(!valid){out.textContent='Povezivanje nije potvrđeno. Vratite se u Vindex i započnite ponovo.';return;}
+  if(!valid){
+    out.textContent=gmail?'Podaci u Google odgovoru nisu potpuni ili imaju neočekivan oblik. Vratite se u Vindex.':
+      'Povezivanje nije potvrđeno. Vratite se u Vindex i započnite ponovo.';
+    return;
+  }
   if(!window.VxSesija||!window.VxApi){out.textContent='Sesija nije dostupna. Vratite se u Vindex.';return;}
   VxSesija.proveri();
   var token=VxSesija.token();

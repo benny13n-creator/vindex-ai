@@ -19,7 +19,8 @@ jobs:
        github.event.pull_request.head.ref == 'codex/beni-character-1796318902279-9abf8904' ||
        github.event.pull_request.head.ref == 'codex/beni-front-motion-1796327710028-6398f993' ||
        github.event.pull_request.head.ref == 'codex/beni-mailbox-1796300644155-17b2d1bf' ||
-       github.event.pull_request.head.ref == 'codex/gmail-connect-only-pilot')
+       github.event.pull_request.head.ref == 'codex/gmail-connect-only-pilot' ||
+       github.event.pull_request.head.ref == 'codex/gmail-callback-compat')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
