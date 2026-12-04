@@ -36,13 +36,15 @@ def _setup_sentry() -> None:
         import sentry_sdk
         from sentry_sdk.integrations.fastapi import FastApiIntegration
         from sentry_sdk.integrations.starlette import StarletteIntegration
+        from shared.sentry import exclude_mailbox_events, sample_without_mailboxes
         sentry_sdk.init(
             dsn=dsn,
             integrations=[
                 StarletteIntegration(transaction_style="endpoint"),
                 FastApiIntegration(),
             ],
-            traces_sample_rate=0.05,
+            traces_sampler=sample_without_mailboxes,
+            before_send=exclude_mailbox_events,
             environment=os.getenv("ENVIRONMENT", "production"),
             send_default_pii=False,
             attach_stacktrace=True,
@@ -1232,11 +1234,15 @@ async def user_rate_limit_middleware(request: Request, call_next):
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
     """Dodaje security, cache i permissions headere na svaki odgovor."""
+    path = request.url.path
+    mailbox_callback = path in ("/api/mailboxes/gmail/callback", "/api/mailboxes/microsoft/callback")
+    if mailbox_callback:
+        # The browser consumes the provider response. No server route needs the query.
+        request.scope["query_string"] = b""
     response = await call_next(request)
 
     # Dugoročni cache za verzionisane static fajlove (JS/CSS) — bezbedan jer
     # index.html koji ih uključuje ima no-cache pa odmah vidi novi ?v= param.
-    path = request.url.path
     # Speech responses (including middleware denials) are never cacheable.
     # Keep this exact-path scope separate from unrelated API cache contracts.
     if path in ("/api/beni/speech/prepare", "/api/beni/speech/audio"):
@@ -1269,6 +1275,14 @@ async def security_headers(request: Request, call_next):
         "frame-ancestors 'none'; "
         "report-uri /api/security/csp-report"
     )
+    if mailbox_callback:
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'none'; script-src 'self'; connect-src 'self'; "
+            "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+        )
     return response
 
 

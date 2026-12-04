@@ -14,7 +14,7 @@ function connection() { return { connection_id: CID, provider: 'gmail', mailbox:
 function consent(provider = 'gmail', origin = 'https://vindex.example.invalid') {
   const u = new URL(provider === 'gmail' ? 'https://accounts.google.com/o/oauth2/v2/auth' : 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize');
   const q = { client_id: 'public-fixture-client', redirect_uri: origin + '/api/mailboxes/' + provider + '/callback', response_type: 'code', scope: provider === 'gmail' ? 'https://www.googleapis.com/auth/gmail.readonly' : 'https://graph.microsoft.com/Mail.Read openid email offline_access', state: 'a'.repeat(43), code_challenge: 'b'.repeat(43), code_challenge_method: 'S256', login_hint: 'advokat@example.invalid', prompt: provider === 'gmail' ? 'consent' : 'select_account' };
-  if (provider === 'gmail') Object.assign(q, { access_type: 'offline', include_granted_scopes: 'false' }); else q.response_mode = 'query';
+  if (provider === 'gmail') Object.assign(q, { response_mode: 'fragment', access_type: 'offline', include_granted_scopes: 'false' }); else q.response_mode = 'query';
   u.search = new URLSearchParams(q); return { authorization_url: u.href, expires_in: 600 };
 }
 class Element {
@@ -74,6 +74,7 @@ for (const provider of ['gmail', 'microsoft']) test(provider + ' consent uses th
   const e = environment(), good = consent(provider), parse = v => e.pure.safeConsentUrl(provider, v, e.root.location.origin, 'advokat@example.invalid');
   assert.equal(parse(good), good.authorization_url);
   const edits = [u => u.hostname = 'attacker.invalid', u => u.protocol = 'http:', u => u.pathname += '/extra', u => u.searchParams.set('redirect_uri', 'https://attacker.invalid/api/mailboxes/' + provider + '/callback'), u => u.searchParams.set('scope', 'https://mail.google.com/'), u => u.searchParams.append('state', 'c'.repeat(43)), u => u.searchParams.set('code_challenge_method', 'plain'), u => u.searchParams.set('login_hint', 'other@example.invalid'), u => u.searchParams.set('access_token', 'not-allowed'), u => u.hash = '#fragment'];
+  edits.push(u => u.searchParams.delete('response_mode'), u => u.searchParams.set('response_mode', provider === 'gmail' ? 'query' : 'fragment'));
   for (const edit of edits) { const u = new URL(good.authorization_url); edit(u); assert.equal(parse({ authorization_url: u.href, expires_in: 600 }), null); }
   assert.equal(parse({ ...good, expires_in: 3600 }), null); assert.equal(parse({ ...good, credential: 'no' }), null); e.close();
 });

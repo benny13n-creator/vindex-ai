@@ -35,9 +35,9 @@ SQL154 is exactly25,181 bytes, SHA-256 `fc9d80b4935837438d05a88351836219cd30d85c
 
 ## Application integration
 
-`install_routes(app)` is inert unless `VINDEX_MAILBOX_ENABLED=1`; disabled mode does not inspect credential configuration. Fresh `supa.auth.get_user(current_bearer)` and the existing capability are required without a local-JWT fallback. Status exposes whitelisted fields, never envelopes, tokens or OAuth state rows.
+`install_routes(app)` registers routes only when `VINDEX_MAILBOX_ENABLED=1`. For the single-account pilot, set `VINDEX_MAILBOX_CONNECT_ONLY_USER_ID` to the confirmed Vindex user's canonical Supabase UUID. Each protected operation checks the fresh Supabase identity against this setting and enforces the existing `multi_agent` permission. A missing or invalid UUID denies access. Keep the UUID in private server configuration. Keep `VINDEX_MAILBOX_POLL_ENABLED=0` for CONNECT_ONLY.
 
-The same-origin `/api/mailboxes/{gmail|microsoft}/callback` bridge loads existing V2 session/API modules, removes the query from browser history and posts the one code/state with the current session. It neither persists OAuth tokens in the browser nor calls the provider directly. The configured HTTPS callback origin must match the user's Vindex origin; return is `/app#/podesavanja/integracije`. App access-log query suppression exists; external proxy logging remains a release check.
+Gmail requests `response_type=code` and `response_mode=fragment` with PKCE and the existing read-only scope. A browser keeps fragments out of HTTP request URLs. The same-origin callback clears the browser address and submits the response once in the body of an authenticated POST. It rejects Gmail responses in the query string. Microsoft retains its separate query-mode flow. Register the exact HTTPS callback on the Vindex origin used for sign-in. Keep OAuth responses and request bodies out of access logs and telemetry. The user returns to `/app#/podesavanja/integracije` to check the connection.
 
 Explicit refresh makes one provider attempt under a DB lease, verifies scopes and commits rotated credentials by CAS. Ambiguous refresh requires reconciliation; it is not retried blindly. Disconnect removes owned local credentials and reports `provider_grant_revoked:false`, without claiming to revoke Google/Microsoft account consent.
 
@@ -53,7 +53,7 @@ Linking always stores `allow_processing:false` and starts no body read, OCR/mode
 
 Containment keeps the marked-job guard while mailbox/poll flags are OFF, preserving all new rows/jobs. An older UI-only build is not a compatible mailbox rollback. No DROP/delete, disabled guard/RLS or unguarded old worker is an approved recovery shortcut. Sync authorization inherits the SDK HTTP timeout (observed local default120s per phase), not the async repository5s wait; SQL lock timeout is3s and no global client timeout changes.
 
-The new LAB-only guarded-recovery check is inside node09's acknowledged real-worker pre-download barrier. It uses the real pending marked app job, checks wrong-owner404, then invokes the decorated worker with mailbox/poll flags OFF and expects typed `MAILBOX_NOT_CONFIGURED` before Storage/OCR/model entry. Independent job/link/receipt/document/source snapshots must remain unchanged and flags must be restored. This new assertion is **NOT_YET_NATIVE_VERIFIED** until the final candidate runs; it is not a tick/pause/retry test or a full application rollback claim.
+The new LAB-only guarded-recovery check is inside node09's acknowledged real-worker pre-download barrier. It uses the real pending marked app job, checks that the second account receives HTTP 403, then invokes the decorated worker with mailbox/poll flags OFF and expects typed `MAILBOX_NOT_CONFIGURED` before Storage/OCR/model entry. Independent job/link/receipt/document/source snapshots must remain unchanged and flags must be restored. This new assertion is **NOT_YET_NATIVE_VERIFIED** until the final candidate runs; it is not a tick/pause/retry test or a full application rollback claim.
 
 ## Executed evidence and remaining gates
 

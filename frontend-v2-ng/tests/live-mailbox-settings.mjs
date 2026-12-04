@@ -26,7 +26,7 @@ async function mailboxRoute(req, url, res) {
     if (url.pathname === '/api/mailboxes/gmail/connect') {
       if (held) await held;
       const target = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-      target.search = new URLSearchParams({ client_id: 'public-fixture-client', redirect_uri: 'http://127.0.0.1:' + fixture.port + '/api/mailboxes/gmail/callback', response_type: 'code', scope: 'https://www.googleapis.com/auth/gmail.readonly', state: 'a'.repeat(43), code_challenge: 'b'.repeat(43), code_challenge_method: 'S256', login_hint: 'advokat@example.invalid', access_type: 'offline', prompt: 'consent', include_granted_scopes: 'false' });
+      target.search = new URLSearchParams({ client_id: 'public-fixture-client', redirect_uri: 'http://127.0.0.1:' + fixture.port + '/api/mailboxes/gmail/callback', response_type: 'code', scope: 'https://www.googleapis.com/auth/gmail.readonly', state: 'a'.repeat(43), code_challenge: 'b'.repeat(43), code_challenge_method: 'S256', login_hint: 'advokat@example.invalid', response_mode: 'fragment', access_type: 'offline', prompt: 'consent', include_granted_scopes: 'false' });
       json(res, 200, { authorization_url: target.href, expires_in: 600 }); return true;
     }
     if (url.pathname === '/api/mailboxes/connections/' + CID + '/disconnect') {
