@@ -14,6 +14,7 @@ import re
 import threading
 import time
 import unittest
+from unittest.mock import patch
 import uuid
 import xml.etree.ElementTree as ET
 from supabase import create_client
@@ -99,8 +100,21 @@ class Acceptance(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         assert os.environ.get("R13_CI_LAB")=="1" and os.environ.get("R13_MAILBOX_QUALIFICATION")=="1"
-        base.Acceptance.setUpClass()
+        admitted = os.environ["VINDEX_MAILBOX_CONNECT_ONLY_USER_ID"]
+        # The historical fixture is byte-pinned. Add A's explicit ID to its
+        # real GoTrue admin creation request; all HTTP responses, logins and
+        # application authorization checks still come from the native services.
+        actual_request = base.req
+        def create_fixture(method, url, **kwargs):
+            attributes = kwargs.get("json", {})
+            if (method == "POST" and url == base.GATEWAY + "/auth/v1/admin/users"
+                    and kwargs.get("admin") and attributes.get("email") == "synthetic-a@example.invalid"):
+                kwargs["json"] = dict(attributes, id=admitted)
+            return actual_request(method, url, **kwargs)
+        with patch.object(base, "req", create_fixture):
+            base.Acceptance.setUpClass()
         cls.a,cls.b=base.Acceptance.a,base.Acceptance.b
+        assert cls.a["id"] == admitted and cls.b["id"] != admitted
         cls.ta,cls.tb=base.login(cls.a)["access_token"],base.login(cls.b)["access_token"]
     def request(self,method,path,*,token=None,**kw):
         return base.req(method,APP+"/api/mailboxes"+path,token=token or self.ta,**kw)
@@ -129,14 +143,19 @@ class Acceptance(unittest.TestCase):
     def test_02_cross_user_and_replayed_callback_denied(self):
         before=provider_calls()
         response=self.request("GET","/connections/"+self.cid,token=self.tb)
-        assert response.status_code==404 and "founder-mailbox" not in response.text
-        assert self.request("GET","/connections",token=self.tb).json()["connections"]==[]
+        assert response.status_code==403 and "founder-mailbox" not in response.text
+        assert self.request("GET","/connections",token=self.tb).status_code==403
+        denied=self.request("POST","/gmail/connect",token=self.tb,json={"mailbox":"founder-mailbox@example.invalid",
+            "selection":{"kind":"label","name":"Vindex-Test","allow_processing":False}})
+        assert denied.status_code==403 and provider_calls()==before
+        assert run(repo().get_connection(self.b["id"],self.cid)) is None
+        assert run(repo().list_connections(self.b["id"]))==[]
         initial=ok(self.request("POST","/gmail/connect",json={"mailbox":"founder-mailbox@example.invalid",
             "selection":{"kind":"label","id":"SyntheticLabel","allow_processing":False}})).json()
         from urllib.parse import parse_qs,urlsplit
         state=parse_qs(urlsplit(initial["authorization_url"]).query)["state"][0]
         bad=self.request("POST","/gmail/callback",token=self.tb,json={"state":state,"code":"synthetic-code"})
-        assert bad.status_code==409 and provider_calls()==before
+        assert bad.status_code==403 and provider_calls()==before
         # The other user could not consume the original user's state.
         good=self.request("POST","/gmail/callback",json={"state":state,"code":"synthetic-code"})
         assert good.status_code==200
@@ -396,7 +415,7 @@ class Acceptance(unittest.TestCase):
                 containment_boundary_start=len(base.boundary())
                 endpoint=APP+'/__mailbox_native/guarded-recovery'
                 denied=base.req('POST',endpoint,token=self.tb,json={'job_id':jid})
-                assert denied.status_code==404 and snapshot()==before
+                assert denied.status_code==403 and snapshot()==before
                 assert len(base.boundary())==containment_boundary_start
                 guarded=ok(base.req('POST',endpoint,token=self.ta,json={'job_id':jid})).json()
                 assert guarded=={'denied':True,'code':'MAILBOX_NOT_CONFIGURED',
@@ -411,7 +430,7 @@ class Acceptance(unittest.TestCase):
                 'pending_marked_job':True,'existing_download_barrier':'ACKNOWLEDGED_AND_HELD',
                 'mailbox_and_poll_off':True,'denial_code':'MAILBOX_NOT_CONFIGURED',
                 'worker_timeout_seconds':2,'storage_ocr_classify_extract_entries':0,
-                'wrong_owner_404':True,'job_link_receipt_document_source_snapshot_unchanged':True,
+                'unadmitted_actor_403':True,'job_link_receipt_document_source_snapshot_unchanged':True,
                 'exact_environment_restored':True,'queue_tick':False,
                 'tick_pause_retry_or_full_app_rollback':'NOT_CLAIMED'}
         finally:

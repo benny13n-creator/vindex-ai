@@ -20,6 +20,7 @@ def manifest():
 
 def environment():
     return {"R13_MAILBOX_QUALIFICATION":"1","VINDEX_MAILBOX_ENABLED":"1",
+            "VINDEX_MAILBOX_CONNECT_ONLY_USER_ID":"a52f4c00-734c-40a4-ac2d-c3a76fc24b61",
             "VINDEX_MAILBOX_GMAIL_ENABLED":"1","VINDEX_MAILBOX_GMAIL_CLIENT_ID":"synthetic-mail-client",
             "VINDEX_MAILBOX_GMAIL_CLIENT_SECRET":"synthetic-mail-client-secret",
             "VINDEX_MAILBOX_GMAIL_REDIRECT_URI":"https://mailbox.example.invalid/api/mailboxes/gmail/callback",

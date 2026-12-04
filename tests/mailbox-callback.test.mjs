@@ -5,9 +5,9 @@ import vm from 'node:vm';
 const source=readFileSync(new URL('../routers/mailboxes.py',import.meta.url),'utf8');
 const script=source.match(/_CALLBACK_SCRIPT = r"""([\s\S]*?)"""/)[1];
 const state='A'.repeat(43);
-async function exercise(provider,query,{token='synthetic-only-bearer',ok=true}={}){
+async function exercise(provider,query,{token='synthetic-only-bearer',ok=true,channel=provider==='gmail'?'#':'?'}={}){
   const out={textContent:''},calls=[],erased=[];
-  const ctx={URL,location:{href:'https://vindex.example.invalid/api/mailboxes/'+provider+'/callback?'+query},
+  const ctx={URL,URLSearchParams,location:{href:'https://vindex.example.invalid/api/mailboxes/'+provider+'/callback'+channel+query},
     document:{getElementById:()=>out},history:{replaceState:(_a,_b,path)=>erased.push(path)},
     VxSesija:{proveri(){},token(){return token;}},
     VxApi:{send(path,options){calls.push({path,options});return Promise.resolve({ok});}}};
@@ -22,6 +22,13 @@ test('realistic Google auxiliary fields are ignored for authority and sent code/
   assert.deepEqual(JSON.parse(JSON.stringify(r.calls[0].options.telo)),{code:'synthetic-code',state});
   assert.deepEqual(r.erased,['/api/mailboxes/gmail/callback']);
   assert.match(r.out.textContent,/Čitanje pošte još nije pokrenuto/);
+});
+test('Gmail completes only from a fragment on a clean callback URL',async()=>{
+  for(const channel of ['?', '?unexpected=1#']) {
+    const r=await exercise('gmail','code=synthetic&state='+state,{channel});
+    assert.equal(r.calls.length,0);
+    assert.deepEqual(r.erased,['/api/mailboxes/gmail/callback']);
+  }
 });
 test('Microsoft session_state is accepted but not forwarded as identity',async()=>{
   const r=await exercise('microsoft','code=synthetic-code&state='+state+'&session_state=synthetic-session');

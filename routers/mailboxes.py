@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import os
 from dataclasses import dataclass, field
 from typing import Literal
 from uuid import UUID
@@ -83,6 +84,10 @@ class Authenticated:
                 account = getattr(response, "user", None)
                 uid = getattr(account, "id", None)
                 if uid != self.actor.user_id:
+                    return False
+                # The pilot admits exactly one verified Vindex account. An unset,
+                # empty, malformed or multi-value setting matches no canonical UUID.
+                if uid != os.getenv("VINDEX_MAILBOX_CONNECT_ONLY_USER_ID"):
                     return False
                 # Identity is the SDK result, never a user-controlled email claim.
                 user = {"user_id": uid, "email": getattr(account, "email", "") or ""}
@@ -209,18 +214,22 @@ _CALLBACK_SCRIPT = r"""/* Same-origin account-link completion; no token persiste
   'use strict';
   var out=document.getElementById('mailbox-result'), u=new URL(location.href);
   var m=/^\/api\/mailboxes\/(gmail|microsoft)\/callback$/.exec(u.pathname);
-  var code=u.searchParams.get('code'),state=u.searchParams.get('state');
-  var names=Array.from(u.searchParams.keys()),aux=['scope','iss','error','error_description','error_uri'];
-  if(m&&m[1]==='gmail')aux=aux.concat(['authuser','prompt','hd']);
-  if(m&&m[1]==='microsoft')aux=aux.concat(['session_state']);
-  var shape=m&&!u.hash&&u.search.length<=16384&&names.every(function(k){
-    return ['code','state'].concat(aux).indexOf(k)>=0&&u.searchParams.getAll(k).length===1&&u.searchParams.get(k).length<=4096;
-  });
-  var cancelled=shape&&!code&&u.searchParams.get('error');
-  var valid=shape&&!u.searchParams.has('error')&&
-    u.searchParams.getAll('code').length===1&&u.searchParams.getAll('state').length===1&&
-    code&&code.length<=4096&&state&&/^[A-Za-z0-9_-]{43}$/.test(state);
   history.replaceState(null,'',u.pathname);
+  var gmail=m&&m[1]==='gmail';
+  var raw=gmail?u.hash.slice(1):u.search.slice(1);
+  var correctChannel=gmail?!u.search:!u.hash;
+  var params=new URLSearchParams(correctChannel&&raw.length<=16384?raw:'');
+  var code=params.get('code'),state=params.get('state');
+  var names=Array.from(params.keys()),aux=['scope','iss','error','error_description','error_uri'];
+  if(gmail)aux=aux.concat(['authuser','prompt','hd']);
+  if(m&&m[1]==='microsoft')aux=aux.concat(['session_state']);
+  var shape=m&&correctChannel&&names.every(function(k){
+    return ['code','state'].concat(aux).indexOf(k)>=0&&params.getAll(k).length===1&&params.get(k).length<=4096;
+  });
+  var cancelled=shape&&!code&&params.get('error');
+  var valid=shape&&!params.has('error')&&
+    params.getAll('code').length===1&&params.getAll('state').length===1&&
+    code&&code.length<=4096&&state&&/^[A-Za-z0-9_-]{43}$/.test(state);
   if(cancelled){out.textContent='Povezivanje je otkazano ili nije odobreno. Vratite se u Vindex.';return;}
   if(!valid){out.textContent='Povezivanje nije potvrđeno. Vratite se u Vindex i započnite ponovo.';return;}
   if(!window.VxSesija||!window.VxApi){out.textContent='Sesija nije dostupna. Vratite se u Vindex.';return;}

@@ -242,7 +242,8 @@ class MailboxOAuthService:
         }
         if provider == "gmail":
             endpoint = "https://accounts.google.com/o/oauth2/v2/auth"
-            params.update(access_type="offline", prompt="consent", include_granted_scopes="false", login_hint=mailbox)
+            params.update(response_mode="fragment", access_type="offline", prompt="consent",
+                          include_granted_scopes="false", login_hint=mailbox)
         else:
             endpoint = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
             params.update(response_mode="query", prompt="select_account", login_hint=mailbox)

@@ -22,6 +22,7 @@ from tests.test_mailbox_security import UID, OTHER_UID, MAIL, ACCESS, REFRESH, C
 @pytest.fixture
 def app_client(monkeypatch):
     monkeypatch.setenv("VINDEX_MAILBOX_ENABLED", "1")
+    monkeypatch.setenv("VINDEX_MAILBOX_CONNECT_ONLY_USER_ID", UID)
     state = {"sdk_uid": UID, "sdk_error": False, "permission": True, "sdk_calls": 0}
     repo, calls = CredentialRepositoryDouble(), []
 
@@ -136,6 +137,32 @@ def test_missing_bearer_never_uses_sdk_or_creates_state(app_client):
     result = client.post("/api/mailboxes/gmail/connect", json={"mailbox": MAIL, "selection": SELECTION})
     assert result.status_code == 401 and state["sdk_calls"] == 0
     assert not repo.states and not calls
+
+
+@pytest.mark.parametrize("admitted", [None, "", OTHER_UID, UID + "," + OTHER_UID, "all"])
+def test_single_account_required_even_with_valid_sdk_and_capability(app_client, monkeypatch, admitted):
+    client, _, repo, calls = app_client
+    key = "VINDEX_MAILBOX_CONNECT_ONLY_USER_ID"
+    if admitted is None:
+        monkeypatch.delenv(key)
+    else:
+        monkeypatch.setenv(key, admitted)
+    denied = client.post("/api/mailboxes/gmail/connect",
+                         json={"mailbox": MAIL, "selection": SELECTION}, headers=HEADERS)
+    assert denied.status_code == 403
+    assert client.get("/api/mailboxes/connections", headers=HEADERS).status_code == 403
+    assert not repo.states and not calls
+
+
+def test_removing_admission_between_connect_and_callback_keeps_state_unused(app_client, monkeypatch):
+    client, _, repo, calls = app_client
+    state = connect(client)
+    monkeypatch.delenv("VINDEX_MAILBOX_CONNECT_ONLY_USER_ID")
+    body = {"state": state, "code": "synthetic-code"}
+    denied = client.post("/api/mailboxes/gmail/callback", json=body, headers=HEADERS)
+    assert denied.status_code == 403 and not calls and not repo.links
+    monkeypatch.setenv("VINDEX_MAILBOX_CONNECT_ONLY_USER_ID", UID)
+    assert client.post("/api/mailboxes/gmail/callback", json=body, headers=HEADERS).status_code == 200
 
 
 def test_rotated_or_other_session_bearer_cannot_complete_prior_link(app_client):

@@ -39,11 +39,11 @@
     if (!IDS.includes(provider) || !keys(value, ["authorization_url", "expires_in"]) || value.expires_in !== 600 || typeof value.authorization_url !== "string" || value.authorization_url.length > 8192 || !mailbox(address)) return null;
     try {
       var u = new URL(value.authorization_url), def = DEFINITIONS[provider], q = u.searchParams;
-      var names = ["client_id", "redirect_uri", "response_type", "scope", "state", "code_challenge", "code_challenge_method", "login_hint"].concat(provider === "gmail" ? ["access_type", "prompt", "include_granted_scopes"] : ["response_mode", "prompt"]);
+      var names = ["client_id", "redirect_uri", "response_type", "scope", "state", "code_challenge", "code_challenge_method", "login_hint", "response_mode", "prompt"].concat(provider === "gmail" ? ["access_type", "include_granted_scopes"] : []);
       if (u.protocol !== "https:" || u.hostname !== def.host || u.pathname !== def.path || u.port || u.username || u.password || u.hash || Array.from(q.keys()).length !== names.length || !names.every(function (n) { return q.getAll(n).length === 1; }) || Array.from(q.keys()).some(function (n) { return !names.includes(n); })) return null;
       var callback = new URL(q.get("redirect_uri")), home = new URL(origin), scopes = q.get("scope").split(" ");
       if (callback.origin !== home.origin || callback.pathname !== "/api/mailboxes/" + provider + "/callback" || callback.search || callback.hash || callback.username || callback.password || q.get("response_type") !== "code" || q.get("code_challenge_method") !== "S256" || !/^[A-Za-z0-9_-]{43}$/.test(q.get("state")) || !/^[A-Za-z0-9_-]{43}$/.test(q.get("code_challenge")) || !/^[\x21-\x7e]{1,512}$/.test(q.get("client_id")) || q.get("login_hint").toLowerCase() !== address.toLowerCase() || scopes.slice().sort().join("|") !== def.scopes.slice().sort().join("|")) return null;
-      if (provider === "gmail" ? q.get("access_type") !== "offline" || q.get("prompt") !== "consent" || q.get("include_granted_scopes") !== "false" : q.get("response_mode") !== "query" || q.get("prompt") !== "select_account") return null;
+      if (provider === "gmail" ? q.get("response_mode") !== "fragment" || q.get("access_type") !== "offline" || q.get("prompt") !== "consent" || q.get("include_granted_scopes") !== "false" : q.get("response_mode") !== "query" || q.get("prompt") !== "select_account") return null;
       return u.href;
     } catch (_) { return null; }
   }

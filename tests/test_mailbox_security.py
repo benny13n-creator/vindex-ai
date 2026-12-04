@@ -149,6 +149,7 @@ def test_begin_uses_one_use_hashed_state_pkce_and_server_owned_scope_selection()
         plan, state = await start(service, selection)
         query = parse_qs(urlsplit(plan["authorization_url"]).query)
         assert query["scope"] == [GMAIL_SCOPE] and query["access_type"] == ["offline"]
+        assert query["response_mode"] == ["fragment"]
         assert query["code_challenge_method"] == ["S256"] and query["include_granted_scopes"] == ["false"]
         assert len(state) == 43 and UID not in state and "synthetic-session" not in state
         state_hash = hashlib.sha256(state.encode()).hexdigest()
