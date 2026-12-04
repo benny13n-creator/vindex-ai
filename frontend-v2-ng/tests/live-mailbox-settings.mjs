@@ -11,18 +11,40 @@ import { podesavanjaRuta, podesavanjaMock, KORISNICI, sesija, KLJUC } from './fi
 const CID = '11111111-2222-4333-8444-555555555555';
 let configured = false, fail = 0, rows = [], held = null;
 const posts = [], outside = [], pageErrors = [], screenshots = [];
+const testPath = '/api/mailboxes/connections/' + CID + '/test-message';
+const testSubject = 'Vindex-Test 012345abcdef';
+const testText = '<img src="https://outside.invalid/image">\nObičan tekst.';
+let testUsed = false, testEnabled = false;
 let checks = 0;
 const check = (name, value) => { assert.ok(value, name); checks++; console.log('PASS ' + name); };
-const listing = () => ({ enabled: true, providers: [{ provider: 'gmail', configured, readonly: true, content_processing_allowed: false }, { provider: 'microsoft', configured: false, readonly: true, content_processing_allowed: false }], connections: rows });
+function listing(query) {
+  const providers = [
+    {provider: 'gmail', configured, readonly: true, content_processing_allowed: false},
+    {provider: 'microsoft', configured: false, readonly: true, content_processing_allowed: false}
+  ];
+  const value = {enabled: true, providers, connections: rows};
+  if (testEnabled && query.get('single_test') === '1' &&
+      rows.some(r => r.connection_id === CID && r.provider === 'gmail' && r.state === 'ACTIVE' && !r.sync_configured)) {
+    value.single_test_connection_id = CID;
+  }
+  return value;
+}
 const row = () => ({ connection_id: CID, provider: 'gmail', mailbox: 'advokat@example.invalid', state: 'ACTIVE', version: 1, selection: { kind: 'label', id: 'Label_123' }, content_processing_allowed: false, source_freshness: 'UNKNOWN', sync_started: false, sync_configured: false, last_successful_check: null });
 async function mailboxRoute(req, url, res) {
   if (!url.pathname.startsWith('/api/mailboxes/')) return false;
   const account = Object.values(KORISNICI).find(k => req.headers.authorization === 'Bearer ' + k.token);
   if (!account) { json(res, 401, { detail: { code: 'MAILBOX_AUTH_REQUIRED' } }); return true; }
-  if (req.method === 'GET' && url.pathname === '/api/mailboxes/connections') { json(res, fail || 200, fail ? { detail: { code: 'MAILBOX_UNAVAILABLE' } } : listing()); return true; }
+  if (req.method === 'GET' && url.pathname === '/api/mailboxes/connections') { json(res, fail || 200, fail ? { detail: { code: 'MAILBOX_UNAVAILABLE' } } : listing(url.searchParams)); return true; }
+  if (req.method === 'GET' && url.pathname === testPath) {
+    json(res, 200, {state: testUsed ? 'used' : 'ready', subject: testSubject}); return true;
+  }
   if (req.method === 'POST') {
     let raw = ''; for await (const chunk of req) raw += chunk;
     posts.push({ path: url.pathname, auth: req.headers.authorization, body: raw ? JSON.parse(raw) : null });
+    if (url.pathname === testPath) {
+      json(res, 200, testUsed ? {state: 'used', subject: testSubject} : {state: 'read', subject: testSubject, text: testText});
+      testUsed = true; return true;
+    }
     if (url.pathname === '/api/mailboxes/gmail/connect') {
       if (held) await held;
       const target = new URL('https://accounts.google.com/o/oauth2/v2/auth');
@@ -47,7 +69,7 @@ try {
   await ctx.route('**/*', route => { if (new URL(route.request().url()).hostname !== '127.0.0.1') { outside.push(new URL(route.request().url()).hostname); return route.abort(); } return route.continue(); });
   const page = await ctx.newPage(); page.on('pageerror', e => pageErrors.push(e.message));
   const refresh = async () => {
-    await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/mailboxes/connections') && r.request().method() === 'GET'), page.locator('#pn-mailbox-refresh').click()]);
+    await Promise.all([page.waitForResponse(r => new URL(r.url()).pathname === '/api/mailboxes/connections' && r.request().method() === 'GET'), page.locator('#pn-mailbox-refresh').click()]);
     await page.waitForFunction(() => !document.getElementById('pn-mailbox-refresh').disabled);
   };
   await page.goto('http://127.0.0.1:' + fixture.port + '/app#/podesavanja/integracije');
@@ -77,11 +99,27 @@ try {
   await shot(page, 'mailbox-consent-desktop');
   rows = [row()]; await refresh();
   check('server readback distinguishes linked credentials from sync and processing', /Automatska provera nije podešena/.test(await page.locator('#pn-mailbox-connections').innerText()) && /Uspešna provera sandučeta nije potvrđena/.test(await page.locator('#pn-mailbox-connections').innerText()) && /Ažurnost izvora nije poznata/.test(await page.locator('#pn-mailbox-connections').innerText()) && /Obrada sadržaja modelom ili govorom nije dozvoljena/.test(await page.locator('#pn-mailbox-connections').innerText()));
+  const single = page.getByRole('button', {name: 'Jedna testna poruka', exact: true});
+  check('a legacy active connection offers no one-message control', await single.count() === 0);
+  testEnabled = true; await refresh();
+  await single.click();
+  const read = page.getByRole('button', {name: 'Pročitaj jednu testnu poruku', exact: true});
+  await read.waitFor();
+  check('showing the exact subject makes no read request', posts.length === 1 && await page.getByText(testSubject, {exact: true}).isVisible());
+  await read.click();
+  await page.getByText(testText, {exact: true}).waitFor();
+  check('the explicit read uses an empty body and text stays inert', posts.length === 2 && posts[1].path === testPath &&
+    Object.keys(posts[1].body).length === 0 && await page.locator('#pn-mailbox-connections img').count() === 0);
+  await page.getByRole('button', {name: 'Sakrij poruku', exact: true}).click();
+  await single.click();
+  await page.getByText('Jednokratno čitanje je iskorišćeno.', {exact: true}).waitFor();
+  check('spent test cannot render or fetch email again', !(await page.locator('#pn-mailbox-connections').innerText()).includes(testText) &&
+    await read.count() === 0 && posts.length === 2);
   rows = [{ ...row(), sync_configured: true, sync_started: true, last_successful_check: '2026-12-03T12:00:00.123456+00:00' }]; await refresh();
   check('past check and configured sync never become a fabricated current heartbeat', /Automatska provera je podešena/.test(await page.locator('#pn-mailbox-connections').innerText()) && /Poslednja uspešna provera \(UTC\): 2026-12-03/.test(await page.locator('#pn-mailbox-connections').innerText()) && /Ažurnost izvora nije poznata/.test(await page.locator('#pn-mailbox-connections').innerText()));
-  await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/mailboxes/connections') && r.request().method() === 'GET'), page.getByRole('button', { name: 'Ukloni vezu iz Vindexa', exact: true }).click()]);
+  await Promise.all([page.waitForResponse(r => new URL(r.url()).pathname === '/api/mailboxes/connections' && r.request().method() === 'GET'), page.getByRole('button', { name: 'Ukloni vezu iz Vindexa', exact: true }).click()]);
   await page.locator('#pn-mailbox-status').filter({ hasText: 'Saglasnost kod provajdera nije opozvana' }).waitFor();
-  check('disconnect has no payload or invented provider revoke', posts.length === 2 && posts[1].body === null && /Veza je uklonjena/.test(await page.locator('#pn-mailbox-connections').innerText()));
+  check('disconnect has no payload or invented provider revoke', posts.length === 3 && posts[2].body === null && /Veza je uklonjena/.test(await page.locator('#pn-mailbox-connections').innerText()));
   fail = 403; await refresh();
   check('permission failure clears old mailbox content and disables connect', !/advokat@example.invalid/.test(await page.locator('#pn-mailbox-connections').innerText()) && await page.locator('#pn-mailbox-gmail-connect').isDisabled() && /Pristup nije potvrđen/.test(await page.locator('#pn-mailbox-status').innerText()));
   fail = 0; rows = []; await refresh();
@@ -100,7 +138,7 @@ try {
   await page.waitForFunction(() => document.getElementById('pn-mailbox-gmail-address').value === '' && !document.getElementById('pn-mailbox-refresh').disabled);
   check('session replacement clears input and requires a new explicit confirmation', !(await page.locator('#pn-mailbox-gmail-confirm').isChecked()) && await page.locator('#pn-mailbox-gmail-connect').isDisabled());
   check('new session obtains its own owner list', fixture.zahtevi.filter(r => r.putanja === '/api/mailboxes/connections').length > before && fixture.zahtevi.filter(r => r.putanja === '/api/mailboxes/connections').at(-1).auth === 'Bearer ' + KORISNICI.B.token);
-  check('no provider egress, page script errors or unintended mutations', outside.length === 0 && pageErrors.length === 0 && posts.length === 2);
+  check('no provider egress, page script errors or unintended mutations', outside.length === 0 && pageErrors.length === 0 && posts.length === 3);
   console.log(JSON.stringify({ scenario: 'mailbox-settings-ui', evidence_class: 'REAL_DOM_SYNTHETIC_TRANSPORT_NOT_REAL_OAUTH_AUTH_DB', checks, screenshots, provider_requests: outside.length, mutations: posts.length }));
 } finally {
   try { if (ctx) await ctx.close(); }

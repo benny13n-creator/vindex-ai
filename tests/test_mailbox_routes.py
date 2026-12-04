@@ -31,7 +31,9 @@ def app_client(monkeypatch):
         state["sdk_calls"] += 1
         if state["sdk_error"]:
             raise RuntimeError("private SDK response must not escape")
-        return SimpleNamespace(user=SimpleNamespace(id=state["sdk_uid"], email="founder@example.invalid"))
+        return SimpleNamespace(user=SimpleNamespace(id=state["sdk_uid"],
+            email=state.get("sdk_email", "founder@example.invalid"),
+            email_confirmed_at=state.get("sdk_email_confirmed_at")))
 
     supa = SimpleNamespace(auth=SimpleNamespace(get_user=fresh_get_user))
     monkeypatch.setattr(routes, "_get_supa", lambda: supa)

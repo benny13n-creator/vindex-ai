@@ -248,7 +248,7 @@ class MailboxPoller:
             if row['provider']=='gmail':
                 page=await reader.history_page(cursor['history_id'],selection,cursor.get('page_token'))
                 occurrences=sorted({entry['message']['id'] for event in page['history'] for entry in event.get('messagesAdded',[]) if selection in entry['message'].get('labelIds',[])})
-                next_cursor={'history_id':cursor['history_id'] if page['nextPageToken'] else page['historyId'],'page_token':page['nextPageToken']}
+                next_cursor={**cursor,'history_id':cursor['history_id'] if page['nextPageToken'] else page['historyId'],'page_token':page['nextPageToken']}
             else:
                 since=datetime.fromisoformat(cursor['since'].replace('Z','+00:00'))
                 page=await reader.delta_page(selection,cursor.get('delta_link'),since=since)

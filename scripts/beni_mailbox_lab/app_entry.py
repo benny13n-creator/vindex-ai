@@ -12,6 +12,7 @@ import os
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from email import policy
+from functools import partial
 from uuid import UUID
 from urllib.parse import parse_qs
 import zipfile
@@ -31,6 +32,7 @@ install()
 import api
 from routers import mailboxes
 from shared.mailbox_security import GMAIL_SCOPE
+from shared.mailbox_single_test import single_test_subject
 from fastapi import Depends, HTTPException, Request
 
 
@@ -49,7 +51,7 @@ def _synthetic_mail():
     attachment = frozen.getvalue()
     message = EmailMessage(policy=policy.SMTP)
     message["From"] = "synthetic-sender@example.invalid"
-    message["To"] = "founder-mailbox@example.invalid"
+    message["To"] = "synthetic-a@example.invalid"
     message["Subject"] = "Fixed synthetic mailbox intake qualification"
     message["Date"] = "Sat, 07 Nov 2026 12:00:00 +0000"
     message["Message-ID"] = "<mailbox-native-09@example.invalid>"
@@ -84,6 +86,67 @@ def _mail_response(request):
            real_provider_calls=0)
     return httpx.Response(200, json={"id": _OCCURRENCE,
         "raw": base64.urlsafe_b64encode(_RAW).rstrip(b"=").decode("ascii")})
+
+
+@api.app.post("/__mailbox_native/single-test/{connection_id}", include_in_schema=False)
+async def admit_test_message(connection_id: UUID, context=Depends(mailboxes.authenticated)):
+    """Bind the isolated test server to the exact connection created by native login A."""
+    cid = str(connection_id)
+    runtime = mailboxes.load_runtime(context.supa)
+    row = await runtime.repository.get_connection(context.actor.user_id, cid)
+    if (not row or row["state"] != "ACTIVE" or row["account_id"] != "synthetic-a@example.invalid"
+            or row["provider"] != "gmail" or row["selection"]["id"] != "SyntheticLabel"
+            or context.verified_email != row["account_id"]):
+        raise HTTPException(403, "Fixture connection unavailable")
+    if os.environ.get("VINDEX_MAILBOX_SINGLE_TEST_CONNECTION_ID") not in (None, cid):
+        raise HTTPException(409, "Fixture connection already bound")
+    os.environ["VINDEX_MAILBOX_SINGLE_TEST_CONNECTION_ID"] = cid
+    return {"admitted": True}
+
+
+def _test_message_http(request):
+    origin = "/gmail/v1/users/me/"
+    label, mid = "SyntheticLabel", "da1a001"
+    subject = single_test_subject(os.environ["VINDEX_MAILBOX_SINGLE_TEST_CONNECTION_ID"])
+    text = b"Fixed self-sent test message."
+    fields = request.url.params
+    assert request.method == "GET" and request.url.scheme == "https" and request.url.host == "gmail.googleapis.com"
+    assert request.headers["authorization"] == "Bearer synthetic-mail-access"
+    if request.url.path == origin + "labels/" + label:
+        assert dict(fields) == {"fields": "id,name,type"}
+        op, result = "label", {"id":label, "name":"Vindex-Test", "type":"user"}
+    elif request.url.path == origin + "messages":
+        assert set(fields) == {"labelIds", "q", "maxResults", "fields"}
+        assert set(fields.get_list("labelIds")) == {label,"SENT"} and fields["maxResults"] == "2"
+        assert fields["q"] == f'from:me to:me subject:"{subject}"' and fields["fields"] == "messages(id),nextPageToken"
+        op, result = "filtered-list", {"messages":[{"id":mid}]}
+    else:
+        assert request.url.path == origin + "messages/" + mid
+        if fields["format"] == "metadata":
+            assert set(fields) == {"format", "metadataHeaders", "fields"}
+            assert fields["fields"] == "id,labelIds,payload(headers(name,value))"
+            assert set(fields.get_list("metadataHeaders")) == {"From","To","Cc","Bcc","Subject","Content-Type","Content-Disposition"}
+            values = {"From":"synthetic-a@example.invalid", "To":"synthetic-a@example.invalid",
+                      "Subject":subject, "Content-Type":"text/plain; charset=UTF-8"}
+            op, payload = "headers", {"headers":[{"name":k, "value":v} for k,v in values.items()]}
+        else:
+            assert set(fields) == {"format","fields"} and fields["format"] == "full"
+            payload = {"mimeType":"text/plain", "body":{"size":len(text)}}
+            if "data" in fields["fields"]:
+                assert fields["fields"] == "id,labelIds,payload(mimeType,filename,body(size,attachmentId,data),parts(mimeType))"
+                payload["body"]["data"] = base64.urlsafe_b64encode(text).decode("ascii")
+                op = "text"
+            else:
+                assert "snippet" not in fields["fields"] and "raw" not in fields["fields"] and "parts(" in fields["fields"]
+                op = "structure"
+        result = {"id":mid, "labelIds":["SENT",label], "payload":payload}
+    record("MAILBOX_SINGLE_TEST_HTTP_MOCK", operation=op, real_provider_calls=0)
+    return httpx.Response(200, json=result)
+
+
+# The whole production callable (auth, CAS, decryption, reader, response) still
+# runs. Only Gmail's upstream transport is replaced in the isolated LAB process.
+mailboxes.read_single_test = partial(mailboxes.read_single_test, transport=httpx.MockTransport(_test_message_http))
 
 
 @api.app.post("/__mailbox_native/admit", include_in_schema=False)
@@ -249,13 +312,13 @@ def _runtime(supa):
         if request.method == "GET" and str(request.url) == "https://openidconnect.googleapis.com/v1/userinfo":
             record("MAILBOX_OAUTH_HTTP_MOCK", operation="userinfo", real_provider_calls=0)
             return httpx.Response(200, json={"sub":"synthetic-google-subject", "email_verified":True,
-                                            "email":"founder-mailbox@example.invalid"})
+                                            "email":"synthetic-a@example.invalid"})
         if request.method == "GET" and str(request.url) == "https://gmail.googleapis.com/gmail/v1/users/me/labels":
             record("MAILBOX_OAUTH_HTTP_MOCK",operation="labels",real_provider_calls=0)
             return httpx.Response(200,json={"labels":[{"id":"SyntheticLabel","name":"Vindex-Test","type":"user"}]})
         assert request.method == "GET" and str(request.url) == "https://gmail.googleapis.com/gmail/v1/users/me/profile"
         record("MAILBOX_OAUTH_HTTP_MOCK", operation="profile", real_provider_calls=0)
-        return httpx.Response(200, json={"emailAddress":"founder-mailbox@example.invalid", "historyId":"100"})
+        return httpx.Response(200, json={"emailAddress":"synthetic-a@example.invalid", "historyId":"100"})
     original_service = value.service
     def service(authorize):
         result = original_service(authorize)

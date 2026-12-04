@@ -349,3 +349,9 @@ def test_mailbox_idempotency_marker_cannot_be_created_from_normal_receipt_contex
 def test_mime_html_only_or_path_traversal_is_not_accepted():
     message=EmailMessage();message.set_content('<b>not plain</b>',subtype='html');message.add_attachment(b'attachment',maintype='text',subtype='plain',filename='../unsafe.txt')
     with pytest.raises(MailboxSecurityError):ingress.normalize(message.as_bytes())
+
+
+def test_future_gmail_checkpoint_preserves_the_one_time_read_marker(setup):
+    setup.repo.value["cursor"]["manual_test_read_v1"] = True
+    result = run(setup.poller.tick(UID, CID))
+    assert result["checkpointed"] and setup.repo.value["cursor"]["manual_test_read_v1"] is True

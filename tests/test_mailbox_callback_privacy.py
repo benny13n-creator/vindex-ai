@@ -23,7 +23,8 @@ def test_production_headers_and_early_query_removal(monkeypatch):
             })
         return await security_headers(request, complete)
 
-    for path in ("/api/mailboxes/gmail/callback", "/api/mailboxes/microsoft/callback", "/api/mailboxes/gmail/complete"):
+    for path in ("/api/mailboxes/gmail/callback", "/api/mailboxes/microsoft/callback", "/api/mailboxes/gmail/complete",
+                 "/api/mailboxes/connections/00000000-0000-4000-8000-000000000001/test-message"):
         response = asyncio.run(get(path))
         assert response.headers["seen-query"] == "True"
         assert asyncio.run(get(path, b"")).headers["seen-query"] == "False"
