@@ -1235,9 +1235,11 @@ async def user_rate_limit_middleware(request: Request, call_next):
 async def security_headers(request: Request, call_next):
     """Dodaje security, cache i permissions headere na svaki odgovor."""
     path = request.url.path
-    mailbox_callback = path in ("/api/mailboxes/gmail/callback", "/api/mailboxes/microsoft/callback")
+    mailbox_callback = path in ("/api/mailboxes/gmail/callback", "/api/mailboxes/microsoft/callback",
+                                "/api/mailboxes/gmail/complete")
     if mailbox_callback:
-        # The browser consumes the provider response. No server route needs the query.
+        # Retain only presence for strict form validation. No mailbox handler needs query values.
+        request.scope["mailbox_callback_had_query"] = bool(request.scope.get("query_string"))
         request.scope["query_string"] = b""
     response = await call_next(request)
 

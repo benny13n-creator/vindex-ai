@@ -14,15 +14,19 @@ def test_production_headers_and_early_query_removal(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "synthetic")
     from api import security_headers
 
-    async def get(path):
+    async def get(path, query=b"example=synthetic"):
         request = Request({"type": "http", "method": "GET", "scheme": "https", "path": path,
-                           "root_path": "", "headers": [], "query_string": b"example=synthetic"})
+                           "root_path": "", "headers": [], "query_string": query})
         async def complete(req):
-            return Response(req.scope["query_string"])
+            return Response(req.scope["query_string"], headers={
+                "seen-query": str(req.scope.get("mailbox_callback_had_query"))
+            })
         return await security_headers(request, complete)
 
-    for provider in ("gmail", "microsoft"):
-        response = asyncio.run(get(f"/api/mailboxes/{provider}/callback"))
+    for path in ("/api/mailboxes/gmail/callback", "/api/mailboxes/microsoft/callback", "/api/mailboxes/gmail/complete"):
+        response = asyncio.run(get(path))
+        assert response.headers["seen-query"] == "True"
+        assert asyncio.run(get(path, b"")).headers["seen-query"] == "False"
         assert response.body == b""
         assert response.headers["cache-control"] == "no-store"
         assert response.headers["referrer-policy"] == "no-referrer"
@@ -30,6 +34,7 @@ def test_production_headers_and_early_query_removal(monkeypatch):
         assert "report-uri" not in response.headers["content-security-policy"]
     ordinary = asyncio.run(get("/api/version"))
     assert ordinary.body == b"example=synthetic"
+    assert ordinary.headers["seen-query"] == "None"
     assert ordinary.headers["referrer-policy"] == "strict-origin-when-cross-origin"
 
 
@@ -87,8 +92,14 @@ def _exercise_sentry_transport():
     app = FastAPI()
 
     @app.post("/api/mailboxes/{provider}/callback")
-    async def callback(provider: str, body: dict):
-        sentry_sdk.capture_message(body["code"])
+    async def callback(provider: str, request: Request):
+        # Exercise both the ASGI request and explicit error-event attachment.
+        sentry_sdk.capture_message((await request.body()).decode())
+        return {"ok": True}
+
+    @app.post("/api/mailboxes/gmail/complete")
+    async def complete(body: dict):
+        sentry_sdk.capture_message(body["receipt"])
         return {"ok": True}
 
     @app.get("/control")
@@ -97,7 +108,8 @@ def _exercise_sentry_transport():
         return {"ok": True}
 
     with TestClient(app) as client:
-        assert client.post("/api/mailboxes/gmail/callback", json={"code": canary}).is_success
+        assert client.post("/api/mailboxes/gmail/callback", data={"code": canary}).is_success
+        assert client.post("/api/mailboxes/gmail/complete", json={"receipt": canary}).is_success
         sentry_sdk.flush()
         assert not any(item.type in {"event", "transaction", "span", "span_v2"}
                        for e in pending for item in e.items)

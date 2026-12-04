@@ -7,6 +7,7 @@ loopback model/vector responses, are doubles; no real mailbox/cloud consent.
 import asyncio
 import concurrent.futures
 import hashlib
+from html.parser import HTMLParser
 import json
 import os
 from pathlib import Path
@@ -15,6 +16,7 @@ import threading
 import time
 import unittest
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 import uuid
 import xml.etree.ElementTree as ET
 from supabase import create_client
@@ -29,6 +31,16 @@ def run(coro): return asyncio.run(coro)
 def repo(): return MailboxRepository(create_client(base.GATEWAY,base.ADMIN))
 def provider_calls():
     return len([r for r in base.boundary() if r["kind"]=="MAILBOX_OAUTH_HTTP_MOCK"])
+
+class ReceiptPage(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.receipts = []
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if tag == "meta" and attributes.get("name") == "vindex-mailbox-receipt":
+            self.receipts.append(attributes.get("content"))
 
 
 # Failure diagnostics remain LAB-only and omit exception messages, SQL text,
@@ -119,16 +131,53 @@ class Acceptance(unittest.TestCase):
     def request(self,method,path,*,token=None,**kw):
         return base.req(method,APP+"/api/mailboxes"+path,token=token or self.ta,**kw)
 
+    def form_receipt(self, begin):
+        authorization = urlsplit(begin["authorization_url"])
+        assert (authorization.scheme, authorization.netloc, authorization.path) == (
+            "https", "accounts.google.com", "/o/oauth2/v2/auth")
+        params = parse_qs(authorization.query, strict_parsing=True)
+        assert params["response_mode"] == ["form_post"] and params["response_type"] == ["code"]
+        assert params["code_challenge_method"] == ["S256"]
+        assert params["include_granted_scopes"] == ["false"]
+        assert sorted(params["scope"][0].split()) == sorted(
+            ["openid", "email", "https://www.googleapis.com/auth/gmail.readonly"])
+        assert params["redirect_uri"] == [os.environ["VINDEX_MAILBOX_GMAIL_REDIRECT_URI"]]
+        state, challenge = params["state"][0], params["code_challenge"][0]
+        assert re.fullmatch(r"[A-Za-z0-9_-]{43}", state) and re.fullmatch(r"[A-Za-z0-9_-]{43}", challenge)
+        # The provider double will only exchange this code for the matching PKCE verifier.
+        code = "synthetic-authorization-code-" + challenge
+        callback = urlsplit(params["redirect_uri"][0])
+        before = provider_calls()
+        form = {"code": code, "state": state, "scope": "openid https://www.googleapis.com/auth/userinfo.email "
+                "https://www.googleapis.com/auth/gmail.readonly", "iss": "https://accounts.google.com"}
+        response = ok(base.req("POST", APP + callback.path, data=form,
+                               headers={"Origin": "https://accounts.google.com"}), codes=(200,))
+        assert provider_calls() == before
+        assert response.headers["content-type"].split(";")[0] == "text/html"
+        assert "no-store" in response.headers["cache-control"] and response.headers["referrer-policy"] == "no-referrer"
+        assert "location" not in response.headers and "set-cookie" not in response.headers
+        assert state not in response.text and code not in response.text
+        page = ReceiptPage()
+        page.feed(response.text)
+        page.close()
+        assert len(page.receipts) == 1 and re.fullmatch(r"[A-Za-z0-9:_-]+", page.receipts[0])
+        return page.receipts[0]
+
+    def complete(self, receipt, *, token=None):
+        callback = urlsplit(os.environ["VINDEX_MAILBOX_GMAIL_REDIRECT_URI"])
+        headers = {"Origin": callback.scheme + "://" + callback.netloc, "Sec-Fetch-Site": "same-origin"}
+        return self.request("POST", "/gmail/complete", token=token, json={"receipt": receipt}, headers=headers)
+
     def test_01_real_login_and_account_link_api_store_readback(self):
         response=ok(self.request("POST","/gmail/connect",json={"mailbox":"founder-mailbox@example.invalid",
             "selection":{"kind":"label","name":"Vindex-Test","allow_processing":False}}))
-        from urllib.parse import parse_qs,urlsplit
-        state=parse_qs(urlsplit(response.json()["authorization_url"]).query)["state"][0]
-        result=ok(self.request("POST","/gmail/callback",json={"state":state,"code":"synthetic-code"})).json()
+        receipt = self.form_receipt(response.json())
+        result = ok(self.complete(receipt)).json()
         cid=result["connection_id"]; type(self).cid=cid
         stored=run(repo().get_connection(self.a["id"],cid))
         assert stored["cursor"]=={"history_id":"100","page_token":None}
         assert stored["state"]=="ACTIVE" and stored["version"]==1 and stored["credential_envelope"].startswith("mbx1:")
+        assert set(stored["granted_scopes"]) == {"openid", "email", "https://www.googleapis.com/auth/gmail.readonly"}
         public=ok(self.request("GET","/connections/"+cid)).json()
         listing=ok(self.request("GET","/connections")).json()
         assert [r["connection_id"] for r in listing["connections"]]==[cid]
@@ -136,9 +185,11 @@ class Acceptance(unittest.TestCase):
                                       {"provider":"microsoft","configured":False,"readonly":True,"content_processing_allowed":False}]
         assert public["content_processing_allowed"] is False and public["source_freshness"]=="UNKNOWN"
         assert not {"access_token","refresh_token","credential_envelope","session_hash"} & set(public)
-        assert provider_calls()==3
+        operations = [r["operation"] for r in base.boundary() if r["kind"] == "MAILBOX_OAUTH_HTTP_MOCK"]
+        assert operations == ["token", "userinfo", "profile", "labels"]
         PROOF["link"]={"actual_login":True,"fresh_sdk_auth":True,"repository":"REAL_POSTGREST",
-                       "provider":"GOOGLE_TOKEN_PROFILE_HTTPX_MOCK_ONLY","mail_read":False}
+                       "provider":"GOOGLE_HTTPX_MOCK_ONLY","operations":operations,"mail_read":False,
+                       "response_mode":"form_post","sealed_receipt":True,"authenticated_complete":True}
 
     def test_02_cross_user_and_replayed_callback_denied(self):
         before=provider_calls()
@@ -152,15 +203,14 @@ class Acceptance(unittest.TestCase):
         assert run(repo().list_connections(self.b["id"]))==[]
         initial=ok(self.request("POST","/gmail/connect",json={"mailbox":"founder-mailbox@example.invalid",
             "selection":{"kind":"label","id":"SyntheticLabel","allow_processing":False}})).json()
-        from urllib.parse import parse_qs,urlsplit
-        state=parse_qs(urlsplit(initial["authorization_url"]).query)["state"][0]
-        bad=self.request("POST","/gmail/callback",token=self.tb,json={"state":state,"code":"synthetic-code"})
+        receipt = self.form_receipt(initial)
+        bad = self.complete(receipt, token=self.tb)
         assert bad.status_code==403 and provider_calls()==before
         # The other user could not consume the original user's state.
-        good=self.request("POST","/gmail/callback",json={"state":state,"code":"synthetic-code"})
+        good = self.complete(receipt)
         assert good.status_code==200
-        replay=self.request("POST","/gmail/callback",json={"state":state,"code":"synthetic-code"})
-        assert replay.status_code==409 and provider_calls()==before+3
+        replay = self.complete(receipt)
+        assert replay.status_code==409 and provider_calls()==before+4
 
     def test_03_effective_server_only_role_boundary(self):
         for table in ("beni_mailbox_connections","beni_mailbox_oauth_states","beni_mailbox_receipts","beni_mailbox_intake_links"):
@@ -252,11 +302,9 @@ class Acceptance(unittest.TestCase):
 
     def test_08_durable_mailbox_intake_admission_precedes_queue_and_revoke_never_revives(self):
         # Reconnect credentials through actual owner API, with mocked OAuth.
-        from urllib.parse import parse_qs,urlsplit
         begin=ok(self.request('POST','/gmail/connect',json={'mailbox':'founder-mailbox@example.invalid',
             'selection':{'kind':'label','name':'Vindex-Test','allow_processing':False}})).json()
-        state=parse_qs(urlsplit(begin['authorization_url']).query)['state'][0]
-        assert ok(self.request('POST','/gmail/callback',json={'state':state,'code':'synthetic-code'})).json()['connection_id']==self.cid
+        assert ok(self.complete(self.form_receipt(begin))).json()['connection_id']==self.cid
         repository=repo();current=run(repository.get_connection(self.a['id'],self.cid));lease=str(uuid.uuid4())
         current=run(repository.claim(self.a['id'],self.cid,current['version'],lease))
         rid=str(uuid.uuid4());sha=hashlib.sha256(b'synthetic attachment bytes').hexdigest()
@@ -295,8 +343,7 @@ class Acceptance(unittest.TestCase):
         else:raise AssertionError('Revoked intake admitted')
         begin=ok(self.request('POST','/gmail/connect',json={'mailbox':'founder-mailbox@example.invalid',
             'selection':{'kind':'label','name':'Vindex-Test','allow_processing':False}})).json()
-        state=parse_qs(urlsplit(begin['authorization_url']).query)['state'][0]
-        ok(self.request('POST','/gmail/callback',json={'state':state,'code':'synthetic-code'}))
+        ok(self.complete(self.form_receipt(begin)))
         try:repository.authorize_intake_sync(self.a['id'],str(jid))
         except MailboxConflict:pass
         else:raise AssertionError('Reconsent revived expired admission')

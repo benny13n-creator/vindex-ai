@@ -20,6 +20,7 @@ ACTOR = ServerActor(UID, "synthetic-session-A")
 MAIL = "founder-mailbox@example.invalid"
 ACCESS = "synthetic-only-access"
 REFRESH = "synthetic-only-refresh"
+GMAIL_GRANT = "openid email " + GMAIL_SCOPE
 
 
 def run(coro):
@@ -68,7 +69,8 @@ class RepositoryDouble:
         return copy.deepcopy(result)
 
 
-def setup(provider="gmail", *, enabled=True, response_mutation=None, authorizer=None, profile_mutation=None):
+def setup(provider="gmail", *, enabled=True, response_mutation=None, authorizer=None, profile_mutation=None,
+          identity_mutation=None):
     repo, secret, calls = RepositoryDouble(), cipher(), []
     active = {"allowed": True}
 
@@ -76,9 +78,14 @@ def setup(provider="gmail", *, enabled=True, response_mutation=None, authorizer=
         calls.append(request)
         if request.url.path.endswith("/token"):
             result = {"access_token": ACCESS, "refresh_token": REFRESH, "token_type": "Bearer",
-                      "expires_in": 3600, "scope": GMAIL_SCOPE if provider == "gmail" else "Mail.Read openid email offline_access"}
+                      "expires_in": 3600, "scope": GMAIL_GRANT if provider == "gmail" else "Mail.Read openid email offline_access"}
             if response_mutation:
                 response_mutation(result)
+            return httpx.Response(200, json=result)
+        if request.url == "https://openidconnect.googleapis.com/v1/userinfo":
+            result = {"sub": "synthetic-principal-A", "email": MAIL, "email_verified": True}
+            if identity_mutation:
+                identity_mutation(result)
             return httpx.Response(200, json=result)
         if request.url.path.endswith("/labels"):
             return httpx.Response(200, json={"labels":[{"id":selection["id"],"name":"Synthetic Mail Test","type":"user"}]})
@@ -143,13 +150,31 @@ def test_cipher_tamper_and_wrong_key_are_fail_closed_but_explicit_old_key_is_sup
     assert rotated.encrypt("new-token", ctx).startswith("mbx1:k2:")
 
 
+def test_google_callback_receipt_is_sealed_to_pilot_redirect_provider_and_purpose():
+    cipher_instance = cipher()
+    redirect = "https://vindex.example.invalid/api/mailboxes/gmail/callback"
+    kind = "gmail_form_post_receipt"
+    context = TokenContext(UID, redirect, "gmail", kind)
+    receipt = cipher_instance.encrypt("synthetic-receipt-body", context)
+    assert cipher_instance.decrypt(receipt, context) == "synthetic-receipt-body"
+    for wrong in (TokenContext(OTHER_UID, redirect, "gmail", kind),
+                  TokenContext(UID, redirect + "/", "gmail", kind),
+                  TokenContext(UID, redirect, "microsoft", kind),
+                  TokenContext(UID, redirect, "gmail", "credentials"),
+                  TokenContext(UID, redirect, "gmail", "pkce_verifier")):
+        with pytest.raises(MailboxSecurityError, match="MAILBOX_TOKEN_UNAVAILABLE"):
+            cipher_instance.decrypt(receipt, wrong)
+    with pytest.raises(MailboxSecurityError, match="MAILBOX_TOKEN_UNAVAILABLE"):
+        cipher_instance.encrypt("synthetic", TokenContext(UID, redirect, "microsoft", kind))
+
+
 def test_begin_uses_one_use_hashed_state_pkce_and_server_owned_scope_selection():
     async def scenario():
         service, repo, c, calls, _, selection = setup()
         plan, state = await start(service, selection)
         query = parse_qs(urlsplit(plan["authorization_url"]).query)
-        assert query["scope"] == [GMAIL_SCOPE] and query["access_type"] == ["offline"]
-        assert query["response_mode"] == ["fragment"]
+        assert query["scope"] == [GMAIL_GRANT] and query["access_type"] == ["offline"]
+        assert query["response_mode"] == ["form_post"] and query["response_type"] == ["code"]
         assert query["code_challenge_method"] == ["S256"] and query["include_granted_scopes"] == ["false"]
         assert len(state) == 43 and UID not in state and "synthetic-session" not in state
         state_hash = hashlib.sha256(state.encode()).hexdigest()
@@ -188,9 +213,13 @@ def test_gmail_callback_links_exact_principal_encrypted_tokens_and_initial_histo
         _, state = await start(service, selection)
         result = await service.callback(ACTOR, "gmail", state, "synthetic-code")
         assert result["mailbox"] == MAIL and result["content_processing_allowed"] is False
-        assert len(calls) == 3 and calls[0].url.host == "oauth2.googleapis.com"
-        assert calls[1].url == "https://gmail.googleapis.com/gmail/v1/users/me/profile"
-        assert all(r.url.scheme == "https" and r.method in ("POST", "GET") for r in calls)
+        assert [(r.method, str(r.url)) for r in calls] == [
+            ("POST", "https://oauth2.googleapis.com/token"),
+            ("GET", "https://openidconnect.googleapis.com/v1/userinfo"),
+            ("GET", "https://gmail.googleapis.com/gmail/v1/users/me/profile"),
+            ("GET", "https://gmail.googleapis.com/gmail/v1/users/me/labels"),
+        ]
+        assert all(request.headers.get("Authorization") == "Bearer " + ACCESS for request in calls[1:])
         record, expected = repo.links[0]
         assert expected is None and record["cursor"] == {"history_id": "12345", "page_token": None}
         content = json.loads(c.decrypt(record["credential_envelope"], TokenContext(UID, record["id"], "gmail", "credentials")))
@@ -198,7 +227,7 @@ def test_gmail_callback_links_exact_principal_encrypted_tokens_and_initial_histo
         assert ACCESS not in repr(result) + repr(record) and REFRESH not in repr(result) + repr(record)
         with pytest.raises(MailboxSecurityError, match="MAILBOX_STATE_INVALID"):
             await service.callback(ACTOR, "gmail", state, "synthetic-code")
-        assert len(calls) == 3 and len(repo.links) == 1
+        assert len(calls) == 4 and len(repo.links) == 1
     run(scenario())
 
 
@@ -225,15 +254,49 @@ def test_wrong_gmail_account_or_profile_never_links(mutation):
         _, state = await start(service, selection)
         with pytest.raises(MailboxSecurityError):
             await service.callback(ACTOR, "gmail", state, "synthetic-code")
+        assert len(calls) == 3 and not repo.links
+    run(scenario())
+
+
+@pytest.mark.parametrize("mutation", [
+    lambda info: info.pop("sub"),
+    lambda info: info.update(sub=""),
+    lambda info: info.update(sub="x" * 256),
+    lambda info: info.update(sub="bad\nsubject"),
+    lambda info: info.pop("email_verified"),
+    lambda info: info.update(email_verified=False),
+    lambda info: info.update(email_verified="true"),
+    lambda info: info.pop("email"),
+    lambda info: info.update(email="other@example.invalid"),
+])
+def test_google_identity_must_be_verified_and_match_pilot_before_mailbox_metadata(mutation):
+    async def scenario():
+        # Even an apparent matching identity token must never override UserInfo.
+        service, repo, _, calls, _, selection = setup(identity_mutation=mutation,
+            response_mutation=lambda token: token.update(id_token="ignored.synthetic.jwt"))
+        _, state = await start(service, selection)
+        with pytest.raises(MailboxSecurityError):
+            await service.callback(ACTOR, "gmail", state, "synthetic-code")
         assert len(calls) == 2 and not repo.links
+        assert calls[-1].url == "https://openidconnect.googleapis.com/v1/userinfo"
     run(scenario())
 
 
 @pytest.mark.parametrize("mutation", [
     lambda t: t.update(scope="https://www.googleapis.com/auth/gmail.modify"),
     lambda t: t.update(scope=GMAIL_SCOPE + " https://www.googleapis.com/auth/gmail.send"),
+    lambda t: t.update(scope=GMAIL_SCOPE),
+    lambda t: t.update(scope=GMAIL_SCOPE + " email"),
+    lambda t: t.update(scope=GMAIL_SCOPE + " openid"),
+    lambda t: t.update(scope="openid email"),
+    lambda t: t.update(scope=GMAIL_GRANT + " profile"),
+    lambda t: t.update(scope=GMAIL_GRANT + " https://www.googleapis.com/auth/userinfo.profile"),
+    lambda t: t.update(scope=GMAIL_GRANT + " https://www.googleapis.com/auth/gmail.modify"),
+    lambda t: t.update(scope=GMAIL_GRANT + " offline_access"),
+    lambda t: t.pop("scope"),
     lambda t: t.pop("refresh_token"),
     lambda t: t.update(token_type="MAC"),
+    lambda t: t.update(token_type=None),
     lambda t: t.update(expires_in=True),
     lambda t: t.update(expires_in=0),
 ])
@@ -376,10 +439,10 @@ def test_expired_oauth_state_cannot_reach_token_endpoint():
 def test_gmail_identity_scope_aliases_are_canonical_before_actual_repository_validation():
     async def scenario():
         service, repo, _, _, _, selection = setup(response_mutation=lambda t: t.update(
-            scope=GMAIL_SCOPE + " https://www.googleapis.com/auth/userinfo.email"))
+            scope=GMAIL_SCOPE + " https://www.googleapis.com/auth/userinfo.email openid"))
         _, state = await start(service, selection)
         await service.callback(ACTOR, "gmail", state, "synthetic-code")
-        assert repo.links[0][0]["granted_scopes"] == ["email", GMAIL_SCOPE]
+        assert repo.links[0][0]["granted_scopes"] == sorted(["email", "openid", GMAIL_SCOPE])
     run(scenario())
 
 
@@ -422,7 +485,7 @@ def test_account_link_service_uses_real_repository_rpc_shape_without_db_runtime_
         result = await service.callback(ACTOR, "gmail", state, "synthetic-code")
         assert result["state"] == "ACTIVE" and result["content_processing_allowed"] is False
         assert [action for action, _ in postgrest.calls] == ["begin_oauth", "consume_oauth", "get_by_account", "link_connection"]
-        assert len(provider_calls) == 3 and not postgrest.states
+        assert len(provider_calls) == 4 and not postgrest.states
         assert all(ACCESS not in repr(data) and REFRESH not in repr(data) for _, data in postgrest.calls)
     run(scenario())
 
@@ -507,6 +570,35 @@ def test_refresh_omitted_unchanged_refresh_token_preserves_exact_previous_secret
     run(scenario())
 
 
+@pytest.mark.parametrize("reported", [None, GMAIL_SCOPE, GMAIL_GRANT])
+def test_refresh_uses_older_connections_stored_grant_without_widening_it(reported):
+    async def scenario():
+        service, repo, _, calls, _, cid = await linked_service()
+        old_row = repo.current(UID, cid)
+        old_row["granted_scopes"] = [GMAIL_SCOPE]
+        previous_envelope = old_row["credential_envelope"]
+
+        def refresh(request):
+            calls.append(request)
+            body = {"access_token": "synthetic-new-access", "token_type": "Bearer", "expires_in": 3600}
+            if reported is not None:
+                body["scope"] = reported
+            return httpx.Response(200, json=body)
+
+        service._MailboxOAuthService__transport = httpx.MockTransport(refresh)
+        if reported == GMAIL_GRANT:
+            with pytest.raises(MailboxSecurityError, match="MAILBOX_SCOPE_CHANGE_REQUIRES_REVIEW"):
+                await service.refresh(ACTOR, cid)
+            assert old_row["credential_envelope"] == previous_envelope
+            assert repo.operations == ["claim", "release"]
+        else:
+            assert (await service.refresh(ACTOR, cid))["refreshed"] is True
+            assert repo.operations == ["claim", "replace", "release"]
+        assert old_row["granted_scopes"] == [GMAIL_SCOPE]
+        assert len(calls) == 1 and "scope" not in parse_qs(calls[0].content.decode())
+    run(scenario())
+
+
 def test_observed_revoke_before_refresh_provider_has_zero_upstream_calls():
     async def scenario():
         service, repo, _, calls, active, cid = await linked_service()
@@ -580,6 +672,6 @@ def test_absent_system_or_ambiguous_label_never_links_or_reads_messages(labels):
         _, state = await start(service, {"kind":"label","name":"Synthetic Mail Test","allow_processing":False})
         with pytest.raises(MailboxSecurityError,match="MAILBOX_SELECTION_UNCONFIRMED"):
             await service.callback(ACTOR,"gmail",state,"synthetic-code")
-        assert not repo.links and len(calls)==3
+        assert not repo.links and len(calls)==4
         assert not any("/messages" in str(request.url) for request in calls)
     run(scenario())

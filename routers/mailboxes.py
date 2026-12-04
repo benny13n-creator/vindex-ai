@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+from html import escape
 import os
 from dataclasses import dataclass, field
 from typing import Literal
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -22,6 +24,9 @@ from slowapi.errors import RateLimitExceeded
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from shared.deps import _get_supa, get_current_user, security
+from shared.mailbox_form_post import (
+    MAX_BODY, InvalidForm, parse_google_form, read_receipt, receipt_context, seal_receipt,
+)
 from shared.mailbox_repository import MailboxConflict, MailboxUnavailable
 from shared.mailbox_runtime import enabled, load_runtime
 from shared.mailbox_security import MailboxSecurityError, ServerActor
@@ -60,6 +65,9 @@ class SafeRoute(APIRoute):
                 result = JSONResponse({"detail": {"code": code}}, status_code=exc.status_code)
             except Exception:
                 result = JSONResponse({"detail": {"code": "MAILBOX_UNAVAILABLE"}}, status_code=503)
+            if (isinstance(result, JSONResponse) and request.method == "POST"
+                    and request.scope["path"] == "/api/mailboxes/gmail/callback"):
+                result = _callback_page(message="Google odgovor trenutno nije moguće potvrditi.", status=result.status_code)
             result.headers.update(_HEADERS)
             return result
         return guarded
@@ -168,11 +176,76 @@ async def connect(provider: Provider, body: Connect, request: Request,
     return await service.begin(context.actor, provider, body.mailbox, body.selection.model_dump(exclude_none=True))
 
 
-@router.post("/{provider}/callback")
+@router.post("/microsoft/callback")
 @limiter.limit("5/minute")
-async def callback(provider: Provider, body: Callback, request: Request,
-                   context=Depends(authenticated), core=Depends(runtime)):
-    return await core.service(context.recheck).callback(context.actor, provider, body.state, body.code)
+async def microsoft_callback(body: Callback, request: Request, context=Depends(authenticated), core=Depends(runtime)):
+    return await core.service(context.recheck).callback(context.actor, "microsoft", body.state, body.code)
+
+
+async def _callback_body(request, media_type):
+    if request.scope.get("mailbox_callback_had_query") or request.scope.get("query_string"):
+        raise InvalidForm()
+    media = request.headers.getlist("content-type")
+    if len(media) != 1:
+        raise InvalidForm()
+    parts = [part.strip().lower() for part in media[0].split(";")]
+    if parts[0] != media_type or parts[1:] not in ([], ["charset=utf-8"], ['charset="utf-8"']):
+        raise InvalidForm()
+    if request.headers.getlist("content-encoding") not in ([], ["identity"]):
+        raise InvalidForm()
+    lengths = request.headers.getlist("content-length")
+    if lengths and (len(lengths) != 1 or not lengths[0].isascii() or not lengths[0].isdecimal()
+                    or len(lengths[0]) > 8 or int(lengths[0]) > MAX_BODY):
+        raise InvalidForm()
+    data = bytearray()
+    async for chunk in request.stream():
+        if len(data) + len(chunk) > MAX_BODY:
+            raise InvalidForm()
+        data.extend(chunk)
+    return bytes(data)
+
+
+@router.post("/gmail/callback", include_in_schema=False)
+@limiter.limit("5/minute")
+async def google_form_callback(request: Request):
+    if not enabled():
+        raise HTTPException(404)
+    # A browser may suppress Origin/Referer or serialize the origin as null.
+    # Neither proves identity. This handler cannot consume state or call Google.
+    origins = request.headers.getlist("origin")
+    if origins not in ([], ["null"], ["https://accounts.google.com"]):
+        return _callback_page(message="Poreklo Google odgovora nije potvrđeno.", status=403)
+    try:
+        body = await _callback_body(request, "application/x-www-form-urlencoded")
+        answer = parse_google_form(body)
+    except InvalidForm:
+        return _callback_page(message="Format povratnog Google odgovora nije potvrđen.", status=400)
+    if answer is None:
+        return _callback_page(message="Povezivanje je otkazano ili nije odobreno.")
+    # Configuration only: this public endpoint deliberately has no DB client.
+    core = load_runtime(None)
+    binding = receipt_context(os.getenv("VINDEX_MAILBOX_CONNECT_ONLY_USER_ID"), core.configs)
+    receipt = seal_receipt(core.cipher, binding, *answer)
+    return _callback_page(receipt=receipt)
+
+
+@router.post("/gmail/complete")
+@limiter.limit("5/minute")
+async def complete_google(request: Request, context=Depends(authenticated), core=Depends(runtime)):
+    binding = receipt_context(context.actor.user_id, core.configs)
+    receiver = urlsplit(binding.connection_id)
+    origin = "https://" + receiver.netloc.lower().removesuffix(":443")
+    # Under no-referrer even a same-origin browser POST may serialize Origin as null.
+    # A fresh bearer and a still-live state bound to that exact session are mandatory.
+    if (request.headers.getlist("sec-fetch-site") not in ([], ["same-origin"])
+            or request.headers.getlist("origin") not in ([], ["null"], [origin])):
+        raise HTTPException(403)
+    try:
+        body = await _callback_body(request, "application/json")
+    except InvalidForm:
+        raise HTTPException(400) from None
+    state, code = read_receipt(body, core.cipher, binding)
+    return await core.service(context.recheck).callback(context.actor, "gmail", state, code)
 
 
 @router.get("/connections/{connection_id}")
@@ -209,65 +282,77 @@ async def disconnect(connection_id: UUID, request: Request,
     return await core.service(context.recheck).disconnect(context.actor, str(connection_id))
 
 
-_CALLBACK_SCRIPT = r"""/* Same-origin account-link completion; no token persistence or provider call. */
-(function(){
+_CALLBACK_SCRIPT = r"""/* The current Vindex session completes the same-origin mailbox link. */
+(function () {
   'use strict';
-  var out=document.getElementById('mailbox-result'), u=new URL(location.href);
-  var m=/^\/api\/mailboxes\/(gmail|microsoft)\/callback$/.exec(u.pathname);
-  history.replaceState(null,'',u.pathname);
-  var gmail=m&&m[1]==='gmail';
-  var raw=gmail?u.hash.slice(1):u.search.slice(1);
-  var correctChannel=gmail?!u.search:!u.hash;
-  if(gmail&&!correctChannel){
-    out.textContent='Google odgovor je stigao izvan očekivanog dela povratne adrese. Vratite se u Vindex.';
+  var out = document.getElementById('mailbox-result');
+  var url = new URL(location.href);
+  var provider = /^\/api\/mailboxes\/(gmail|microsoft)\/callback$/.exec(url.pathname);
+  history.replaceState(null, '', url.pathname);
+  if (!provider) return;
+
+  var endpoint, body;
+  if (provider[1] === 'gmail') {
+    var meta = document.querySelector('meta[name="vindex-mailbox-receipt"]');
+    var receipt = meta && meta.getAttribute('content');
+    if (meta) meta.remove();
+    if (url.search || url.hash) {
+      out.textContent = 'Google odgovor je stigao izvan očekivanog obrasca. Vratite se u Vindex.';
+      return;
+    }
+    if (!receipt) {
+      out.textContent = 'Na ovoj stranici više nema Google odgovora. Vratite se u Vindex i osvežite veze.';
+      return;
+    }
+    if (receipt.length > 16384 || !/^mbx1:[A-Za-z0-9_-]{1,32}:[A-Za-z0-9_-]+$/.test(receipt)) {
+      out.textContent = 'Google potvrda ima neočekivan oblik. Započnite povezivanje ponovo u Vindexu.';
+      return;
+    }
+    endpoint = '/api/mailboxes/gmail/complete';
+    body = {receipt: receipt};
+  } else {
+    var params = new URLSearchParams(!url.hash && url.search.length <= 16385 ? url.search : '');
+    var allowed = ['code', 'state', 'scope', 'iss', 'error', 'error_description', 'error_uri', 'session_state'];
+    var seen = new Set();
+    var valid = Array.from(params.keys()).every(function (name) {
+      if (seen.has(name) || allowed.indexOf(name) < 0 || params.get(name).length > 4096) return false;
+      seen.add(name);
+      return true;
+    });
+    var code = params.get('code'), state = params.get('state');
+    if (valid && !code && params.get('error')) {
+      out.textContent = 'Povezivanje je otkazano ili nije odobreno. Vratite se u Vindex.';
+      return;
+    }
+    if (!valid || params.has('error') || !code || !/^[A-Za-z0-9_-]{43}$/.test(state || '')) {
+      out.textContent = 'Povezivanje nije potvrđeno. Vratite se u Vindex i započnite ponovo.';
+      return;
+    }
+    endpoint = '/api/mailboxes/microsoft/callback';
+    body = {state: state, code: code};
+  }
+  if (!window.VxSesija || !window.VxApi) {
+    out.textContent = 'Sesija nije dostupna. Vratite se u Vindex.';
     return;
   }
-  if(gmail&&!raw){
-    out.textContent='Na ovoj stranici više nema Google odgovora. Vratite se u Vindex i osvežite veze.';
-    return;
-  }
-  var params=new URLSearchParams(correctChannel&&raw.length<=16384?raw:'');
-  var code=params.get('code'),state=params.get('state');
-  var names=Array.from(params.keys()),aux=['scope','iss','error','error_description','error_uri'];
-  if(gmail)aux=aux.concat(['authuser','prompt','hd']);
-  if(m&&m[1]==='microsoft')aux=aux.concat(['session_state']);
-  var known=['code','state'].concat(aux),seen=new Set();
-  var validCode=code&&code.length<=4096&&(!gmail||/^[\x21-\x7e]+$/.test(code));
-  var validState=state&&/^[A-Za-z0-9_-]{43}$/.test(state);
-  var hasError=params.has('error');
-  var canIgnoreExtension=gmail&&validCode&&validState&&!hasError;
-  var reservedGoogleField=/token|secret|password|verifier|assertion|credential|^error|^(?:response|authorization|authorization_code|expires_in|expires_at|at_hash|c_hash)$/i;
-  // Only code and state enter the authenticated POST. Ignore bounded extensions on
-  // Gmail code responses; token-bearing or ambiguous returns are a different flow.
-  var shape=m&&correctChannel&&(!gmail||(names.length<=32&&!/%(?![0-9a-f]{2})/i.test(raw)))&&names.every(function(k){
-    var value=params.get(k),key=gmail?k.toLowerCase():k;
-    if(seen.has(key)||value.length>4096)return false;
-    seen.add(key);
-    if(gmail&&/[\u0000-\u001f\u007f\ufffd]/.test(value))return false;
-    if(known.indexOf(k)>=0)return true;
-    return canIgnoreExtension&&/^[A-Za-z0-9._-]{1,64}$/.test(k)&&
-      known.indexOf(key)===-1&&!reservedGoogleField.test(k);
-  });
-  if(gmail&&(hasError?params.has('code'):params.has('error_description')||params.has('error_uri')))shape=false;
-  var cancelled=shape&&!code&&params.get('error');
-  var valid=shape&&!hasError&&validCode&&validState;
-  if(cancelled){out.textContent='Povezivanje je otkazano ili nije odobreno. Vratite se u Vindex.';return;}
-  if(!valid){
-    out.textContent=gmail?'Podaci u Google odgovoru nisu potpuni ili imaju neočekivan oblik. Vratite se u Vindex.':
-      'Povezivanje nije potvrđeno. Vratite se u Vindex i započnite ponovo.';
-    return;
-  }
-  if(!window.VxSesija||!window.VxApi){out.textContent='Sesija nije dostupna. Vratite se u Vindex.';return;}
   VxSesija.proveri();
-  var token=VxSesija.token();
-  if(!token){out.textContent='Prijava je potrebna. Vratite se u Vindex i započnite povezivanje ponovo.';return;}
-  out.textContent='Proveravamo potvrđeni nalog…';
-  VxApi.send('/api/mailboxes/'+m[1]+'/callback',{metod:'POST',token:token,telo:{state:state,code:code}})
-    .then(function(r){
-      code=null;state=null;token=null;
-      out.textContent=r.ok?'Nalog je povezan za podešavanje. Čitanje pošte još nije pokrenuto.':
-        'Povezivanje nije potvrđeno. Sesija ili dozvola je promenjena; započnite ponovo u Vindexu.';
-    },function(){code=null;state=null;token=null;out.textContent='Povezivanje nije potvrđeno; započnite ponovo u Vindexu.';});
+  var token = VxSesija.token();
+  if (!token) {
+    out.textContent = 'Prijava je potrebna. Vratite se u Vindex i započnite povezivanje ponovo.';
+    return;
+  }
+  out.textContent = 'Proveravamo potvrđeni nalog…';
+  VxApi.send(endpoint, {metod: 'POST', token: token, telo: body}).then(function (response) {
+    var data = response.podaci;
+    var linked = response.ok && !response.neispravanOdgovor && data &&
+      data.provider === provider[1] && data.state === 'ACTIVE' && data.content_processing_allowed === false &&
+      data.initial_sync_required === (provider[1] === 'microsoft') && typeof data.connection_id === 'string' &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(data.connection_id);
+    out.textContent = linked ? 'Nalog je povezan za podešavanje. Čitanje pošte još nije pokrenuto.' :
+      'Povezivanje nije potvrđeno. Vratite se u Vindex i proverite status veze.';
+  }, function () {
+    out.textContent = 'Povezivanje nije potvrđeno. Vratite se u Vindex i proverite status veze.';
+  });
 })();"""
 
 
@@ -285,13 +370,21 @@ async def callback_bridge(provider: Provider, request: Request):
     # Prevent the application access logger from rendering authorization codes.
     # External proxy logging still needs explicit release qualification.
     request.scope["query_string"] = b""
-    html = """<!doctype html><html lang="sr-Latn"><meta charset="utf-8">
+    return _callback_page()
+
+
+def _callback_page(*, receipt=None, message=None, status=200):
+    # Only server-generated AEAD ciphertext can enter this document.
+    meta = f'<meta name="vindex-mailbox-receipt" content="{escape(receipt, quote=True)}">' if receipt else ""
+    scripts = "" if message else (
+        '<script src="/v2/app/src/session.js"></script><script src="/v2/app/src/api.js"></script>'
+        '<script src="/api/mailboxes/callback.js"></script>'
+    )
+    html = f"""<!doctype html><html lang="sr-Latn"><meta charset="utf-8">{meta}
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Vindex — povezivanje pošte</title>
-<main><h1>Povezivanje pošte</h1><p id="mailbox-result" role="status">Provera sesije…</p>
-<a href="/app#/podesavanja/integracije">Vrati se u Vindex</a></main>
-<script src="/v2/app/src/session.js"></script><script src="/v2/app/src/api.js"></script>
-<script src="/api/mailboxes/callback.js"></script></html>"""
-    return HTMLResponse(html, headers=_HEADERS)
+<main><h1>Povezivanje pošte</h1><p id="mailbox-result" role="status">{escape(message or "Provera sesije…")}</p>
+<a href="/app#/podesavanja/integracije">Vrati se u Vindex</a></main>{scripts}</html>"""
+    return HTMLResponse(html, status_code=status, headers=_HEADERS)
 
 
 def install_routes(app):

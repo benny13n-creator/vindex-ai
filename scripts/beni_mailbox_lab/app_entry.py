@@ -9,11 +9,11 @@ import hashlib
 import io
 import json
 import os
-from types import SimpleNamespace
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from email import policy
 from uuid import UUID
+from urllib.parse import parse_qs
 import zipfile
 import httpx
 
@@ -230,20 +230,39 @@ def _runtime(supa):
     def response(request):
         assert request.method in {"GET", "POST"}
         if request.method == "POST" and str(request.url) == "https://oauth2.googleapis.com/token":
+            fields = parse_qs(request.content.decode("ascii"), strict_parsing=True)
+            assert fields["client_id"] == ["synthetic-mail-client"]
+            assert fields["client_secret"] == ["synthetic-mail-client-secret"]
+            if fields["grant_type"] == ["authorization_code"]:
+                assert fields["redirect_uri"] == [os.environ["VINDEX_MAILBOX_GMAIL_REDIRECT_URI"]]
+                digest = hashlib.sha256(fields["code_verifier"][0].encode("ascii")).digest()
+                challenge = base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+                assert fields["code"] == ["synthetic-authorization-code-" + challenge]
+            else:
+                assert fields["grant_type"] == ["refresh_token"]
+                assert fields["refresh_token"] == ["synthetic-mail-refresh"]
             record("MAILBOX_OAUTH_HTTP_MOCK", operation="token", real_provider_calls=0)
             return httpx.Response(200, json={"access_token":"synthetic-mail-access", "refresh_token":"synthetic-mail-refresh",
-                "token_type":"Bearer", "expires_in":3600, "scope":GMAIL_SCOPE})
+                "token_type":"Bearer", "expires_in":3600,
+                "scope":"openid https://www.googleapis.com/auth/userinfo.email " + GMAIL_SCOPE})
+        assert request.headers["authorization"] == "Bearer synthetic-mail-access"
+        if request.method == "GET" and str(request.url) == "https://openidconnect.googleapis.com/v1/userinfo":
+            record("MAILBOX_OAUTH_HTTP_MOCK", operation="userinfo", real_provider_calls=0)
+            return httpx.Response(200, json={"sub":"synthetic-google-subject", "email_verified":True,
+                                            "email":"founder-mailbox@example.invalid"})
         if request.method == "GET" and str(request.url) == "https://gmail.googleapis.com/gmail/v1/users/me/labels":
             record("MAILBOX_OAUTH_HTTP_MOCK",operation="labels",real_provider_calls=0)
             return httpx.Response(200,json={"labels":[{"id":"SyntheticLabel","name":"Vindex-Test","type":"user"}]})
         assert request.method == "GET" and str(request.url) == "https://gmail.googleapis.com/gmail/v1/users/me/profile"
         record("MAILBOX_OAUTH_HTTP_MOCK", operation="profile", real_provider_calls=0)
         return httpx.Response(200, json={"emailAddress":"founder-mailbox@example.invalid", "historyId":"100"})
+    original_service = value.service
     def service(authorize):
-        result = value.service(authorize)
+        result = original_service(authorize)
         result._MailboxOAuthService__transport = httpx.MockTransport(response)
         return result
-    return SimpleNamespace(repository=value.repository, configs=value.configs, service=service)
+    value.service = service
+    return value
 mailboxes.load_runtime = _runtime
 assert not api.app.dependency_overrides
 record("MAILBOX_APP_BOUNDARY", auth="REAL_GOTRUE_SDK_NO_LOCAL_FALLBACK", store="REAL_POSTGREST_AND_STORAGE",

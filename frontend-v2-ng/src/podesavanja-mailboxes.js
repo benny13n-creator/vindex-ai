@@ -5,7 +5,7 @@
 (function (root) {
   "use strict";
   var DEFINITIONS = {
-    gmail: { name: "Gmail", host: "accounts.google.com", path: "/o/oauth2/v2/auth", scopes: ["https://www.googleapis.com/auth/gmail.readonly"] },
+    gmail: { name: "Gmail", host: "accounts.google.com", path: "/o/oauth2/v2/auth", scopes: ["openid", "email", "https://www.googleapis.com/auth/gmail.readonly"] },
     microsoft: { name: "Outlook / Microsoft 365", host: "login.microsoftonline.com", path: "/common/oauth2/v2.0/authorize", scopes: ["https://graph.microsoft.com/Mail.Read", "openid", "email", "offline_access"] }
   };
   var IDS = Object.keys(DEFINITIONS), STATES = ["ACTIVE", "PAUSED", "REAUTH_REQUIRED", "REVOKED", "ERROR"];
@@ -42,8 +42,12 @@
       var names = ["client_id", "redirect_uri", "response_type", "scope", "state", "code_challenge", "code_challenge_method", "login_hint", "response_mode", "prompt"].concat(provider === "gmail" ? ["access_type", "include_granted_scopes"] : []);
       if (u.protocol !== "https:" || u.hostname !== def.host || u.pathname !== def.path || u.port || u.username || u.password || u.hash || Array.from(q.keys()).length !== names.length || !names.every(function (n) { return q.getAll(n).length === 1; }) || Array.from(q.keys()).some(function (n) { return !names.includes(n); })) return null;
       var callback = new URL(q.get("redirect_uri")), home = new URL(origin), scopes = q.get("scope").split(" ");
+      if (provider === "gmail") {
+        if (scopes.length !== def.scopes.length) return null;
+        scopes = scopes.map(function (scope) { return scope === "https://www.googleapis.com/auth/userinfo.email" ? "email" : scope; });
+      }
       if (callback.origin !== home.origin || callback.pathname !== "/api/mailboxes/" + provider + "/callback" || callback.search || callback.hash || callback.username || callback.password || q.get("response_type") !== "code" || q.get("code_challenge_method") !== "S256" || !/^[A-Za-z0-9_-]{43}$/.test(q.get("state")) || !/^[A-Za-z0-9_-]{43}$/.test(q.get("code_challenge")) || !/^[\x21-\x7e]{1,512}$/.test(q.get("client_id")) || q.get("login_hint").toLowerCase() !== address.toLowerCase() || scopes.slice().sort().join("|") !== def.scopes.slice().sort().join("|")) return null;
-      if (provider === "gmail" ? q.get("response_mode") !== "fragment" || q.get("access_type") !== "offline" || q.get("prompt") !== "consent" || q.get("include_granted_scopes") !== "false" : q.get("response_mode") !== "query" || q.get("prompt") !== "select_account") return null;
+      if (provider === "gmail" ? q.get("response_mode") !== "form_post" || q.get("access_type") !== "offline" || q.get("prompt") !== "consent" || q.get("include_granted_scopes") !== "false" : q.get("response_mode") !== "query" || q.get("prompt") !== "select_account") return null;
       return u.href;
     } catch (_) { return null; }
   }
@@ -55,7 +59,7 @@
     var open = false, stopped = false, generation = 0, request = null, busy = false, snapshot = null, links = [], forms = {};
     function node(tag, text, parent, className) { var n = d.createElement(tag); if (text) n.textContent = text; if (className) n.className = className; if (parent) parent.appendChild(n); return n; }
     node("h3", "Povezivanje pošte", host, "answer__h");
-    node("p", "Ograničena priprema veze za sintetičku probu. Povezivanje naloga još ne pokreće čitanje poruka, uvoz istorije, obradu modelom ili govor. Vindex ovim putem ne šalje poštu.", host, "field__help");
+    node("p", "Pri povezivanju sa Gmailom Vindex proverava vašu Google adresu i izabranu oznaku. Povezivanje naloga ne pokreće čitanje poruka, uvoz istorije, obradu modelom ili govor. Vindex ovim putem ne šalje poštu.", host, "field__help");
     node("p", "Dozvola provajdera je samo za čitanje pošte. Izbor oznake ili fascikle je Vindex filter; ne sužava samu OAuth dozvolu naloga.", host, "field__help");
     var status = node("p", "", host, "list-state"); status.id = "pn-mailbox-status"; status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite");
     var reload = node("button", "Osveži veze", host, "text-btn"); reload.type = "button"; reload.id = "pn-mailbox-refresh";

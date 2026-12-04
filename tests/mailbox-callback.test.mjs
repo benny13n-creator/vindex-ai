@@ -2,110 +2,107 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-const source=readFileSync(new URL('../routers/mailboxes.py',import.meta.url),'utf8');
-const script=source.match(/_CALLBACK_SCRIPT = r"""([\s\S]*?)"""/)[1];
-const state='A'.repeat(43);
-async function exercise(provider,query,{token='synthetic-only-bearer',ok=true,channel=provider==='gmail'?'#':'?'}={}){
-  const out={textContent:''},calls=[],erased=[];
-  const ctx={URL,URLSearchParams,location:{href:'https://vindex.example.invalid/api/mailboxes/'+provider+'/callback'+channel+query},
-    document:{getElementById:()=>out},history:{replaceState:(_a,_b,path)=>erased.push(path)},
-    VxSesija:{proveri(){},token(){return token;}},
-    VxApi:{send(path,options){calls.push({path,options});return Promise.resolve({ok});}}};
-  ctx.window=ctx;
-  vm.runInNewContext(script,ctx,{timeout:1000});
-  await new Promise(resolve=>setImmediate(resolve));
-  return {out,calls,erased};
+
+const source = readFileSync(new URL('../routers/mailboxes.py', import.meta.url), 'utf8');
+const script = source.match(/_CALLBACK_SCRIPT = r"""([\s\S]*?)"""/)[1];
+const state = 'A'.repeat(43);
+const envelope = 'mbx1:lab:' + 'x'.repeat(100);
+const saved = {provider: 'gmail', state: 'ACTIVE', content_processing_allowed: false,
+  initial_sync_required: false, connection_id: '11111111-2222-4333-8444-555555555555'};
+
+async function exercise(provider, suffix = '', {receipt = null, token = 'fixture-bearer', ok = true, reject = false, data = saved} = {}) {
+  const out = {textContent: ''}, calls = [], events = [];
+  const path = '/api/mailboxes/' + provider + '/callback';
+  const meta = {
+    getAttribute(name) { assert.equal(name, 'content'); return receipt; },
+    remove() { events.push('remove'); }
+  };
+  const ctx = {
+    URL, URLSearchParams, location: {href: 'https://vindex.example.invalid' + path + suffix},
+    document: {
+      getElementById: () => out,
+      querySelector(selector) {
+        assert.equal(selector, 'meta[name="vindex-mailbox-receipt"]');
+        return receipt === null ? null : meta;
+      }
+    },
+    history: {replaceState(_a, _b, cleanPath) { assert.equal(cleanPath, path); events.push('clear'); }},
+    VxSesija: {proveri() {}, token() { return token; }},
+    VxApi: {send(endpoint, options) {
+      events.push('send');
+      calls.push({endpoint, options: JSON.parse(JSON.stringify(options))});
+      return reject ? Promise.reject(new Error('private-error-detail')) : Promise.resolve({ok, podaci: data});
+    }}
+  };
+  ctx.window = ctx;
+  vm.runInNewContext(script, ctx, {timeout: 1000});
+  await new Promise(resolve => setImmediate(resolve));
+  return {out, calls, events};
 }
-test('realistic Google auxiliary fields are ignored for authority and sent code/state only',async()=>{
-  const r=await exercise('gmail','code=synthetic-code&state='+state+'&scope=gmail.readonly&authuser=0&prompt=consent&hd=example.invalid&iss=https%3A%2F%2Faccounts.google.com');
-  assert.equal(r.calls.length,1);assert.equal(r.calls[0].path,'/api/mailboxes/gmail/callback');
-  assert.deepEqual(JSON.parse(JSON.stringify(r.calls[0].options.telo)),{code:'synthetic-code',state});
-  assert.deepEqual(r.erased,['/api/mailboxes/gmail/callback']);
-  assert.match(r.out.textContent,/Čitanje pošte još nije pokrenuto/);
+
+test('Gmail removes the private receipt and sends only that receipt with the current bearer', async () => {
+  const r = await exercise('gmail', '', {receipt: envelope});
+  assert.deepEqual(r.events, ['clear', 'remove', 'send']);
+  assert.deepEqual(r.calls, [{endpoint: '/api/mailboxes/gmail/complete',
+    options: {metod: 'POST', token: 'fixture-bearer', telo: {receipt: envelope}}}]);
+  assert.match(r.out.textContent, /Čitanje pošte još nije pokrenuto/);
 });
-test('Gmail ignores a bounded extension in a code response and sends only code and state',async()=>{
-  const r=await exercise('gmail','state='+state+'&code=4%2Fsynthetic-code&provider_hint=v%201&new.field=private-synthetic-value');
-  assert.equal(r.calls.length,1);
-  assert.deepEqual(JSON.parse(JSON.stringify(r.calls[0].options.telo)),{state,code:'4/synthetic-code'});
-  assert.deepEqual(r.erased,['/api/mailboxes/gmail/callback']);
-  assert.doesNotMatch(r.out.textContent,/provider_hint|private-synthetic-value/);
-});
-test('Gmail reports the wrong return channel without forwarding or displaying its contents',async()=>{
-  for(const channel of ['?', '?unexpected=1#']) {
-    const r=await exercise('gmail','code=synthetic&state='+state,{channel});
-    assert.equal(r.calls.length,0);
-    assert.deepEqual(r.erased,['/api/mailboxes/gmail/callback']);
-    assert.match(r.out.textContent,/izvan očekivanog dela/);
-    assert.doesNotMatch(r.out.textContent,/unexpected|synthetic/);
+
+test('Gmail rejects every URL response even with an otherwise valid receipt', async () => {
+  for (const suffix of ['?code=private-code&state=' + state, '#code=private-code&state=' + state,
+    '?unexpected=1#code=private-code', '#error=access_denied']) {
+    for (const receipt of [null, envelope]) {
+      const r = await exercise('gmail', suffix, {receipt});
+      assert.equal(r.calls.length, 0);
+      assert.match(r.out.textContent, /izvan očekivanog/);
+      assert.doesNotMatch(r.out.textContent, /private-code|unexpected|access_denied|mbx1/);
+    }
   }
 });
-test('reopening the cleared Gmail return directs the user to check existing connections',async()=>{
-  const r=await exercise('gmail','',{channel:''});
-  assert.equal(r.calls.length,0);
-  assert.match(r.out.textContent,/više nema Google odgovora/);
-  assert.match(r.out.textContent,/osvežite veze/);
+
+test('reopening a cleared Gmail callback instructs the user to check saved connections', async () => {
+  const r = await exercise('gmail');
+  assert.deepEqual(r.events, ['clear']);
+  assert.match(r.out.textContent, /osvežite veze/);
 });
-test('Microsoft session_state is accepted but not forwarded as identity',async()=>{
-  const r=await exercise('microsoft','code=synthetic-code&state='+state+'&session_state=synthetic-session');
-  assert.equal(r.calls.length,1);assert.equal(Object.keys(r.calls[0].options.telo).length,2);
-});
-test('Microsoft still rejects extension fields',async()=>{
-  const r=await exercise('microsoft','code=synthetic&state='+state+'&provider_hint=synthetic');
-  assert.equal(r.calls.length,0);
-  assert.match(r.out.textContent,/Povezivanje nije potvrđeno/);
-});
-test('Google rejects credentials, error metadata and ambiguous names in a success response',async()=>{
-  for(const field of ['access_token','id_token','refresh_token','token_type','expires_in','response',
-    'client_secret','code_verifier','authorization_code','error_uri','error_description','Code']){
-    const r=await exercise('gmail','code=synthetic&state='+state+'&'+field+'=private-synthetic-detail');
-    assert.equal(r.calls.length,0,field);
-    assert.match(r.out.textContent,/neočekivan oblik/,field);
-    assert.doesNotMatch(r.out.textContent,/private-synthetic-detail/);
+
+test('missing or malformed Gmail receipts never start authentication or provider requests', async () => {
+  for (const receipt of ['', 'private-code', 'mbx1:lab:abc/def', 'mbx1:lab:' + 'x'.repeat(16384)]) {
+    const r = await exercise('gmail', '', {receipt});
+    assert.deepEqual(r.events, ['clear', 'remove']);
+    assert.doesNotMatch(r.out.textContent, /private-code|mbx1/);
   }
 });
-test('Google bounds extension count, key and value size, encoding and aggregate length',async()=>{
-  for(const extra of [
-    'provider_hi%ZZ=1','provider_hint=prefix%FF','provider_hint=private%0Avalue',
-    'Provider_hint=1&provider_hint=2','x'.repeat(65)+'=1','provider_hint='+'x'.repeat(4097),
-    new URLSearchParams(Array.from({length:31},(_,i)=>['field'+i,'value'])).toString(),
-    new URLSearchParams(Array.from({length:5},(_,i)=>['field'+i,'x'.repeat(4096)])).toString(),
-  ]){
-    const r=await exercise('gmail','code=synthetic&state='+state+'&'+extra);
-    assert.equal(r.calls.length,0);
-    assert.match(r.out.textContent,/neočekivan oblik/);
+
+test('missing session and failed completion never display success or provider details', async () => {
+  const unauth = await exercise('gmail', '', {receipt: envelope, token: null});
+  assert.deepEqual(unauth.events, ['clear', 'remove']);
+  assert.match(unauth.out.textContent, /Prijava je potrebna/);
+  for (const options of [{ok: false}, {reject: true}, {data: null}, {data: {}},
+    {data: {...saved, state: 'REVOKED'}}, {data: {...saved, content_processing_allowed: true}},
+    {data: {...saved, provider: 'microsoft'}}, {data: {...saved, initial_sync_required: true}},
+    {data: {...saved, connection_id: 'invalid'}}]) {
+    const r = await exercise('gmail', '', {receipt: envelope, ...options});
+    assert.equal(r.calls.length, 1);
+    assert.match(r.out.textContent, /nije potvrđeno/);
+    assert.doesNotMatch(r.out.textContent, /private-error-detail|mbx1/);
   }
 });
-test('Google extensions do not make missing authority, malformed codes or cancellation valid',async()=>{
-  for(const query of ['provider_hint=one','code=synthetic&provider_hint=one',
-    'state='+state+'&provider_hint=one','code=with%20space&state='+state+'&provider_hint=one',
-    'code=&error=access_denied&state='+state,'error=access_denied&provider_hint=one']){
-    const r=await exercise('gmail',query);
-    assert.equal(r.calls.length,0);
-    assert.match(r.out.textContent,/neočekivan oblik/);
+
+test('Microsoft keeps its authenticated query-mode code exchange and ignores session_state', async () => {
+  const r = await exercise('microsoft', '?code=fixture-code&state=' + state + '&session_state=fixture-session');
+  assert.deepEqual(r.calls, [{endpoint: '/api/mailboxes/microsoft/callback',
+    options: {metod: 'POST', token: 'fixture-bearer', telo: {state, code: 'fixture-code'}}}]);
+});
+
+test('Microsoft rejects unknown, duplicate, mismatched and oversized returns and handles cancellation', async () => {
+  for (const suffix of ['&new_field=1', '&code=other', '&state=' + state, '#extra', '&scope=' + 'x'.repeat(4097)]) {
+    const r = await exercise('microsoft', '?code=fixture-code&state=' + state + suffix);
+    assert.equal(r.calls.length, 0);
+    assert.match(r.out.textContent, /nije potvrđeno/);
   }
-});
-for(const query of [
-  'code=synthetic&state='+state+'&state='+state,
-  'code=synthetic&state='+state+'&code=other',
-  'code=synthetic&state='+state+'&provider_hint=one&provider_hint=two',
-  'code=synthetic&state=short',
-  'code=synthetic&state='+state+'&error=access_denied',
-  'code=synthetic&state='+state+'&scope='+'x'.repeat(4097),
-]){
-  test('invalid or ambiguous callback cannot trigger a completion POST '+query.slice(0,48),async()=>{
-    const r=await exercise('gmail',query);assert.equal(r.calls.length,0);assert.equal(r.erased.length,1);
-  });
-}
-test('explicit consent cancellation is understandable and never posts',async()=>{
-  const r=await exercise('gmail','error=access_denied&error_description=private-synthetic-detail&state='+state);
-  assert.equal(r.calls.length,0);assert.match(r.out.textContent,/otkazano/);
-  assert.doesNotMatch(r.out.textContent,/private-synthetic-detail/);
-});
-test('missing current session never posts or starts provider IO',async()=>{
-  const r=await exercise('gmail','code=synthetic&state='+state,{token:null});
-  assert.equal(r.calls.length,0);assert.match(r.out.textContent,/Prijava je potrebna/);
-});
-test('completion failure remains unconfirmed, without raw provider details',async()=>{
-  const r=await exercise('gmail','code=synthetic&state='+state,{ok:false});
-  assert.equal(r.calls.length,1);assert.match(r.out.textContent,/nije potvrđeno/);
+  const denied = await exercise('microsoft', '?error=access_denied&error_description=private-error-detail');
+  assert.equal(denied.calls.length, 0);
+  assert.match(denied.out.textContent, /otkazano/);
+  assert.doesNotMatch(denied.out.textContent, /private-error-detail/);
 });

@@ -27,7 +27,8 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       (github.event.pull_request.head.ref == 'codex/beni-mailbox-1796300644155-17b2d1bf' ||
        github.event.pull_request.head.ref == 'codex/gmail-connect-only-pilot' ||
-       github.event.pull_request.head.ref == 'codex/gmail-callback-compat')
+       github.event.pull_request.head.ref == 'codex/gmail-callback-compat' ||
+       github.event.pull_request.head.ref == 'codex/beni-gmail-form-post')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
