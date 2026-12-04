@@ -33,6 +33,13 @@ def test_production_headers_and_early_query_removal(monkeypatch):
         assert response.headers["referrer-policy"] == "no-referrer"
         assert response.headers["x-frame-options"] == "DENY"
         assert "report-uri" not in response.headers["content-security-policy"]
+    for suffix in ("inbox-auto", "inbox-auto/messages"):
+        protected = asyncio.run(get("/api/mailboxes/connections/00000000-0000-4000-8000-000000000001/" + suffix))
+        assert protected.headers["cache-control"] == "no-store"
+        assert protected.headers["referrer-policy"] == "no-referrer"
+        assert protected.headers["pragma"] == "no-cache"
+        assert protected.headers["x-frame-options"] == "DENY"
+        assert "report-uri" not in protected.headers["content-security-policy"]
     ordinary = asyncio.run(get("/api/version"))
     assert ordinary.body == b"example=synthetic"
     assert ordinary.headers["seen-query"] == "None"

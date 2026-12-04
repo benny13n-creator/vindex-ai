@@ -1,4 +1,4 @@
-"""Mailbox account linking and a founder-initiated, single test-message preview.
+"""Mailbox linking, a one-time preview, and owner-controlled new Inbox arrivals.
 
 Installation is explicitly disabled by default. The new authority boundary uses
 fresh Supabase Auth SDK verification without the global local-JWT fallback.
@@ -28,10 +28,14 @@ from shared.deps import _get_supa, get_current_user, security
 from shared.mailbox_form_post import (
     MAX_BODY, InvalidForm, parse_google_form, read_receipt, receipt_context, seal_receipt,
 )
+from shared.mailbox_inbox_store import InboxStore
+from shared.mailbox_inbox_worker import InboxWorker, configured_target
 from shared.mailbox_repository import MailboxConflict, MailboxUnavailable
 from shared.mailbox_runtime import enabled, load_runtime
-from shared.mailbox_security import MailboxSecurityError, ServerActor
-from shared.mailbox_single_test import read_single_test, single_test_available, single_test_status, single_test_subject
+from shared.mailbox_security import MailboxSecurityError, ServerActor, TokenContext
+from shared.mailbox_single_test import (
+    matches_owned_gmail, read_single_test, single_test_available, single_test_status, single_test_subject,
+)
 from shared.permissions import PermissionService
 from shared.rate import limiter
 
@@ -271,7 +275,8 @@ async def status(connection_id: UUID, context=Depends(authenticated), core=Depen
 
 
 @router.get("/connections")
-async def connections(single_test: Literal["1"] | None = None, context=Depends(authenticated), core=Depends(runtime)):
+async def connections(single_test: Literal["1"] | None = None, inbox_auto: Literal["1"] | None = None,
+                      context=Depends(authenticated), core=Depends(runtime)):
     rows = await core.repository.list_connections(context.actor.user_id)
     if not await context.recheck(context.actor):
         raise HTTPException(403)
@@ -282,6 +287,11 @@ async def connections(single_test: Literal["1"] | None = None, context=Depends(a
         for row in rows:
             if single_test_available(core, context, row):
                 result["single_test_connection_id"] = row["id"]
+                break
+    if inbox_auto:
+        for row in rows:
+            if _has_inbox_access(context, row, row["id"]):
+                result["inbox_auto_connection_id"] = row["id"]
                 break
     return result
 
@@ -330,6 +340,118 @@ async def test_message_read(connection_id: UUID, request: Request,
             raise
         return {"state": states[exc.code], "subject": single_test_subject(cid)}
     return {"state": "read", "subject": preview["subject"], "text": preview["text"]}
+
+
+def _has_inbox_access(context, row, cid):
+    uid = context.actor.user_id
+    return (configured_target() == (uid, cid) and row is not None and row["state"] == "ACTIVE"
+            and matches_owned_gmail(row, uid, cid, context.verified_email))
+
+
+async def _inbox_actor(connection_id: UUID, request: Request, context=Depends(authenticated), core=Depends(runtime)):
+    cid = str(connection_id)
+    if not context.verified_email or configured_target() != (context.actor.user_id, cid):
+        raise HTTPException(403)
+    context.pin_email = True
+    row = await core.repository.get_connection(context.actor.user_id, cid)
+    if not _has_inbox_access(context, row, cid) or not await context.recheck(context.actor):
+        raise HTTPException(403)
+    return context
+
+
+def _inbox_status_view(sub):
+    if sub is None:
+        return {"state": "off", "last_checked_at": None, "issue": None, "skipped_count": 0}
+    issues = {"temporary": "retrying", "history_expired": "history_gap", "reauth_required": "reauth_required",
+              "permission": "permission", "configuration": "configuration"}
+    reason = sub["issue"]
+    issue = issues.get(reason, "configuration") if reason else None
+    return {"state": "needs_attention" if issue and issue != "retrying" else "active",
+            "last_checked_at": sub["last_checked_at"], "issue": issue, "skipped_count": sub["skipped_count"]}
+
+
+@router.get("/connections/{connection_id}/inbox-auto")
+async def inbox_status(connection_id: UUID, request: Request, context=Depends(_inbox_actor)):
+    if request.query_params:
+        raise HTTPException(400)
+    row = await InboxStore(context.supa).status(context.actor.user_id, str(connection_id))
+    if not await context.recheck(context.actor):
+        raise HTTPException(403)
+    return _inbox_status_view(row)
+
+
+@router.post("/connections/{connection_id}/inbox-auto")
+@limiter.limit("8/minute")
+async def inbox_control(connection_id: UUID, request: Request, context=Depends(_inbox_actor), core=Depends(runtime)):
+    origin = urlsplit(core.configs["gmail"].redirect_uri)
+    if (request.headers.getlist("sec-fetch-site") not in ([], ["same-origin"])
+            or request.headers.getlist("origin") not in ([], [f"{origin.scheme}://{origin.netloc}"])):
+        raise HTTPException(403)
+    try:
+        body = json.loads(await _bounded_mailbox_body(request, "application/json"), object_pairs_hook=_unique_control)
+    except (ValueError, UnicodeError, RecursionError):
+        raise HTTPException(400) from None
+    if body not in ({"action": "enable"}, {"action": "pause"}):
+        raise HTTPException(400)
+    cid, uid = str(connection_id), context.actor.user_id
+    store = InboxStore(context.supa)
+    if body["action"] == "pause":
+        await store.stop(uid, cid)
+        sub = None
+    else:
+        sub = await InboxWorker(context.supa, runtime=core).activate(
+            uid, cid, context.verified_email, recheck=lambda: context.recheck(context.actor))
+    if not await context.recheck(context.actor):
+        raise HTTPException(403)
+    return _inbox_status_view(sub)
+
+
+def _unique_control(pairs):
+    if len(pairs) != len(dict(pairs)):
+        raise ValueError("duplicate control")
+    return dict(pairs)
+
+
+@router.get("/connections/{connection_id}/inbox-auto/messages")
+@limiter.limit("30/minute")
+async def inbox_messages(connection_id: UUID, request: Request, context=Depends(_inbox_actor), core=Depends(runtime)):
+    uid, cid = context.actor.user_id, str(connection_id)
+    store = InboxStore(context.supa)
+    sub = await store.status(uid, cid)
+    if sub is None:
+        raise HTTPException(409)
+    generation = sub["generation"]
+    binding = TokenContext(uid, cid, "gmail", "gmail_inbox_page")
+    before = None
+    if request.query_params:
+        cursor = request.query_params.get("cursor", "")
+        if len(request.query_params.multi_items()) != 1 or not cursor or len(cursor) > 1024:
+            raise HTTPException(400)
+        try:
+            page = json.loads(core.cipher.decrypt(cursor, binding))
+            if not isinstance(page, dict) or set(page) != {"generation", "before"} or page["generation"] != generation:
+                raise ValueError()
+            before = page["before"]
+        except (ValueError, MailboxSecurityError):
+            raise HTTPException(400) from None
+    entries = await store.list_messages(uid, cid, before=before)
+    worker = InboxWorker(context.supa, runtime=core)
+    messages = []
+    for entry in entries[:20]:
+        if entry["generation"] != generation:
+            raise HTTPException(409)
+        preview = worker.open_preview(uid, cid, generation, entry["message_id"], entry["envelope"])
+        messages.append({"subject": preview["subject"], "text": preview["text"], "received_at": entry["received_at"],
+                         "availability": {"full": "text", "excerpt": "limited", "subject_only": "unavailable"}[preview["availability"]]})
+    next_cursor = None
+    if len(entries) > 20:
+        last = entries[19]
+        anchor = {"received_at": last["received_at"], "message_id": last["message_id"]}
+        next_cursor = core.cipher.encrypt(json.dumps({"generation": generation, "before": anchor}), binding)
+    current = await store.status(uid, cid)
+    if current is None or current["generation"] != generation or not await context.recheck(context.actor):
+        raise HTTPException(403)
+    return {"messages": messages, "next_cursor": next_cursor}
 
 
 @router.post("/connections/{connection_id}/refresh")

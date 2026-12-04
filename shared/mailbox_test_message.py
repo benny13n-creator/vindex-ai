@@ -162,7 +162,7 @@ class GmailTestMessageReader:
         self._token = _opaque(access_token)
         self._transport = transport
 
-    async def _get(self, path, params, *, limit=32768, missing="MAILBOX_TEST_NOT_FOUND"):
+    async def _get(self, path, params, *, limit=32768, missing="MAILBOX_TEST_NOT_FOUND", classify_error=None):
         # AsyncClient emits an INFO record of every full URL. Here even a GET
         # query contains the private test subject, so dispatch via the transport.
         headers = {"Authorization": "Bearer " + self._token, "Accept": "application/json", "Accept-Encoding": "identity"}
@@ -172,6 +172,10 @@ class GmailTestMessageReader:
             async with asyncio.timeout(12), (self._transport or httpx.AsyncHTTPTransport(trust_env=False, retries=0)) as transport:
                 response = await transport.handle_async_request(request)
                 try:
+                    if classify_error is not None and response.status_code in {400, 403}:
+                        reason = await classify_error(response)
+                        if reason:
+                            raise MailboxSecurityError(reason)
                     if response.status_code == 404:
                         raise MailboxSecurityError(missing)
                     if response.status_code in {401, 403}:

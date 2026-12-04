@@ -22,7 +22,8 @@ jobs:
        github.event.pull_request.head.ref == 'codex/gmail-connect-only-pilot' ||
        github.event.pull_request.head.ref == 'codex/gmail-callback-compat' ||
        github.event.pull_request.head.ref == 'codex/beni-gmail-form-post' ||
-       github.event.pull_request.head.ref == 'codex/beni-single-test-mail')
+       github.event.pull_request.head.ref == 'codex/beni-single-test-mail' ||
+       github.event.pull_request.head.ref == 'codex/beni-inbox-auto')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:

@@ -15,9 +15,13 @@ const testPath = '/api/mailboxes/connections/' + CID + '/test-message';
 const testSubject = 'Vindex-Test 012345abcdef';
 const testText = '<img src="https://outside.invalid/image">\nObičan tekst.';
 let testUsed = false, testEnabled = false;
+const inboxPath = '/api/mailboxes/connections/' + CID + '/inbox-auto';
+let inboxEnabled = false, inboxState = 'off', previewReadCount = 0;
+const incoming = {subject: 'Mobilni test', text: 'Samo tekst <b>poruke</b>', received_at: '2026-12-04T12:00:00Z', availability: 'text'};
+const inboxStatus = () => ({state: inboxState, issue: null, skipped_count: 0, last_checked_at: null});
 let checks = 0;
 const check = (name, value) => { assert.ok(value, name); checks++; console.log('PASS ' + name); };
-function listing(query) {
+function listing(query, account) {
   const providers = [
     {provider: 'gmail', configured, readonly: true, content_processing_allowed: false},
     {provider: 'microsoft', configured: false, readonly: true, content_processing_allowed: false}
@@ -27,6 +31,8 @@ function listing(query) {
       rows.some(r => r.connection_id === CID && r.provider === 'gmail' && r.state === 'ACTIVE' && !r.sync_configured)) {
     value.single_test_connection_id = CID;
   }
+  if (inboxEnabled && query.get('inbox_auto') === '1' && account.id === KORISNICI.A.id &&
+      rows.some(r => r.connection_id === CID && r.state === 'ACTIVE')) value.inbox_auto_connection_id = CID;
   return value;
 }
 const row = () => ({ connection_id: CID, provider: 'gmail', mailbox: 'advokat@example.invalid', state: 'ACTIVE', version: 1, selection: { kind: 'label', id: 'Label_123' }, content_processing_allowed: false, source_freshness: 'UNKNOWN', sync_started: false, sync_configured: false, last_successful_check: null });
@@ -34,13 +40,27 @@ async function mailboxRoute(req, url, res) {
   if (!url.pathname.startsWith('/api/mailboxes/')) return false;
   const account = Object.values(KORISNICI).find(k => req.headers.authorization === 'Bearer ' + k.token);
   if (!account) { json(res, 401, { detail: { code: 'MAILBOX_AUTH_REQUIRED' } }); return true; }
-  if (req.method === 'GET' && url.pathname === '/api/mailboxes/connections') { json(res, fail || 200, fail ? { detail: { code: 'MAILBOX_UNAVAILABLE' } } : listing(url.searchParams)); return true; }
+  if (req.method === 'GET' && url.pathname === '/api/mailboxes/connections') { json(res, fail || 200, fail ? { detail: { code: 'MAILBOX_UNAVAILABLE' } } : listing(url.searchParams, account)); return true; }
+  if (url.pathname === inboxPath || url.pathname === inboxPath + '/messages') {
+    if (!inboxEnabled || account.id !== KORISNICI.A.id) { json(res, 403, {}); return true; }
+    if (req.method === 'GET' && url.pathname === inboxPath) { json(res, 200, inboxStatus()); return true; }
+    if (req.method === 'GET' && url.pathname.endsWith('/messages')) {
+      previewReadCount++; json(res, 200, {messages: [incoming], next_cursor: null}); return true;
+    }
+  }
   if (req.method === 'GET' && url.pathname === testPath) {
     json(res, 200, {state: testUsed ? 'used' : 'ready', subject: testSubject}); return true;
   }
   if (req.method === 'POST') {
     let raw = ''; for await (const chunk of req) raw += chunk;
     posts.push({ path: url.pathname, auth: req.headers.authorization, body: raw ? JSON.parse(raw) : null });
+    if (url.pathname === inboxPath) {
+      assert.deepEqual(Object.keys(posts.at(-1).body), ['action']);
+      const action = posts.at(-1).body.action;
+      assert.ok(action === 'enable' || action === 'pause');
+      inboxState = action === 'enable' ? 'active' : 'off';
+      json(res, 200, inboxStatus()); return true;
+    }
     if (url.pathname === testPath) {
       json(res, 200, testUsed ? {state: 'used', subject: testSubject} : {state: 'read', subject: testSubject, text: testText});
       testUsed = true; return true;
@@ -139,6 +159,28 @@ try {
   check('session replacement clears input and requires a new explicit confirmation', !(await page.locator('#pn-mailbox-gmail-confirm').isChecked()) && await page.locator('#pn-mailbox-gmail-connect').isDisabled());
   check('new session obtains its own owner list', fixture.zahtevi.filter(r => r.putanja === '/api/mailboxes/connections').length > before && fixture.zahtevi.filter(r => r.putanja === '/api/mailboxes/connections').at(-1).auth === 'Bearer ' + KORISNICI.B.token);
   check('no provider egress, page script errors or unintended mutations', outside.length === 0 && pageErrors.length === 0 && posts.length === 3);
+  rows = [row()]; inboxEnabled = true; await refresh();
+  const inbox = page.getByRole('region', {name: 'Automatsko čitanje Gmaila'});
+  check('automatic inbox panel only appears for its authorized account', await inbox.count() === 0);
+  await page.evaluate(([key, value]) => { localStorage.setItem(key, value); dispatchEvent(new Event('focus')); }, [KLJUC, sesija(KORISNICI.A)]);
+  await inbox.getByText('Automatsko čitanje je isključeno.', {exact: true}).waitFor();
+  check('opening settings checks configuration without reading private previews', previewReadCount === 0 && posts.length === 3);
+  await inbox.getByRole('button', {name: 'Uključi automatsko čitanje'}).click();
+  await inbox.getByText(/Prva provera još nije potvrđena/).waitFor();
+  check('background reading requires exactly one affirmative operator action', posts.length === 4 &&
+    posts.at(-1).body.action === 'enable' && previewReadCount === 0);
+  await inbox.getByRole('button', {name: 'Prikaži primljene poruke'}).click();
+  await inbox.getByText(incoming.text, {exact: true}).waitFor();
+  check('explicit saved preview is inert in mobile DOM', await inbox.locator('b, img, iframe').count() === 0 && previewReadCount === 1);
+  await inbox.getByRole('button', {name: 'Sakrij preglede'}).click();
+  check('hidden previews clear private text', await inbox.getByText(incoming.text, {exact:true}).count() === 0);
+  await inbox.getByRole('button',{name:'Pauziraj čitanje'}).click();
+  await inbox.getByText(/briše sačuvane preglede/).waitFor();
+  check('pause discloses deletion before mutation', posts.length === 4);
+  await inbox.getByRole('button',{name:'Potvrdi pauzu i obriši preglede'}).click();
+  await inbox.getByText('Automatsko čitanje je isključeno.', {exact:true}).waitFor();
+  check('paused mailbox is closed, unrequested reading and other mutations stay zero', posts.length === 5 &&
+    posts.at(-1).body.action === 'pause' && previewReadCount === 1 && outside.length === 0 && pageErrors.length === 0);
   console.log(JSON.stringify({ scenario: 'mailbox-settings-ui', evidence_class: 'REAL_DOM_SYNTHETIC_TRANSPORT_NOT_REAL_OAUTH_AUTH_DB', checks, screenshots, provider_requests: outside.length, mutations: posts.length }));
 } finally {
   try { if (ctx) await ctx.close(); }
