@@ -82,7 +82,8 @@ def test_tudj_i_potvrdjen_rok(lanac):
     assert len(b.tabele["predmet_hronologija"]) == 1
 
 
-def test_delimican_neuspeh_pa_ponovni_pokusaj_ne_pravi_drugi_rok(lanac):
+@pytest.mark.parametrize("json_metadata", [False, True])
+def test_delimican_neuspeh_pa_ponovni_pokusaj_ne_pravi_drugi_rok(lanac, json_metadata):
     k, b = lanac
     _predlog(b)
     tacan = reminder_day(14).isoformat()
@@ -94,7 +95,54 @@ def test_delimican_neuspeh_pa_ponovni_pokusaj_ne_pravi_drugi_rok(lanac):
     assert _stanje(k, "rok-ai") == "REJECTED"
     assert [x for x in b.tabele["predmet_hronologija"] if x["datum_iso"] == tacan and _stanje(k, x["id"]) == "CONFIRMED"] == []
     b.lanac_puca = None
+    if json_metadata:
+        import json
+        for a in b.tabele['audit_immutable']:
+            a['metadata'] = json.dumps(a.get('metadata') or {})
     r2 = k.post("/api/rokovi/rok-ai/ispravi", json={"datum_iso": tacan}, headers=A)
     assert r2.status_code == 200, r2.text
     novi = [x for x in b.tabele["predmet_hronologija"] if x["datum_iso"] == tacan]
     assert len(novi) == 1 and _stanje(k, novi[0]["id"]) == "CONFIRMED" and _stanje(k, "rok-ai") == "REJECTED"
+
+
+@pytest.mark.parametrize("json_metadata", [False, True])
+def test_povucen_izvor_tok_ispravke_ne_dovrsava_nepotvrdjenu_ispravku(lanac, json_metadata):
+    k, b = lanac
+    _predlog(b)
+    predlog = b.tabele["predmet_hronologija"][-1]
+    predlog["akter"] = "Genome (AI)"
+    b.tabele["predmet_dokumenti"] = [{"id": "dok-1", "predmet_id": "p-1", "user_id": "uid-A", "naziv_fajla": "Resenje.pdf"}]
+    telo = {"datum_iso": reminder_day(14).isoformat()}
+    b.lanac_puca = "rok_potvrdjen"
+    assert k.post("/api/rokovi/rok-ai/ispravi", json=telo, headers=A).status_code == 503
+    [ispravka] = [x for x in b.tabele["predmet_hronologija"] if x["id"] != "rok-ai"]
+    if json_metadata:
+        import json
+        for a in b.tabele['audit_immutable']:
+            a['metadata'] = json.dumps(a.get('metadata') or {})
+    b.lanac_puca = None
+    b.tabele["predmet_dokumenti"].clear()
+    for x in b.tabele["predmet_hronologija"]:
+        x["dokument_id"] = None
+    pre = list(b.tabele["audit_immutable"])
+    r = k.post("/api/rokovi/rok-ai/ispravi", json=telo, headers=A)
+    assert r.status_code == 409 and "Izvor" in r.json()["detail"]
+    assert r.headers["X-Vindex-Source-Reason"] == "SOURCE_WITHDRAWN"
+    assert len(b.tabele["predmet_hronologija"]) == 2 and b.tabele["audit_immutable"] == pre
+    assert _stanje(k, ispravka["id"]) == "UNCONFIRMED" and _stanje(k, "rok-ai") == "REJECTED"
+
+
+@pytest.mark.parametrize('metadata', ['broken-json', '[]', 5])
+def test_nepoznata_veza_ispravke_ne_pravi_drugi_rok(lanac, metadata):
+    k, b = lanac
+    _predlog(b)
+    body = {'datum_iso': reminder_day(14).isoformat()}
+    b.lanac_puca = 'rok_potvrdjen'
+    assert k.post('/api/rokovi/rok-ai/ispravi',json=body,headers=A).status_code == 503
+    b.lanac_puca = None
+    b.tabele['audit_immutable'][0]['metadata'] = metadata
+    import copy
+    before = copy.deepcopy((b.tabele['audit_immutable'], b.tabele['predmet_hronologija']))
+    r = k.post('/api/rokovi/rok-ai/ispravi',json=body,headers=A)
+    assert r.status_code == 503 and 'X-Vindex-Source-Reason' not in r.headers
+    assert (b.tabele['audit_immutable'], b.tabele['predmet_hronologija']) == before

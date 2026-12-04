@@ -76,7 +76,7 @@ async def _rok_u_vlasnistvu(supa, rok_id: str, uid: str, sa_vrstom: bool = False
     se ne upisuje."""
     _kolone = "id, predmet_id, dogadjaj, datum_iso, vaznost, akter"
     if sa_vrstom:
-        _kolone += ", vrsta"
+        _kolone += ", vrsta, dokument_id, dokument_naziv"
     try:
         r = await asyncio.to_thread(
             lambda: supa.table("predmet_hronologija")
@@ -92,6 +92,24 @@ async def _rok_u_vlasnistvu(supa, rok_id: str, uid: str, sa_vrstom: bool = False
     if not r or not r.data:
         raise HTTPException(status_code=404, detail="Rok nije pronađen.")
     return r.data
+
+
+async def _proveri_izvor_predloga(supa, uid: str, red: dict) -> None:
+    if "dokument_id" not in red or not _rokovi_domen.treba_proveriti_genome_izvor(red):
+        return
+    try:
+        # Isti signal kao u pregledu. Ime se proverava samo u ovom predmetu i kod ovog vlasnika.
+        dokumenti = await asyncio.to_thread(
+            lambda: supa.table("predmet_dokumenti").select("naziv_fajla")
+                .eq("user_id", uid).eq("predmet_id", red["predmet_id"])
+                .eq("naziv_fajla", red["dokument_naziv"]).limit(1).execute())
+        povucen = _rokovi_domen.izvor_povucen(red, {d["naziv_fajla"] for d in dokumenti.data})
+    except Exception:
+        raise HTTPException(status_code=503, detail="Izvor predloga trenutno nije moguće proveriti. Ništa nije zabeleženo.",
+                            headers={"X-Vindex-Source-Reason": "SOURCE_CHECK_UNAVAILABLE"})
+    if povucen:
+        raise HTTPException(status_code=409, detail="Izvor ovog predloga više nije prepoznatljiv u predmetu. Pregledajte predmet pre nove odluke.",
+                            headers={"X-Vindex-Source-Reason": "SOURCE_WITHDRAWN"})
 
 
 @router.get("/api/rokovi/kandidati")
@@ -188,8 +206,7 @@ async def kandidati(
     # MIR001 TASK-07: predlog roka čiji je izvorni dokument obrisan označava se ISTIM pravilom kao Case Actions Rule 6
     # (`izvor_povucen`) — Danas ga ne nudi na potvrdu kao da izvor postoji. Pad čitanja dokumenata = provera nije urađena.
     _povucen: set = set()
-    _sumnjivi = [x for x in redovi if x.get("akter") == _rokovi_domen.AKTER_GENOME and x.get("dokument_naziv")
-                 and "dokument_id" in x and not x.get("dokument_id")]
+    _sumnjivi = [x for x in redovi if "dokument_id" in x and _rokovi_domen.treba_proveriti_genome_izvor(x)]
     if _sumnjivi:
         try:
             _pids = sorted({x["predmet_id"] for x in _sumnjivi if x.get("predmet_id")})
@@ -337,6 +354,7 @@ async def potvrdi(
         if not _ponovni_pregled:
             return _bez_upisa(rok_id, red, STANJE_POTVRDJEN)
 
+    await _proveri_izvor_predloga(supa, uid, red)
     if not await potvrdi_rok(rok_id, uid, napomena=body.napomena):
         raise HTTPException(
             status_code=503,
@@ -425,6 +443,8 @@ async def _dovrsi_ispravku(supa, uid: str, red: dict, rok_id: str, novi_datum: d
     if not nov_id:
         raise HTTPException(status_code=409, detail="Ispravlja se samo nepotvrđen predlog; ovaj rok je već potvrđen ili odbijen. Ništa nije zabeleženo.")
     ispravka = (_r.data or [None])[0] if _r else None
+    if stanje_roka(nov_id, _st) == STANJE_NEPOTVRDJEN:
+        await _proveri_izvor_predloga(supa, uid, red)
     if ispravka is None:
         # pad upisa posle odbijanja: upisuje se sada, sa id-em iz napomene, datumom iz OVOG zahteva
         opis = opis_ispravke(dogadjaj, red.get("dogadjaj"), novi_datum, red.get("datum_iso"))
@@ -518,6 +538,7 @@ async def ispravi(
                 status_code=409,
                 detail=f"Ovaj predlog je već ispravljen — važi ispravljen rok {_ispravka}; nov rok nije napravljen. "
                        + ("Predlog je sada odbijen." if odbijen else "Predlog i dalje NIJE odbijen — odbijte ga."))
+        await _proveri_izvor_predloga(supa, uid, red)
         try:
             izvor_r = await asyncio.to_thread(
                 lambda: supa.table("predmet_hronologija").select("dokument_id, dokument_naziv")

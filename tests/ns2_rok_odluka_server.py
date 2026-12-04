@@ -51,9 +51,13 @@ _izvrsi = _H._Upit.execute
 
 
 _POSLE_UPISA: set = set()
+_S01_FAIL_CONFIRM = False
 
 
 def _izvrsi_sa_kvarom(self):
+    if (_S01_FAIL_CONFIRM and self.t == 'audit_immutable' and self.radnja[0] == 'insert'
+            and self.radnja[1].get('action') == 'rok_potvrdjen'):
+        raise RuntimeError('synthetic confirmation insert failure')
     k = _KVAR.get(self.t)
     # NS2B-C: "select-posle-upisa" — citanje pada tek POSLE upisa u tabelu (potvrda sada cita
     # lanac i pre upisa; ovo simulira lanac nedostupan izmedju upisa i citanja stanja).
@@ -105,6 +109,57 @@ async def _stanje():
                         for h in t.get("predmet_hronologija", [])],
         "spoljni_pokusaji": len(_H.SPOLJNI_POKUSAJI),
     })
+
+
+# S01-only controls: full application routes and audit writer stay real;
+# only synthetic source storage/auth/notification transports use this harness.
+_S01_EFFECTS = []
+
+
+@api.app.post("/__s01/seed", include_in_schema=False)
+async def _s01_seed(body: dict):
+    global _S01_FAIL_CONFIRM
+    _S01_FAIL_CONFIRM = False
+    from tests.beni_s01_case import seed_tables
+    from datetime import date
+    import routers.rok_odluka as ro
+    from shared import rokovi
+    class FrozenDate(date):
+        @classmethod
+        def today(cls): return cls(2027, 3, 1)
+    mp.setattr(ro, 'date', FrozenDate)
+    for name, rows in seed_tables().items(): BAZA.tabele[name] = rows
+    if body.get('mixed'):
+        BAZA.tabele['predmet_hronologija'].append({**BAZA.tabele['predmet_hronologija'][0],
+            'id': 's01-valid-D2', 'dokument_id': 'D2', 'dokument_naziv': 'Zapisnik.pdf', 'dogadjaj': 'Važeći predlog D2'})
+    _KVAR.clear(); _POSLE_UPISA.clear(); _S01_EFFECTS.clear(); rokovi._resetuj_sondu()
+    async def effect(*args): _S01_EFFECTS.append(True)
+    mp.setattr(ro, '_javi_odluku', effect)
+    mp.setattr(ro, '_hitni_podsetnici', effect)
+    return {'ok': True}
+
+
+@api.app.post("/__s01/confirm-fault", include_in_schema=False)
+async def _s01_confirm_fault(body: dict):
+    global _S01_FAIL_CONFIRM
+    _S01_FAIL_CONFIRM = body['enabled']
+    return {'ok': True}
+
+
+@api.app.post("/__s01/source", include_in_schema=False)
+async def _s01_source(body: dict):
+    if body['mode'] in ('withdrawn', 'unavailable'):
+        BAZA.tabele['predmet_dokumenti'] = [d for d in BAZA.tabele['predmet_dokumenti'] if d['id'] != 'D1']
+        next(r for r in BAZA.tabele['predmet_hronologija'] if r['id'] == 's01-genome-D1-p2')['dokument_id'] = None
+    if body['mode'] == 'unavailable': _KVAR['predmet_dokumenti'] = 'select'
+    return {'ok': True}
+
+
+@api.app.get("/__s01/state", include_in_schema=False)
+async def _s01_state():
+    value = await _stanje()
+    import json
+    return {**json.loads(value.body), 'notification_hooks': len(_S01_EFFECTS)}
 
 
 uvicorn.run(api.app, host="127.0.0.1", port=PORT, lifespan="off", log_level="warning", access_log=False)
