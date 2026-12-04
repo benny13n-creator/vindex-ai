@@ -1,5 +1,7 @@
 # Redosled implementacije autonomnog rada Benija
 
+[Evidencija programa](BENI_REGISTAR_SPRINTOVA.md) · [Izvršni nalog za Sprint 01](BENI_S01_CODEX.md)
+
 Radna procena od 4. decembra 2026. za Bennyja, Codex i prvog korisnika Bojana. Osnovica za procenu je `f4c6469` na glavnoj grani. [Mandat osnivača i njegov status](https://github.com/benny13n-creator/vindex-ai/pull/109) određuje cilj. [PAD-001](../v2/VINDEX_V2_PRODUCT_ARCHITECTURE_DECISION_PAD_001.md), [izvršni pravac V2](VINDEX_V2_FOUNDER_EXECUTION_DIRECTION.md) i [pravila automatizacije](../adr/0017-automation-safety-levels.md) određuju sistem evidencije, ovlašćenja i način izdavanja.
 
 ## Procena do upotrebljivog rezultata
