@@ -1,15 +1,15 @@
 # Beni — evidencija 16 sprintova
 
-Koordinator ažurira ovaj registar posle proverenog zadatka ili promene statusa izdanja. [Plan i kriterijumi svih sprintova](BENI_PLAN_IMPLEMENTACIJE_2026-12-04.md) · [Odluka osnivača, PR 109](https://github.com/benny13n-creator/vindex-ai/pull/109) · [Radni kandidat, PR 110](https://github.com/benny13n-creator/vindex-ai/pull/110)
+Koordinator ažurira ovaj registar posle proverenog zadatka ili promene izdanja. [Plan svih sprintova](BENI_PLAN_IMPLEMENTACIJE_2026-12-04.md) · [Mandat osnivača](https://github.com/benny13n-creator/vindex-ai/pull/109) · [Izdanje S01](https://github.com/benny13n-creator/vindex-ai/pull/110) · [Nalog za S02](BENI_S02_CODEX.md)
 
-**Presek 4. decembra 2026.** Razvojno zatvoreno 1/16: Sprint 01, 12/12 prihvaćenih zadataka na review kandidatu. Produkciono izdanje i korisničko prihvatanje S01 nisu izvršeni; nisu zatvoreni ovom evidencijom. Sprintovi 02–16 čekaju odluku koordinatora. Centralna procena ostaje 16 sprintova. Prva ponovna procena sledi posle dva razvojno zatvorena sprinta.
+**Presek posle objave S01, 4. decembra 2026.** Sprint 01 razvojno je završen, pregledan, spojen i objavljen. Bojanovo korisničko prihvatanje je otvoreno. Sprint 02 je u radu, a 03–16 čekaju. Završen je 1 od 16 sprintova. Do završetka preostaje aktivni sprint i 14 narednih. Procenu ponovo kalibrišemo po razvojnom zatvaranju S02.
 
 **Pravilo koordinacije.** Pre svakog izvršnog naloga koordinator pokušava da obori pretpostavke poređenjem sa kodom, dokazima i najmanje jednim konkretnim slučajem u kojem bi predlog dao pogrešan ishod. U nalog ulaze proverljivi razvojni zadaci za jedan poslovni rezultat, najmanje deset redom. Obim se kalibriše prema prethodnim završenim poslovima, dostupnom okruženju i posledici greške. Za svaki zadatak postoji uslov za prelaz. Otvorena zavisnost se prikazuje uz konkretan zadatak.
 
 | Sprint | Isporuka iz plana | Razvoj | Dokaz ili sledeća obaveza |
 | --- | --- | --- | --- |
-| 01 | Izvor i odluka advokata | RAZVOJNO ZATVOREN | 12/12; programski kandidat `4638bef`, 12/12 primenljivih CI poslova uspešno. Draft PR110 čeka pregled; bez spajanja, produkcije ili početka S02. |
-| 02 | Dozvole i režim poverljivosti | ČEKA | Mandat po kancelariji, predmetu, izvoru i svrsi |
+| 01 | Izvor i odluka advokata | OBJAVLJEN | 12/12 zadataka, 12/12 primenljivih CI poslova, pregledan `f6055bd`. Produkcija služi `5a4c484`. Korisničko prihvatanje ostaje otvoreno. |
+| 02 | Dozvole i režim poverljivosti | U RADU | Ugovor i mapa odobrene putanje su evidentirani. Sledeći je S02-02, sintetička provera granice obrade. |
 | 03 | Trajni interni posao | ČEKA | Ponovljeni događaj i oporavak sa jednim ishodom |
 | 04 | Dozvoljeni mejl i prilog | ČEKA | Posao, predmet ili razlog izdvajanja za svaki ulaz |
 | 05 | Obaveštavanje i prekid prijema | ČEKA | Isporuka i otvaranje pravog posla na zatvorenom telefonu |
@@ -104,4 +104,31 @@ npm run e2e:beni-s01-source
 
 Za kompletnu novu matricu: četiri poziva `e2e:beni-s01-source` sa kombinacijama navedenim u `.github/workflows/beni-s01.yml` (9 + 8 desktop, 3 + 4 mobilnih scenarija). Privatni originalni RED/GREEN logovi, JUnit i pregledani PNG snimci ostaju lokalni, izvan Git-a; CI proizvodi samo sintetičke izlaze. Lokalni runtime: Python 3.13.12, Node 24.15.0, već instalirani Chromium 1243 preko eksplicitnog `VX_CHROMIUM`; CI koristi zaključani Playwright i njegov Chromium. Provera završetka sopstvenog test-servera je deo novog browser runner-a.
 
-Promene aplikacije su ograničene na razlog izvora, bezbedno mapiranje/poruke Danas i čitanje postojeće veze ispravke u oba audit oblika. Nema migracije, backfill-a, izmene prava, novih worker-a, email/OAuth, provider/TTS poziva ili izmene prihvaćenog avatara. Dva postojeća XFAIL (FD2/FD6) ostaju otvorena; preskočeni čvorovi nisu PASS. S01 ne zatvara trajni identitet/verziju/TOCTOU iz S07, produkcionu autorizaciju ili ceo referentni poslovni tok. Spajanje, deployment i korisničko prihvatanje nisu izvršeni.
+Promene aplikacije su ograničene na razlog izvora, bezbedno mapiranje/poruke Danas i čitanje postojeće veze ispravke u oba audit oblika. Nema migracije, backfill-a, izmene prava, novih worker-a, email/OAuth, provider/TTS poziva ili izmene prihvaćenog avatara. Dva postojeća XFAIL (FD2/FD6) ostaju otvorena; preskočeni čvorovi nisu PASS. S01 ne zatvara trajni identitet/verziju/TOCTOU iz S07, produkcionu autorizaciju ili ceo referentni poslovni tok. U trenutku razvojne predaje spajanje, objava i korisničko prihvatanje još su čekali. Ishod izdavanja je u zapisu ispod.
+
+
+### Koordinatorski pregled i produkcijsko izdanje S01
+
+- GitHub je za završni HEAD `f6055bdf3524bb809f047b1b8cd75ad21690668a` vratio 12 uspešnih primenljivih poslova. S17 je preskočen po uslovu grane. Završna prihvatna provera uključuje 189 uspešnih Python provera, dva očekivana pada, 14 uspešnih JS provera i 24 nova uspešna scenarija u pregledaču (9 + 8 + 3 + 4). Koordinator je zasebno pokrenuo svih 14 testova JS adaptera i pregledao serversku odluku i korisnički prikaz. [Završni prihvatni CI](https://github.com/benny13n-creator/vindex-ai/actions/runs/47438465885)
+- Koordinator je po izričitom odobrenju osnivača spojio tačan HEAD. Stablo spojenog `5a4c484c53e1ee1a30b50391161e32426ef4e26c` jednako je stablu predatog kandidata `0736be4a2d6907da499e97977aa1f273e98b12fd`. Promena nema migraciju. [GitHub merge](https://github.com/benny13n-creator/vindex-ai/commit/5a4c484c53e1ee1a30b50391161e32426ef4e26c)
+- Render je za servis `vindex-ai` i to izdanje prijavio `live` 4. decembra u 22:56:47 UTC. Prethodna aktivna verzija bila je `f4c6469`. [Render deploy](https://dashboard.render.com/web/srv-d7fvttpj2pic7383bc7g/deploys/dep-dc9ka2e7bikc73ejnrf0)
+- Neautentifikovane provere na javnom servisu vratile su HTTP 200. `/health` je prijavio `ok` i `5a4c484`, a `/api/version` ceo merge SHA. Iz HTML-a sa `/app` očitane su stvarne adrese dva V2 fajla. Njihovi SHA-256 otisci jednaki su kandidatu za `src/api.js` i `src/danas.js`. Dokaz pokriva identitet i dostupnost izdanja. Poslovni upisi i podsetnici na stvarnom predmetu nisu korišćeni za proveru. Bojanovo prihvatanje i poznate granice FD2/FD6 ostaju odvojene obaveze.
+
+## Sprint 02 — dozvole i poverljivost
+
+[Sekvencijalni nalog sa dokazima za prelaz](BENI_S02_CODEX.md). Osnovica je objavljeni S01. Otvaranje ovog razvojnog paketa ne aktivira sadržaj, nove provajdere ili naloge u produkciji. Jedna stavka može biti aktivna.
+
+| Stavka | Isporuka | Stanje | Dokaz ili sledeći uslov |
+| --- | --- | --- | --- |
+| S02-01 | Opseg i mapa kontrole sadržaja i odredišta | PRIHVAĆENO | Pregled stvarnog čitača, režima pregleda, sintetičkog prijema, radnika, procesora i indeksiranja na osnovici izdanja. Matrica i granice su u nalogu. |
+| S02-02 | Sintetički primer dve kancelarije i merljive probe poziva | SLEDEĆI | Polazni slučajevi i nezavisno brojanje dopuštenih i zaustavljenih radnji. |
+| S02-03 | Trajan, verzionisan mandat za obradu | ČEKA | — |
+| S02-04 | Autoritativno utvrđivanje pristupa kancelariji i predmetu | ČEKA | — |
+| S02-05 | Ovlašćeno izdavanje, pregled i opoziv mandata | ČEKA | — |
+| S02-06 | Provera pre pristupa sadržaju na novoj putanji | ČEKA | — |
+| S02-07 | Vezivanje posla za verziju mandata i ponovno učitavanje | ČEKA | — |
+| S02-08 | Kontrola dokumenta pre dešifrovanja i OCR obrade | ČEKA | — |
+| S02-09 | Kontrola dozvoljenog obrađivača i odredišta | ČEKA | — |
+| S02-10 | Opoziv i istek mandata između koraka | ČEKA | — |
+| S02-11 | Proba izolacije, kompatibilnosti i primenljivog radnog toka | ČEKA | — |
+| S02-12 | Završni kandidat, regresija, CI i pregled | ČEKA | — |
