@@ -80,11 +80,11 @@ def test_stream_bound_even_without_content_length_and_early_query_flag():
         return {"type":"http.request", "body":b"A" * 8192, "more_body":True}
     scope = {"type":"http", "headers":[(b"content-type", b"application/x-www-form-urlencoded")]}
     with pytest.raises(handoff.InvalidForm):
-        asyncio.run(routes._callback_body(Request(scope, receive), "application/x-www-form-urlencoded"))
+        asyncio.run(routes._bounded_mailbox_body(Request(scope, receive), "application/x-www-form-urlencoded"))
     assert len(reads) == 3
     scope["mailbox_callback_had_query"] = True
     with pytest.raises(handoff.InvalidForm):
-        asyncio.run(routes._callback_body(Request(scope, receive), "application/x-www-form-urlencoded"))
+        asyncio.run(routes._bounded_mailbox_body(Request(scope, receive), "application/x-www-form-urlencoded"))
     assert len(reads) == 3
 
 

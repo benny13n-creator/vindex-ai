@@ -1,4 +1,4 @@
-"""Mailbox account-link routes; no mail processing, model, approval or sending.
+"""Mailbox account linking and a founder-initiated, single test-message preview.
 
 Installation is explicitly disabled by default. The new authority boundary uses
 fresh Supabase Auth SDK verification without the global local-JWT fallback.
@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 from html import escape
+import json
 import os
 from dataclasses import dataclass, field
 from typing import Literal
@@ -30,6 +31,7 @@ from shared.mailbox_form_post import (
 from shared.mailbox_repository import MailboxConflict, MailboxUnavailable
 from shared.mailbox_runtime import enabled, load_runtime
 from shared.mailbox_security import MailboxSecurityError, ServerActor
+from shared.mailbox_single_test import read_single_test, single_test_available, single_test_status, single_test_subject
 from shared.permissions import PermissionService
 from shared.rate import limiter
 
@@ -49,7 +51,8 @@ class SafeRoute(APIRoute):
                 result = JSONResponse({"detail": {"code": "MAILBOX_INVALID_REQUEST"}}, status_code=422)
             except MailboxSecurityError as exc:
                 status = 404 if exc.code == "MAILBOX_NOT_CONFIGURED" else 403
-                if exc.code in {"MAILBOX_PROVIDER_UNAVAILABLE", "MAILBOX_STORE_UNAVAILABLE", "MAILBOX_TOKEN_UNAVAILABLE"}:
+                if exc.code in {"MAILBOX_PROVIDER_UNAVAILABLE", "MAILBOX_STORE_UNAVAILABLE", "MAILBOX_TOKEN_UNAVAILABLE",
+                                "MAILBOX_TEST_OUTCOME_UNKNOWN"}:
                     status = 503
                 elif exc.code == "MAILBOX_PROVIDER_RATE_LIMITED":
                     status = 429
@@ -83,6 +86,9 @@ class Authenticated:
     bearer: str = field(repr=False)
     supa: object = field(repr=False)
 
+    verified_email: str | None = field(default=None, init=False, repr=False)
+    pin_email: bool = field(default=False, init=False, repr=False)
+
     async def recheck(self, expected):
         if expected != self.actor or not enabled():
             return False
@@ -100,7 +106,13 @@ class Authenticated:
                 # Identity is the SDK result, never a user-controlled email claim.
                 user = {"user_id": uid, "email": getattr(account, "email", "") or ""}
                 checked = await PermissionService.require("multi_agent")(user=user)
-                return checked.get("user_id") == uid
+                if checked.get("user_id") != uid:
+                    return False
+                email = user["email"].casefold() if getattr(account, "email_confirmed_at", None) else None
+                if self.pin_email and (not email or self.verified_email != email):
+                    return False
+                self.verified_email = email
+                return True
         except Exception:
             return False
 
@@ -182,7 +194,7 @@ async def microsoft_callback(body: Callback, request: Request, context=Depends(a
     return await core.service(context.recheck).callback(context.actor, "microsoft", body.state, body.code)
 
 
-async def _callback_body(request, media_type):
+async def _bounded_mailbox_body(request, media_type):
     if request.scope.get("mailbox_callback_had_query") or request.scope.get("query_string"):
         raise InvalidForm()
     media = request.headers.getlist("content-type")
@@ -216,7 +228,7 @@ async def google_form_callback(request: Request):
     if origins not in ([], ["null"], ["https://accounts.google.com"]):
         return _callback_page(message="Poreklo Google odgovora nije potvrđeno.", status=403)
     try:
-        body = await _callback_body(request, "application/x-www-form-urlencoded")
+        body = await _bounded_mailbox_body(request, "application/x-www-form-urlencoded")
         answer = parse_google_form(body)
     except InvalidForm:
         return _callback_page(message="Format povratnog Google odgovora nije potvrđen.", status=400)
@@ -241,7 +253,7 @@ async def complete_google(request: Request, context=Depends(authenticated), core
             or request.headers.getlist("origin") not in ([], ["null"], [origin])):
         raise HTTPException(403)
     try:
-        body = await _callback_body(request, "application/json")
+        body = await _bounded_mailbox_body(request, "application/json")
     except InvalidForm:
         raise HTTPException(400) from None
     state, code = read_receipt(body, core.cipher, binding)
@@ -259,13 +271,65 @@ async def status(connection_id: UUID, context=Depends(authenticated), core=Depen
 
 
 @router.get("/connections")
-async def connections(context=Depends(authenticated), core=Depends(runtime)):
+async def connections(single_test: Literal["1"] | None = None, context=Depends(authenticated), core=Depends(runtime)):
     rows = await core.repository.list_connections(context.actor.user_id)
     if not await context.recheck(context.actor):
         raise HTTPException(403)
-    return {"enabled": True, "providers": [{"provider": name, "configured": name in core.configs,
+    result = {"enabled": True, "providers": [{"provider": name, "configured": name in core.configs,
              "readonly": True, "content_processing_allowed": False} for name in ("gmail", "microsoft")],
             "connections": [_status(row) for row in rows]}
+    if single_test:
+        for row in rows:
+            if single_test_available(core, context, row):
+                result["single_test_connection_id"] = row["id"]
+                break
+    return result
+
+
+async def _single_test_actor(request: Request, context=Depends(authenticated)):
+    if not context.verified_email:
+        raise HTTPException(403)
+    if request.scope.get("mailbox_callback_had_query") or request.scope.get("query_string"):
+        raise HTTPException(400)
+    context.pin_email = True
+    return context
+
+
+@router.get("/connections/{connection_id}/test-message")
+async def test_message_status(connection_id: UUID, context=Depends(_single_test_actor), core=Depends(runtime)):
+    return await single_test_status(core, context, str(connection_id), context.verified_email)
+
+
+@router.post("/connections/{connection_id}/test-message")
+@limiter.limit("5/minute")
+async def test_message_read(connection_id: UUID, request: Request,
+                            context=Depends(_single_test_actor), core=Depends(runtime)):
+    config = core.configs.get("gmail")
+    if config is None:
+        raise HTTPException(404)
+    config.validate()
+    receiver = urlsplit(config.redirect_uri)
+    if (request.headers.getlist("sec-fetch-site") not in ([], ["same-origin"])
+            or request.headers.getlist("origin") not in ([], [f"{receiver.scheme}://{receiver.netloc}"])):
+        raise HTTPException(403)
+    try:
+        body = await _bounded_mailbox_body(request, "application/json")
+        if json.loads(body) != {}:
+            raise InvalidForm()
+    except (ValueError, UnicodeError, RecursionError):
+        raise HTTPException(400) from None
+
+    cid = str(connection_id)
+    try:
+        preview = await read_single_test(core, context, cid, context.verified_email)
+    except MailboxSecurityError as exc:
+        states = {"MAILBOX_TEST_NOT_FOUND": "waiting", "MAILBOX_TEST_AMBIGUOUS": "ambiguous",
+                  "MAILBOX_TEST_MISMATCH": "unsupported", "MAILBOX_TEST_UNSUPPORTED": "unsupported",
+                  "MAILBOX_TEST_USED": "used"}
+        if exc.code not in states:
+            raise
+        return {"state": states[exc.code], "subject": single_test_subject(cid)}
+    return {"state": "read", "subject": preview["subject"], "text": preview["text"]}
 
 
 @router.post("/connections/{connection_id}/refresh")

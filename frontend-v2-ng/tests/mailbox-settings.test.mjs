@@ -29,7 +29,10 @@ class Element {
   async emit(type) { const e = { prevented: false, preventDefault() { this.prevented = true; } }; for (const f of this.listeners[type] || []) await f(e); if (type === 'click' && this.onclick) this.onclick(e); return e; }
 }
 function environment() {
-  const doc = { ids: new Map(), createElement(tag) { return new Element(tag, this); }, getElementById(id) { return this.ids.get(id) || null; } };
+  const events = {};
+  const doc = { ids: new Map(), hidden: false,
+    addEventListener(name, handler) { events[name] = handler; },
+    removeEventListener(name) { delete events[name]; }, createElement(tag) { return new Element(tag, this); }, getElementById(id) { return this.ids.get(id) || null; } };
   const host = doc.createElement('div'); host.id = 'pn-mailboxes';
   const timers = new Map(), callbacks = {}, calls = []; let seq = 0, token = 'fixture-session-A', user = 'A', listener;
   const session = { STANJA: { PRIJAVLJEN: 'signed-in' }, stanje: () => ({ stanje: user ? 'signed-in' : 'signed-out', korisnik: user }), token: () => token, naPromenu(f) { listener = f; return () => { listener = null; }; } };
@@ -40,7 +43,12 @@ function environment() {
   const controller = root.VxPodesavanjaSekcije.integracije({ sesija: session, api });
   const get = id => doc.getElementById('pn-mailbox-' + id);
   const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
-  return { root, host, calls, queue, controller, get, flush, pure: root.VxMailboxSettings, timers,
+  return { root, host, calls, queue, controller, get, flush,
+    hide() { doc.hidden = true; events.visibilitychange(); },
+    show() { doc.hidden = false; events.visibilitychange(); },
+    pagehide() { callbacks.pagehide(); },
+    routeAway() { root.location.hash = '#/predmeti'; callbacks.hashchange(); },
+    pure: root.VxMailboxSettings, timers,
     reply(value, status = 200) { queue.push(async () => ({ ok: status === 200, status, podaci: value })); },
     defer() { let resolve; const promise = new Promise(r => { resolve = r; }); queue.push(() => promise); return resolve; },
     async open(value = list()) { this.reply(value); controller.otvori(); await flush(); },
@@ -148,4 +156,123 @@ test('logout during pending connect clears only owned context and cannot create 
   await e.rotate(null); assert.equal(e.calls.length, 2); assert.equal(e.calls[1].options.signal.aborted, true);
   resolve({ ok: true, status: 200, podaci: consent() }); await submitted;
   assert.equal(e.get('gmail-consent').hidden, true); assert.equal(e.get('gmail-address').value, ''); assert.equal(e.get('gmail-connect').disabled, true); assert.equal(e.get('connections').textContent, ''); e.close();
+});
+
+const trialSubject = 'Vindex-Test a1b2c3d4e5f6';
+const trialListing = () => ({...list(true, [connection()]), single_test_connection_id: CID});
+const openTrial = 'Jedna testna poruka', readTrial = 'Pročitaj jednu testnu poruku';
+const action = (e, label) => e.get('connections').querySelectorAll('button').find(b => b.textContent === label);
+async function ready(e) {
+  await e.open(trialListing());
+  e.reply({state: 'ready', subject: trialSubject});
+  await action(e, openTrial).emit('click');
+}
+
+test('only an explicit click on an active Gmail connection may show directions; reading needs a second click', async () => {
+  const e = environment();
+  await e.open(trialListing());
+  assert.equal(e.calls.length, 1); assert.deepEqual(clone(e.calls[0].options.parametri), {single_test: '1'});
+  const endpoint = '/api/mailboxes/connections/' + CID + '/test-message';
+  assert.ok(!action(e, readTrial));
+  e.reply({state: 'ready', subject: trialSubject}); await action(e, openTrial).emit('click');
+  assert.equal(e.calls.at(-1).method, 'get'); assert.equal(e.calls.at(-1).path, endpoint);
+  assert.match(e.get('connections').textContent, /Vindex-Test a1b2c3d4e5f6/);
+  const resolve = e.defer(), button = action(e, readTrial), first = button.emit('click');
+  await e.flush(); await button.emit('click');
+  assert.equal(e.calls.length, 3); assert.equal(e.calls.at(-1).method, 'send');
+  assert.equal(e.calls.at(-1).path, endpoint); assert.deepEqual(clone(e.calls.at(-1).options.telo), {});
+  const body = '<img src=outside onerror=alert(1)>\nTekst probe';
+  resolve({ok: true, status: 200, podaci: {state: 'read', subject: trialSubject, text: body}});
+  await first;
+  const panelText = e.get('connections').textContent;
+  assert.ok(panelText.includes(body)); assert.match(panelText, /Testna poruka je pročitana/);
+  assert.ok(!action(e, readTrial));
+  await action(e, 'Sakrij poruku').emit('click');
+  assert.ok(!e.get('connections').textContent.includes(body));
+  e.reply({state: 'used', subject: trialSubject}); await action(e, openTrial).emit('click');
+  assert.match(e.get('connections').textContent, /iskorišćeno/);
+  assert.ok(!action(e, readTrial)); assert.equal(e.calls.filter(x => x.method === 'send').length, 1);
+  e.close();
+});
+
+test('the server must identify exactly one eligible row for the single-message control', async () => {
+  const e = environment(), other = {...connection(), connection_id: '02222222-2222-4333-8444-555555555555'};
+  await e.open(list(true, [connection(), other]));
+  assert.ok(!action(e, openTrial)); assert.equal(e.get('connections').children.length, 2);
+  await e.open({...list(true, [other, connection()]), single_test_connection_id: CID});
+  const [first, second] = e.get('connections').children;
+  assert.ok(!first.querySelectorAll('button').some(b => b.textContent === openTrial));
+  assert.ok(second.querySelectorAll('button').some(b => b.textContent === openTrial));
+  for (const id of [null, 1, 'different', other.connection_id]) {
+    assert.equal(e.pure.validListing({...list(true, [connection()]), single_test_connection_id: id}), false);
+  }
+  for (const row of [{...connection(), state: 'REVOKED'}, {...connection(), sync_configured: true},
+    {...connection(), provider: 'microsoft', selection: {kind: 'folder', id: 'example'}}]) {
+    assert.equal(e.pure.validListing({...list(true, [row]), single_test_connection_id: CID}), false);
+  }
+  assert.ok(e.calls.every(x => x.method === 'get')); e.close();
+});
+
+test('unavailable or polling connections offer no test-message actions', async () => {
+  const e = environment();
+  for (const c of [{...connection(), state: 'REVOKED'}, {...connection(), sync_configured: true},
+    {...connection(), provider: 'microsoft', selection: {kind: 'folder', id: 'Folder_123'}}]) {
+    await e.open(list(true, [c])); assert.ok(!action(e, openTrial)); assert.ok(!action(e, readTrial));
+  }
+  assert.ok(e.calls.every(x => x.method === 'get')); e.close();
+});
+
+test('empty, ambiguous and unsupported selections explain how to fix the test without retrying it', async () => {
+  const e = environment(); await ready(e);
+  for (const [state, explanation] of [['waiting', /još nije pronađena/], ['ambiguous', /Više poruka/], ['unsupported', /bez priloga i potpisa/]]) {
+    const before = e.calls.length;
+    e.reply({state, subject: trialSubject}); await action(e, readTrial).emit('click');
+    assert.match(e.get('connections').textContent, explanation);
+    assert.equal(e.calls.length, before + 1); assert.ok(action(e, readTrial));
+  }
+  e.close();
+});
+
+test('malformed status, changed subject and unusable read receipts never display sender data', async () => {
+  for (const bad of [{state: 'used', subject: trialSubject, text: 'private-fixture'},
+    {state: 'read', subject: trialSubject + '\n', text: 'private-fixture'},
+    {state: 'read', subject: 'Vindex-Test 0123456789ab', text: 'private-fixture'},
+    {state: 'read', subject: trialSubject, text: 'private-fixture'.repeat(1024)}, null]) {
+    const e = environment(); await ready(e);
+    e.reply(bad); await action(e, readTrial).emit('click');
+    assert.match(e.get('connections').textContent, /Ishod čitanja nije potvrđen/);
+    assert.doesNotMatch(e.get('connections').textContent, /private-fixture|Testna poruka je pročitana/);
+    assert.ok(!action(e, readTrial)); e.close();
+  }
+  const e = environment(); await e.open(trialListing());
+  e.reply({state: 'ready', subject: trialSubject, text: 'private-fixture'});
+  await action(e, openTrial).emit('click');
+  assert.ok(!action(e, readTrial)); assert.match(e.get('connections').textContent, /Status probe nije potvrđen/);
+  assert.doesNotMatch(e.get('connections').textContent, /private-fixture/); e.close();
+});
+
+test('a failed read does not claim success and no pending text survives session, visibility or route changes', async () => {
+  const failed = environment(); await ready(failed); failed.reply(null, 503);
+  await action(failed, readTrial).emit('click');
+  assert.match(failed.get('status').textContent, /Ishod čitanja nije potvrđen/); failed.close();
+  for (const change of ['hide', 'pagehide', 'routeAway', 'rotate']) {
+    const e = environment(); await ready(e);
+    const finish = e.defer(), submitted = action(e, readTrial).emit('click');
+    if (change === 'rotate') { e.reply(list()); await e.rotate('B'); } else e[change]();
+    finish({ok: true, status: 200, podaci: {state: 'read', subject: trialSubject, text: 'private-fixture'}});
+    await submitted;
+    assert.doesNotMatch(e.get('connections').textContent, /private-fixture|Testna poruka je pročitana/);
+    assert.equal(e.calls.filter(x => x.method === 'send').length, 1); e.close();
+  }
+});
+
+test('leaving the tab clears a displayed message and returning never reloads its body', async () => {
+  const e = environment(); await ready(e);
+  e.reply({state: 'read', subject: trialSubject, text: 'jednokratni sadržaj'});
+  await action(e, readTrial).emit('click');
+  assert.match(e.get('connections').textContent, /jednokratni sadržaj/);
+  e.hide(); e.show();
+  assert.doesNotMatch(e.get('connections').textContent, /jednokratni sadržaj/);
+  assert.ok(!action(e, readTrial)); assert.equal(e.calls.length, 3);
+  e.close();
 });

@@ -24,16 +24,22 @@
     return value === null || typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|\+00:00)$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 19) === value.slice(0, 19);
   }
   function listing(value) {
-    if (!keys(value, ["enabled", "providers", "connections"]) || value.enabled !== true || !Array.isArray(value.providers) || value.providers.length !== 2 || !Array.isArray(value.connections) || value.connections.length > 100) return false;
+    var fields = ["enabled", "providers", "connections"];
+    var withTest = !!value && Object.prototype.hasOwnProperty.call(value, "single_test_connection_id");
+    if (withTest) fields.push("single_test_connection_id");
+    if (!keys(value, fields) || value.enabled !== true || !Array.isArray(value.providers) || value.providers.length !== 2 || !Array.isArray(value.connections) || value.connections.length > 100) return false;
     var providers = new Set(), connections = new Set();
     if (!value.providers.every(function (p) {
       if (!keys(p, ["provider", "configured", "readonly", "content_processing_allowed"]) || !IDS.includes(p.provider) || providers.has(p.provider) || typeof p.configured !== "boolean" || p.readonly !== true || p.content_processing_allowed !== false) return false;
       providers.add(p.provider); return true;
     })) return false;
-    return value.connections.every(function (c) {
+    var validRows = value.connections.every(function (c) {
       if (!keys(c, ["connection_id", "provider", "mailbox", "state", "version", "selection", "content_processing_allowed", "source_freshness", "sync_started", "sync_configured", "last_successful_check"]) || typeof c.connection_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(c.connection_id) || connections.has(c.connection_id) || !IDS.includes(c.provider) || !mailbox(c.mailbox) || !STATES.includes(c.state) || !Number.isSafeInteger(c.version) || c.version < 1 || !keys(c.selection, ["kind", "id"]) || c.selection.kind !== (c.provider === "gmail" ? "label" : "folder") || !canonical(c.selection.id) || c.provider === "microsoft" && FOLDER_ALIASES.includes(c.selection.id.toLowerCase()) || c.content_processing_allowed !== false || c.source_freshness !== "UNKNOWN" || typeof c.sync_configured !== "boolean" || !lastCheck(c.last_successful_check) || c.sync_started !== (c.last_successful_check !== null)) return false;
       connections.add(c.connection_id); return true;
     });
+    return validRows && (!withTest || value.connections.some(function (c) {
+      return c.connection_id === value.single_test_connection_id && c.provider === "gmail" && c.state === "ACTIVE" && !c.sync_configured;
+    }));
   }
   function consent(provider, value, origin, address) {
     if (!IDS.includes(provider) || !keys(value, ["authorization_url", "expires_in"]) || value.expires_in !== 600 || typeof value.authorization_url !== "string" || value.authorization_url.length > 8192 || !mailbox(address)) return null;
@@ -51,12 +57,26 @@
       return u.href;
     } catch (_) { return null; }
   }
+  function testReply(value, reading, expectedSubject) {
+    if (!value || typeof value.subject !== "string" || value.subject.length !== 24 ||
+        !/^Vindex-Test [0-9a-f]{12}$/.test(value.subject) || (expectedSubject && value.subject !== expectedSubject)) return false;
+    if (reading && value.state === "read") {
+      return keys(value, ["state", "subject", "text"]) && typeof value.text === "string" &&
+        value.text.length <= 8192 && value.text.trim().length > 0;
+    }
+    return keys(value, ["state", "subject"]) && (reading ? ["waiting", "ambiguous", "unsupported", "used"] : ["ready", "used"]).includes(value.state);
+  }
   function errorText(status) {
     return ({ 401: "Prijava je istekla. Prijavite se ponovo.", 403: "Pristup nije potvrđen. Prethodni prikaz je uklonjen.", 404: "Povezivanje pošte trenutno nije uključeno ili dostupno.", 409: "Stanje veze se promenilo. Osvežite pregled pre novog pokušaja.", 422: "Proverite adresu i oznaku ili identifikator fascikle.", 429: "Previše zahteva. Sačekajte pre novog pokušaja." })[status] || "Stanje veza nije potvrđeno. Pokušajte ponovo kasnije.";
   }
   function make(o) {
     var d = root.document, host = d.getElementById("pn-mailboxes"), session = o.sesija, api = o.api;
     var open = false, stopped = false, generation = 0, request = null, busy = false, snapshot = null, links = [], forms = {};
+    var privateRead = null;
+    var readUnknown = "Ishod čitanja nije potvrđen. Otvorite probnu poruku ponovo da biste proverili status.";
+    function discardRead() {
+      if (privateRead) { var previous = privateRead; privateRead = null; previous(); }
+    }
     function node(tag, text, parent, className) { var n = d.createElement(tag); if (text) n.textContent = text; if (className) n.className = className; if (parent) parent.appendChild(n); return n; }
     node("h3", "Povezivanje pošte", host, "answer__h");
     node("p", "Pri povezivanju sa Gmailom Vindex proverava vašu Google adresu i izabranu oznaku. Povezivanje naloga ne pokreće čitanje poruka, uvoz istorije, obradu modelom ili govor. Vindex ovim putem ne šalje poštu.", host, "field__help");
@@ -68,7 +88,7 @@
     function invalidateLinks() { links.forEach(function (l) { root.clearTimeout(l.timer); l.anchor.removeAttribute("href"); l.anchor.hidden = true; }); links = []; }
     function actor() { var s = session.stanje(); return s.stanje === session.STANJA.PRIJAVLJEN && s.korisnik && session.token() ? { user: s.korisnik, token: session.token() } : null; }
     function clear(resetFields) {
-      generation++; if (request) request.abort(); request = null; busy = false; snapshot = null; invalidateLinks(); connections.replaceChildren();
+      discardRead(); generation++; if (request) request.abort(); request = null; busy = false; snapshot = null; invalidateLinks(); connections.replaceChildren();
       IDS.forEach(function (id) { forms[id].state.textContent = "Stanje nije potvrđeno."; if (resetFields) { forms[id].address.value = ""; forms[id].choice.value = id === "gmail" ? "Vindex-Test" : ""; forms[id].confirm.checked = false; } }); controls();
     }
     function controls() {
@@ -82,20 +102,78 @@
     }
     function capture() { var a = actor(); return a && { generation: generation, user: a.user, token: a.token, hash: root.location.hash }; }
     function current(c) { var a = actor(); return !!c && open && !stopped && generation === c.generation && a && a.user === c.user && a.token === c.token && root.location.hash === c.hash; }
-    async function call(path, body, send) {
+    async function call(path, body, send, testRead) {
       if (busy || !open) return null;
+      if (!testRead) discardRead();
       var c = capture(); if (!c) { clear(true); status.textContent = errorText(401); return null; }
       busy = true; invalidateLinks(); request = new root.AbortController(); var own = request;
-      var timeout = root.setTimeout(function () { own.abort(); }, 12000); controls();
+      var timeout = root.setTimeout(function () { own.abort(); }, testRead ? 60000 : 12000); controls();
       try {
         var opts = { token: c.token, signal: own.signal };
         if (send) { opts.metod = "POST"; if (body) opts.telo = body; }
+        else if (body) opts.parametri = body;
         var result = await api[send ? "send" : "get"](path, opts);
         if (!current(c)) { if (generation === c.generation && open) { clear(true); status.textContent = "Korisnička sesija ili prikaz se promenio. Prethodni sadržaj je uklonjen."; } return null; }
-        if (own.signal.aborted || !result || !result.ok) { clear(false); status.textContent = errorText(result && result.status); return null; }
+        if (own.signal.aborted || !result || !result.ok) { clear(false); status.textContent = testRead && (!result || own.signal.aborted || !result.status || result.status >= 500)
+          ? readUnknown + " Prvo kliknite na „Osveži veze“." : errorText(result && result.status); return null; }
         return { data: result.podaci, context: c };
-      } catch (_) { if (current(c)) { clear(false); status.textContent = errorText(0); } return null; }
+      } catch (_) { if (current(c)) { clear(false); status.textContent = testRead ? readUnknown + " Prvo kliknite na „Osveži veze“." : errorText(0); } return null; }
       finally { root.clearTimeout(timeout); if (request === own) { request = null; busy = false; controls(); } }
+    }
+    function testMessage(row, connection) {
+      var endpoint = "/api/mailboxes/connections/" + connection.connection_id + "/test-message";
+      var owner = capture(), listed = snapshot;
+      var panel = node("div", "", row), show = node("button", "Jedna testna poruka", panel, "text-btn");
+      show.type = "button";
+      var feedback = node("p", "", panel, "field__help"); feedback.setAttribute("role", "status");
+      var detail = node("div", "", panel);
+      function available() { return !busy && !d.hidden && current(owner) && snapshot === listed; }
+      var messages = {
+        waiting: "Poruka još nije pronađena. Proverite naslov i oznaku Vindex-Test pa pokušajte ponovo.",
+        ambiguous: "Više poruka odgovara ovom naslovu. Ostavite oznaku Vindex-Test samo na jednoj od njih.",
+        unsupported: "Za probu koristite kratak običan tekst bez priloga i potpisa. Označite samo jednu svoju poruku sa ovim naslovom.",
+        used: "Jednokratno čitanje je iskorišćeno."
+      };
+      function renderReady(subject) {
+        detail.replaceChildren();
+        node("p", "Sa adrese " + connection.mailbox + " pošaljite sebi kratak probni tekst bez priloga i potpisa. Upišite tačno ovaj naslov:", detail);
+        node("code", subject, detail);
+        node("p", "Dodajte Gmail oznaku Vindex-Test toj poruci. Dugme prikazuje naslov i tekst samo jednom.", detail);
+        var read = node("button", "Pročitaj jednu testnu poruku", detail, "text-btn"); read.type = "button";
+        read.addEventListener("click", async function () {
+          if (!available()) return;
+          discardRead();
+          feedback.textContent = "Provera testne poruke…";
+          function forget() { detail.replaceChildren(); feedback.textContent = "Otvorite probnu poruku ponovo da biste proverili status."; }
+          privateRead = forget;
+          var reply = await call(endpoint, {}, true, true);
+          if (!reply || !current(reply.context) || snapshot !== listed || privateRead !== forget) return;
+          if (!testReply(reply.data, true, subject)) { discardRead(); feedback.textContent = readUnknown; return; }
+          var result = reply.data;
+          if (result.state !== "read") {
+            privateRead = null;
+            if (result.state === "used") detail.replaceChildren();
+            feedback.textContent = messages[result.state];
+            return;
+          }
+          detail.replaceChildren();
+          feedback.textContent = "Testna poruka je pročitana.";
+          node("h4", result.subject, detail, "answer__h");
+          node("p", result.text, detail, "note__text");
+          var hide = node("button", "Sakrij poruku", detail, "text-btn"); hide.type = "button";
+          hide.addEventListener("click", discardRead);
+        });
+      }
+      show.addEventListener("click", async function () {
+        if (!available()) return;
+        discardRead();
+        detail.replaceChildren(); feedback.textContent = "Provera statusa…";
+        var reply = await call(endpoint, null, false);
+        if (!reply || !current(reply.context) || snapshot !== listed) return;
+        if (!testReply(reply.data, false)) { feedback.textContent = "Status probe nije potvrđen."; return; }
+        if (reply.data.state === "used") { feedback.textContent = messages.used; return; }
+        feedback.textContent = ""; renderReady(reply.data.subject);
+      });
     }
     function render(value) {
       snapshot = value; connections.replaceChildren();
@@ -117,13 +195,14 @@
             await load("Veza i sačuvani pristup uklonjeni su iz Vindexa. Saglasnost kod provajdera nije opozvana ovim postupkom.");
           });
         }
+        if (c.connection_id === value.single_test_connection_id) testMessage(row, c);
       });
       controls();
     }
     async function load(message) {
       if (busy || !open) return;
       snapshot = null; connections.replaceChildren(); invalidateLinks(); status.textContent = "Provera veza…"; controls();
-      var r = await call("/api/mailboxes/connections", null, false); if (!r || !current(r.context)) return;
+      var r = await call("/api/mailboxes/connections", { single_test: "1" }, false); if (!r || !current(r.context)) return;
       if (!listing(r.data)) { clear(false); status.textContent = errorText(0); return; }
       render(r.data); status.textContent = message || (r.data.connections.length ? "Prikazane su samo veze trenutno prijavljenog naloga." : "Pregled je potvrđen: ovaj nalog nema sačuvanu vezu. To nije potvrda provere sandučeta.");
     }
@@ -156,12 +235,16 @@
     reload.addEventListener("click", function () { load(); });
     var unsubscribe = session.naPromenu(function () { clear(true); status.textContent = "Korisnička sesija se promenila. Prethodni prikaz je uklonjen."; if (open && actor()) load(); });
     function routeChanged() { if (open && root.location.hash !== "#/podesavanja/integracije") { clear(true); status.textContent = ""; } }
+    function hideIfNeeded() { if (d.hidden) discardRead(); }
+    d.addEventListener("visibilitychange", hideIfNeeded);
+    root.addEventListener("pagehide", discardRead);
     root.addEventListener("hashchange", routeChanged);
     clear(true);
     return {
       otvori: function () { open = true; clear(true); if (actor()) load(); else status.textContent = errorText(401); },
       zatvori: function () { open = false; clear(true); status.textContent = ""; },
-      zaustavi: function () { stopped = true; open = false; clear(true); unsubscribe(); root.removeEventListener("hashchange", routeChanged); status.textContent = ""; }
+      zaustavi: function () { stopped = true; open = false; clear(true); unsubscribe(); root.removeEventListener("hashchange", routeChanged);
+        root.removeEventListener("pagehide", discardRead); d.removeEventListener("visibilitychange", hideIfNeeded); status.textContent = ""; }
     };
   }
   root.VxMailboxSettings = Object.freeze({ validListing: listing, safeConsentUrl: consent, selection: selection, validMailbox: mailbox });

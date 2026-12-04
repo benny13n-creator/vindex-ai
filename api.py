@@ -1237,7 +1237,8 @@ async def security_headers(request: Request, call_next):
     path = request.url.path
     mailbox_callback = path in ("/api/mailboxes/gmail/callback", "/api/mailboxes/microsoft/callback",
                                 "/api/mailboxes/gmail/complete")
-    if mailbox_callback:
+    mailbox_test = path.startswith("/api/mailboxes/connections/") and path.endswith("/test-message")
+    if mailbox_callback or mailbox_test:
         # Retain only presence for strict form validation. No mailbox handler needs query values.
         request.scope["mailbox_callback_had_query"] = bool(request.scope.get("query_string"))
         request.scope["query_string"] = b""
@@ -1277,7 +1278,7 @@ async def security_headers(request: Request, call_next):
         "frame-ancestors 'none'; "
         "report-uri /api/security/csp-report"
     )
-    if mailbox_callback:
+    if mailbox_callback or mailbox_test:
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Cache-Control"] = "no-store"

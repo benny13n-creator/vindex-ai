@@ -169,7 +169,7 @@ class Acceptance(unittest.TestCase):
         return self.request("POST", "/gmail/complete", token=token, json={"receipt": receipt}, headers=headers)
 
     def test_01_real_login_and_account_link_api_store_readback(self):
-        response=ok(self.request("POST","/gmail/connect",json={"mailbox":"founder-mailbox@example.invalid",
+        response=ok(self.request("POST","/gmail/connect",json={"mailbox":"synthetic-a@example.invalid",
             "selection":{"kind":"label","name":"Vindex-Test","allow_processing":False}}))
         receipt = self.form_receipt(response.json())
         result = ok(self.complete(receipt)).json()
@@ -194,14 +194,14 @@ class Acceptance(unittest.TestCase):
     def test_02_cross_user_and_replayed_callback_denied(self):
         before=provider_calls()
         response=self.request("GET","/connections/"+self.cid,token=self.tb)
-        assert response.status_code==403 and "founder-mailbox" not in response.text
+        assert response.status_code==403 and "synthetic-a@example.invalid" not in response.text
         assert self.request("GET","/connections",token=self.tb).status_code==403
-        denied=self.request("POST","/gmail/connect",token=self.tb,json={"mailbox":"founder-mailbox@example.invalid",
+        denied=self.request("POST","/gmail/connect",token=self.tb,json={"mailbox":"synthetic-a@example.invalid",
             "selection":{"kind":"label","name":"Vindex-Test","allow_processing":False}})
         assert denied.status_code==403 and provider_calls()==before
         assert run(repo().get_connection(self.b["id"],self.cid)) is None
         assert run(repo().list_connections(self.b["id"]))==[]
-        initial=ok(self.request("POST","/gmail/connect",json={"mailbox":"founder-mailbox@example.invalid",
+        initial=ok(self.request("POST","/gmail/connect",json={"mailbox":"synthetic-a@example.invalid",
             "selection":{"kind":"label","id":"SyntheticLabel","allow_processing":False}})).json()
         receipt = self.form_receipt(initial)
         bad = self.complete(receipt, token=self.tb)
@@ -300,11 +300,46 @@ class Acceptance(unittest.TestCase):
         PROOF["effects"]={"scope":"account-linking nodes01-07 only",
                           "mail_content_read":0,"model":0,"tts":0,"send":0,"approval":0}
 
+    def qualify_single_test(self):
+        # This runs only after node07's explicit CONNECT_ONLY proof.
+        route = "/connections/" + self.cid + "/test-message"
+        endpoint = APP + "/__mailbox_native/single-test/" + self.cid
+        operations = lambda: [r["operation"] for r in base.boundary() if r["kind"] == "MAILBOX_SINGLE_TEST_HTTP_MOCK"]
+        def counts():
+            with pg() as connection:
+                return connection.execute("SELECT (SELECT count(*) FROM public.beni_mailbox_receipts WHERE connection_id=%s),"
+                    "(SELECT count(*) FROM public.beni_mailbox_intake_links WHERE connection_id=%s)", (self.cid,self.cid)).fetchone()
+        before = run(repo().get_connection(self.a["id"],self.cid))
+        totals = counts()
+        assert "manual_test_read_v1" not in before["cursor"] and not operations()
+        assert self.request("GET", route).status_code == 403
+        assert base.req("POST", endpoint, token=self.tb).status_code == 403
+        assert ok(base.req("POST", endpoint, token=self.ta)).json() == {"admitted":True}
+        assert self.request("POST", route, token=self.tb, json={}).status_code == 403
+        ready = ok(self.request("GET", route)).json()
+        assert ready["state"] == "ready" and re.fullmatch(r"Vindex-Test [a-f0-9]{12}", ready["subject"]) and not operations()
+        headers = {"Origin":"https://mailbox.example.invalid", "Sec-Fetch-Site":"same-origin"}
+        answer = ok(self.request("POST", route, headers=headers, json={})).json()
+        assert answer == {"state":"read", "subject":ready["subject"], "text":"Fixed self-sent test message."}
+        sequence = ["label","filtered-list","headers","structure","text"]
+        assert operations() == sequence
+        saved = run(repo().get_connection(self.a["id"],self.cid))
+        assert saved["cursor"] == {**before["cursor"], "manual_test_read_v1":True}
+        assert saved["lease_owner"] is None and saved["selection"] == before["selection"] and counts() == totals
+        spent = {"state":"used", "subject":ready["subject"]}
+        assert ok(self.request("POST", route, headers=headers, json={})).json() == spent
+        assert ok(self.request("GET", route)).json() == spent and operations() == sequence
+        PROOF["single_test_read"] = {"native_login_db_postgrest":True,"gmail_transport":"FIXED_HTTPX_MOCK",
+            "default_denied":True,"non_owner_denied":True,"operations":sequence,
+            "body_requests":1,"delta_receipts":0,"delta_intake_links":0,"poll_started":False}
+        return spent
+
     def test_08_durable_mailbox_intake_admission_precedes_queue_and_revoke_never_revives(self):
         # Reconnect credentials through actual owner API, with mocked OAuth.
-        begin=ok(self.request('POST','/gmail/connect',json={'mailbox':'founder-mailbox@example.invalid',
+        begin=ok(self.request('POST','/gmail/connect',json={'mailbox':'synthetic-a@example.invalid',
             'selection':{'kind':'label','name':'Vindex-Test','allow_processing':False}})).json()
         assert ok(self.complete(self.form_receipt(begin))).json()['connection_id']==self.cid
+        spent = self.qualify_single_test()
         repository=repo();current=run(repository.get_connection(self.a['id'],self.cid));lease=str(uuid.uuid4())
         current=run(repository.claim(self.a['id'],self.cid,current['version'],lease))
         rid=str(uuid.uuid4());sha=hashlib.sha256(b'synthetic attachment bytes').hexdigest()
@@ -341,12 +376,14 @@ class Acceptance(unittest.TestCase):
         try:repository.authorize_intake_sync(self.a['id'],str(jid))
         except MailboxConflict:pass
         else:raise AssertionError('Revoked intake admitted')
-        begin=ok(self.request('POST','/gmail/connect',json={'mailbox':'founder-mailbox@example.invalid',
+        begin=ok(self.request('POST','/gmail/connect',json={'mailbox':'synthetic-a@example.invalid',
             'selection':{'kind':'label','name':'Vindex-Test','allow_processing':False}})).json()
         ok(self.complete(self.form_receipt(begin)))
         try:repository.authorize_intake_sync(self.a['id'],str(jid))
         except MailboxConflict:pass
         else:raise AssertionError('Reconsent revived expired admission')
+        assert ok(self.request("GET", "/connections/" + self.cid + "/test-message")).json() == spent
+        PROOF["single_test_read"]["reconsent_preserves_spent"] = True
         PROOF['durable_intake']={'real_postgrest':True,'link_before_queue':True,'replay_one_job':True,
             'cross_user_denied':True,'foreign_storage_path_denied':True,'revoke_denied':True,'reconsent_does_not_revive':True,
             'storage_body_read':False,'ocr_model_calls':0,'full_mail_to_draft_e2e':False}
@@ -548,6 +585,9 @@ class Acceptance(unittest.TestCase):
         assert len(rows("intake_jobs","select=id&idempotency_key=eq."+key))==1
         assert receipt_count()==1
         assert [i["id"] for i in ok(app("GET","/api/beni")).json()["items"]]==[i["id"] for i in reviewed["items"]]
+        assert run(repo().get_connection(uid,self.cid))["cursor"]["manual_test_read_v1"] is True
+        assert sum(e["kind"] == "MAILBOX_SINGLE_TEST_HTTP_MOCK" and e.get("operation") == "text" for e in base.boundary()) == 1
+        PROOF["single_test_read"]["later_admitted_poll_preserves_spent"] = True
         events=base.boundary()[boundary_start:]
         assert [e for e in events if e["kind"]=="MODEL_DOUBLE"], "Actual worker/continuation never reached the declared model boundary"
         assert [e for e in events if e["kind"]=="VECTOR_DOUBLE"], "Actual finalization never reached its admitted vector transport boundary"
