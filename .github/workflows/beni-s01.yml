@@ -33,6 +33,9 @@ jobs:
           npm ci --prefix frontend-v2-ng --ignore-scripts --no-audit --no-fund
           cd frontend-v2-ng
           npx playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends tesseract-ocr poppler-utils
+      - name: Prime the existing public tokenizer dependency before the offline harness
+        run: python -c "import tiktoken; tiktoken.get_encoding('cl100k_base')"
       - name: Source guards, old client and correction recovery (known xfails remain)
         run: >-
           python -m pytest -q -rxXs -p no:cacheprovider
