@@ -1007,6 +1007,38 @@ def test_FD5_rok_bez_identiteta_ne_ide_napolje():
 
 # ── FD6 — promena izvora posle potvrde ──────────────────────────────────────
 
+@pytest.mark.parametrize("radnja", ["potvrdi", "ispravi"])
+@pytest.mark.parametrize("nedostupno,status", [(False, 409), (True, 503)])
+def test_povucen_genome_izvor_sprecava_odluku_iz_otvorenog_prozora(http, monkeypatch, radnja, nedostupno, status):
+    k, b = http
+    red = next(x for x in b.tabele["predmet_hronologija"] if x["id"] == "r-kand")
+    red.update(akter=rokovi_domen.AKTER_GENOME, dokument_id="d-izvor", dokument_naziv="Resenje.pdf")
+    dok = {"id": "d-izvor", "naziv_fajla": "Resenje.pdf", "predmet_id": PA, "user_id": "uid-A"}
+    b.tabele["predmet_dokumenti"] = [dok, {**dok, "id": "d-drugi", "predmet_id": PB, "user_id": "uid-B"}]
+    stavka = next(x for x in _kandidati(k).json()["rokovi"] if x["id"] == red["id"])
+    assert stavka["izvor_povucen"] is False
+    b.tabele["predmet_dokumenti"].remove(dok)
+    red["dokument_id"] = None  # FK ON DELETE SET NULL (126)
+    if nedostupno:
+        b.greske["predmet_dokumenti"] = RuntimeError("provera nedostupna")
+    pre = list(b.tabele["audit_immutable"])
+    broj = len(b.tabele["predmet_hronologija"])
+    pokrenuto = []
+
+    async def prati(*args):
+        pokrenuto.append(args)
+
+    import routers.rok_odluka as ro
+    monkeypatch.setattr(ro, "_hitni_podsetnici", prati)
+    monkeypatch.setattr(ro, "_javi_odluku", prati)
+    telo = {"datum_iso": ISO_25} if radnja == "ispravi" else {}
+    rezultat = k.post(f"/api/rokovi/r-kand/{radnja}", json=telo, headers=zaglavlje("A"))
+    assert rezultat.status_code == status, rezultat.text
+    assert b.tabele["audit_immutable"] == pre and len(b.tabele["predmet_hronologija"]) == broj
+    assert not pokrenuto
+    assert k.post("/api/rokovi/r-kand/odbij", json={}, headers=zaglavlje("A")).status_code == 200
+
+
 _T_POTVRDE, _T_PRE, _T_POSLE = "2025-03-20T10:00:00+00:00", "2025-03-19T10:00:00+00:00", "2025-03-21T10:00:00+00:00"
 
 

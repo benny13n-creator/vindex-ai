@@ -98,3 +98,24 @@ def test_delimican_neuspeh_pa_ponovni_pokusaj_ne_pravi_drugi_rok(lanac):
     assert r2.status_code == 200, r2.text
     novi = [x for x in b.tabele["predmet_hronologija"] if x["datum_iso"] == tacan]
     assert len(novi) == 1 and _stanje(k, novi[0]["id"]) == "CONFIRMED" and _stanje(k, "rok-ai") == "REJECTED"
+
+
+def test_povucen_izvor_tok_ispravke_ne_dovrsava_nepotvrdjenu_ispravku(lanac):
+    k, b = lanac
+    _predlog(b)
+    predlog = b.tabele["predmet_hronologija"][-1]
+    predlog["akter"] = "Genome (AI)"
+    b.tabele["predmet_dokumenti"] = [{"id": "dok-1", "predmet_id": "p-1", "user_id": "uid-A", "naziv_fajla": "Resenje.pdf"}]
+    telo = {"datum_iso": reminder_day(14).isoformat()}
+    b.lanac_puca = "rok_potvrdjen"
+    assert k.post("/api/rokovi/rok-ai/ispravi", json=telo, headers=A).status_code == 503
+    [ispravka] = [x for x in b.tabele["predmet_hronologija"] if x["id"] != "rok-ai"]
+    b.lanac_puca = None
+    b.tabele["predmet_dokumenti"].clear()
+    for x in b.tabele["predmet_hronologija"]:
+        x["dokument_id"] = None
+    pre = list(b.tabele["audit_immutable"])
+    r = k.post("/api/rokovi/rok-ai/ispravi", json=telo, headers=A)
+    assert r.status_code == 409 and "Izvor" in r.json()["detail"]
+    assert len(b.tabele["predmet_hronologija"]) == 2 and b.tabele["audit_immutable"] == pre
+    assert _stanje(k, ispravka["id"]) == "UNCONFIRMED" and _stanje(k, "rok-ai") == "REJECTED"
