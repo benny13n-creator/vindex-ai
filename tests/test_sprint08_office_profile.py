@@ -142,8 +142,18 @@ def test_08_3_injection_is_data_not_a_preference(s08,monkeypatch):
     result,seen=propose(k,monkeypatch,rows)
     assert result.status_code==200,result.text
     assert 'INJECTION' in seen[0]['messages'][1]['content']
-    assert 'INJECTION' not in json.dumps(result.json()) and '2099' not in json.dumps(result.json())
-    assert result.json()['style']==STYLE and result.json()['state']=='PROPOSED'
+    profile=result.json();assert 'INJECTION' not in json.dumps(profile)
+    # CI observed2099 inside a valid SHA-256, not a proposed deadline. Scan
+    # policy/display fields; verify identity/provenance separately below.
+    metadata={'id','office_id','proposed_by','examples','lineage','sha256'}
+    assert '2099' not in json.dumps({key:value for key,value in profile.items() if key not in metadata})
+    assert profile['style']==STYLE and profile['state']=='PROPOSED'
+    assert profile['office_id']=='office-A' and profile['proposed_by']=='uid-A'
+    refs=[{'staging_id':row['id'],'owner':'uid-A','matter':row['predmet_id'],'purpose':'pregled_nalaza',
+           'rev':row['rev'],'sha256':hashlib.sha256(row['tekst'].encode()).hexdigest()} for row in rows]
+    assert profile['examples']==refs and profile['lineage']=={key:[row['id'] for row in rows] for key in STYLE}
+    fingerprint={key:profile[key] for key in ('id','office_id','purpose','version','style','examples')}
+    assert profile['sha256']==hashlib.sha256(json.dumps(fingerprint,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
     assert not db.tabele['rocista'] and all(r['status']=='pending' for r in db.tabele['staging_memory'])
 
 

@@ -17,7 +17,8 @@ jobs:
        github.event.pull_request.head.ref == 'codex/beni-upgrade-1796300644155-17b2d1bf' ||
        github.event.pull_request.head.ref == 'codex/beni-life-1796311963993-6b4ae107' ||
        github.event.pull_request.head.ref == 'codex/beni-character-1796318902279-9abf8904' ||
-       github.event.pull_request.head.ref == 'codex/beni-front-motion-1796327710028-6398f993')
+       github.event.pull_request.head.ref == 'codex/beni-front-motion-1796327710028-6398f993' ||
+       github.event.pull_request.head.ref == 'codex/beni-mailbox-1796300644155-17b2d1bf')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
@@ -43,8 +44,8 @@ jobs:
           python -m pip install -r requirements.txt -r requirements-dev.txt -r requirements-browser.txt
           python -m playwright install --with-deps chromium
       - name: Explicit Beni state, presentation and server-audio controller unit nodes
-        run: node --test frontend-v2-ng/tests/sprint16a-identity.test.mjs frontend-v2-ng/tests/sprint17-state.test.mjs frontend-v2-ng/tests/beni-refresh.test.mjs frontend-v2-ng/tests/beni-audio.test.mjs frontend-v2-ng/tests/beni-audio-api-budget.test.mjs
-      - name: Twelve affected app browser scenarios, DOCX XML and reference asset delivery nodes
+        run: node --test frontend-v2-ng/tests/sprint16a-identity.test.mjs frontend-v2-ng/tests/sprint17-state.test.mjs frontend-v2-ng/tests/beni-refresh.test.mjs frontend-v2-ng/tests/beni-audio.test.mjs frontend-v2-ng/tests/beni-audio-api-budget.test.mjs frontend-v2-ng/tests/mailbox-settings.test.mjs tests/mailbox-callback.test.mjs
+      - name: Fourteen affected browser scenarios, mailbox freshness, DOCX XML and reference asset delivery nodes
         run: python -B scripts/s17_beni_lab/synthetic_ci.py run
       - name: Own runtime cleanup
         if: always()

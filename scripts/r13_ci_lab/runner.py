@@ -32,6 +32,8 @@ CHILDREN = []
 REDACT = set()
 SUITE = os.environ.get('R13_LAB_SUITE', 'legacy')
 assert SUITE in ('legacy', 'beni')
+MAILBOX = os.environ.get('R13_MAILBOX_QUALIFICATION') == '1'
+assert not MAILBOX or SUITE == 'beni'
 
 
 def app_tag():
@@ -182,10 +184,14 @@ def prepare(cycle, upstream):
     if SUITE == 'beni':
         env.update(VINDEX_BENI_ENABLED='1', VINDEX_V2_NG_PRIMARY_ENABLED='1',
                    R13_LAB_DB_PASSWORD=password, R13_LAB_SUITE='beni')
+    if MAILBOX:
+        from scripts.beni_mailbox_lab.prepare import environment
+        env.update(environment())
     app = {'image': app_tag(), 'restart': 'no',
            'environment': env, 'command': ['python', 'scripts/r13_ci_lab/app_entry.py'],
            'volumes': [str(control) + ':/lab/control'], 'labels': {'vindex.r13.owner': project},
            'dns': ['127.0.0.1']}
+    if MAILBOX: app['command'] = ['python', 'scripts/beni_mailbox_lab/app_entry.py']
     services['app'] = app
     config = {'services': services, 'networks': {'default': {'internal': True, 'labels': {'vindex.r13.owner': project}}},
               'volumes': {k: {'labels': {'vindex.r13.owner': project}} for k in ['db-data', 'db-config', 'storage-data']}}
@@ -327,6 +333,9 @@ def service_identity(s, name):
 
 
 def acceptance_command(s):
+    if MAILBOX:
+        return ['run', '--rm', '--no-deps', '--user', f'{os.getuid()}:{os.getgid()}',
+                'app', 'python', 'scripts/beni_mailbox_lab/acceptance.py']
     if SUITE != 'beni':
         return ['exec', '-T', 'app', 'python', 'scripts/r13_ci_lab/acceptance.py']
     # The next disposable driver's private0600 session belongs to its intended
@@ -470,7 +479,7 @@ def execute():
                           'RUN python -c "import json,tiktoken; from tiktoken.load import read_file_cached; '
                           "s=json.load(open('scripts/r13_ci_lab/sources.json'))['tokenizer']; "
                           "read_file_cached(s['url'],s['sha256']); tiktoken.get_encoding(s['name'])" + '"\n')
-    if SUITE == 'beni':
+    if SUITE == 'beni' and not MAILBOX:
         # Same existing pinned browser, moved from host to a separate venv in
         # this generated TEST image. Production Dockerfile/dependencies stay
         # untouched. All downloads occur before the internal-network phase.
@@ -518,7 +527,10 @@ def execute():
             save(f'roles-c{cycle}.json', {'actual_sql': identities.strip(),
                  'app_and_worker': 'service_role via real Supabase client; not separate invented DB roles'})
             sql(s, "NOTIFY pgrst, 'reload schema';")
-            if SUITE == 'beni':
+            if MAILBOX:
+                from scripts.beni_mailbox_lab.prepare import prepare as prepare_mailbox
+                prepare_mailbox(sys.modules[__name__], s)
+            elif SUITE == 'beni':
                 from scripts.s17_beni_lab import upgrade_runtime
                 from scripts.s17_beni_lab.upgrade_schema import SQLResult, LabContext, run_negative_preflights
                 from scripts.s17_beni_lab.release_schema import package_bytes
@@ -567,13 +579,13 @@ def execute():
             cp = compose(s, 'cp', 'app:/lab/control/acceptance.json', str(RESULTS / f'acceptance-c{cycle}.json'), check=False)
             if cp.returncode and original == 0: original = 3
             compose(s, 'cp', 'app:/lab/control/acceptance.xml', str(RESULTS / f'acceptance-c{cycle}.xml'), check=False)
-            if SUITE == 'beni':
+            if SUITE == 'beni' and not MAILBOX:
                 docx_dir = RESULTS / f'docx-c{cycle}'; docx_dir.mkdir()
                 for name in ('s17-odgovor_klijentu.docx', 's17-pregled_nalaza.docx', 's17-pregled_sudskog_poziva.docx'):
                     source = Path(s['folder']) / 'control' / name
                     if source.is_file(): shutil.copyfile(source, docx_dir / name)
                     elif original == 0: raise RuntimeError('Mandatory synthetic DOCX export missing: ' + name)
-            if original == 0 and SUITE == 'beni':
+            if original == 0 and SUITE == 'beni' and not MAILBOX:
                 # C is the actual candidate acceptance above. D returns to
                 # exact old main with retained SQL; unsafe writes must fail.
                 upgrade_runtime.switch(sys.modules[__name__], s, old=True)

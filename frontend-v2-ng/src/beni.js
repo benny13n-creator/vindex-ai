@@ -200,7 +200,7 @@
         personal.setAttribute('aria-pressed',String(mode==='personal'));matter.setAttribute('aria-pressed',String(mode==='matter'));past.setAttribute('aria-pressed',String(history));
         autoStatus.dataset.state=value.coverage==='COMPLETE_SUPPORTED_SCOPE'?'current':'unknown';
         autoStatus.textContent=value.coverage==='COMPLETE_SUPPORTED_SCOPE'?'Automatski pregled'+(value.last_successful_source_check?' · '+new Date(value.last_successful_source_check).toLocaleTimeString('sr-Latn',{hour:'2-digit',minute:'2-digit'}):''):'Pregled čeka proveru';
-        scope.textContent='Dodeljene podržane pripreme; redosled po nastanku, ne pravna hitnost. '+(value.last_successful_source_check?'Poslednja provera: '+new Date(value.last_successful_source_check).toLocaleString('sr-Latn')+'. ':'')+'Stvarno email sanduče još nije povezano.';
+        scope.textContent='Dodeljene podržane pripreme; redosled po nastanku, ne pravna hitnost. '+(value.last_successful_source_check?'Poslednja provera: '+new Date(value.last_successful_source_check).toLocaleString('sr-Latn')+'. ':'')+'Ovaj pregled ne potvrđuje ažurnost email sandučeta. Status veze je u Podešavanja → Integracije.';
         if(changed){
           list.replaceChildren();
           status.textContent=value.coverage==='COMPLETE_SUPPORTED_SCOPE'?(value.count?'Stavke u ovom prikazu: '+value.count+'. Pročitano ne znači rešeno.':'Nema aktivnih stavki u proverenom obuhvatu podržanih priprema.'):'Pregled je nepotpun ili čeka osvežavanje; primarni posao je sačuvan.';

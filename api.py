@@ -709,6 +709,10 @@ app.include_router(export_router)
 app.include_router(drafting_router)
 from routers.beni import router as beni_router
 app.include_router(beni_router)
+from routers.mailboxes import install_routes as _install_mailbox_routes
+_install_mailbox_routes(app)  # Explicit VINDEX_MAILBOX_ENABLED=1 only; no startup mail processing.
+from shared.mailbox_ingress import install_lifecycle as _install_mailbox_lifecycle
+_install_mailbox_lifecycle(app)  # Separate exact synthetic policy; polling default OFF.
 app.include_router(dokument_router)
 app.include_router(komentari_router)
 app.include_router(praksa_router)
