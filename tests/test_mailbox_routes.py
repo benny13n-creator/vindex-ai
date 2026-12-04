@@ -3,6 +3,7 @@ import ast
 import base64
 import copy
 import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
@@ -58,14 +59,18 @@ def app_client(monkeypatch):
         calls.append(request)
         if request.url.path.endswith("/token"):
             return httpx.Response(200, json={"access_token": ACCESS, "refresh_token": REFRESH,
-                                             "scope": GMAIL_SCOPE, "token_type": "Bearer", "expires_in": 3600})
+                                             "scope": "openid email " + GMAIL_SCOPE, "token_type": "Bearer", "expires_in": 3600})
+        if request.url == "https://openidconnect.googleapis.com/v1/userinfo":
+            assert request.headers["Authorization"] == "Bearer " + ACCESS
+            return httpx.Response(200, json={"sub":"fixture-google-sub", "email":MAIL, "email_verified":True})
         if request.url.path.endswith("/labels"):
             return httpx.Response(200,json={"labels":[{"id":SELECTION["id"],"name":"Vindex-Test","type":"user"}]})
         assert str(request.url) == "https://gmail.googleapis.com/gmail/v1/users/me/profile"
         return httpx.Response(200, json={"emailAddress": MAIL, "historyId": "12345"})
 
-    core = SimpleNamespace(repository=repo, configs={"gmail":cfg}, service=lambda authorize: MailboxOAuthService(
+    core = SimpleNamespace(repository=repo, cipher=cipher, configs={"gmail":cfg}, service=lambda authorize: MailboxOAuthService(
         repo, cipher, {"gmail": cfg}, authorize, transport=httpx.MockTransport(provider)))
+    monkeypatch.setattr(routes, "load_runtime", lambda _: core)
     app = FastAPI()
     app.state.limiter = routes.limiter
     app.dependency_overrides[routes.get_current_user] = current
@@ -89,9 +94,17 @@ def connect(client, headers=HEADERS):
 
 def linked(client):
     state = connect(client)
-    result = client.post("/api/mailboxes/gmail/callback", json={"state": state, "code": "synthetic-code"}, headers=HEADERS)
+    receipt = google_receipt(client, state)
+    result = client.post("/api/mailboxes/gmail/complete", json={"receipt": receipt}, headers=HEADERS)
     assert result.status_code == 200, result.text
     return result.json()["connection_id"]
+
+
+def google_receipt(client, state):
+    response = client.post("/api/mailboxes/gmail/callback", data={"state": state, "code": "synthetic-code"},
+                           headers={"Origin": "https://accounts.google.com"})
+    assert response.status_code == 200 and state not in response.text and "synthetic-code" not in response.text
+    return re.search(r'name="vindex-mailbox-receipt" content="([A-Za-z0-9:_-]+)"', response.text)[1]
 
 
 def test_actual_router_connect_callback_status_refresh_disconnect_is_sanitized(app_client):
@@ -114,7 +127,7 @@ def test_actual_router_connect_callback_status_refresh_disconnect_is_sanitized(a
     assert removed.status_code == 200 and removed.json()["credentials_removed"] is True
     assert removed.json()["provider_grant_revoked"] is False
     assert repo.current(UID, cid)["credential_envelope"] is None
-    assert state["sdk_calls"] >= 10 and len(calls) == 4  # initial token/profile/labels + explicit refresh
+    assert state["sdk_calls"] >= 10 and len(calls) == 5  # token, UserInfo, Gmail profile, labels, explicit refresh
     assert all("no-store" in r.headers["cache-control"] for r in (result, refreshed, removed))
 
 
@@ -157,18 +170,18 @@ def test_single_account_required_even_with_valid_sdk_and_capability(app_client, 
 def test_removing_admission_between_connect_and_callback_keeps_state_unused(app_client, monkeypatch):
     client, _, repo, calls = app_client
     state = connect(client)
+    body = {"receipt": google_receipt(client, state)}
     monkeypatch.delenv("VINDEX_MAILBOX_CONNECT_ONLY_USER_ID")
-    body = {"state": state, "code": "synthetic-code"}
-    denied = client.post("/api/mailboxes/gmail/callback", json=body, headers=HEADERS)
+    denied = client.post("/api/mailboxes/gmail/complete", json=body, headers=HEADERS)
     assert denied.status_code == 403 and not calls and not repo.links
     monkeypatch.setenv("VINDEX_MAILBOX_CONNECT_ONLY_USER_ID", UID)
-    assert client.post("/api/mailboxes/gmail/callback", json=body, headers=HEADERS).status_code == 200
+    assert client.post("/api/mailboxes/gmail/complete", json=body, headers=HEADERS).status_code == 200
 
 
 def test_rotated_or_other_session_bearer_cannot_complete_prior_link(app_client):
     client, _, repo, calls = app_client
     state = connect(client)
-    result = client.post("/api/mailboxes/gmail/callback", json={"state": state, "code": "synthetic-code"},
+    result = client.post("/api/mailboxes/gmail/complete", json={"receipt": google_receipt(client, state)},
                          headers={"Authorization": "Bearer synthetic-user-token-B"})
     assert result.status_code == 403 and not calls and not repo.links
     assert len(repo.states) == 1  # mismatched session cannot consume legitimate pending state

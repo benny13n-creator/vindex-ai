@@ -95,6 +95,10 @@ def run():
                 break
         if rc==0:rc=settings_ui(r,e)
         if rc==0:
+            rc=subprocess.run([sys.executable,'-B','-m','pytest','-q','--tb=short',
+                'tests/mailbox_form_post_browser.py','--junitxml='+str(e/'mailbox-form-post.xml')],
+                cwd=ROOT,timeout=120).returncode
+        if rc==0:
             rc=subprocess.run([sys.executable,'-B','scripts/sprint16/run_checks.py','--session',str(r),'--evidence',str(e),'mailbox-freshness','tests/test_sprint16_coverage.py::test_empty_scope_pending_refresh_and_recovery_are_distinct'],cwd=ROOT).returncode
         if rc==0:
             (e/'FLOW-PROOF-INDEX.json').write_text(json.dumps({k:k+'-browser' for k in ['client','expert','court']}))
@@ -118,7 +122,7 @@ def run():
                 assert all(type(snapshot[key]) is bool for key in ('inDocument','body','trigger','visible'))
                 assert all(isinstance(snapshot[key],str) and len(snapshot[key])<=80 for key in ('tag','id'))
             print('S17_SYNTHETIC '+json.dumps({'file':'a11y-browser/keyboard-trace.json','data':value}),flush=True)
-        for junit_name in ('docx.xml','asset.xml','mailbox-freshness.xml'):
+        for junit_name in ('docx.xml','asset.xml','mailbox-freshness.xml','mailbox-form-post.xml'):
             junit=e/junit_name
             if junit.exists():print('S17_SYNTHETIC_XML '+json.dumps({'file':junit.name,'xml':junit.read_text()}),flush=True)
         # One explicitly synthetic controller proof, never private session data

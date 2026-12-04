@@ -21,6 +21,11 @@ import httpx
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
+_GMAIL_LINK_SCOPES = ("openid", "email", GMAIL_SCOPE)
+_GOOGLE_SCOPE_ALIASES = {
+    "https://www.googleapis.com/auth/userinfo.email": "email",
+    "https://www.googleapis.com/auth/userinfo.profile": "profile",
+}
 MICROSOFT_SCOPE = "https://graph.microsoft.com/Mail.Read"
 _PROVIDERS = {"gmail", "microsoft"}
 _MAX_TOKEN = 16384
@@ -69,7 +74,8 @@ class TokenContext:
     kind: str
 
     def aad(self):
-        if self.provider not in _PROVIDERS or self.kind not in {"credentials", "pkce_verifier"}:
+        gmail_receipt = self.provider == "gmail" and self.kind == "gmail_form_post_receipt"
+        if self.provider not in _PROVIDERS or (self.kind not in {"credentials", "pkce_verifier"} and not gmail_receipt):
             raise MailboxSecurityError("MAILBOX_TOKEN_UNAVAILABLE")
         if not isinstance(self.user_id, str) or not self.user_id or not isinstance(self.connection_id, str) or not self.connection_id:
             raise MailboxSecurityError("MAILBOX_TOKEN_UNAVAILABLE")
@@ -157,7 +163,15 @@ class OAuthConfig:
 
     @property
     def scopes(self):
-        return (GMAIL_SCOPE,) if self.provider == "gmail" else (MICROSOFT_SCOPE, "openid", "email", "offline_access")
+        return _GMAIL_LINK_SCOPES if self.provider == "gmail" else (MICROSOFT_SCOPE, "openid", "email", "offline_access")
+
+
+def _granted_scopes(value, provider):
+    if not isinstance(value, str):
+        raise MailboxSecurityError("MAILBOX_SCOPE_UNCONFIRMED")
+    if provider == "gmail":
+        return {_GOOGLE_SCOPE_ALIASES.get(scope, scope) for scope in value.split(" ") if scope}
+    return {scope.removeprefix("https://graph.microsoft.com/") for scope in value.split()}
 
 
 def _selection(provider, value):
@@ -242,7 +256,7 @@ class MailboxOAuthService:
         }
         if provider == "gmail":
             endpoint = "https://accounts.google.com/o/oauth2/v2/auth"
-            params.update(response_mode="fragment", access_type="offline", prompt="consent",
+            params.update(response_mode="form_post", access_type="offline", prompt="consent",
                           include_granted_scopes="false", login_hint=mailbox)
         else:
             endpoint = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
@@ -310,18 +324,24 @@ class MailboxOAuthService:
             values["scope"] = " ".join(config.scopes)
         token = await self._json("POST", endpoint, data=values)
         access, refresh = _opaque(token.get("access_token")), _opaque(token.get("refresh_token"))
-        if token.get("token_type", "").casefold() != "bearer" or type(token.get("expires_in")) is not int or not 1 <= token["expires_in"] <= 86400:
+        if (not isinstance(token.get("token_type"), str) or token["token_type"].casefold() != "bearer"
+                or type(token.get("expires_in")) is not int or not 1 <= token["expires_in"] <= 86400):
             raise MailboxSecurityError("MAILBOX_INVALID_RESPONSE")
-        scope_value = token.get("scope")
-        if not isinstance(scope_value, str):
-            raise MailboxSecurityError("MAILBOX_SCOPE_UNCONFIRMED")
-        scopes = set(scope_value.split())
+        scopes = _granted_scopes(token.get("scope"), provider)
         if provider == "gmail":
-            aliases = {"https://www.googleapis.com/auth/userinfo.email": "email",
-                       "https://www.googleapis.com/auth/userinfo.profile": "profile"}
-            scopes = {aliases.get(value, value) for value in scopes}
-            if GMAIL_SCOPE not in scopes or not scopes <= {GMAIL_SCOPE, "openid", "email", "profile"}:
+            if scopes != set(config.scopes):
                 raise MailboxSecurityError("MAILBOX_SCOPE_UNCONFIRMED")
+            # The confidential code exchange supplies this bearer token. Read
+            # Google's identity directly from its HTTPS UserInfo endpoint.
+            # No ID token or browser-supplied identity claims are consumed.
+            identity = await self._json("GET", "https://openidconnect.googleapis.com/v1/userinfo", token=access)
+            subject = identity.get("sub")
+            if not isinstance(subject, str) or not re.fullmatch(r"[!-~]{1,255}", subject):
+                raise MailboxSecurityError("MAILBOX_INVALID_RESPONSE")
+            if (identity.get("email_verified") is not True
+                    or _mailbox(identity.get("email")) != _mailbox(pending["expected_account"])):
+                raise MailboxSecurityError("MAILBOX_ACCOUNT_MISMATCH")
+            await self._actor(actor)
             profile = await self._json("GET", "https://gmail.googleapis.com/gmail/v1/users/me/profile", token=access)
             mailbox = _mailbox(profile.get("emailAddress"))
             history = profile.get("historyId")
@@ -329,7 +349,6 @@ class MailboxOAuthService:
                 raise MailboxSecurityError("MAILBOX_INVALID_RESPONSE")
             account_id, cursor = mailbox, {"history_id": history, "page_token": None}
         else:
-            scopes = {s.removeprefix("https://graph.microsoft.com/") for s in scopes}
             if "Mail.Read" not in scopes or not {"openid", "email"} <= scopes or not scopes <= {"Mail.Read", "openid", "email", "profile", "offline_access"}:
                 raise MailboxSecurityError("MAILBOX_SCOPE_UNCONFIRMED")
             profile = await self._json("GET", "https://graph.microsoft.com/oidc/userinfo", token=access)
@@ -410,16 +429,13 @@ class MailboxOAuthService:
             # Refresh endpoints may omit an unchanged refresh token. A returned
             # rotated token is committed by the same exact-version DB operation.
             refreshed = _opaque(token.get("refresh_token", old["refresh_token"]))
-            if (token.get("token_type", "").casefold() != "bearer"
+            if (not isinstance(token.get("token_type"), str) or token["token_type"].casefold() != "bearer"
                     or type(token.get("expires_in")) is not int or not 1 <= token["expires_in"] <= 86400):
                 raise MailboxSecurityError("MAILBOX_INVALID_RESPONSE")
             if "scope" in token:
-                if not isinstance(token["scope"], str):
-                    raise MailboxSecurityError("MAILBOX_SCOPE_UNCONFIRMED")
-                scopes = set(token["scope"].split())
-                aliases = {"https://www.googleapis.com/auth/userinfo.email": "email",
-                           "https://www.googleapis.com/auth/userinfo.profile": "profile"}
-                scopes = {aliases.get(value, value).removeprefix("https://graph.microsoft.com/") for value in scopes}
+                # Refresh is bound to the stored grant, including older
+                # Gmail-only connections established before OIDC linking.
+                scopes = _granted_scopes(token["scope"], row["provider"])
                 if scopes != set(claimed["granted_scopes"]):
                     raise MailboxSecurityError("MAILBOX_SCOPE_CHANGE_REQUIRES_REVIEW")
             await self._actor(actor)
