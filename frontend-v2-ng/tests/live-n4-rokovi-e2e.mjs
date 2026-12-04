@@ -119,8 +119,11 @@ await p.fill("#zs-datum", "2026-10-30");
 await p.click("#zs-izracunaj");
 await cekaj(() => !document.getElementById("zs-rezultat").hidden);
 const rez = await p.evaluate(() => document.getElementById("zs-rezultat-lista").innerText.replace(/\s+/g, " "));
+// The fixed historical legal example can be past today; keep its exact date/rules.
+const deadlinePast = iso(new Date()) > '2026-11-16';
+const expectedDeadline = (deadlinePast ? 'Rok je ISTEKAO ' : 'Rok ističe ') + '16.11.2026';
 zapisi("K4", "žalba (ZPP čl. 367): 15 dana od 30.10. = subota 14.11. → rok ističe 16.11.2026., uz pravilo ZPP čl. 103 i izvor neradnih dana",
-  /Rok ističe 16\.11\.2026/.test(rez) && /14\.11\.2026 pada u subotu/.test(rez) && /ZPP čl\. 103/.test(rez) && /ZPP čl\. 367/.test(rez) && /nije u lokalnoj bazi/.test(rez), rez);
+  rez.includes(expectedDeadline) && /14\.11\.2026 pada u subotu/.test(rez) && /ZPP čl\. 103/.test(rez) && /ZPP čl\. 367/.test(rez) && /nije u lokalnoj bazi/.test(rez), rez);
 
 zapisi("bezbednost", "0 spoljnih veza", spoljni.length === 0, JSON.stringify(spoljni.slice(0, 3)));
 zapisi("bezbednost", "bez JS grešaka i bez 5xx", greskeJS.length === 0 && api500.length === 0, JSON.stringify([greskeJS.slice(0, 3), api500.slice(0, 3)]));

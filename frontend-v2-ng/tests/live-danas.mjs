@@ -186,7 +186,7 @@ for (const [naziv, kuka, re, ponovo] of [
     const vid = (el, t) => [...el.querySelectorAll("button")].some(b => b.textContent === t && !b.hidden);
     return li && xs ? { tekst: li.innerText, potvrdi: vid(li, "Potvrdi"), odbij: vid(li, "Odbij"), drugiPotvrdi: vid(xs, "Potvrdi") } : null; });
   zapisi("F.povucen", "predlog bez izvora: nema „Potvrdi“, ima „Odbij“ i razlog; drugi predlog i dalje nudi potvrdu",
-    !!r && !r.potvrdi && r.odbij && /uklonjen je iz predmeta — rok više nema izvor/.test(r.tekst) && r.drugiPotvrdi, JSON.stringify(r).slice(0, 200));
+    !!r && !r.potvrdi && r.odbij && /Izvor ovog predloga više nije prepoznatljiv u predmetu/.test(r.tekst) && !/obrisan|uklonjen je/.test(r.tekst) && r.drugiPotvrdi, JSON.stringify(r).slice(0, 200));
   await s.zatvori();
 }
 // ── N03-FD6: izvor promenjen posle potvrde = upozorenje uz OBAVEZU, ne opoziv; pad provere se kaže ───────
@@ -203,7 +203,7 @@ for (const [naziv, kuka, re, ponovo] of [
   const s = await scenario({ proveraIzvora: false });
   await ucitano(s.p);
   const e = await ekran(s.p);
-  zapisi("F.izvor", "pad provere izvora: pregled izričito NIJE potpun, obaveze i dalje vidljive", /^nepotpuno:Pregled NIJE potpun: nije provereno da li su izvori potvrđenih rokova menjani/.test(e.stanje || "") && /Rok za odgovor/.test(e.grupe.join()), e.stanje);
+  zapisi("F.izvor", "pad provere izvora: pregled izričito NIJE potpun, predlozi obuhvaćeni, obaveze i dalje vidljive", /^nepotpuno:Pregled NIJE potpun: provera izvora predloga i potvrđenih rokova nije dostupna/.test(e.stanje || "") && /Rok za odgovor/.test(e.grupe.join()), e.stanje);
   await s.zatvori();
 }
 {

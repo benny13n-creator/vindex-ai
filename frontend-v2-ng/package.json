@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "description": "Vindex V2 NG — izolovani prototip pocetnog radnog prostora (001)",
   "scripts": {
+    "verify:beni-s01-api": "node --test tests/beni-s01-api.test.mjs",
+    "e2e:beni-s01-source": "node tests/beni-s01-source-e2e.mjs",
     "serve": "node serve.mjs",
     "verify": "node tests/verify.mjs",
     "verify:pozadina": "node tests/signature-background.mjs",

@@ -8,7 +8,7 @@ Koordinator ažurira ovaj registar posle proverenog zadatka ili promene statusa 
 
 | Sprint | Isporuka iz plana | Razvoj | Dokaz ili sledeća obaveza |
 | --- | --- | --- | --- |
-| 01 | Izvor i odluka advokata | U RADU | Postojeća serverska zaštita u #110. Mapa prvog predmeta završena. Sledeći zadatak je S01-02. |
+| 01 | Izvor i odluka advokata | U RADU | S01-01–11 provereni; završni kandidat i CI (S01-12) u radu. Bez spajanja, produkcije ili početka S02. |
 | 02 | Dozvole i režim poverljivosti | ČEKA | Mandat po kancelariji, predmetu, izvoru i svrsi |
 | 03 | Trajni interni posao | ČEKA | Ponovljeni događaj i oporavak sa jednim ishodom |
 | 04 | Dozvoljeni mejl i prilog | ČEKA | Posao, predmet ili razlog izdvajanja za svaki ulaz |
@@ -40,17 +40,17 @@ Koordinator ažurira ovaj registar posle proverenog zadatka ili promene statusa 
 | Stavka | Isporuka | Stanje | Poslednji dokaz |
 | --- | --- | --- | --- |
 | S01-01 | Mapa odgovornosti i početni popis ručnog rada | PRIHVAĆENO | Mapa ispod. Proverena prema referentnom predmetu, prvobitnom Bojanovom zahtevu i javnim rutama kandidata `8a408d8`. |
-| S01-02 | Izvršiv sintetički primer sa nezavisnim očekivanjima | SLEDEĆI | — |
-| S01-03 | Test koji razlikuje grešku u prikazu od ispravnog odbijanja na serveru | ČEKA | — |
-| S01-04 | Prepoznatljiv serverski razlog za dve precizne situacije | ČEKA | — |
-| S01-05 | Prenos razloga kroz V2 klijent uz očuvanje nepoznatog ishoda | ČEKA | — |
-| S01-06 | Tačno objašnjenje pri potvrdi na ekranu Danas | ČEKA | — |
-| S01-07 | Tačno objašnjenje pri ispravci datuma, uključujući ponovni zahtev | ČEKA | — |
-| S01-08 | Istinita poruka kada pregled izvora nije dostupan | ČEKA | — |
-| S01-09 | Zaštita od dvostrukog klika, kasnog odgovora i automatskog ponavljanja upisa | ČEKA | — |
-| S01-10 | Chromium i lokalni FastAPI kroz stvarnu putanju korisnika | ČEKA | — |
-| S01-11 | Mobilni prikaz i kompatibilnost uspeha, odbijanja i nepoznatog ishoda | ČEKA | — |
-| S01-12 | Provera kandidata, evidencija i predaja sprinta | ČEKA | — |
+| S01-02 | Izvršiv sintetički primer sa nezavisnim očekivanjima | PRIHVAĆENO | Lokalni diff nad `7fc4e273`: `tests/beni_s01_case.py` + `tests/test_beni_s01_case.py`; `python -m pytest -q tests/test_beni_s01_case.py` → 5 PASS (Python 3.13.12). Oracle otkriva pogrešan predmet, spojena istoimena dokumenta, pogrešnu stranu i tuđeg vlasnika. Tri sintetička originalna tekstualna zapisa, ne OCR/PDF ili realni email dokaz; kasniji ishodi su samo očekivanja. |
+| S01-03 | Test koji razlikuje grešku u prikazu od ispravnog odbijanja na serveru | PRIHVAĆENO | `node tests/beni-s01-source-e2e.mjs` nad neizmenjenim programskim kodom `7fc4e273`: validna potvrda GREEN; povučen izvor očekivani RED, HTTP 409, 0 odluka/0 podsetnika, ali UI pogrešno govori „npr. već je odbijen“. Četiri ciljane serverske provere iz `test_n03_deadline_gates.py` PASS. Privatno `s01-03-RED-app/proof.json` i snimci. Lokalni Chromium 1243, FastAPI, memorijska baza i testni Auth; nije produkcioni dokaz. |
+| S01-04 | Prepoznatljiv serverski razlog za dve precizne situacije | PRIHVAĆENO | `routers/rok_odluka.py`: opciono `X-Vindex-Source-Reason`, samo SOURCE_WITHDRAWN/409 ili SOURCE_CHECK_UNAVAILABLE/503. Ista tela/statusi za stare klijente (postojeći API sanitizer i dalje skriva 503 detail). Ciljani `test_povucen_genome_izvor_sprecava_odluku_iz_otvorenog_prozora` + `test_razlog_izvora_ne_oznacava_drugi_konflikt_ili_kvar` → 5 PASS; bez novih odluka/podsetnika, druga greška ne nosi razlog. Pogrešno početno očekivanje nesanitizovanog 503 sačuvano u privatnom RED logu, ispravljena samo pretpostavka testa. |
+| S01-05 | Prenos razloga kroz V2 klijent uz očuvanje nepoznatog ishoda | PRIHVAĆENO | `node --test tests/beni-s01-api.test.mjs` → 14 PASS. Samo POST potvrdi/ispravi + tačan status/zaglavlje dobijaju lokalnu poruku. Nepoznat razlog, stari server, druga ruta/metod, opšti 503 i izgubljen odgovor čuvaju prethodnu semantiku; nema prikaza sirovog detail-a ni automatskog ponavljanja. |
+| S01-06 | Tačno objašnjenje pri potvrdi na ekranu Danas | PRIHVAĆENO | Stvarni Chromium→FastAPI: `node tests/beni-s01-source-e2e.mjs` → 3/3 (validan/409 izvor/503 provera), po 1 POST i 1 ciklus čitanja; validna potvrda ima jednu audit odluku, oba odbijena pokušaja 0 odluka/podsetnika. Različite lokalne poruke, postojeći link predmeta i nova kontrola Osveži pregled. Pregledan stvarni screenshot `s01-06/s01-withdrawn-1440.png`; nije produkcioni auth/DB dokaz. |
+| S01-07 | Tačno objašnjenje pri ispravci datuma, uključujući ponovni zahtev | PRIHVAĆENO | `S01_ACTION=ispravi S01_CASES=valid,withdrawn,unavailable,partial node tests/beni-s01-source-e2e.mjs` → 4/4; odbijanje po osvežavanju je pozitivna kontrola. Dva otvorena prozora dokazuju raniji delimični upis, zatim 409 bez druge obaveze/odluke/podsetnika; poruka čuva raniju nepotvrđenu ispravku. RED opšti 503 otkrio stvarni JSON-text oblik audit metadata; najmanja korekcija `shared/rok_ispravka.py` čita tekst i objekat bez prepisivanja lanca. `tests/test_n4_ispravka_roka.py` → 8 PASS. |
+| S01-08 | Istinita poruka kada pregled izvora nije dostupan | PRIHVAĆENO | `S01_CASES=initial-withdrawn,initial-unavailable node tests/beni-s01-source-e2e.mjs` → 2/2. Mešovit ekran: povučeni D1 bez Potvrdi/Ispravi, važeći D2 zadržava kontrole. Nedostupna provera ima zbirno objašnjenje za predloge i potvrđene rokove, bez tvrdnje da je određeni dokument obrisan; 0 POST. Pregledan screenshot `s01-08/s01-initial-withdrawn.png`. |
+| S01-09 | Zaštita od dvostrukog klika, kasnog odgovora i automatskog ponavljanja upisa | PRIHVAĆENO | `S01_CASES=double,navigate,session,lost` sa obe vrednosti `S01_ACTION` → 8/8 Chromium/FastAPI scenarija. Barijera zadržava stvarni odgovor posle stvarnog upisa; nema izmišljenog odlučujućeg odgovora. Dvoklik 1 POST; promena ekrana/korisnika odbacuje zakašnjeli prikaz; izgubljeni odgovor daje nepoznat ishod + ručno osvežavanje, a readback nalazi jednu potvrdu. Postojeći generation/radi čuvari očuvani. |
+| S01-10 | Chromium i lokalni FastAPI kroz stvarnu putanju korisnika | PRIHVAĆENO | Konektovani `s01-10-confirm` 3/3 i `s01-10-correction` 4/4: otvoren izvor → testna promena → stvarni POST → jedna automatska obnova → UI + nezavisni audit/hronologija/podsetnik readback. Potvrđen rezultat vidljiv u kalendaru; negativni pokušaj bez novih efekata; delimični zapis ostaje identičan. Pregledani stvarni desktop snimci. Chromium 1243/FastAPI/Python 3.13, memorijska baza/testni Auth; ne dokazuje produkciju, trajni DB/CAS ili rok-verziju iz S07. |
+| S01-11 | Mobilni prikaz i kompatibilnost uspeha, odbijanja i nepoznatog ishoda | PRIHVAĆENO | Mobilnih 390 px: 3 potvrde + 4 ispravke PASS, pregledan snimak i upotrebljena kontrola odbijanja. Pogođeni Python skup (pet fajlova, komanda ispod) 180 PASS / 9 SKIP / 2 poznata XFAIL, JS API 14 PASS. Postojeći browser skupovi: rok-odluka 76/76, N4 12/12, Danas 54/54, send 100/100. RED zadržan: 2 očekivanja starog S08 teksta usklađena s novim preciznim tekstom uz očuvane kontrole; istorijski N4 primer 16.11.2026 sada mora ispravno očekivati ISTEKAO prema datumu, sve provere datuma/pravila ostaju. Nema fizičkog telefona, produkcionog auth-a ili dostave. |
+| S01-12 | Provera kandidata, evidencija i predaja sprinta | U RADU | Završni interni pregled uskog diff-a, nezavisna očekivanja i readback; isti PR110 nad `f4c6469c`, izvor `7fc4e273` ponovo potvrđen pre objave. Nova ograničena S01 CI provera eksplicitno izvršava nove čvorove; Python 3.11/3.13, Production Runtime i Security ostaju postojeće kapije. Čeka se konačan CI ishod na objavljenom kandidatu. |
 
 ### Početni popis rada na referentnom predmetu
 
@@ -64,3 +64,26 @@ Ovo je početak popisa prema [Bojanovom zahtevu koji je preneo osnivač](VINDEX_
 | M2 donosi D2 sa ispravkom i D3 sa istim nazivom i nejasnim predmetom | Beni čuva oba originala, priprema novu verziju za D2 i izdvaja D3 | Dva različita izvornika. Veza za D3 ostaje otvorena. Kancelarija B sa istoimenim predmetom ostaje odvojena | Ovlašćena osoba odlučuje o nejasnoj vezi, advokat pregleda izmenjenu pravnu osnovu | 04, 07, 08, 14 |
 | Advokat ospori iznos u nacrtu | Beni čuva korekciju i priprema novu verziju | Uočljiva razlika i trag odluke. Nula samostalnih slanja klijentu | Advokat odlučuje o konkretnoj verziji i spoljnoj radnji | 06, 07 |
 | Obećana dopuna izostane | Beni pokreće novo interno praćenje | Jedan otvoren posao sa razlogom, vlasnikom i očekivanim sledećim događajem | Advokat odlučuje o kontaktu sa klijentom | 11 |
+
+### Ponovljive komande i granice S01 kandidata
+
+Iz korena (Python sa projektnim zavisnostima):
+
+```text
+python -m pytest -q tests/test_beni_s01_case.py tests/test_n03_deadline_gates.py tests/test_n4_ispravka_roka.py tests/test_mir001_t07_dogadjaj_posledica.py tests/test_ns2_a2_potvrda_samo_rok.py
+```
+
+Iz `frontend-v2-ng`, uz `VX_PYTHON` po potrebi:
+
+```text
+npm run verify:beni-s01-api
+node tests/live-send.mjs
+node tests/live-danas.mjs
+npm run e2e:rok-odluka
+node tests/live-n4-rokovi-e2e.mjs
+npm run e2e:beni-s01-source
+```
+
+Za kompletnu novu matricu: četiri poziva `e2e:beni-s01-source` sa kombinacijama navedenim u `.github/workflows/beni-s01.yml` (9 + 8 desktop, 3 + 4 mobilnih scenarija). Privatni originalni RED/GREEN logovi, JUnit i pregledani PNG snimci ostaju lokalni, izvan Git-a; CI proizvodi samo sintetičke izlaze. Lokalni runtime: Python 3.13.12, Node 24.15.0, već instalirani Chromium 1243 preko eksplicitnog `VX_CHROMIUM`; CI koristi zaključani Playwright i njegov Chromium. Provera završetka sopstvenog test-servera je deo novog browser runner-a.
+
+Promene aplikacije su ograničene na razlog izvora, bezbedno mapiranje/poruke Danas i čitanje postojeće veze ispravke u oba audit oblika. Nema migracije, backfill-a, izmene prava, novih worker-a, email/OAuth, provider/TTS poziva ili izmene prihvaćenog avatara. Dva postojeća XFAIL (FD2/FD6) ostaju otvorena; preskočeni čvorovi nisu PASS. S01 ne zatvara trajni identitet/verziju/TOCTOU iz S07, produkcionu autorizaciju ili ceo referentni poslovni tok. Spajanje, deployment i korisničko prihvatanje nisu izvršeni.

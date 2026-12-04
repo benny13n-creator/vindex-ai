@@ -99,6 +99,11 @@
     function el(tag, cls, t) { var e = d.createElement(tag); if (cls) e.className = cls; if (t != null) e.textContent = t; return e; }
     function stanje(id, st, t) { var n = $(id); if (!st) { n.hidden = true; n.textContent = ""; delete n.dataset.stanje; return; } n.hidden = false; n.dataset.stanje = st; n.textContent = t; }
     function prekini(x) { if (x) x.abort(); return null; }
+    function ponovniPregled() {
+      var b = el("button", "text-btn", "Osveži pregled"); b.type = "button";
+      b.addEventListener("click", async function () { b.disabled = true; await ucitaj(); if (b.isConnected) b.disabled = false; });
+      $("da-poruka").append(d.createTextNode(" "), b);
+    }
     function ocisti() {
       gen++; k1 = prekini(k1); k2 = prekini(k2); korisnik = null;
       ["da-obaveze", "da-predlozi", "da-kalendar"].forEach(function (id) { $(id).replaceChildren(); });
@@ -134,7 +139,7 @@
       var ne = el("button", "text-btn", "Odbij"); ne.type = "button"; ne.setAttribute("aria-label", "Odbij rok: " + x.opis);
       var st = el("span", "review__meta"); st.setAttribute("role", "status"); st.hidden = true;
       /* MIR001 TASK-07: dokument iz kog je rok predložen uklonjen je iz predmeta — predlog nema izvor, pa se ne nudi potvrda. */
-      if (x.izvorPovucen) { da.hidden = true; li.append(el("span", "review__meta", "Dokument iz kog je ovaj rok predložen uklonjen je iz predmeta — rok više nema izvor. Možete ga odbiti; ako i dalje važi, unesite ga ručno.")); }
+      if (x.izvorPovucen) { da.hidden = true; li.append(el("span", "review__meta", "Izvor ovog predloga više nije prepoznatljiv u predmetu. Proverite izvor; predlog možete odbiti. Drugi provereni osnov unesite zasebno.")); }
       /* N4: ispravka pogrešno pročitanog datuma — nov rok sa datumom advokata se potvrđuje, predlog se odbija (server). */
       var isp = el("button", "text-btn", "Ispravi datum"); isp.type = "button"; isp.setAttribute("aria-label", "Ispravi datum roka: " + x.opis);
       var ispForma = el("span", "review__actions"); ispForma.hidden = true;
@@ -162,9 +167,13 @@
             + (r.podaci.stari_odbijen ? " Predlog sa pogrešnim datumom je odbijen i ostaje u hronologiji." : " Predlog sa pogrešnim datumom NIJE odbijen — odbijte ga sami."));
           ucitaj(); return;
         }
+        if (g.kod === "SOURCE_WITHDRAWN" || g.kod === "SOURCE_CHECK_UNAVAILABLE") {
+          stanje("da-poruka", "nepoznato", g.poruka + " Ranija nepotvrđena ispravka, ako postoji, nije poništena.");
+          ponovniPregled(); ucitaj(); return;
+        }
         if (g.kod === "CONFLICT" || g.ishodNepoznat || r.status === 503) {
           stanje("da-poruka", "nepoznato", "Ispravka roka „" + x.opis + "“ nije potvrđena (" + (g.poruka || "stanje se promenilo ili ishod nije poznat") + "). Spisak se ponovo učitava — proverite pre ponovnog pokušaja.");
-          ucitaj(); return;
+          ponovniPregled(); ucitaj(); return;
         }
         [da, ne, isp, ispSacuvaj].forEach(function (b) { b.disabled = false; });
         st.textContent = g.kod === "VALIDATION_ERROR" ? "Datum nije prihvaćen. Ništa nije zabeleženo." : "Server je odbio ispravku. Ništa nije zabeleženo.";
@@ -191,8 +200,11 @@
         var g = r.greska || {};
         /* NS2B-C: 409 = stanje roka na serveru se razlikuje od ovog prozora (npr. rok je u međuvremenu odbijen)
          * ili zapis nije označen kao rok. Ništa nije zabeleženo; prikaz se osvežava sa servera, bez tvrdnje o uspehu. */
-        if (g.kod === "CONFLICT") { stanje("da-poruka", "nepoznato", "Rok „" + x.opis + "“ nije potvrđen: stanje roka se u međuvremenu promenilo (npr. već je odbijen) ili zapis nije označen kao rok. Ništa nije zabeleženo. Spisak se ponovo učitava."); ucitaj(); return; }
-        if (g.ishodNepoznat) { stanje("da-poruka", "nepoznato", "Ishod odluke za rok „" + x.opis + "“ nije poznat: veza je prekinuta ili server nije odgovorio ispravno. Spisak se ponovo učitava — proverite stanje pre ponovnog pokušaja."); ucitaj(); return; }
+        if (g.kod === "SOURCE_WITHDRAWN" || g.kod === "SOURCE_CHECK_UNAVAILABLE") {
+          stanje("da-poruka", "nepoznato", g.poruka); ponovniPregled(); ucitaj(); return;
+        }
+        if (g.kod === "CONFLICT") { stanje("da-poruka", "nepoznato", "Rok „" + x.opis + "“ nije potvrđen: stanje roka se u međuvremenu promenilo (npr. već je odbijen) ili zapis nije označen kao rok. Ništa nije zabeleženo. Spisak se ponovo učitava."); ponovniPregled(); ucitaj(); return; }
+        if (g.ishodNepoznat) { stanje("da-poruka", "nepoznato", "Ishod odluke za rok „" + x.opis + "“ nije poznat: veza je prekinuta ili server nije odgovorio ispravno. Spisak se ponovo učitava — proverite stanje pre ponovnog pokušaja."); ponovniPregled(); ucitaj(); return; }
         da.disabled = false; ne.disabled = false;
         st.textContent = g.kod === "NOT_FOUND" ? "Rok nije dostupan. Ništa nije zabeleženo."
           : g.kod === "AUTH_REQUIRED" ? "Prijava više nije važeća. Ništa nije zabeleženo."
@@ -234,7 +246,7 @@
       if (kal && Array.isArray(kal.degraded_sources) && kal.degraded_sources.indexOf("rocista") !== -1) nepotpuno.push("ročišta nisu učitana");
       if (kal && Array.isArray(kal.degraded_sources) && kal.degraded_sources.indexOf("predmeti") !== -1) nepotpuno.push("nazivi predmeta nisu učitani");
       if (kand && kand.odseceno) nepotpuno.push("rokova ima više nego što je prikazano");
-      if (kand && kand.provera_izvora_dostupna === false) nepotpuno.push("nije provereno da li su izvori potvrđenih rokova menjani");
+      if (kand && kand.provera_izvora_dostupna === false) nepotpuno.push("provera izvora predloga i potvrđenih rokova nije dostupna");
       if (kal && kal.truncated) nepotpuno.push("ročišta ima više nego što je prikazano");
       nepotpuno = nepotpuno.filter(function (v, i, a) { return a.indexOf(v) === i; });
       stanje("da-stanje", nepotpuno.length ? "nepotpuno" : null, nepotpuno.length ? "Pregled NIJE potpun: " + nepotpuno.join("; ") + "." : "");

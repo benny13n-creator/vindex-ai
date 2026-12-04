@@ -1034,9 +1034,21 @@ def test_povucen_genome_izvor_sprecava_odluku_iz_otvorenog_prozora(http, monkeyp
     telo = {"datum_iso": ISO_25} if radnja == "ispravi" else {}
     rezultat = k.post(f"/api/rokovi/r-kand/{radnja}", json=telo, headers=zaglavlje("A"))
     assert rezultat.status_code == status, rezultat.text
+    assert rezultat.headers["X-Vindex-Source-Reason"] == ("SOURCE_CHECK_UNAVAILABLE" if nedostupno else "SOURCE_WITHDRAWN")
+    assert rezultat.json() == {"detail": ("Interna greška servera. Pokušajte ponovo." if nedostupno
+        else "Izvor ovog predloga više nije prepoznatljiv u predmetu. Pregledajte predmet pre nove odluke.")}
     assert b.tabele["audit_immutable"] == pre and len(b.tabele["predmet_hronologija"]) == broj
     assert not pokrenuto
     assert k.post("/api/rokovi/r-kand/odbij", json={}, headers=zaglavlje("A")).status_code == 200
+
+
+def test_razlog_izvora_ne_oznacava_drugi_konflikt_ili_kvar(http):
+    k, b = http
+    r = k.post("/api/rokovi/r-odbijen/potvrdi", json={}, headers=zaglavlje("A"))
+    assert r.status_code == 409 and "X-Vindex-Source-Reason" not in r.headers
+    b.greske["predmet_hronologija"] = RuntimeError("nedostupna evidencija")
+    r = k.post("/api/rokovi/r-kand/potvrdi", json={}, headers=zaglavlje("A"))
+    assert r.status_code == 503 and "X-Vindex-Source-Reason" not in r.headers
 
 
 _T_POTVRDE, _T_PRE, _T_POSLE = "2025-03-20T10:00:00+00:00", "2025-03-19T10:00:00+00:00", "2025-03-21T10:00:00+00:00"

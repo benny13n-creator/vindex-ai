@@ -7,6 +7,7 @@ dokument kao predlog — a sam predlog se ne menja (odbijanje predloga radi ruta
 from __future__ import annotations
 
 import re
+import json
 from datetime import date
 from typing import Optional
 
@@ -14,6 +15,21 @@ from shared import rokovi as _rokovi_domen
 
 AKTER_ISPRAVKE = "Advokat (ispravka predloga)"
 _MESECI = ("januar", "februar", "mart", "april", "maj", "jun", "jul", "avgust", "septembar", "oktobar", "novembar", "decembar")
+
+
+def _metadata(red: dict) -> dict:
+    """Read both the audit writer's JSON text and existing object records.
+
+    A malformed link is unknown, never permission to create a replacement.
+    """
+    value = red.get("metadata")
+    if value is None:
+        return {}
+    if isinstance(value, str):
+        value = json.loads(value)
+    if not isinstance(value, dict):
+        raise ValueError("Neispravan oblik veze ispravke")
+    return value
 
 
 def upisi_ispravljen_rok(supa, *, nov_id: str, uid: str, predlog: dict, izvor: dict, opis: str, datum: date) -> Optional[str]:
@@ -75,7 +91,7 @@ def postojeca_ispravka(supa, *, uid: str, predlog: dict, rok_id: str) -> Optiona
         return None
     trazena = napomena_ispravke(rok_id)
     for red in procitaj_lanac(ids, "action, resource_id, metadata, seq"):
-        if red.get("action") == AKCIJA_POTVRDA and ((red.get("metadata") or {}).get("napomena") == trazena):
+        if red.get("action") == AKCIJA_POTVRDA and (_metadata(red).get("napomena") == trazena):
             return str(red.get("resource_id"))
     return None
 
@@ -92,7 +108,7 @@ def ispravka_iz_odbijanja(rok_id: str) -> Optional[str]:
     """Id ispravljenog roka iz napomene odbijanja predloga, ili None. Pad čitanja ide pozivaocu (fail-closed)."""
     from shared.rok_potvrda import AKCIJA_ODBIJANJE, procitaj_lanac
     for red in procitaj_lanac([rok_id], "action, resource_id, metadata, seq"):
-        napomena = str((red.get("metadata") or {}).get("napomena") or "")
+        napomena = str(_metadata(red).get("napomena") or "")
         if red.get("action") == AKCIJA_ODBIJANJE and napomena.startswith(PREFIKS_ODBIJANJA):
             return napomena[len(PREFIKS_ODBIJANJA):].strip() or None
     return None

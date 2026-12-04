@@ -253,6 +253,17 @@
       if (odgovor.status === 503 && zastita === "IDEMPOTENCY_UNAVAILABLE") {
         return greska("PROTECTION_UNAVAILABLE", "Zaštita od dvostrukog upisa trenutno nije dostupna; ništa nije izvršeno.", 503, { ishodNepoznat: false });
       }
+      /* Only these pre-write source guards on these two operations are definitive.
+       * A previous partial correction is not undone by this request's rejection. */
+      if (metod === "POST" && /^\/api\/rokovi\/[A-Za-z0-9_-]{1,64}\/(potvrdi|ispravi)$/.test(putanja)) {
+        var izvorRazlog = odgovor.headers.get("X-Vindex-Source-Reason");
+        if (odgovor.status === 409 && izvorRazlog === "SOURCE_WITHDRAWN") {
+          return greska(izvorRazlog, "Izvor ovog predloga je povučen ili više nije prepoznatljiv u predmetu. Ovaj pokušaj nije zabeležio novu odluku. Otvorite predmet i proverite izvor.", 409, { ishodNepoznat: false });
+        }
+        if (odgovor.status === 503 && izvorRazlog === "SOURCE_CHECK_UNAVAILABLE") {
+          return greska(izvorRazlog, "Provera izvora ovog predloga trenutno je nedostupna. Ovaj pokušaj nije zabeležio novu odluku. Osvežite pregled ili otvorite predmet.", 503, { ishodNepoznat: false });
+        }
+      }
       var dodatak = { ishodNepoznat: odgovor.status >= 500 };
       if (odgovor.status === 429) { var ra = odgovor.headers.get("Retry-After"); if (ra) dodatak.retryAfter = ra; }
       if (odgovor.status === 422) dodatak.polja = poljaIz422(tekst);

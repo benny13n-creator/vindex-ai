@@ -105,9 +105,11 @@ async def _proveri_izvor_predloga(supa, uid: str, red: dict) -> None:
                 .eq("naziv_fajla", red["dokument_naziv"]).limit(1).execute())
         povucen = _rokovi_domen.izvor_povucen(red, {d["naziv_fajla"] for d in dokumenti.data})
     except Exception:
-        raise HTTPException(status_code=503, detail="Izvor predloga trenutno nije moguće proveriti. Ništa nije zabeleženo.")
+        raise HTTPException(status_code=503, detail="Izvor predloga trenutno nije moguće proveriti. Ništa nije zabeleženo.",
+                            headers={"X-Vindex-Source-Reason": "SOURCE_CHECK_UNAVAILABLE"})
     if povucen:
-        raise HTTPException(status_code=409, detail="Izvor ovog predloga više nije prepoznatljiv u predmetu. Pregledajte predmet pre nove odluke.")
+        raise HTTPException(status_code=409, detail="Izvor ovog predloga više nije prepoznatljiv u predmetu. Pregledajte predmet pre nove odluke.",
+                            headers={"X-Vindex-Source-Reason": "SOURCE_WITHDRAWN"})
 
 
 @router.get("/api/rokovi/kandidati")
