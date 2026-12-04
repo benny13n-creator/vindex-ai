@@ -2,13 +2,13 @@
 
 Koordinator ažurira ovaj registar posle proverenog zadatka ili promene statusa izdanja. [Plan i kriterijumi svih sprintova](BENI_PLAN_IMPLEMENTACIJE_2026-12-04.md) · [Odluka osnivača, PR 109](https://github.com/benny13n-creator/vindex-ai/pull/109) · [Radni kandidat, PR 110](https://github.com/benny13n-creator/vindex-ai/pull/110)
 
-**Presek 4. decembra 2026.** Zatvoreno 0/16. Sprint 01 je u radu. Sprintovi 02–16 čekaju. Do zatvaranja programa preostaju aktivni sprint i 15 narednih. Centralna procena je 16 sprintova. Prva ponovna procena sledi posle dva zatvorena sprinta.
+**Presek 4. decembra 2026.** Razvojno zatvoreno 1/16: Sprint 01, 12/12 prihvaćenih zadataka na review kandidatu. Produkciono izdanje i korisničko prihvatanje S01 nisu izvršeni; nisu zatvoreni ovom evidencijom. Sprintovi 02–16 čekaju odluku koordinatora. Centralna procena ostaje 16 sprintova. Prva ponovna procena sledi posle dva razvojno zatvorena sprinta.
 
 **Pravilo koordinacije.** Pre svakog izvršnog naloga koordinator pokušava da obori pretpostavke poređenjem sa kodom, dokazima i najmanje jednim konkretnim slučajem u kojem bi predlog dao pogrešan ishod. U nalog ulaze proverljivi razvojni zadaci za jedan poslovni rezultat, najmanje deset redom. Obim se kalibriše prema prethodnim završenim poslovima, dostupnom okruženju i posledici greške. Za svaki zadatak postoji uslov za prelaz. Otvorena zavisnost se prikazuje uz konkretan zadatak.
 
 | Sprint | Isporuka iz plana | Razvoj | Dokaz ili sledeća obaveza |
 | --- | --- | --- | --- |
-| 01 | Izvor i odluka advokata | U RADU | S01-01–11 provereni; završni kandidat i CI (S01-12) u radu. Bez spajanja, produkcije ili početka S02. |
+| 01 | Izvor i odluka advokata | RAZVOJNO ZATVOREN | 12/12; programski kandidat `4638bef`, 12/12 primenljivih CI poslova uspešno. Draft PR110 čeka pregled; bez spajanja, produkcije ili početka S02. |
 | 02 | Dozvole i režim poverljivosti | ČEKA | Mandat po kancelariji, predmetu, izvoru i svrsi |
 | 03 | Trajni interni posao | ČEKA | Ponovljeni događaj i oporavak sa jednim ishodom |
 | 04 | Dozvoljeni mejl i prilog | ČEKA | Posao, predmet ili razlog izdvajanja za svaki ulaz |
@@ -50,9 +50,25 @@ Koordinator ažurira ovaj registar posle proverenog zadatka ili promene statusa 
 | S01-09 | Zaštita od dvostrukog klika, kasnog odgovora i automatskog ponavljanja upisa | PRIHVAĆENO | `S01_CASES=double,navigate,session,lost` sa obe vrednosti `S01_ACTION` → 8/8 Chromium/FastAPI scenarija. Barijera zadržava stvarni odgovor posle stvarnog upisa; nema izmišljenog odlučujućeg odgovora. Dvoklik 1 POST; promena ekrana/korisnika odbacuje zakašnjeli prikaz; izgubljeni odgovor daje nepoznat ishod + ručno osvežavanje, a readback nalazi jednu potvrdu. Postojeći generation/radi čuvari očuvani. |
 | S01-10 | Chromium i lokalni FastAPI kroz stvarnu putanju korisnika | PRIHVAĆENO | Konektovani `s01-10-confirm` 3/3 i `s01-10-correction` 4/4: otvoren izvor → testna promena → stvarni POST → jedna automatska obnova → UI + nezavisni audit/hronologija/podsetnik readback. Potvrđen rezultat vidljiv u kalendaru; negativni pokušaj bez novih efekata; delimični zapis ostaje identičan. Pregledani stvarni desktop snimci. Chromium 1243/FastAPI/Python 3.13, memorijska baza/testni Auth; ne dokazuje produkciju, trajni DB/CAS ili rok-verziju iz S07. |
 | S01-11 | Mobilni prikaz i kompatibilnost uspeha, odbijanja i nepoznatog ishoda | PRIHVAĆENO | Mobilnih 390 px: 3 potvrde + 4 ispravke PASS, pregledan snimak i upotrebljena kontrola odbijanja. Pogođeni Python skup (pet fajlova, komanda ispod) 180 PASS / 9 SKIP / 2 poznata XFAIL, JS API 14 PASS. Postojeći browser skupovi: rok-odluka 76/76, N4 12/12, Danas 54/54, send 100/100. RED zadržan: 2 očekivanja starog S08 teksta usklađena s novim preciznim tekstom uz očuvane kontrole; istorijski N4 primer 16.11.2026 sada mora ispravno očekivati ISTEKAO prema datumu, sve provere datuma/pravila ostaju. Nema fizičkog telefona, produkcionog auth-a ili dostave. |
-| S01-12 | Provera kandidata, evidencija i predaja sprinta | U RADU | Završni interni pregled uskog diff-a, nezavisna očekivanja i readback; isti PR110 nad `f4c6469c`, izvor `7fc4e273` ponovo potvrđen pre objave. Nova ograničena S01 CI provera eksplicitno izvršava nove čvorove; Python 3.11/3.13, Production Runtime i Security ostaju postojeće kapije. Čeka se konačan CI ishod na objavljenom kandidatu. |
+| S01-12 | Provera kandidata, evidencija i predaja sprinta | PRIHVAĆENO | Interni pregled diff-a + nezavisan oracle/readback/JUnit pregled; početni RED sačuvan, završna nova matrica 24/24 i cleanup potvrđeni. `4638bef` / tree `8062d16c`; CI checkout `1cb66512` ima isti tree nad osnovicom `f4c6469c`. Sva 4 primenljiva workflow-a, 12/12 poslova, uspešno; brojevi i linkovi ispod. Isti Draft PR110, konačna dokumentaciona predaja ne menja testirani programski sadržaj. Nije izvršen spoljašnji ljudski review, merge, deploy ili korisničko prihvatanje. |
 
 S01 CI RED na `5396fa6`, run `47434256412`: 62 FAIL / 13 ERROR / 105 PASS / 9 SKIP / 2 XFAIL. Novi izolovani runner nije prethodno učitao javni `cl100k_base` tokenizer, pa je postojeći offline harness ispravno odbio pokušaj preuzimanja pri uvozu aplikacije. Ispravljena isključivo priprema S01 CI-ja: javna zavisnost se učitava pre mrežne zabrane; zabrana ostaje netaknuta. Dodati postojeći OCR sistemski paketi na disposable runner-u da se izvrše i pogođene OCR provere. Nema izmene aplikacionog ponašanja radi CI prolaza.
+
+### Završna kvalifikacija programskog kandidata
+
+PR HEAD `4638bef1109a3a3c063cfc2855399ce61b20fae7`, tree `8062d16ceabd4353f4416988a8b42af553cb04c1`; testirani merge checkout `1cb665124195084956f0d994ac6bb0f6f0f610a2` ima identičan tree. Osnovica `f4c6469c4b16e14f82500a13347bc32a01726a5b`. Status potvrđen 4. decembra 2026, 22:27 UTC. Završni commit evidencije je samo dokumentacioni; identitet testiranog programa se ne prepisuje njegovim SHA-om.
+
+| Provera na tom kandidatu | Stvarni ishod |
+| --- | --- |
+| [Test Suite](https://github.com/benny13n-creator/vindex-ai/actions/runs/47434789541) | Python 3.11 i 3.13: svaki 14.578 PASS / 189 SKIP / 2 XFAIL; oba posla SUCCESS |
+| [Production Runtime Parity](https://github.com/benny13n-creator/vindex-ai/actions/runs/47434789616) | 3/3 SUCCESS; puna baterija 14.690 PASS / 87 SKIP / 2 XFAIL; dodatnih 67 OCR provera PASS, build/boot/compile uspešni |
+| [S01 source decision acceptance](https://github.com/benny13n-creator/vindex-ai/actions/runs/47434789566) | 189 ciljanih Python PASS / 0 SKIP / 2 poznata XFAIL; 14 JS PASS; raniji browser skupovi 100/100, 54/54, 76/76, 12/12; novi scenariji 9+8+3+4 = 24/24, uz stvarni FastAPI i proveru cleanup-a |
+| [Security](https://github.com/benny13n-creator/vindex-ai/actions/runs/47434789511) | 6/6 SUCCESS; postojeći informacioni nalazi i izuzeci nisu uklonjeni. SUCCESS nije tvrdnja o nuli nalaza |
+| [S17 affected UI](https://github.com/benny13n-creator/vindex-ai/actions/runs/47434789599) | SKIPPED zbog postojeće branch granice; nije ubrojan u 12 primenljivih poslova. Pogođeni S01 UI čvorovi izvršeni su u S01 workflow-u |
+
+Nezavisna kontrola očekivanja otkriva pogrešan predmet/spojene izvore; završni pregled poredi stvarni RED, autoritativan readback i JUnit, odvojeno od poruke UI-ja. To je interna razvojna provera, ne Bojanovo prihvatanje ili review drugog čoveka. Sopstveni procesi završeni, sva tri korišćena FastAPI porta oslobođena, manifestovani privremeni runtime obrisan nakon provere apsolutne putanje; radna kopija, zavisnosti i privatni dokazi ostaju sačuvani. Stari S14 Temp i tuđi worktree-ovi nisu dirani.
+
+**Predaja:** razvoj S01 VERIFIED_LOCAL_AND_CI; NOT_MERGED / NOT_DEPLOYED / USER_ACCEPTANCE_NOT_RUN. Sledeća radnja je koordinatorov pregled kandidata i odluka o izdanju; S02 nije započet. S07 identitet/verzija izvora i dva postojeća XFAIL ostaju otvoreni. Ovaj paket ne zatvara N07, R13.4, N12, P, mailbox autonomiju ili ceo kanonski tok.
 
 ### Početni popis rada na referentnom predmetu
 
