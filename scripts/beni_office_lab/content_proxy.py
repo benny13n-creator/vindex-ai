@@ -28,6 +28,8 @@ def witness(target='http://api-gw:8000',drop_attempt_settle=False,claim_barrier=
                 headers={k:v for k,v in headers.items() if k.lower()!='authorization'}
                 headers['Authorization']='Bearer '+credential_override['token']
             r=httpx.request(self.command,target+self.path,headers=headers,content=body,timeout=15)
+            if credential_override and credential_override.get('active'):
+                credential_override.setdefault('observed_status',[]).append(r.status_code)
             if self.path.startswith('/rest/v1/rpc/beni_office_attempt') and r.status_code==200:
                 import json
                 request=json.loads(body)

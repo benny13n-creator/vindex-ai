@@ -79,7 +79,7 @@ def qualify(c,db,rows,anon,secret,admin_key):
                     assert settings['accepted'].wait(40),'ENTRY_PROVIDER_NOT_REACHED'
                     assert len(received)==1
                     if phase=='credential_revoked':
-                        c.execute('DELETE FROM beni_office_credentials WHERE role_name=%s',(row['worker']['role'],))
+                        c.execute(sql.SQL('REVOKE beni_office_worker FROM {}').format(sql.Identifier(row['worker']['role'])))
                     if phase=='credential_expired':
                         # Test proxy presents an actually expired, signed role
                         # JWT to real PostgREST after external acceptance.
@@ -96,7 +96,8 @@ def qualify(c,db,rows,anon,secret,admin_key):
                         assert len(received)==1 and state(jid)!='completed'
                         assert c.execute('SELECT count(*) FROM intake_documents WHERE intake_job_id=%s',(jid,)).fetchone()[0]==0
                     if phase=='credential_revoked':
-                        c.execute('INSERT INTO beni_office_credentials VALUES(%s,%s,%s)',(row['worker']['role'],row['instance_id'],'worker'))
+                        c.execute(sql.SQL('GRANT beni_office_worker TO {}').format(sql.Identifier(row['worker']['role'])))
+                    if phase=='credential_expired':assert 401 in expired.get('observed_status',[]),'ENTRY_EXPIRY_NOT_ENFORCED_BY_POSTGREST'
                     expired['active']=False
                     settings['release'].set()
                     proof[phase]={'exit':0,'shutdown_seconds':elapsed,'provider_calls':len(received),'state':state(jid),'saved_results':1 if phase=='during_work' else 0}
@@ -122,7 +123,6 @@ def qualify(c,db,rows,anon,secret,admin_key):
         finally:
             # Restore only the synthetic fixture role; no production identities.
             c.execute(sql.SQL('GRANT beni_office_worker TO {}').format(sql.Identifier(row['worker']['role'])))
-            c.execute('INSERT INTO beni_office_credentials VALUES(%s,%s,%s) ON CONFLICT DO NOTHING',(row['worker']['role'],row['instance_id'],'worker'))
             for p,log in children:
                 if p.poll() is None:p.kill()
                 p.wait(timeout=10);log.seek(0);text=log.read();log.close()
