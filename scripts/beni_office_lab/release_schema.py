@@ -23,6 +23,7 @@ TABLES=('beni_office_instances','beni_office_credentials','beni_processing_manda
 'intake_jobs','intake_documents','intake_review_queue','intake_processing_outcomes','intake_job_segments','extracted_entities',
 'predmeti','kancelarije','kancelarija_clanovi','predmet_delegiranja','objects','buckets')
 ROLES=('beni_office_store','beni_office_control','beni_office_worker')
+PREFIX_STATE_SQL="SELECT EXISTS(SELECT 1 FROM public.intake_jobs WHERE storage_path LIKE 'beni-office/%') AS existing_office_prefix"
 
 
 def git(*args):return subprocess.check_output(['git','-c','safe.directory='+str(ROOT),*args],cwd=ROOT)
@@ -112,6 +113,7 @@ def position(c,reviewed_profiles):
 def apply_next(c,reviewed_profiles):
     index=position(c,reviewed_profiles)
     if index==len(FILES):return {'state':'ALREADY_COMPLETE','applied':None}
+    if c.execute(PREFIX_STATE_SQL).fetchone()[0]:raise ValueError('OFFICE_EXISTING_PREFIX_REQUIRES_REVIEW')
     selected=package()[index]
     try:c.execute(selected['sql'])
     except Exception:
@@ -124,6 +126,7 @@ def apply_next(c,reviewed_profiles):
 
 def manifest():return {'files':[{k:v for k,v in f.items() if k!='sql'} for f in package()],
     'transaction':'one BEGIN/COMMIT per file, in listed order','lock_timeout':'5s','statement_timeout':'60s',
+    'preflight_state_boolean':PREFIX_STATE_SQL,'first_release_expected_existing_prefix':False,
     'postgrest_after_full_package':"NOTIFY pgrst,'reload schema'",'production_approval':False,
     'profile_requirement':'reviewed target pre/post fingerprints, not object-name existence or a LAB authorization'}
 

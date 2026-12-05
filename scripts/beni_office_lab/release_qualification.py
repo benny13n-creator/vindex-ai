@@ -78,6 +78,16 @@ def qualify(runtime,evidence):
             else:raise AssertionError('WRONG_DEFINITION_ACCEPTED')
             assert fingerprint(catalog(fresh))==wrong
             proof['wrong_definition']='REFUSED_WITHOUT_MUTATION'
+    # A preexisting protected prefix is a review boundary, not adoption.
+    with cluster(runtime) as (c,_,_):
+        baseline(c);uid,office,matter,jid,instance=original(c)
+        c.execute('UPDATE intake_jobs SET storage_path=%s WHERE id=%s',('beni-office/'+instance+'/'+jid,jid))
+        before=fingerprint(catalog(c))
+        try:apply_next(c,profiles)
+        except ValueError as exc:assert str(exc)=='OFFICE_EXISTING_PREFIX_REQUIRES_REVIEW'
+        else:raise AssertionError('LEGACY_PREFIX_WAS_ADOPTED')
+        assert fingerprint(catalog(c))==before and position(c,profiles)==0
+        proof['existing_protected_prefix']='REFUSED_WITHOUT_ADOPTION_OR_DDL'
     # Explicit existing admission before163: never rewrite it to IDLE.
     with cluster(runtime) as (c,_,_):
         baseline(c)
