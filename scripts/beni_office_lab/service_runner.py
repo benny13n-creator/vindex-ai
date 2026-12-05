@@ -39,7 +39,7 @@ def run():
     lab.save('source.json',{'execution_sha':os.environ['GITHUB_SHA'],'head_sha':os.environ['R13_HEAD_SHA'],
         'base_sha':os.environ['R13_BASE_SHA'],'suite':'S02 resources only',
         'bootstrap':[{'source':label,'sha256':hashlib.sha256(text.encode()).hexdigest()} for label,text in sources],
-        'release_files':['156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql'],
+        'release_files':['156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql','160_beni_office_intake_queue.sql'],
         'new_spend':0,'historical_13_4':'NOT_CLAIMED','cloud_configuration':'NOT_VERIFIED'})
     upstream=lab.download()
     lab.run(['docker','pull','python:3.11-slim'],timeout=240)
@@ -65,7 +65,7 @@ def run():
             try:lab.sql(s,sql)
             except Exception:
                 lab.save('s02-bootstrap-source.json',{'source':label});raise
-        for name in ('156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql'):
+        for name in ('156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql','160_beni_office_intake_queue.sql'):
             data=(ROOT/'migrations'/name).read_bytes();schema_sql(s,name,data.decode())
             lab.save('s02-'+name+'.json',{'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)})
         result=lab.compose(s,'run','--rm','--no-deps','app','python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=180)

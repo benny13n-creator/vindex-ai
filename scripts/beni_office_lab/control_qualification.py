@@ -48,9 +48,16 @@ def qualify(c,rows,sessions,anon,secret):
     children=[];proof={};field_keys=set()
     try:
         with TemporaryDirectory(prefix='s02-api-',dir='/tmp') as temp:
-            for label,row in rows.items():
+            for label in ('B','A'):
+                row=rows[label]
                 with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
                 env={k:os.environ[k] for k in ('PATH','PYTHONPATH','PYTHONUNBUFFERED','TIKTOKEN_CACHE_DIR') if k in os.environ}
+                actor_key='member' if label=='A' else 'B'
+                receipt_reference=str(uuid4())
+                receipt={'source_id':str(uuid4()),'event_id':str(uuid4()),
+                    'actor_id':sessions[actor_key]['user']['id'],'matter_id':row['matter_id'],
+                    'content_sha256':'0'*64,'classification':'SYNTHETIC',
+                    'storage_path':'beni-office/'+row['instance_id']+'/'+str(uuid4())}
                 field_key=secrets.token_hex(32);assert field_key not in field_keys;field_keys.add(field_key)
                 env.update(SUPABASE_URL=base,SUPABASE_ANON_KEY=anon,FOUNDER_EMAILS='not-a-test-user@example.invalid',
                     FIELD_ENCRYPTION_KEY=field_key,
@@ -61,6 +68,7 @@ def qualify(c,rows,sessions,anon,secret):
                     VINDEX_BENI_OFFICE_POLICY_JSON=json.dumps({'operations':['source_metadata','source_bytes','ocr'],
                         'destinations':{op:'http://127.0.0.1:20001/'+op for op in ['source_metadata','source_bytes','ocr']},
                         'expires_at':(datetime.now(timezone.utc)+timedelta(minutes=30)).isoformat()}),
+                    VINDEX_BENI_OFFICE_SYNTHETIC_SOURCES=json.dumps({receipt_reference:receipt}),
                     VINDEX_MAILBOX_ENABLED='0',VINDEX_MAILBOX_POLL_ENABLED='0')
                 log=open(Path(temp)/(label+'.log'),'w+')
                 p=subprocess.Popen([sys.executable,'-m','uvicorn','api:app','--host','127.0.0.1','--port',str(port),'--no-access-log'],env=env,stdout=log,stderr=subprocess.STDOUT)
@@ -134,9 +142,34 @@ def qualify(c,rows,sessions,anon,secret):
                 assert c.execute('SELECT id,status,attempts,claimed_at,next_retry_at FROM intake_jobs ORDER BY id').fetchall()==snapshot
                 assert c.execute('SELECT user_id,credits_remaining FROM user_credits ORDER BY user_id').fetchall()==credits
                 assert c.execute('SELECT revision,operation FROM beni_processing_events WHERE mandate_id=%s ORDER BY revision',(expected,)).fetchall()==[(1,'issue'),(2,'revoke')]
+                # Separate explicit receipt and preparation. The client
+                # sends an opaque approved fixture reference, never content,
+                # classification, destination or office identity.
+                receive_url=url+'/api/beni/office/sources/'+receipt_reference+'/receive'
+                denied_receive=httpx.post(receive_url,headers={'Authorization':'Bearer '+other},timeout=20)
+                assert denied_receive.status_code==404
+                for _ in range(2):
+                    got=httpx.post(receive_url,headers=headers,timeout=20)
+                    assert got.status_code==200 and got.json()=={'source_id':receipt['source_id'],'state':'received'}
+                queue_request=str(uuid4())
+                queue_body={'request_id':queue_request,'source_id':receipt['source_id'],'matter_id':receipt['matter_id']}
+                got=httpx.post(url+'/api/beni/office/mandates',headers=headers,json=queue_body,timeout=20)
+                assert got.status_code==200
+                queue_mandate=got.json()
+                worker_headers={'apikey':anon,'Authorization':'Bearer '+jwt_key(secret,row['worker']['role'])}
+                got=httpx.post(base+'/rest/v1/rpc/beni_office_queue',headers=worker_headers,
+                    json={'action':'claim','a':{'lease_seconds':300}},timeout=15)
+                assert got.status_code==200 and got.json() is None,'ISSUE_TRIGGERED_PROCESSING'
+                prepare_body={'source_id':receipt['source_id'],'matter_id':receipt['matter_id'],'expected_revision':1}
+                for _ in range(2):
+                    got=httpx.post(url+'/api/beni/office/mandates/'+queue_request+'/prepare',headers=headers,json=prepare_body,timeout=20)
+                    assert got.status_code==200 and got.json()['accepted'] is True,'PREPARE_HTTP_'+str(got.status_code)
+                assert c.execute('SELECT count(*) FROM intake_jobs WHERE id=%s',(receipt['source_id'],)).fetchone()[0]==1
+                row['queue_input']={'source_id':receipt['source_id'],'actor_id':receipt['actor_id'],'mandate':queue_mandate,'data':receipt}
                 proof[label]={'issue':200,'replay_rows':1,'status_readback':True,'revoke_revision':2,'audit_events':2,
                               'lost_http_response_after_commit':'STATUS_READBACK_NO_REISSUE',
-                              'cross_actor':404,'anonymous':401,'queue_changes':0,'credit_changes':0}
+                              'cross_actor':404,'anonymous':401,'queue_changes_during_issue':0,'credit_changes':0,
+                              'explicit_queue_receipt_rows':1,'receive_replay':True,'issue_only_claim':None,'explicit_prepare_replay':True}
     finally:
         for p,log in children:
             if p.poll() is None:p.terminate()

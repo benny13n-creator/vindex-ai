@@ -9,10 +9,13 @@ from pydantic import BaseModel,ConfigDict,Field
 from supabase import create_client,ClientOptions
 from shared.deps import get_current_user
 from shared.permissions import PermissionService
-from shared.office_instance import runtime_instance,user_metadata_client
+from shared.office_instance import runtime_instance,user_metadata_client,OfficeDenied
 from shared.office_mandates import OfficeMandates,policy_metadata
+from shared.office_queue import OfficeQueue
+from typing import Literal
 
 router=APIRouter(prefix='/api/beni/office/mandates',tags=['beni-office'])
+sources_router=APIRouter(prefix='/api/beni/office/sources',tags=['beni-office'])
 permission=PermissionService.require('multi_agent')
 logger=logging.getLogger('vindex.office')
 
@@ -27,6 +30,17 @@ class Issue(SourceRef):request_id:UUID
 class Revoke(SourceRef):expected_revision:int=Field(ge=1)
 
 
+class RegisteredSyntheticSource(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    source_id:UUID
+    event_id:UUID
+    actor_id:UUID
+    matter_id:UUID
+    content_sha256:str=Field(pattern=r'^[0-9a-f]{64}$')
+    storage_path:str
+    classification:Literal['SYNTHETIC']
+
+
 def safe_failure(exc):
     code=getattr(exc,'code',None) or getattr(exc,'sqlstate',None)
     safe_code=code if isinstance(code,str) and re.fullmatch(r'[A-Z0-9]{1,12}',code) else 'UNAVAILABLE'
@@ -36,20 +50,25 @@ def safe_failure(exc):
     return HTTPException(503,detail='OFFICE_CONTROL_UNAVAILABLE')
 
 
-async def context(request,user,source,matter):
-    instance=runtime_instance()
+def controller():
+    try:instance=runtime_instance()
+    except Exception as exc:raise safe_failure(exc) from None
     if instance is None or instance.kind!='control':raise HTTPException(404,detail='OFFICE_SOURCE_UNAVAILABLE')
+    return instance
+
+
+async def actor_context(request,user,instance,matter):
     # The live normal auth dependency already verified this user. Repeat its
     # actual Auth check here: uncertainty/revocation must not use a local JWT
     # fallback on this new control path.
-    bearer=request.headers.get('Authorization','').removeprefix('Bearer ')
+    scheme,_,bearer=request.headers.get('Authorization','').partition(' ')
+    if scheme.lower()!='bearer':raise HTTPException(401,detail='OFFICE_AUTH_UNCONFIRMED')
     try:
         verified=instance.client.auth.get_user(bearer)
         if not verified.user or verified.user.id!=user['user_id']:raise ValueError('AUTH_UNCONFIRMED')
-        summary=instance.client.rpc('beni_office_source_control',{'a':{
-            'id':str(source),'actor_id':user['user_id'],'matter_id':str(matter)}}).execute().data
+        instance.actor_access(user['user_id'],str(matter))
+    except OfficeDenied:raise HTTPException(404,detail='OFFICE_SOURCE_UNAVAILABLE') from None
     except Exception as exc:raise safe_failure(exc) from None
-    if not summary:raise HTTPException(404,detail='OFFICE_SOURCE_UNAVAILABLE')
     # Use the existing user RLS/entitlement path, with the real user token.
     # No broad metadata grants to the office controller, and no auto-heal.
     client=create_client(os.environ['SUPABASE_URL'],os.environ['SUPABASE_ANON_KEY'],options=ClientOptions(
@@ -63,6 +82,16 @@ async def context(request,user,source,matter):
             await permission(user=user)
     except HTTPException:raise
     except Exception as exc:raise safe_failure(exc) from None
+
+
+async def context(request,user,source,matter):
+    instance=controller()
+    await actor_context(request,user,instance,matter)
+    try:
+        summary=instance.client.rpc('beni_office_source_control',{'a':{
+            'id':str(source),'actor_id':user['user_id'],'matter_id':str(matter)}}).execute().data
+    except Exception as exc:raise safe_failure(exc) from None
+    if not summary:raise HTTPException(404,detail='OFFICE_SOURCE_UNAVAILABLE')
     return instance,summary
 
 
@@ -108,7 +137,33 @@ async def revoke(request_id:UUID,body:Revoke,request:Request,response:Response,u
     return public(row,request_id)
 
 
+@router.post('/{request_id}/prepare')
+async def prepare(request_id:UUID,body:Revoke,request:Request,response:Response,user=Depends(get_current_user)):
+    response.headers['Cache-Control']='no-store'
+    instance,_=await context(request,user,body.source_id,body.matter_id)
+    try:return OfficeQueue(instance).admit(str(body.source_id),identity(instance,user,body.source_id,request_id),body.expected_revision,user['user_id'])
+    except Exception as exc:raise safe_failure(exc) from None
+
+
+@sources_router.post('/{reference_id}/receive')
+async def receive(reference_id:UUID,request:Request,response:Response,user=Depends(get_current_user)):
+    response.headers['Cache-Control']='no-store'
+    instance=controller()
+    try:
+        manifest=json.loads(os.environ.get('VINDEX_BENI_OFFICE_SYNTHETIC_SOURCES','{}'))
+        entry=manifest.get(str(reference_id))
+        if entry is None:raise HTTPException(404,detail='OFFICE_SOURCE_UNAVAILABLE')
+        source=RegisteredSyntheticSource.model_validate(entry)
+    except HTTPException:raise
+    except Exception as exc:raise safe_failure(exc) from None
+    if str(source.actor_id)!=user['user_id']:raise HTTPException(404,detail='OFFICE_SOURCE_UNAVAILABLE')
+    await actor_context(request,user,instance,source.matter_id)
+    try:return OfficeQueue(instance).receive(source.model_dump(mode='json'))
+    except Exception as exc:raise safe_failure(exc) from None
+
+
 def install_routes(app):
     if os.getenv('VINDEX_BENI_OFFICE_ENABLED')=='1':
         runtime_instance()  # fail startup on missing/broad/mismatched identity
         app.include_router(router)
+        app.include_router(sources_router)

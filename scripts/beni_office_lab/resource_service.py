@@ -79,7 +79,8 @@ def run():
             for label,row in rows.items():
                 other=rows['B' if label=='A' else 'A']
                 def safe(r):
-                    return {**{k:v for k,v in r.items() if k not in ('content','control','worker','initial_mandate')},'content_sha256':hashlib.sha256(r['content']).hexdigest()}
+                    names=('instance_id','office_id','actor_id','matter_id','job_id','path','member_id','second_matter_id','second_path')
+                    return {**{k:r[k] for k in names if k in r},'content_sha256':hashlib.sha256(r['content']).hexdigest()}
                 config={'url':base,'anon':anon,'token':jwt_key(os.environ['SUPABASE_JWT_SECRET'],row['worker']['role']),
                         'instance_id':row['instance_id'],'office_id':row['office_id'],'row':safe(row),'other':safe(other)}
                 path=Path(temp)/(label+'.json');path.write_text(json.dumps(config));path.chmod(0o600)
@@ -112,7 +113,12 @@ def run():
     from scripts.beni_office_lab.content_qualification import qualify as qualify_content
     with psycopg.connect(**db,autocommit=True) as c:content=qualify_content(c,db,rows,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key)
     print('S02_PHASE_RESULT '+json.dumps(content),flush=True)
-    return {'criterion':'S02-04+05+06','outcome':'PASS','resources':resources,'controls':controls,'content':content}
+    from scripts.beni_office_lab.queue_qualification import exercise
+    with TemporaryDirectory(prefix='s02-queue-',dir='/tmp') as temp,psycopg.connect(**db,autocommit=True) as c:
+        queue=exercise(c,db,rows,Path(temp),{'url':base,'anon':anon,
+            'tokens':{label:{kind:jwt_key(os.environ['SUPABASE_JWT_SECRET'],row[kind]['role']) for kind in ('control','worker')} for label,row in rows.items()}})
+    print('S02_PHASE_RESULT '+json.dumps(queue),flush=True)
+    return {'criterion':'S02-04+05+06+07','outcome':'PASS','resources':resources,'controls':controls,'content':content,'queue':queue}
 
 
 if __name__=='__main__':

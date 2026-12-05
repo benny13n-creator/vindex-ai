@@ -126,8 +126,11 @@ class IntakeWorker:
         while not self._shutdown.is_set():
             try:
                 did_work = await self._tick()
-            except Exception:
-                logger.exception("[INTAKE_WORKER] %s neočekivana greška u tick-u — petlja nastavlja, ne obara worker.", self.worker_id)
+            except Exception as exc:
+                if os.environ.get('VINDEX_BENI_OFFICE_ENABLED')=='1':
+                    logger.warning('OFFICE_WORKER_TICK_STOP type=%s',type(exc).__name__)
+                else:
+                    logger.exception("[INTAKE_WORKER] %s neočekivana greška u tick-u — petlja nastavlja, ne obara worker.", self.worker_id)
                 did_work = False
 
             if not did_work:
@@ -140,6 +143,11 @@ class IntakeWorker:
         """Jedan ciklus: povremeni reap → claim → process → complete/fail →
         heartbeat. Vraća True ako je posao obrađen (worker odmah pokušava
         sledeći claim bez čekanja poll_interval_s — adaptivno pollovanje)."""
+        from shared.office_instance import runtime_instance
+        instance=runtime_instance()
+        if instance is not None:
+            if instance.kind!='worker':return False
+            return await self._tick_office(instance)
         self._tick_count += 1
         if self._tick_count % self.reap_every_n_ticks == 0:
             await intake_queue.reap_stale_jobs(self.stale_after_s)
@@ -199,6 +207,39 @@ class IntakeWorker:
         await intake_queue.record_heartbeat(self.worker_id, self.jobs_processed, self.jobs_failed)
         return True
 
+    async def _tick_office(self,instance) -> bool:
+        """Same payload handler, with one durable scoped execution owner.
+
+        No global reaper, claim or heartbeat is used by this identity. A
+        missing grant never sends a protected job through ordinary intake.
+        """
+        from shared.office_queue import OfficeQueue
+        from shared.office_source import OfficeSource
+        from shared.office_execution import execution
+        queue=OfficeQueue(instance)
+        self._tick_count+=1
+        if self._tick_count % self.reap_every_n_ticks==0:
+            await asyncio.to_thread(queue.reap)
+        lease=await asyncio.to_thread(queue.claim)
+        if lease is None:return False
+        source=OfficeSource(instance,lease['source_id'],lease['mandate_id'],lease['revision'])
+        try:
+            metadata=await asyncio.to_thread(source.metadata)
+            job={**metadata,'id':source.source_id,'uploaded_by':lease['actor_id'],
+                 'kancelarija_id':instance.office_id,'predmet_id':lease['matter_id'],
+                 'beni_office_instance_id':instance.instance_id,'attempts':lease['attempts']}
+            with execution(source),scoped_request_context(user_id=lease['actor_id']):
+                needs_review=await self._process(job)
+            await asyncio.to_thread(queue.finish,lease,needs_review)
+            self.jobs_processed+=1
+        except Exception as exc:
+            self.jobs_failed+=1
+            # Error strings may contain content/provider credentials. This
+            # slice has no automatic payload retry; later recovery is S03.
+            logger.warning('OFFICE_WORKER_STOP type=%s',type(exc).__name__)
+            await asyncio.to_thread(queue.fail,lease,'OFFICE_PROCESSING_STOPPED',False)
+        return True
+
     @durable_mailbox_job
     async def _process(self, job: dict) -> bool:
         """Faza 1A: decrypt+OCR → klasifikacija → ekstrakcija → review
@@ -218,6 +259,11 @@ class IntakeWorker:
         slazu, tacno "trece skriveno stanje" koje ovaj sprint zabranjuje."""
         from shared.email_ingress_context import ensure_email_allowed
         ensure_email_allowed()
+        from shared.office_execution import current_source
+        from shared.office_instance import OfficeDenied
+        protected=job.get('beni_office_instance_id') or str(job.get('storage_path','')).startswith('beni-office/') or str(job.get('idempotency_key','')).startswith('office:')
+        if protected and (current_source() is None or current_source().source_id!=job['id']):
+            raise OfficeDenied('OFFICE_EXECUTION_UNCONFIRMED')
         job_id = job["id"]
         t_start = time.monotonic()
 
