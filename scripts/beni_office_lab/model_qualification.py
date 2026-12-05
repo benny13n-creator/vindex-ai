@@ -45,7 +45,7 @@ def qualify(c,db,rows,anon,secret,admin_key):
                 # Positive safe logs are required; an empty log is not a
                 # privacy oracle. No body, output sentinel or source title.
                 assert 'OFFICE_' in log_text or '[RESP_FW' in log_text,'MODEL_LOG_OBSERVER_EMPTY'
-                assert not any(marker in log_text for marker in ['SINTETICKI TEST','SYNTHETIC-'+label+'.png','LEAK_SENTINEL_PRIVATE_MODEL_OUTPUT','P 1234/2026'])
+                assert not any(marker in log_text for marker in ['SINTETICKI TEST','SYNTHETIC-'+label+'.png','LEAK_SENTINEL_PRIVATE_MODEL_OUTPUT','P 1234/2026','314159','271828'])
                 state=c.execute('SELECT status,attempts FROM intake_jobs WHERE id=%s',(jid,)).fetchone()
                 counts={table:c.execute('SELECT count(*) FROM '+table+' WHERE intake_job_id=%s',(jid,)).fetchone()[0]
                     for table in ('intake_documents','intake_review_queue','intake_processing_outcomes')}
@@ -62,7 +62,12 @@ def qualify(c,db,rows,anon,secret,admin_key):
                     assert len(own)==2,'MODEL_REQUEST_COUNT'
                     for request in own:
                         text=request['body']['messages'][1]['content']
-                        assert 'SINTETICKI TEST '+label in text and 'SINTETICKI TEST '+('B' if label=='A' else 'A') not in text
+                        # Explicit distinct numeric source markers avoid the
+                        # Latin/Cyrillic visual homographs in A/B OCR. This
+                        # asserts the source boundary, not OCR transliteration.
+                        marker='314159' if label=='A' else '271828'
+                        other='271828' if label=='A' else '314159'
+                        assert marker in text and other not in text
                     values=c.execute('SELECT value FROM extracted_entities e JOIN intake_documents d ON d.id=e.document_id WHERE d.intake_job_id=%s AND entity_type=\'case_number\'',(jid,)).fetchall()
                     assert values and '1234/2026' in values[0][0]
                 else:
