@@ -18,7 +18,7 @@ from scripts.beni_office_lab.resources import seed, ROOT
 SOURCE = ROOT / 'migrations/166_beni_office_mailbox_admission.sql'
 
 
-def qualify(runtime):
+def qualify(runtime, *, preexisting_membership=True):
     proof = {}
     with cluster(runtime) as (c, db, temp):
         baseline(c)
@@ -36,7 +36,11 @@ def qualify(runtime):
         assert c.execute("SELECT to_regclass('public.beni_office_mailbox_grants') IS NULL").fetchone()[0]
         assert before == c.execute("SELECT md5(prosrc) FROM pg_proc WHERE oid='public.beni_office_operation(jsonb)'::regprocedure").fetchone()[0]
         proof['unknown_predecessor_acl'] = 'REFUSED_WITHOUT_DDL'
+        if preexisting_membership:c.execute('GRANT beni_office_store TO postgres')
         c.execute(SOURCE.read_text(encoding='utf-8'))
+        assert c.execute("SELECT EXISTS(SELECT FROM pg_auth_members WHERE roleid='beni_office_store'::regrole AND member='postgres'::regrole)").fetchone()[0] is preexisting_membership
+        if preexisting_membership:c.execute('REVOKE beni_office_store FROM postgres')
+        proof['operator_membership_restored']='PASS'
         users = {label: str(uuid4()) for label in ('A', 'B', 'member')}
         for uid in users.values():
             c.execute('INSERT INTO auth.users VALUES(%s)', (uid,))
@@ -161,6 +165,9 @@ def qualify(runtime):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(); parser.add_argument('--runtime', required=True); parser.add_argument('--evidence', required=True)
     args = parser.parse_args(); result = qualify(args.runtime)
+    without = qualify(args.runtime+'-without-membership',preexisting_membership=False)
+    assert without['outcome']=='PASS'
+    result['operator_membership_paths']={'preexisting':'PASS','temporarily_added_then_removed':'PASS'}
     path = Path(args.evidence); path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(result, indent=2)+'\n', encoding='utf-8')
     print(json.dumps(result))

@@ -3,11 +3,13 @@
 BEGIN;
 SET LOCAL lock_timeout='5s'; SET LOCAL statement_timeout='60s';
 DO $$ BEGIN
+ IF EXISTS(SELECT FROM pg_roles WHERE rolname='beni_office_store' AND (rolcanlogin OR rolsuper OR rolbypassrls))
+ OR has_schema_privilege('beni_office_store','public','CREATE')
+ THEN RAISE EXCEPTION 'OFFICE_MAILBOX_STORE_ROLE_UNCONFIRMED'; END IF;
  IF current_user<>'postgres' OR to_regclass('public.beni_mailbox_connections') IS NULL
  OR to_regclass('public.beni_office_mailbox_grants') IS NOT NULL
  OR to_regprocedure('public.beni_office_mailbox(text,jsonb)') IS NOT NULL
  OR to_regprocedure('public.beni_office_mailbox_connection_scope(uuid)') IS NOT NULL
- OR EXISTS(SELECT FROM pg_auth_members WHERE roleid='beni_office_store'::regrole AND member=current_user::regrole)
  OR (SELECT md5(prosrc) FROM pg_proc WHERE oid=to_regprocedure('public.beni_office_allowed(uuid,text,text)')) IS DISTINCT FROM 'e82c7751334e96e452911491b0ec54af'
  OR (SELECT md5(prosrc) FROM pg_proc WHERE oid=to_regprocedure('public.beni_office_operation(jsonb)')) IS DISTINCT FROM '1982a51c8f6e34a51015e35eb7876169'
  OR (SELECT md5(prosrc) FROM pg_proc WHERE oid=to_regprocedure('public.beni_office_actor(uuid,uuid)')) IS DISTINCT FROM '12afb49dc49ff2eaed9cd131b32ef15c'
@@ -26,9 +28,12 @@ DO $$ BEGIN
   WHERE p.oid=to_regprocedure('public.beni_office_operation(jsonb)'))<>2
  THEN RAISE EXCEPTION 'OFFICE_MAILBOX_PREDECESSOR_ACL'; END IF;
 END $$;
--- Temporary DDL membership follows the existing156-164 convention. The
+-- Newly added temporary DDL membership follows the existing156-164 convention. The
 -- runtime control/worker receives neither this membership nor a broad key.
-GRANT beni_office_store TO postgres;
+SELECT set_config('vindex.s04_store_member_before',EXISTS(SELECT FROM pg_auth_members WHERE roleid='beni_office_store'::regrole AND member=current_user::regrole)::text,true);
+DO $$ BEGIN
+ IF NOT current_setting('vindex.s04_store_member_before')::boolean THEN GRANT beni_office_store TO postgres; END IF;
+END $$;
 GRANT CREATE ON SCHEMA public TO beni_office_store;
 CREATE FUNCTION public.beni_office_mailbox_connection_scope(actor uuid) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
@@ -398,5 +403,7 @@ BEGIN
 END $$;
 
 REVOKE CREATE ON SCHEMA public FROM beni_office_store;
-REVOKE beni_office_store FROM postgres;
+DO $$ BEGIN
+ IF NOT current_setting('vindex.s04_store_member_before')::boolean THEN REVOKE beni_office_store FROM postgres; END IF;
+END $$;
 COMMIT;

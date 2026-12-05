@@ -2,6 +2,7 @@
 import base64
 from contextlib import ExitStack
 from email.message import EmailMessage
+from datetime import datetime,timedelta,timezone
 import hashlib
 import json
 import os
@@ -30,8 +31,9 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
             assert time.monotonic()<deadline, name
             time.sleep(.05)  # observe a named asynchronous barrier, never retry a business operation
     with TemporaryDirectory(prefix='s04-', dir='/tmp') as temp, ExitStack() as stack:
-        temp = Path(temp); keys = {}; data = {}; urls = {}; configs = {}; witnesses = {}; controllers = {}; connection_ids = {}
+        temp = Path(temp); keys = {}; data = {}; urls = {}; configs = {}; witnesses = {}; controllers = {}; connection_ids = {}; expiries = {}
         for label, row in rows.items():
+            expiries[label]=(datetime.now(timezone.utc)+timedelta(minutes=20)).isoformat()
             key = secrets.token_bytes(32); keys[label] = key
             token_key = secrets.token_bytes(32); cipher = TokenCipher({'s04': token_key}, 's04')
             cid = str(uuid4()); second = str(uuid4()); actor = row['actor_id']
@@ -62,7 +64,7 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
                 'VINDEX_BENI_OFFICE_MAILBOX_TOKEN_ACTIVE_KEY_ID':'s04'}
             configs[label]=(extra,path,counter);data[label]=fixtures
             controllers[label]=[]
-            urls[label]=stack.enter_context(api(temp,row,origin,anon,secret,key,{},model,extra_env=extra,entry='scripts.beni_office_lab.s04_api_entry:app',process_holder=controllers[label]))
+            urls[label]=stack.enter_context(api(temp,row,origin,anon,secret,key,{},model,extra_env=extra,expires_at=expiries[label],entry='scripts.beni_office_lab.s04_api_entry:app',process_holder=controllers[label]))
         def request(label, method, path, actor=None, body=None, params=None):
             return httpx.request(method, urls[label]+path, headers={'Authorization':'Bearer '+sessions[actor or label]['access_token']},json=body,params=params,timeout=25)
         def grant(label,name):
@@ -94,10 +96,11 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
         extra,path,counter=configs['A'];wire=json.loads(path.read_text());wire['hold_received']=False;path.write_text(json.dumps(wire))
         before_calls=json.loads(counter.read_text())
         controllers['A'][0].kill();controllers['A'][0].wait(timeout=10)
-        fresh=stack.enter_context(api(temp,rows['A'],origin,anon,secret,keys['A'],{},witnesses['A'][0],extra_env=extra,entry='scripts.beni_office_lab.s04_api_entry:app'))
+        fresh=stack.enter_context(api(temp,rows['A'],origin,anon,secret,keys['A'],{},witnesses['A'][0],expires_at=expiries['A'],extra_env=extra,entry='scripts.beni_office_lab.s04_api_entry:app'))
         urls['A']=fresh
         r=request('A','GET','/api/beni/office/mailboxes/'+first['id'],params={'matter_id':rows['A']['matter_id']})
         assert r.status_code==200 and r.json()['ingested']
+        assert grant('A','event1')==first
         assert json.loads(counter.read_text())==before_calls,'S04_RESTART_REDOWNLOADED'
         proof['fresh_process_durable_readback_no_new_google_call']='PASS'
         second=grant('A','event2');foreign=grant('B','event1')
@@ -142,6 +145,9 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
                 state=c.execute('SELECT j.status,s.matter_id,s.instance_id,count(d.id) FROM intake_jobs j JOIN beni_processing_sources s ON s.id=j.id LEFT JOIN intake_documents d ON d.intake_job_id=j.id WHERE j.id=%s GROUP BY j.status,s.matter_id,s.instance_id',(source,)).fetchone()
                 assert state[0]==expectation['state'] and state[3]==expectation['results']
                 assert str(state[1])==rows[label]['matter_id'] and str(state[2])==rows[label]['instance_id']
+                provenance=c.execute('SELECT connection_id,occurrence_id,raw_sha256,content_sha256,selection_id FROM beni_office_mailbox_grants WHERE id=%s',(source,)).fetchone()
+                entry=data[label][event]['entry']
+                assert tuple(map(str,provenance))==tuple(entry[k] for k in ('connection_id','occurrence_id','raw_sha256','content_sha256','selection_id'))
                 actual[name]={'source_id':source,'state':state[0],'results':state[3]}
             assert len({v['source_id'] for v in actual.values()})==4 and sum(v['results'] for v in actual.values())==3
             from shared.office_mailbox import source_id
