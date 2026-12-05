@@ -133,6 +133,11 @@ class IntakeWorker:
                 if self._office_mode:
                     self._office_ticks += 1
                     if self._office_ticks == 1 or did_work or self._office_ticks % 30 == 0:
+                        from shared.office_notices import enabled as notices_enabled
+                        if notices_enabled():
+                            from shared.office_notice_watch import pulse
+                            from shared.office_instance import runtime_instance
+                            await asyncio.to_thread(pulse,runtime_instance())
                         office_runtime_logger.info('OFFICE_TICK_OK ticks=%d work=%d processed=%d failed=%d elapsed_ms=%d',
                             self._office_ticks, did_work, self.jobs_processed, self.jobs_failed,
                             int((time.monotonic() - started) * 1000))

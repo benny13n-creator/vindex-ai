@@ -662,3 +662,25 @@ S04 je sada MERGED / DEPLOYED_CODE_OFF / RUNTIME_VERIFIED_SCOPED: main ae28c657/
 |12|NOT_READY|Nema završnog S05 kandidata, novog odobrenog produkcionog SQL-a/resursa/konfiguracije ili CI/merge/deploy dokaza.|
 
 Resursni metadata pregled: glavni vindex-ai je postojeći starter/1; vindex-job-agent i velocity-sentinel su Free web aplikacije iz drugih repozitorijuma, vindex-next-prototype je static site. Nema kvalifikovanog Office background worker-a. Ništa nije promenjeno. Raniji predlog kontroler+worker je14 USD mesečno dodatnog compute-a pre poreza/dodatne potrošnje; trenutna granica0 nije dovoljna za njegovo izvršenje. Render compute bi po tom predlogu bio21 USD ukupno, ne ukupan račun Vindexa; Pinecone nije otkazan. Postojeći privatni approval paket se dopunjuje konkretnom odlukom o preduslovima, uz razlikovanje poznatih hash-eva i UNKNOWN operatora/target profila. Nema produkcionih DB upita, tajni, novih resursa ili stvarnih slanja u ovoj pripremi.
+
+
+### S05 razvojni checkpoint — 6. decembar 2026.
+
+Ovaj presek dopunjuje, ne briše raniji WIP. Main potvrđen ae28c657/tree ec80153b. Nastavak je na istoj S05 grani. Osnivač je potvrdio iPhone PWA. Aktivno izdanje i dalje čeka konkretan approval paket; 16 odobrenih metadata SELECT upita iz prethodnog koraka je završeno bez mutacije, ali nisu odobrene migracije ili resursi.
+
+| Kapija | Trenutni nivo dokaza | Komanda / ishod / ograničenje |
+|---|---|---|
+| 01 | PASS — pregled | Aktuelni main bez promene. Jedan intake owner, izveden notice ledger; stari glas/avatar netaknuti. |
+| 02 | PASS — VM | `node scripts/beni_office_lab/s05_sw_contract.mjs`: 9 PASS; kind/id payload, neutralan tekst, interni link, zatvaranje, stari payload, aktivan prozor bez reload-a. |
+| 03 | PASS — native ugovor / servisni CI PENDING | `python -m scripts.beni_office_lab.s05_notice_qualification --runtime <own> --evidence <private>`: 12 provera, isti ID posle sveže konekcije i dva nova procesa; nezavisan commit pre prinudnog prekida aplikacione RPC potvrde. Automatski API lifecycle još čeka servisni CI. |
+| 04 | PASS — native / stvarni Auth PENDING | Stvarna scoped PG LOGIN uloga, tuđi akter/kancelarija, izvor/tombstone i vlasnik pretplate. Auth double u lokalnom HTTP testu nije realan Auth dokaz. |
+| 05 | PASS — native / API integracija PENDING | `python -m scripts.beni_office_lab.s05_delivery_qualification ...`: dva procesa pokušaju claim; jedan dobije zakup, istekao/stari pokušaj odbijen. |
+| 06 | PASS — native i protokol / stvarni push NOT_RUN | Gubitak complete odgovora razrešen readback-om; 429 do 3 pokušaja pa failed; in-flight crash unknown bez replay-a; opoziv uređaja pre begin blokira. 4 lokalna double poziva, 0 provider poziva. |
+| 07 | IMPLEMENTED / lokalni HTTP i DOM PASS / servisni CI PENDING | Resolver Auth → permission → aktuelni source readback; V2 putanja obavestenja, owner-bound request status, nema proizvoljnog URL-a ili poslovnog pisanja. |
+| 08 | PASS — native ugovor / procesna integracija PENDING | DB-time pulse po komponenti; drugi proces vidi stale, B ostaje unknown. Ne tvrdi svežinu Google izvora ili spoljašnji nadzor pada oba procesa. |
+| 09 | PASS — native prekid / servisni CI PENDING | Nezavisni upis notice-a vidljiv pre terminate-a, nov proces vraća isti red; originalni poslovni poslovi identični. To nije novi S03 poslovni crash dokaz. |
+| 10 | PASS — lokalni DOM, realni Auth/browser PENDING | 11 Chromium scenarija, pregledani desktop/390px screenshot; kasni odgovor/odjava ne prikazuju prethodni sadržaj; 0 spoljnog saobraćaja. HTTP/Auth/push su eksplicitni dublovi. |
+| 11 | NOT_RUN | iPhone PWA potvrđen; stvarna dozvola i prijem dok je Vindex zatvoren nisu potvrđeni. |
+| 12 | IN_PROGRESS / NOT_READY_FOR_PRODUCTION | 96 ciljanih Python provera PASS, sintaksa/diff PASS. Novi branch-gated S05 CI čvor i završni review tek predstoje; nema merge/deploy/aktivacije. |
+
+RED→GREEN trag i predložene granice (interval, zakup, pokušaji, uređaji, TTL, Apple endpoint) detaljno su u istom BENI_S05_CODEX.md. SQL su LAB predlozi; nisu produkcioni DDL. Sačuvani su initdb/harness/OFF-hook/wire-discriminator RED rezultati i prethodni 1b61 WIP. Nema novih kupovina ili spoljnog provider poziva. S06/S07 NOT_STARTED zbog zaključanog redosleda.

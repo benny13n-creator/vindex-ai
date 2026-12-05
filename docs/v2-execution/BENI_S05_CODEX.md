@@ -45,3 +45,26 @@ S05 protokol `beni-office-notice-v1` prenosi samo referencu. WIP SW za njega sam
 Postojeći privatni `PRODUCTION-APPROVAL-PACKAGE.json` iz S02 dopunjuje se sekcijom noćnog naloga; ne stvara se drugi approval autoritet. Aktuelni paket156–166 ima tačne raw Git hash-eve, ali još nema odobrenu produkcionu primenu, potvrđenog DDL operatora niti scoped resurse. Postojeće Free aplikacije pripadaju drugim repozitorijumima. Nisu potvrđena zamena za ove resurse i ne menjaju se.
 
 Prvi paket je **odluka o preduslovima**, ne završno odobrenje produkcionog S05 SQL-a ili nepostojećeg završnog kandidata. Nije READY_FOR_EXECUTION. Sadrži postojeći cilj, tačan metadata-only preflight koji tek traži saglasnost, prethodni resursni predlog i stvarne nedostatke. Konačan S05 migration/write-set/hash i rollout ne smeju biti izmišljeni pre implementacije i kvalifikacije. Pozitivan budžet nije odobren. Model, stvarni klijentski podaci i S06/S07 nisu ovim aktivirani.
+
+
+## Nastavak implementacije — 6. decembar 2026, razvojni checkpoint
+
+Main je ponovo potvrđen: `ae28c6577164eb5fbfc9ae421f7a1ece7d2511a2`, bez delte osnovice. Osnivač je potvrdio **iPhone i Vindex dodat na početni ekran**. To nije potvrda dozvole ili prijema obaveštenja.
+
+Implementirani su scoped ledger, ograničen keyset reconcile i opt-in lifecycle, resolver sa svežom Auth/permission proverom, registracija/opoziv uređaja, trajan identitet zahteva registracije, generacijski zakup dostave i readback poznatog internog commita. Nepoznat in-flight ishod ne postaje ponovo ready. Provider acceptance nije potvrda fizičkog uređaja. V2 otvara postojeći rezultat i čuva granicu sesije. Aktivni editor se ne reload-uje iz SW-a: postojeći prozor dobija neutralnu poruku, a V2 proverava postojeću zaštitu nesnimljenog nacrta pre navigacije.
+
+Transport koristi postojeći pywebpush/VAPID, bez novog dobavljača. Prvi kvalifikacioni kandidat je Apple Web Push sa **tačno** `web.push.apple.com`, HTTPS, bez portova, preusmeravanja i environment proxy-ja. Drugačiji endpoint se zaustavlja; nema tihog fallback-a. VAPID par i P-256 kriva proveravaju se pre pokretanja. Ključevi se ne iznose u javni dokaz. Browser traži dozvolu samo posle klika. Odbijanje ne sakriva sačuvan posao. Registracija čuva zasebnu Office saglasnost za postojeću push pretplatu; ne prenosi vlasništvo postojeće pretplate i ne briše je pri Office opozivu.
+
+SQL je u tri **LAB predloga**, ne u produkcionoj migraciji: `scripts/beni_office_lab/s05_notice_proposal.sql`, `s05_delivery_proposal.sql`, `s05_watchdog_proposal.sql`. Nisu startup hook i ne primenjuju se u produkciji. Numerisana/release migracija i njen konačan otisak još nisu zaključeni. Prethodni SQL 151–166 ostaje netaknut.
+
+Predložene razvojne vrednosti (nisu kanonski SLA niti odobrena aktivacija): scan 30 s / stranica do 50 izvora (5 s u LAB-u), zakup dostave 30 s, do 3 pokušaja uz 60 s razmaka samo za potvrđeno not-sent/429, najviše 3 aktivna uređaja po akteru, dozvola uređaja 24 h za canary (serverski plafon 30 dana), neutralni push TTL 300 s, nepouzdana aktivnost posle 300 s. Te vrednosti ulaze u budući tačan approval paket. Pravo obrade i pravo čitanja prethodno sačuvanog rezultata ostaju različiti.
+
+Poseban operativni prioritet ima potvrđeno zaustavljen posao dok autoritativni `intake_jobs` i dalje kaže failed. Nema proglašavanja izvučenog datuma pravnim rokom ili hitnosti na osnovu tona teksta. S07 i postojeće pravne granice nisu zatvoreni ovim prioritetom.
+
+Nadzor: kontroler čita aktivnost odvojenog intake procesa, intake proces čita aktivnost mailbox kontrolera. Pisac može osvežiti samo sopstvenu komponentu; vreme dolazi iz DB-a. Recent je potvrda izvršenog ciklusa, **ne** uspešne Google provere. S04 `last_successful_check` ostaje zaseban. Ako oba procesa stanu, nema tvrdnje o spoljašnjoj dojavi ili stalno aktivnom eksternom monitoru. Posle povratka DB readback prikazuje unknown/stale, a ne prazno sanduče.
+
+Lokalni dokazi: 96 ciljanih Python provera PASS; 12 native PG ledger/watch provera PASS; 12 native PG delivery provera PASS (4 lokalna transport-double poziva / 0 stvarnih provider poziva); 11 stvarnih Chromium DOM scenarija sa HTTP/Auth/push dublovima PASS; 9 SW VM provera PASS. Desktop/390px snimci su pregledani. Stvarni Auth/API/PG/Storage i kombinovani browser dokaz čekaju izvršenje novog S05 CI čvora. Nijedan od tih lokalnih dokaza nije fizički iPhone/PWA delivery PASS.
+
+Sačuvani RED: odsutan ledger na neizmenjenoj osnovici, sandbox initdb ograničenje, Windows Event teardown u crash harness-u (zamenjen pipe barijerom), pokušaj nove push politike da čita nedodeljenu metadata tabelu, odbijen sa InsufficientPrivilege (zamenjen postojećim scoped actor helperom bez novih metadata grantova), OFF hook regresija (ispravljen guard pre runtime bindinga), razlika backend `protocol` / zamrznuti SW `kind` (usklađeno na kind). Originalne assertions nisu oslabljene. Tačni ishodi ostaju u istom registru i privatnom evidence direktorijumu.
+
+Nema produkcione aktivacije, novog troška, stvarnog push-a, promene tajni ili merge/deploy-a ovim checkpoint-om. S06/S07 nisu započeti. S05 mora najpre proći relevantni CI i konačnu release kapiju; aktivni cilj, preflight delte postojeće claim funkcije, resursni budžet/operator i fizički telefon ostaju otvoreni.

@@ -5,12 +5,12 @@ import vm from 'node:vm';
 const source = fs.readFileSync(new URL('../../static/sw.js', import.meta.url), 'utf8');
 const id = 'a1111111-1111-4111-8111-111111111111';
 const kind = 'beni-office-notice-v1';
-function harness() {
+function harness(windows=[]) {
   const events = {}, shown = [], opened = [];
   vm.runInNewContext(source, {
-    self: {addEventListener: (n, f) => {events[n] = f;},
+    self: {location:{origin:'https://vindex.invalid'},addEventListener: (n, f) => {events[n] = f;},
       registration: {showNotification: async (title, options) => {shown.push({title, options});}}},
-    clients: {openWindow: async url => {opened.push(url);}}, URL, console,
+    clients: {matchAll:async()=>windows,openWindow: async url => {opened.push(url);}}, URL, console,
   });
   async function push(data, broken = false) {
     let waiting;
@@ -55,6 +55,13 @@ const cases = {
   async invalid_click_does_not_open() {
     const h = harness(); await h.click({protocol: kind, id: '../other', url: '/app'});
     assert.equal(h.opened.length, 0);
+  },
+  async existing_app_is_focused_without_reload() {
+    const messages=[];let focused=0;
+    const h=harness([{url:'https://vindex.invalid/app#/predmeti/test/nacrt',postMessage:v=>messages.push(v),focus:async()=>{focused++;}}]);
+    await h.click({protocol:kind,id});
+    assert.equal(h.opened.length,0);assert.equal(focused,1);
+    assert.equal(messages[0].kind,'beni-office-notice-open-v1');assert.equal(messages[0].id,id);
   },
   async dismiss_does_not_open() {
     const h = harness(); await h.click({protocol: kind, id}, 'zatvori'); assert.equal(h.opened.length, 0);

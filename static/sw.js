@@ -206,7 +206,18 @@ self.addEventListener("notificationclick", event => {
   const reference = event.notification.data;
   if (reference && reference.protocol === BENI_NOTICE_PROTOCOL) {
     if (event.action !== "zatvori" && beniNoticeReference(reference.id)) {
-      event.waitUntil(clients.openWindow("/app#/obavestenja/" + reference.id));
+      event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(windows => {
+        const existing=windows.find(client => {
+          try {const u=new URL(client.url);return u.origin===self.location.origin && (u.pathname==="/app"||u.pathname==="/app/");} catch(_){return false;}
+        });
+        if(existing){
+          // The app guards unsaved lawyer edits before changing its hash.
+          // Never reload/navigate a living editor from the service worker.
+          existing.postMessage({kind:"beni-office-notice-open-v1",id:reference.id});
+          return existing.focus();
+        }
+        return clients.openWindow("/app#/obavestenja/" + reference.id);
+      }));
     }
     return;
   }

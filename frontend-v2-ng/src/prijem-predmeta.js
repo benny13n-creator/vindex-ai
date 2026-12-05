@@ -747,6 +747,7 @@
         observedIds[value.source_id] = true; return false;
       })) { officePanel.append(el("p", "field__help", "Pregled nije usaglašen sa predmetom. Podaci nisu prikazani.")); return; }
       officePanel.append(el("p", "field__help", "Prikaz odobrenih sintetičkih prijema. Spremno za pregled nije pravno odobreno."));
+      var notices=el("a","text-btn","Obaveštenja za ovaj uređaj");notices.href="#/obavestenja/uredjaj/"+ctx.id;officePanel.append(notices);
       if (data.truncated) officePanel.append(el("p", "field__help", "Prikaz je ograničen na prvih 50 odobrenih referenci."));
       if (!data.results.length) officePanel.append(el("p", "field__help", "Nema sačuvanih poslova u ovom dozvoljenom prikazu."));
       var list = el("ul", "reviews"); officePanel.append(list);
