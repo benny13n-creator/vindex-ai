@@ -177,6 +177,23 @@ def qualify(runtime, *, preexisting_membership=True, source_sql=None):
         else:raise AssertionError('S04_CHANGED_SOURCE_BINDING_ALLOWED')
         assert c.execute('SELECT content_sha256 FROM beni_office_mailbox_grants WHERE id=%s',(changed_binding['id'],)).fetchone()[0]=='b'*64
         proof['changed_authoritative_source_binding_before_content']='PASS'
+        hidden=call('A','grant',admission('A',connections['A2'],occurrence='hidden-connection'))
+        hidden_owner=str(uuid4())
+        hidden_lease=call('A','lease',{'id':hidden['id'],'revision':1,'lease_owner':hidden_owner})
+        call('A','received',{'id':hidden['id'],'revision':1,'lease_owner':hidden_owner,'connection_version':hidden_lease['connection_version'],'cursor':{'history_id':'11','page_token':None}})
+        execution=worker.rpc('beni_office_queue',{'action':'claim','a':{'lease_seconds':30,'mailbox_enabled':True}}).execute().data
+        assert execution['source_id']==hidden['id']
+        c.execute('UPDATE beni_mailbox_connections SET user_id=%s WHERE id=%s',(users['B'],connections['A2']))
+        with psycopg.connect(**rows['A']['worker']['database']) as w:
+            assert w.execute('SELECT public.beni_office_mailbox_allowed(%s)',(hidden['id'],)).fetchone()[0] is False,'S04_HIDDEN_CONNECTION_NOT_FALSE'
+        operation={'source_id':hidden['id'],'mandate_id':execution['mandate_id'],'revision':1,'lease_revision':execution['lease_revision'],'operation':'source_metadata','destination':'http://127.0.0.1:20001'}
+        try:worker.rpc('beni_office_operation',{'a':operation}).execute()
+        except psycopg.errors.InsufficientPrivilege:pass
+        else:raise AssertionError('S04_HIDDEN_CONNECTION_OPERATION_ALLOWED')
+        c.execute('UPDATE beni_mailbox_connections SET user_id=%s WHERE id=%s',(users['A'],connections['A2']))
+        assert worker.rpc('beni_office_operation',{'a':operation}).execute().data['id']==hidden['id']
+        proof['rls_hidden_connection_is_false_not_null_and_denies_operation']='PASS'
+
 
 
         return {'outcome': 'PASS', 'native_scenarios': proof, 'postgres_version': c.execute('SELECT version()').fetchone()[0],

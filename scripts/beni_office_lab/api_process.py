@@ -55,4 +55,6 @@ def api(temp,row,origin,anon,secret,key,sources,model,expires_at=None,*,extra_en
         assert all(marker not in text for marker in privacy_markers),'OFFICE_API_PRIVATE_MARKER_LOGGED'
         safe=[{'type':kind,'code':code} for kind,code in re.findall(r'OFFICE_CONTROL_FAILURE type=([A-Za-z_0-9]+) code=([A-Z0-9]{1,12})$',text,re.M)]
         if safe:print('S02_API_CONTROL_DIAGNOSTIC '+json.dumps(safe[-4:]),flush=True)
+        diagnostic=[{'action':action,'reason':reason} for action,reason in re.findall(r'S04_LAB_RPC_DENIAL action=(connections|sources|grant) reason=(OFFICE_[A-Z_]+|permission denied for (?:table|function|schema) [a-z_]+)$',text,re.M)]
+        if diagnostic:print('S04_LAB_RPC_DIAGNOSTIC '+json.dumps(diagnostic[-4:]),flush=True)
         assert not any(marker in text for marker in ('SINTETICKI TEST','314159','271828','P 1234/2026','LEAK_SENTINEL_PRIVATE_MODEL_OUTPUT')),'OFFICE_API_LOG_CONTENT'

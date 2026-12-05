@@ -56,7 +56,7 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
             if label=='A':
                 for name,changes in [('conflict',{'raw_sha256':'f'*64}),('wrong_matter',{'matter_id':row['second_matter_id']}),('restricted',{'actor_id':rows['A']['member_id'],'matter_id':row['second_matter_id']}),('second',{'connection_id':second,'occurrence_id':'Asecond'})]:
                     ref=str(uuid4());entry={**fixtures['event1']['entry'],**changes};manifest[ref]=entry;fixtures[name]={'ref':ref,'entry':entry}
-            counter=temp/(label+'-counter.json');counter.write_text(json.dumps({'history':0,'raw':0}))
+            counter=temp/(label+'-counter.json');counter.write_text(json.dumps({'history':0,'raw':0,'unexpected':0}))
             wire={'messages':{label+name:base64.urlsafe_b64encode(b'NOT MIME' if name=='invalid' else raw).decode() for name in names},'counter':str(counter),
                   'hold_received':label=='A','committed':str(temp/(label+'-committed'))}
             path=temp/(label+'-wire.json');path.write_text(json.dumps(wire));path.chmod(0o600)
@@ -81,7 +81,8 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
             data[label][name]['id']=r.json()['id'];return r.json()
         for label,row in rows.items():
             r=request(label,'GET','/api/beni/office/mailboxes',params={'matter_id':row['matter_id']})
-            assert r.status_code==200 and {v['id'] for v in r.json()['connections']}==connection_ids[label],'S04_OWNER_CONNECTIONS'
+            assert r.status_code==200,'S04_CONNECTIONS_HTTP_'+str(r.status_code)
+            assert {v['id'] for v in r.json()['connections']}==connection_ids[label],'S04_OWNER_CONNECTIONS'
             assert all(not v['content_processing_allowed'] for v in r.json()['connections'])
         before=c.execute('SELECT count(*) FROM intake_jobs').fetchone()[0]
         denied=request('A','POST','/api/beni/office/mailboxes/references/'+data['A']['restricted']['ref']+'/authorize',actor='member')
@@ -164,14 +165,14 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
                 own_marker=b'314159' if label=='A' else b'271828';foreign_marker=b'271828' if label=='A' else b'314159'
                 assert own_marker in model_bytes and content_observation(model_bytes,[foreign_marker])['foreign_content_bytes']==0,'S04_MODEL_MARKER_ISOLATION'
             proof['storage_denials_measured']=storage_proof
-            a_ids=[data['A'][name]['id'] for name in ('event1','event2','invalid')]
-            before_jobs=c.execute('SELECT id,to_jsonb(j) FROM intake_jobs j WHERE id=ANY(%s::uuid[]) ORDER BY id',(a_ids,)).fetchall()
+            before_jobs=c.execute('SELECT id,to_jsonb(j) FROM intake_jobs j WHERE kancelarija_id=%s ORDER BY id',(rows['A']['office_id'],)).fetchall()
             denied=request('B','GET','/api/beni/office/sources/'+first['id']+'/result',params={'matter_id':rows['A']['matter_id']})
             assert denied.status_code==404,'S04_FOREIGN_RESULT'
-            changes=row_changes(before_jobs,c.execute('SELECT id,to_jsonb(j) FROM intake_jobs j WHERE id=ANY(%s::uuid[]) ORDER BY id',(a_ids,)).fetchall())
+            changes=row_changes(before_jobs,c.execute('SELECT id,to_jsonb(j) FROM intake_jobs j WHERE kancelarija_id=%s ORDER BY id',(rows['A']['office_id'],)).fetchall())
             assert changes==0,'S04_FOREIGN_JOB_CHANGED'
             proof['api_foreign_marker_bytes']=api_foreign_bytes
             proof['foreign_job_changes']=changes
+            proof['foreign_job_measurement_scope']='all synthetic office A jobs; serialized B denial window after both offices completed'
             proof['attachment_storage_aes_ocr_existing_worker_three_user_results']='PASS'
             expected=json.loads((Path(__file__).with_name('s04_manifest.json')).read_text())
             actual={}
@@ -205,6 +206,9 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
             proof['processing_revoke_storage']=denied_observation(denied.status_code,denied.content,[wires['A'],plains['A'],b'314159'])
             preserved=request('A','GET','/api/beni/office/sources/'+first['id']+'/result',params={'matter_id':rows['A']['matter_id']})
             assert preserved.status_code==200 and preserved.json()['ready_for_review']
+            google_counts={label:json.loads(cfg[2].read_text()) for label,cfg in configs.items()}
+            assert google_counts=={'A':{'history':3,'raw':3,'unexpected':0},'B':{'history':1,'raw':1,'unexpected':0}},'S04_UNEXPECTED_GOOGLE_TRANSPORT_ATTEMPT'
+            proof['google_wire_double_requests']=google_counts
             proof['real_google']='NOT_RUN'
             return {'criterion':'S04_REAL_BACKEND','outcome':'PASS','proof':proof,'scope':'isolated synthetic only; Google/model are explicit doubles'}
         finally:

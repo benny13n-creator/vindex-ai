@@ -91,7 +91,10 @@ def run():
             metadata=json.loads(diagnostic.stdout.strip());lab.save('S04-before166.json',metadata)
             assert metadata['lab_ddl_owner_available'],'S04_AUTHORIZED_LAB_DDL_OWNER_UNAVAILABLE'
             schema_sql(s,'166_beni_office_mailbox_admission.sql',(ROOT/'migrations/166_beni_office_mailbox_admission.sql').read_text(),operator='supabase_admin')
-            lab.save('S04-DDL-operator.json',{'operator':'existing owned LAB supabase_admin, DDL only','runtime_operator_changed':False,'new_login_or_role':False,'production_operator':'NOT_QUALIFIED'})
+            # Explicit READ-ONLY LAB observer, never an application identity.
+            # This grant is outside the proposed production SQL166.
+            schema_sql(s,'S04-owned-observer','GRANT SELECT ON public.beni_office_mailbox_grants TO postgres;',operator='supabase_admin')
+            lab.save('S04-DDL-operator.json',{'operator':'existing owned LAB supabase_admin, DDL only','runtime_operator_changed':False,'new_login_or_role':False,'production_operator':'NOT_QUALIFIED','lab_observer':'postgres: SELECT synthetic grant metadata only; outside SQL166'})
         if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1'):
             owner=(Path(s['folder'])/'control').stat()
             assert owner.st_uid==os.getuid(),'S03_CONTROL_OWNER_MISMATCH'
@@ -101,7 +104,7 @@ def run():
         result=lab.compose(s,'run','--rm','--no-deps',*(['--user',str(os.getuid())+':'+str(os.getgid())] if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else []),'app',*(['env','VINDEX_S04_QUALIFICATION=1' if os.environ.get('R13_S04')=='1' else 'VINDEX_S03_QUALIFICATION=1'] if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else []),'python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=720)
         # Export only prefixed, content-free structured outcomes.
         for line in result.stdout.splitlines():
-            if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ','S02_PHASE_RESULT ','S02_API_START_FAILURE ','S02_API_CONTROL_DIAGNOSTIC ','S03_PHASE_RESULT ')):print(line,flush=True)
+            if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ','S02_PHASE_RESULT ','S02_API_START_FAILURE ','S02_API_CONTROL_DIAGNOSTIC ','S03_PHASE_RESULT ','S04_LAB_RPC_DIAGNOSTIC ')):print(line,flush=True)
         if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1'):
             prefix='S04' if os.environ.get('R13_S04')=='1' else 'S03'
             output=Path(s['folder'])/'control'/(prefix.lower()+'-output')

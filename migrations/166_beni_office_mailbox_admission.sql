@@ -38,7 +38,8 @@ END $$;
 GRANT CREATE ON SCHEMA public TO beni_office_store;
 CREATE FUNCTION public.beni_office_mailbox_connection_scope(actor uuid) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
- SELECT EXISTS(SELECT FROM public.beni_office_instances i WHERE i.id=public.beni_office_instance()
+ SELECT EXISTS(SELECT FROM public.beni_office_instances i JOIN public.beni_office_credentials c ON c.instance_id=i.id
+ WHERE c.role_name=public.beni_office_caller()
  AND (EXISTS(SELECT FROM public.kancelarije k WHERE k.id=i.kancelarija_id AND k.admin_uid=actor::text)
  OR EXISTS(SELECT FROM public.kancelarija_clanovi m WHERE m.kancelarija_id=i.kancelarija_id
  AND m.user_id=actor::text AND lower(m.status) IN ('active','aktivan'))))
@@ -84,7 +85,7 @@ DECLARE g public.beni_office_mailbox_grants; conn public.beni_mailbox_connection
 BEGIN
  SELECT * INTO j FROM public.intake_jobs WHERE id=sid;
  IF j.id IS NULL THEN RETURN false; END IF;
- IF NOT EXISTS(SELECT FROM public.beni_office_mailbox_grants WHERE id=sid) THEN RETURN j.source<>'email'; END IF;
+ IF NOT EXISTS(SELECT FROM public.beni_office_mailbox_grants WHERE id=sid) THEN RETURN coalesce(j.source<>'email',false); END IF;
  IF lock_it THEN
   SELECT * INTO g FROM public.beni_office_mailbox_grants WHERE id=sid FOR SHARE;
   SELECT * INTO conn FROM public.beni_mailbox_connections WHERE id=g.connection_id FOR SHARE;
@@ -93,7 +94,8 @@ BEGIN
   SELECT * INTO g FROM public.beni_office_mailbox_grants WHERE id=sid;
   SELECT * INTO conn FROM public.beni_mailbox_connections WHERE id=g.connection_id;
  END IF;
- RETURN g.instance_id=public.beni_office_instance() AND g.active AND g.expires_at>clock_timestamp()
+ IF g.id IS NULL OR conn.id IS NULL THEN RETURN false; END IF;
+ RETURN coalesce(g.instance_id=public.beni_office_instance() AND g.active AND g.expires_at>clock_timestamp()
   AND conn.granted_scopes @> ARRAY['https://www.googleapis.com/auth/gmail.readonly']::text[]
   AND conn.granted_scopes <@ ARRAY['https://www.googleapis.com/auth/gmail.readonly','openid','email','profile']::text[]
   AND conn.state='ACTIVE' AND conn.provider='gmail' AND conn.user_id=g.actor_id AND conn.account_id=g.account_id
@@ -106,7 +108,7 @@ BEGIN
    AND m.source_id=g.id AND m.instance_id=g.instance_id AND m.actor_id=g.actor_id AND m.matter_id=g.matter_id
    AND m.active AND m.revision=1 AND m.expires_at>clock_timestamp()
    AND m.classification='SYNTHETIC' AND m.purpose='document_preparation'
-   AND m.operations @> ARRAY['source_metadata','source_bytes']::text[]);
+   AND m.operations @> ARRAY['source_metadata','source_bytes']::text[]),false);
 END $$;
 ALTER FUNCTION public.beni_office_mailbox_allowed(uuid,boolean) OWNER TO beni_office_store;
 REVOKE ALL ON FUNCTION public.beni_office_mailbox_allowed(uuid,boolean) FROM PUBLIC,anon,authenticated,service_role;
@@ -285,7 +287,7 @@ BEGIN
    OR conn.lease_until IS NULL OR conn.lease_until<=clock_timestamp()
  THEN RAISE EXCEPTION 'OFFICE_MAILBOX_LEASE_LOST' USING ERRCODE='PT409'; END IF;
  IF action IN ('lease','check') THEN
-  IF conn.token_expires_at<=clock_timestamp() OR NOT conn.granted_scopes @> ARRAY['https://www.googleapis.com/auth/gmail.readonly']::text[]
+  IF conn.token_expires_at IS NULL OR conn.token_expires_at<=clock_timestamp() OR NOT conn.granted_scopes @> ARRAY['https://www.googleapis.com/auth/gmail.readonly']::text[]
   THEN RAISE EXCEPTION 'OFFICE_MAILBOX_TOKEN_UNAVAILABLE' USING ERRCODE='42501'; END IF;
   RETURN jsonb_build_object('id',g.id,'actor_id',g.actor_id,'connection_id',g.connection_id,'selection_id',g.selection_id,
    'occurrence_id',g.occurrence_id,'raw_sha256',g.raw_sha256,'content_sha256',g.content_sha256,'mime_type',g.mime_type,

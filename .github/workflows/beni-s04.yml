@@ -38,24 +38,29 @@ jobs:
         if: always()
         run: python scripts/r13_ci_lab/runner.py cleanup
       - name: Exact SQL prefix readback and safe resume on owned PostgreSQL
+        if: ${{ !cancelled() }}
         run: >-
           python -m scripts.beni_office_lab.release_qualification
           --runtime "${{ runner.temp }}/s02-release-runtime"
           --evidence "${{ runner.temp }}/s02-release-evidence"
       - name: S04 scoped SQL revocation expiry and bounded attempts
+        if: ${{ !cancelled() }}
         run: >-
           python -m scripts.beni_office_lab.s04_native
           --runtime "${{ runner.temp }}/s04-native-runtime"
           --evidence "${{ runner.temp }}/s04-native-evidence.json"
       - uses: actions/setup-node@v4
+        if: ${{ !cancelled() }}
         with:
           node-version: '24.15.0'
       - name: Existing locked browser dependency
+        if: ${{ !cancelled() }}
         working-directory: frontend-v2-ng
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npx playwright install --with-deps chromium
       - name: Current manual receipt and mailbox review/pause DOM regressions
+        if: ${{ !cancelled() }}
         working-directory: frontend-v2-ng
         run: |
           node tests/live-prijem.mjs
