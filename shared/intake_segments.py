@@ -130,6 +130,8 @@ async def mark_segment_failed(segment_id: str, error: str, attempts: int, max_at
 
 
 async def get_segments_for_job(intake_job_id: str) -> list[dict]:
+    from shared.office_execution import read_guard
+    await asyncio.to_thread(read_guard,intake_job_id)
     supa = _get_supa()
     res = await asyncio.to_thread(
         lambda: supa.table("intake_job_segments")

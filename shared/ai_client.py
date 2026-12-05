@@ -474,6 +474,8 @@ def _capture_chat_provenance(self, kwargs: dict, response, latency_ms: int, erro
     """Gradi i (fire-and-forget, fail-soft) upisuje provenance zapis za JEDAN
     chat.completions.create poziv. Nikad ne baca — greška ovde ne sme
     da utiče na AI poziv koji je vec zavrsen (uspesno ili neuspesno)."""
+    from shared.ai_provenance import processing_active,processing_audit_allowed
+    if processing_active() and not processing_audit_allowed(os.environ.get('SUPABASE_URL','')):return
     try:
         import asyncio
         from shared import ai_provenance as _prov
@@ -547,6 +549,8 @@ def _capture_embedding_provenance(self, kwargs: dict, response, latency_ms: int,
     """Isto kao _capture_chat_provenance, za Embeddings.create — nema
     system/user razdvajanje ni izlazni tekst (vektor nije 'odgovor' u istom
     smislu), pa se hashuje ulazni tekst i broje tokeni ako su dostupni."""
+    from shared.ai_provenance import processing_active,processing_audit_allowed
+    if processing_active() and not processing_audit_allowed(os.environ.get('SUPABASE_URL','')):return
     try:
         import asyncio
         from shared import ai_provenance as _prov
@@ -774,6 +778,8 @@ def _patch_prompt_guard() -> None:
     _orig_acreate = AsyncCompletions.create
 
     def _guarded_create(self, *args, **kwargs):
+        from shared.ai_provenance import processing_sdk_boundary
+        processing_sdk_boundary(self,'model')
         # Wave 11 (G1): analizator se razrešava PRI SVAKOM pozivu, kroz
         # `_dohvati_analizator()` (v. njegov docstring). Nema analizatora →
         # nema poziva. `GovernanceUnavailable` je namerno isti tip koji ovaj
@@ -821,6 +827,8 @@ def _patch_prompt_guard() -> None:
         return _provereno
 
     async def _guarded_acreate(self, *args, **kwargs):
+        from shared.ai_provenance import processing_sdk_boundary
+        processing_sdk_boundary(self,'model')
         # Ista indirekcija i ista fail-closed brana kao u sync grani — async
         # putanja ne sme da bude slabija od sync putanje, jer je u ovom repou
         # brojnija (`AsyncOpenAI` je podrazumevani klijent u rutama).
@@ -896,6 +904,8 @@ def _patch_prompt_guard() -> None:
         # odgovor, nema `choices[0].message` oblik (v. test_e2 u
         # tests/test_gov2_runtime_interception.py).
         def _tracked_embed(self, *args, **kwargs):
+            from shared.ai_provenance import processing_sdk_boundary
+            processing_sdk_boundary(self,'embedding')
             import time
             _t0 = time.monotonic()
             try:
@@ -907,6 +917,8 @@ def _patch_prompt_guard() -> None:
             return response
 
         async def _tracked_aembed(self, *args, **kwargs):
+            from shared.ai_provenance import processing_sdk_boundary
+            processing_sdk_boundary(self,'embedding')
             import time
             _t0 = time.monotonic()
             try:

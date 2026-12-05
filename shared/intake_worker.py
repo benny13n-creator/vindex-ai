@@ -33,6 +33,7 @@ from shared.intake_segment import PageText, segment_document, uncertain_boundari
 from shared.mailbox_ingress import durable_mailbox_job
 
 logger = logging.getLogger("vindex.intake_worker")
+office_runtime_logger = logging.getLogger("vindex.office_runtime")
 
 
 def _vlasnik_posla(job: dict) -> str | None:
@@ -97,6 +98,8 @@ class IntakeWorker:
         self._tick_count = 0
         self.jobs_processed = 0
         self.jobs_failed = 0
+        self._office_mode = os.environ.get("VINDEX_BENI_OFFICE_ENABLED") == "1"
+        self._office_ticks = 0
 
     def start(self) -> None:
         """Pokreće petlju kao pozadinski asyncio task. Poziva se iz FastAPI
@@ -125,9 +128,19 @@ class IntakeWorker:
     async def _run(self) -> None:
         while not self._shutdown.is_set():
             try:
+                started = time.monotonic()
                 did_work = await self._tick()
-            except Exception:
-                logger.exception("[INTAKE_WORKER] %s neočekivana greška u tick-u — petlja nastavlja, ne obara worker.", self.worker_id)
+                if self._office_mode:
+                    self._office_ticks += 1
+                    if self._office_ticks == 1 or did_work or self._office_ticks % 30 == 0:
+                        office_runtime_logger.info('OFFICE_TICK_OK ticks=%d work=%d processed=%d failed=%d elapsed_ms=%d',
+                            self._office_ticks, did_work, self.jobs_processed, self.jobs_failed,
+                            int((time.monotonic() - started) * 1000))
+            except Exception as exc:
+                if self._office_mode:
+                    office_runtime_logger.warning('OFFICE_TICK_BLOCKED type=%s',type(exc).__name__)
+                else:
+                    logger.exception("[INTAKE_WORKER] %s neočekivana greška u tick-u — petlja nastavlja, ne obara worker.", self.worker_id)
                 did_work = False
 
             if not did_work:
@@ -140,6 +153,11 @@ class IntakeWorker:
         """Jedan ciklus: povremeni reap → claim → process → complete/fail →
         heartbeat. Vraća True ako je posao obrađen (worker odmah pokušava
         sledeći claim bez čekanja poll_interval_s — adaptivno pollovanje)."""
+        from shared.office_instance import runtime_instance
+        instance=runtime_instance()
+        if instance is not None:
+            if instance.kind!='worker':return False
+            return await self._tick_office(instance)
         self._tick_count += 1
         if self._tick_count % self.reap_every_n_ticks == 0:
             await intake_queue.reap_stale_jobs(self.stale_after_s)
@@ -199,6 +217,39 @@ class IntakeWorker:
         await intake_queue.record_heartbeat(self.worker_id, self.jobs_processed, self.jobs_failed)
         return True
 
+    async def _tick_office(self,instance) -> bool:
+        """Same payload handler, with one durable scoped execution owner.
+
+        No global reaper, claim or heartbeat is used by this identity. A
+        missing grant never sends a protected job through ordinary intake.
+        """
+        from shared.office_queue import OfficeQueue
+        from shared.office_source import OfficeSource
+        from shared.office_execution import execution
+        queue=OfficeQueue(instance)
+        self._tick_count+=1
+        if self._tick_count % self.reap_every_n_ticks==0:
+            await asyncio.to_thread(queue.reap)
+        lease=await asyncio.to_thread(queue.claim)
+        if lease is None:return False
+        source=OfficeSource(instance,lease['source_id'],lease['mandate_id'],lease['revision'],lease_revision=lease['lease_revision'])
+        try:
+            metadata=await asyncio.to_thread(source.metadata)
+            job={**metadata,'id':source.source_id,'uploaded_by':lease['actor_id'],
+                 'kancelarija_id':instance.office_id,'predmet_id':lease['matter_id'],
+                 'beni_office_instance_id':instance.instance_id,'attempts':lease['attempts']}
+            with execution(source),scoped_request_context(user_id=lease['actor_id']):
+                needs_review=await self._process(job)
+            await asyncio.to_thread(queue.finish,lease,needs_review)
+            self.jobs_processed+=1
+        except Exception as exc:
+            self.jobs_failed+=1
+            # Error strings may contain content/provider credentials. This
+            # slice has no automatic payload retry; later recovery is S03.
+            logger.warning('OFFICE_WORKER_STOP type=%s',type(exc).__name__)
+            await asyncio.to_thread(queue.fail,lease,'OFFICE_PROCESSING_STOPPED',False)
+        return True
+
     @durable_mailbox_job
     async def _process(self, job: dict) -> bool:
         """Faza 1A: decrypt+OCR → klasifikacija → ekstrakcija → review
@@ -218,6 +269,11 @@ class IntakeWorker:
         slazu, tacno "trece skriveno stanje" koje ovaj sprint zabranjuje."""
         from shared.email_ingress_context import ensure_email_allowed
         ensure_email_allowed()
+        from shared.office_execution import current_source
+        from shared.office_instance import OfficeDenied
+        protected=job.get('beni_office_instance_id') or str(job.get('storage_path','')).startswith('beni-office/') or str(job.get('idempotency_key','')).startswith('office:')
+        if protected and (current_source() is None or current_source().source_id!=job['id']):
+            raise OfficeDenied('OFFICE_EXECUTION_UNCONFIRMED')
         job_id = job["id"]
         t_start = time.monotonic()
 
@@ -560,15 +616,29 @@ class IntakeWorker:
         from security.crypto import _get_field_key
         from shared.deps import _get_supa
 
-        supa = _get_supa()
-        bucket = supa.storage.from_("intake-dokumenti")
-        raw_encrypted = await asyncio.to_thread(lambda: bucket.download(storage_path))
+        from shared.office_execution import current_source
+        source=current_source()
+        if source is not None:
+            raw_encrypted=await asyncio.to_thread(source.download)
+            # Receiving encrypted bytes is not permission to decrypt them.
+            await asyncio.to_thread(source.check,'decrypt','local:aes256gcm')
+        else:
+            supa = _get_supa()
+            bucket = supa.storage.from_("intake-dokumenti")
+            raw_encrypted = await asyncio.to_thread(lambda: bucket.download(storage_path))
 
         key = _get_field_key()
         blob_raw = base64.urlsafe_b64decode(raw_encrypted + b"==")
         nonce, ct = blob_raw[:12], blob_raw[12:]
         aesgcm = AESGCM(key)
-        return aesgcm.decrypt(nonce, ct, None)
+        plain=aesgcm.decrypt(nonce, ct, None)
+        if source is not None:
+            import hashlib
+            expected=await asyncio.to_thread(source.check,'decrypt','local:aes256gcm')
+            if hashlib.sha256(plain).hexdigest()!=expected['content_sha256']:
+                from shared.office_instance import OfficeDenied
+                raise OfficeDenied('OFFICE_SOURCE_HASH_MISMATCH')
+        return plain
 
     @staticmethod
     def _guess_suffix(original_filename: str | None, mime_type: str | None) -> str:
@@ -593,6 +663,9 @@ class IntakeWorker:
 
     @staticmethod
     def _extract_text(path: Path) -> tuple[str, bool, bool, list[str] | None, float | None]:
+        from shared.office_execution import current_source
+        source=current_source()
+        if source is not None:source.check('ocr','local:tesseract')
         from shared.email_ingress_context import ensure_email_allowed
         ensure_email_allowed('ocr')
         from uploaded_doc.extractor import extract
@@ -604,6 +677,9 @@ class IntakeWorker:
         """OCR001 (B2/B4): opis onoga što NIJE pouzdano pročitano, za pregled advokata (prazno = ništa).
         Strana sa vidljivim sadržajem a bez teksta, OCR bez srpskog jezičkog paketa i OCR niske pouzdanosti (npr.
         okrenut sken: izmereno CER 82 %, ali ≥ 30 znakova „teksta“). Nemerljivo (None) se ne prijavljuje kao greška."""
+        from shared.office_execution import current_source
+        source=current_source()
+        if source is not None:source.check('ocr','local:tesseract')
         from uploaded_doc.extractor import PRAG_POUZDANOSTI_OCR, necitljive_strane_pdf, upozorenje_jezika_ocr
         opisi: list[str] = []
         if pages and path.suffix.lower() == ".pdf":

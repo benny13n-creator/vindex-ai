@@ -1,0 +1,57 @@
+name: Beni S02 scoped service acceptance
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+concurrency:
+  group: beni-s02-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  resources:
+    if: >-
+      github.repository == 'benny13n-creator/vindex-ai' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'codex/beni-office-sprint-02'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      R13_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      R13_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      R13_LAB_SUITE: beni
+      PYTHON_DOTENV_DISABLED: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Existing launcher dependency
+        run: python -m pip install PyYAML==6.0.3 'psycopg[binary]==3.3.4'
+      - name: Actual scoped Auth PostgreSQL PostgREST Storage
+        run: python -m scripts.beni_office_lab.service_runner
+      - name: Exact owned resource and image cleanup
+        if: always()
+        run: python scripts/r13_ci_lab/runner.py cleanup
+      - name: Exact SQL prefix readback and safe resume on owned PostgreSQL
+        run: >-
+          python -m scripts.beni_office_lab.release_qualification
+          --runtime "${{ runner.temp }}/s02-release-runtime"
+          --evidence "${{ runner.temp }}/s02-release-evidence"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+      - name: Existing locked browser dependency
+        working-directory: frontend-v2-ng
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Current manual receipt and mailbox review/pause DOM regressions
+        working-directory: frontend-v2-ng
+        run: |
+          node tests/live-prijem.mjs
+          node tests/beni-s02-manual-intake.mjs
+          node tests/live-mailbox-settings.mjs

@@ -163,6 +163,9 @@ def _get_supa() -> SupabaseClient:
     global _supa
     from shared.deps import _baza_zabranjena   # G1: ista brana kao shared/deps._get_supa (zaseban singleton)
     _baza_zabranjena()
+    from shared.office_instance import scoped_client
+    office_client=scoped_client()
+    if office_client is not None:return office_client
     if _supa is None:
         with _supa_lock:
             if _supa is None:
@@ -711,6 +714,8 @@ app.include_router(export_router)
 app.include_router(drafting_router)
 from routers.beni import router as beni_router
 app.include_router(beni_router)
+from routers.office_mandates import install_routes as _install_office_mandates
+_install_office_mandates(app)  # Default OFF; metadata controls only, no worker activation.
 from routers.mailboxes import install_routes as _install_mailbox_routes
 _install_mailbox_routes(app)  # Explicit VINDEX_MAILBOX_ENABLED=1 only; no startup mail processing.
 from shared.mailbox_ingress import install_lifecycle as _install_mailbox_lifecycle
@@ -864,6 +869,7 @@ if os.path.exists(BASE_DIR / "integrations" / "word_addin"):
 @app.on_event("startup")
 async def _warm_connections():
     """Pre-inicijalizuje Pinecone i OpenAI klijente da se izbegne cold-start kašnjenje."""
+    if os.getenv('VINDEX_BENI_OFFICE_ENABLED')=='1':return
     def _warm():
         try:
             from app.services.retrieve import _get_index, _get_embeddings, _get_client
@@ -882,6 +888,9 @@ async def _start_smart_intake_background_loops():
     IntakeWorker (claim/process/complete/fail/reap petlju) i durable event
     bus dispatch loop. Oba dele event loop sa HTTP serverom — nema zaseban
     proces u Fazi 0 (ADR-0002)."""
+    # A scoped office API must not activate global legacy agents/dispatchers.
+    # Its separately scoped intake worker is activated explicitly, not here.
+    if os.getenv('VINDEX_BENI_OFFICE_ENABLED')=='1':return
     try:
         from shared.intake_worker import start_worker
         from services.event_bus import start_dispatch_loop

@@ -219,10 +219,18 @@ def _wire_fake_supa(fake: FakeIntakeDB):
         chain.insert = MagicMock(side_effect=_insert)
         chain.upsert = MagicMock(side_effect=_upsert)
         chain.update = MagicMock(side_effect=_update)
+        def _not_like(field,pattern):
+            assert field=='storage_path' and pattern=='beni-office/%'
+            state['exclude_office']=True
+            return chain
+        chain.not_=chain
+        chain.like=MagicMock(side_effect=_not_like)
 
         def _execute():
             if name == "intake_jobs" and state["in_status"] is not None:
                 data = fake.select_stale_jobs(state["in_status"], state["lt_value"])
+                if state.get('exclude_office'):
+                    data=[r for r in data if not fake.jobs[r['id']]['storage_path'].startswith('beni-office/')]
             elif name == "events" and state.get("limit") is not None:
                 data = fake.select_undispatched_events(state["limit"])
             elif name == "intake_jobs" and "id" in state["filters"]:
@@ -240,6 +248,23 @@ def _wire_fake_supa(fake: FakeIntakeDB):
         return chain
     supa.table = MagicMock(side_effect=_table)
     return supa
+
+
+@pytest.mark.anyio
+async def test_legacy_reaper_leaves_protected_job_and_reaps_ordinary():
+    from shared import intake_queue as iq
+    fake=FakeIntakeDB();supa=_wire_fake_supa(fake)
+    with patch('shared.intake_queue._get_supa',return_value=supa):
+        ordinary=await iq.enqueue_job('dropzone','same','ordinary/object','actor')
+        protected=await iq.enqueue_job('api','same','beni-office/instance/object','actor')
+        for job in fake.jobs.values():
+            job['status']='preprocessing'
+            job['claimed_at']=(datetime.now(timezone.utc)-timedelta(seconds=600)).isoformat()
+        before=dict(fake.jobs[protected])
+        assert await iq.reap_stale_jobs(300)==1
+        assert fake.jobs[ordinary]['status']=='received'
+        assert fake.jobs[ordinary]['attempts']==1
+        assert fake.jobs[protected]==before
 
 
 @pytest.mark.anyio

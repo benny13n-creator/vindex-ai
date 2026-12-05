@@ -1,0 +1,98 @@
+"""Narrow S02 service test, reusing the existing owned Supabase launcher.
+
+No production settings, paid services, public artifacts, historical suite or
+provider transports. One disposable cycle; exact resources cleaned on failure.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+
+ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(ROOT/'scripts/r13_ci_lab'))
+from scripts.r13_ci_lab import runner as lab
+from scripts.r13_ci_lab.schema import baseline_statements
+
+
+def schema_sql(s,name,text):
+    """DDL-only diagnostic, before fixture content/credentials are created.
+
+    Keep the real psql transport failure as well as SQL ERROR; a disconnected
+    server is not necessarily an ERROR line and must not be treated as PASS.
+    """
+    lab.verify(s)
+    p=lab.compose(s,'exec','-T','db','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-q',data=text,check=False)
+    if p.returncode:
+        lab.save('s02-ddl-failure.json',{'source':name,'exit':p.returncode,
+            'ddl_only_diagnostic':lab.sanitized((p.stdout+p.stderr)[-3500:])})
+        # This phase precedes any synthetic document/user/token fixture.
+        lab.startup_diagnostics(s)
+        raise RuntimeError('S02_SCHEMA_DDL_FAILED')
+
+
+def run():
+    lab.preflight()
+    # Replace inherited historical-suite inventory with this execution's
+    # actual SQL list. No151/152/153 or historical acceptance is run here.
+    sources=[(label,text) for label,text in baseline_statements()]
+    lab.save('source.json',{'execution_sha':os.environ['GITHUB_SHA'],'head_sha':os.environ['R13_HEAD_SHA'],
+        'base_sha':os.environ['R13_BASE_SHA'],'suite':'S02 resources only',
+        'bootstrap':[{'source':label,'sha256':hashlib.sha256(text.encode()).hexdigest()} for label,text in sources],
+        'release_files':['156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql','160_beni_office_intake_queue.sql','161_beni_office_worker_reads.sql','162_beni_office_intake_results.sql','163_beni_office_transfer_outcomes.sql','164_beni_office_result_readback.sql','165_beni_office_delegation_provenance.sql'],
+        'new_spend':0,'historical_13_4':'NOT_CLAIMED','cloud_configuration':'NOT_VERIFIED'})
+    upstream=lab.download()
+    lab.run(['docker','pull','python:3.11-slim'],timeout=240)
+    ref=json.loads(lab.run(['docker','image','inspect','python:3.11-slim']).stdout)[0]['RepoDigests'][0]
+    dockerfile=lab.BASE/'Dockerfile.s02';text=(ROOT/'Dockerfile').read_text()
+    pin=next(p for p in (ROOT/'requirements-dev.txt').read_text().splitlines() if p.startswith('psycopg[binary]=='))
+    dockerfile.write_text(text.replace('FROM python:3.11-slim\n','FROM '+ref+'\n',1)+"\nRUN pip install --no-cache-dir '"+pin+"'\n"+
+        'ENV TIKTOKEN_CACHE_DIR=/opt/vindex-r13-tokenizer\n'+
+        'RUN python -c "import json,tiktoken; from tiktoken.load import read_file_cached; '+
+        "s=json.load(open('scripts/r13_ci_lab/sources.json'))['tokenizer']; "+
+        "read_file_cached(s['url'],s['sha256']); tiktoken.get_encoding(s['name'])"+'"\n')
+    lab.run(['docker','build','-f',str(dockerfile),'-t',lab.app_tag(),'--label','vindex.r13.run='+os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT'],'.'],timeout=1200)
+    s=lab.prepare(1,upstream)
+    try:
+        lab.compose(s,'pull','--quiet','db','auth','rest','storage','api-gw',timeout=600)
+        conf=json.loads(Path(s['compose']).read_text())
+        for svc in conf['services'].values():
+            svc['image']=json.loads(lab.run(['docker','image','inspect',svc['image']]).stdout)[0]['Id']
+        Path(s['compose']).write_text(json.dumps(conf))
+        lab.compose(s,'up','-d','--pull','never','db','auth','rest','storage','api-gw',timeout=300)
+        lab.verify(s);lab.ready(s)
+        for label,sql in baseline_statements():
+            try:lab.sql(s,sql)
+            except Exception:
+                lab.save('s02-bootstrap-source.json',{'source':label});raise
+        for name in ('156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql','160_beni_office_intake_queue.sql','161_beni_office_worker_reads.sql','162_beni_office_intake_results.sql','163_beni_office_transfer_outcomes.sql','164_beni_office_result_readback.sql','165_beni_office_delegation_provenance.sql'):
+            data=(ROOT/'migrations'/name).read_bytes();schema_sql(s,name,data.decode())
+            lab.save('s02-'+name+'.json',{'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)})
+        result=lab.compose(s,'run','--rm','--no-deps','app','python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=720)
+        # Export only prefixed, content-free structured outcomes.
+        for line in result.stdout.splitlines():
+            if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ','S02_PHASE_RESULT ','S02_API_START_FAILURE ','S02_API_CONTROL_DIAGNOSTIC ')):print(line,flush=True)
+        assert result.returncode==0,'S02_SERVICE_ACCEPTANCE_FAILED'
+        # Inspect only owned synthetic services. Never publish raw service
+        # logs (they may contain setup metadata). A zero application log is
+        # not used as proof about PostgreSQL/PostgREST/Storage telemetry.
+        logs=lab.compose(s,'logs','--no-color','db','rest','storage',check=False,timeout=30)
+        assert logs.returncode==0,'S02_LOG_OBSERVER_FAILED'
+        markers=['SINTETICKI TEST','SYNTHETIC-A.png','SYNTHETIC-B.png','LEAK_SENTINEL_PRIVATE_MODEL_OUTPUT','P 1234/2026','314159','271828']
+        counts={str(i):logs.stdout.count(marker)+logs.stderr.count(marker) for i,marker in enumerate(markers)}
+        print('S02_PHASE_RESULT '+json.dumps({'criterion':'S02-09_SERVICE_LOGS','observed_bytes':len(logs.stdout)+len(logs.stderr),
+            'content_marker_matches':sum(counts.values()),'outcome':'PASS' if not any(counts.values()) else 'FAIL'}),flush=True)
+        assert not any(counts.values()),'S02_CONTENT_FOUND_IN_SERVICE_LOG'
+    finally:
+        assert lab.cleanup(s),'S02_OWNED_CLEANUP_FAILED'
+
+
+if __name__=='__main__':
+    try:run()
+    except Exception as exc:
+        print('S02_RUNNER_FAILURE '+json.dumps({'type':type(exc).__name__}),flush=True)
+        code=1
+    else:code=0
+    for p in sorted(lab.RESULTS.glob('*.json')):
+        print('S02_LAB_EVIDENCE '+json.dumps({'file':p.name,'data':json.loads(p.read_text())}),flush=True)
+    raise SystemExit(code)

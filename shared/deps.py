@@ -101,6 +101,9 @@ def _baza_zabranjena() -> None:
 def _get_supa() -> SupabaseClient:
     global _supa
     _baza_zabranjena()
+    from shared.office_instance import scoped_client
+    office_client=scoped_client()
+    if office_client is not None:return office_client
     if _supa is None:
         with _supa_lock:
             if _supa is None:

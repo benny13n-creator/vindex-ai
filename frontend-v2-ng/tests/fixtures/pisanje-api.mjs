@@ -562,8 +562,10 @@ export function rokoviRuta(korisnici, kuke = {}) {
  * k.poslovi[id] = {id, ime, status, attempts, predmet_id, dokument, entiteti, provera}. Test pomera stanje
  * preko kuke.napreduj(posao, brojCitanja) koja se poziva pri svakom GET-u. kuke.pre(put + ":" + metod).
  * Finalize: samo sopstven predmet; pre razrešenog pregleda 409; NE menja polja predmeta. */
+// receiptV1 opts current intake tests into actor-bound receipt identity.
+// Legacy fixtures retain hash identity; receipt replay requires identical bytes.
 import { createHash } from "node:crypto";
-function delovi(sirovo, tip) {
+function delovi(sirovo, tip, svaPolja = false) {
   const m = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(tip || "");
   if (!m) return [];
   const granica = "--" + (m[1] || m[2]);
@@ -573,7 +575,7 @@ function delovi(sirovo, tip) {
     const f = /filename="([^"]*)"/.exec(zaglavlje), n = /name="([^"]*)"/.exec(zaglavlje);
     // Telo je pročitano kao latin1 (bajt = znak, za heš sadržaja); ime fajla je UTF-8 kao kod pravog servera.
     return { polje: n ? n[1] : "", ime: f ? Buffer.from(f[1], "latin1").toString("utf8") : null, sadrzaj };
-  }).filter(x => x.polje === "files" && x.ime !== null);
+  }).filter(x => svaPolja || (x.polje === "files" && x.ime !== null));
 }
 export function prijemRuta(korisnici, kuke = {}) {
   return async (req, url, res) => {
@@ -586,18 +588,26 @@ export function prijemRuta(korisnici, kuke = {}) {
     if (!k) { json(res, 401, { detail: "Unauthorized" }); return true; }
     k.poslovi = k.poslovi || {};
     if (p === "/api/smart-intake/documents" && req.method === "POST") {
-      const fajlovi = delovi(sirovo, req.headers["content-type"]);
-      (kuke.upisano || (() => {}))(p, { fajlova: fajlovi.length, imena: fajlovi.map(f => f.ime), kljuc: req.headers["idempotency-key"] || null });
-      const rezultati = fajlovi.map(f => {
-        if (!/\.(pdf|docx|txt|jpe?g|png)$/i.test(f.ime)) return { filename: f.ime, ok: false, greska: "Nepodržan format fajla. Podržano: PDF, DOCX, TXT, JPG, PNG." };
+      const deloviT = delovi(sirovo, req.headers["content-type"], true);
+      const fajlovi = deloviT.filter(x => x.polje === "files" && x.ime !== null);
+      const receipts = deloviT.filter(x => x.polje === "receipt_ids").map(x => x.sadrzaj);
+      if (kuke.receiptV1 && (receipts.length !== fajlovi.length || receipts.some(x => !/^[0-9a-f-]{36}$/.test(x)))) {
+        json(res, 422, { detail: "Invalid receipt identities" }); return true;
+      }
+      (kuke.upisano || (() => {}))(p, { fajlova: fajlovi.length, imena: fajlovi.map(f => f.ime), receipts, kljuc: req.headers["idempotency-key"] || null });
+      const rezultati = fajlovi.map((f, index) => {
+        const receipt = kuke.receiptV1 ? { receipt_id: receipts[index], ishod: "prihvaceno" } : {};
+        if (!/\.(pdf|docx|txt|jpe?g|png)$/i.test(f.ime)) return { filename: f.ime, ...receipt, ishod: "odbijeno", ok: false, greska: "Nepodrzan format fajla. Podrzano: PDF, DOCX, TXT, JPG, PNG." };
         const h = k.id + ":" + createHash("sha256").update(f.sadrzaj, "latin1").digest("hex");
-        const postojeci = Object.values(k.poslovi).find(x => x.kljuc === h);
-        if (postojeci) return { filename: f.ime, ok: true, job_id: postojeci.id, already_submitted: true };
+        const key = kuke.receiptV1 ? k.id + ":" + receipts[index] : h;
+        const postojeci = Object.values(k.poslovi).find(x => x.kljuc === key);
+        if (postojeci && postojeci.hash !== h) return { filename: f.ime, ...receipt, ishod: "odbijeno", ok: false, greska: "Receipt content conflict" };
+        if (postojeci) return { filename: f.ime, ...receipt, ok: true, job_id: postojeci.id, already_submitted: true };
         const id = (kuke.idPosla || (() => crypto.randomUUID()))();
-        k.poslovi[id] = { id, ime: f.ime, kljuc: h, status: "received", attempts: 0, predmet_id: null, citanja: 0, dokument: null, entiteti: [], provera: null };
-        return { filename: f.ime, ok: true, job_id: id };
+        k.poslovi[id] = { id, ime: f.ime, kljuc: key, hash: h, receipt_id: receipts[index] || null, status: "received", attempts: 0, predmet_id: null, citanja: 0, dokument: null, entiteti: [], provera: null };
+        return { filename: f.ime, ...receipt, ok: true, job_id: id };
       });
-      json(res, 202, { rezultati, ukupno: fajlovi.length, nastavlja: false, preostali_fajlovi: [] }); return true;
+      json(res, 202, { ...(kuke.receiptV1 ? { idempotency_mode: "receipt_v1" } : {}), rezultati, ukupno: fajlovi.length, nastavlja: false, preostali_fajlovi: [] }); return true;
     }
     const mj = /^\/api\/smart-intake\/jobs\/([^/]+)(\/finalize|\/review\/resolve|\/review\/reject)?$/.exec(p);
     if (mj) {

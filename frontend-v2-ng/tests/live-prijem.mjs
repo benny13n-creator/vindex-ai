@@ -39,11 +39,12 @@ const DO_PREGLEDA = (posao, n) => {   // stvarna stanja baze, korak po korak (sa
 };
 
 const browser = await chromium.launch();
+const otvoreniScenariji = new Set();
 const konzola = [], sviSpoljni = [], sviZahtevi = [];
 async function scenario(kuke = {}, { token = TA, korisnik = "kA", w = 1440, h = 900 } = {}) {
   const A = napraviPredmete("kA", 2), B = napraviPredmete("kB", 1);
   const KOR = { [TA]: { id: "kA", predmeti: A }, [TB]: { id: "kB", predmeti: B } };
-  const f = await pokreniFixture(kombinuj(prijemRuta(KOR, { napreduj: DO_PREGLEDA, ...kuke }), predmetiRuta(KOR), predmetDetaljRuta(KOR, {})));
+  const f = await pokreniFixture(kombinuj(prijemRuta(KOR, { receiptV1: true, napreduj: DO_PREGLEDA, ...kuke }), predmetiRuta(KOR), predmetDetaljRuta(KOR, {})));
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
   const spoljni = [];
   await ctx.route("**/*", r => { const u = new URL(r.request().url()); if (u.hostname === "127.0.0.1") return r.continue(); spoljni.push(u.href); return r.abort(); });
@@ -61,7 +62,13 @@ async function scenario(kuke = {}, { token = TA, korisnik = "kA", w = 1440, h = 
   await cekaj(p, () => document.getElementById("predmet-naslov").textContent.length > 0 && !document.getElementById("odeljak-prijem").hidden);
   const drugi = await ctx.newPage();
   await drugi.goto(`http://127.0.0.1:${f.port}/src/tokens.css`);
-  return { f, KOR, A, ctx, p, drugi, spoljni, async zatvori() { sviZahtevi.push(...f.zahtevi); sviSpoljni.push(...spoljni); await ctx.close(); await f.zatvori(); } };
+  const scenarioState = { f, KOR, A, ctx, p, drugi, spoljni, async zatvori() {
+    if (!otvoreniScenariji.delete(scenarioState)) return;
+    sviZahtevi.push(...f.zahtevi); sviSpoljni.push(...spoljni);
+    try { await ctx.close(); } finally { await f.zatvori(); }
+  } };
+  otvoreniScenariji.add(scenarioState);
+  return scenarioState;
 }
 const postavi = (s, v) => s.drugi.evaluate(([k, v]) => { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }, [KLJUC, v]);
 const ekran = (p) => p.evaluate(() => {
@@ -83,6 +90,7 @@ const fetchova = (p, k) => p.evaluate((k) => window.__prFetch[k] || 0, k);
 async function otpremi(p, fajl = PDF) { await p.setInputFiles("#pd-fajlovi", Array.isArray(fajl) ? fajl : [fajl]); await p.click("#pd-otpremi"); }
 const naStanju = (p, kod) => cekaj(p, (kod) => [...document.querySelectorAll("#pd-poslovi .intake__state")].some(x => x.dataset.stanje === kod), kod, 20000);
 
+try {
 // ── A: tok do pregleda, stvarna stanja ───────────────────────────────────
 {
   const tela = [], videna = [];
@@ -92,7 +100,7 @@ const naStanju = (p, kod) => cekaj(p, (kod) => [...document.querySelectorAll("#p
   await naStanju(s.p, "awaiting_review");
   const e = await ekran(s.p);
   const t = (tela.find(x => x[0] === "/api/smart-intake/documents") || [])[1] || {};
-  zapisi("A.otpremanje", "multipart sa jednim fajlom; ključ zahteva poslat (server ga za otpremanje ne koristi)", t.fajlova === 1 && t.imena[0] === "sken <b>tužbe</b>.pdf" && /^[0-9a-f-]{36}$/.test(t.kljuc || ""), JSON.stringify(t));
+  zapisi("A.otpremanje", "multipart sa jednim fajlom; ključ zahteva poslat (server ga za otpremanje ne koristi)", t.receipts.length === 1 && /^[0-9a-f-]{36}$/.test(t.receipts[0]) && t.fajlova === 1 && t.imena[0] === "sken <b>tužbe</b>.pdf" && /^[0-9a-f-]{36}$/.test(t.kljuc || ""), JSON.stringify(t));
   zapisi("A.stanja", "prikazana su STVARNA stanja servera redom, bez izmišljenih procenata", videna.join(",").startsWith("received,preprocessing,classifying,extracting,awaiting_review") && !/\d+ ?%(?! *$)/.test(e.poslovi[0].stanje), videna.join(","));
   zapisi("A.pregled", "„Čeka vaš pregled“; vrsta sa pouzdanošću; OCR naveden", e.poslovi[0].stanje === "Čeka vaš pregled" && /Ostalo \(pouzdanost 50%\) · tekst pročitan OCR-om/.test(e.poslovi[0].tekst), e.poslovi[0].tekst.slice(0, 160));
   zapisi("A.polja", "pouzdan podatak bez oznake; nesiguran „proverite“; odsutan „nije pronađeno“ (ne prazan)", e.poslovi[0].polja.some(x => /^case_number=P 1234\/2026 · pouzdanost 95%$/.test(x)) && e.poslovi[0].polja.some(x => /^plaintiff=.*pouzdanost 60% · proverite/.test(x)) && e.poslovi[0].polja.some(x => /^amount=nije pronađeno · proverite/.test(x)), e.poslovi[0].polja.join(" | "));
@@ -121,7 +129,7 @@ const naStanju = (p, kod) => cekaj(p, (kod) => [...document.querySelectorAll("#p
   await cekaj(s.p, (n) => true, null, 50);
   await s.p.waitForTimeout(400);
   zapisi("B.prikacivanje", "predmet je ponovo pročitan (lista dokumenata se osvežava)", zahtevi(s, new RegExp(`^/api/predmeti/${s.A[0].id}$`), "GET").length > detPre);
-  zapisi("B.prikacivanje", "nema dugmadi za pregled/prikačivanje posle prikačivanja", e2.poslovi[0].dugmad.length === 0, e2.poslovi[0].dugmad.join(","));
+  zapisi("B.prikacivanje", "nema dugmadi za pregled/prikačivanje posle prikačivanja", e2.poslovi[0].dugmad.every(b => b === "Preuzmi original"), e2.poslovi[0].dugmad.join(","));
   await s.zatvori();
 }
 // ── C: ostala stanja ────────────────────────────────────────────────────
@@ -144,14 +152,15 @@ for (const [naziv, napreduj, re] of [
   await otpremi(s.p);
   await naStanju(s.p, "awaiting_review");
   await otpremi(s.p, { ...PDF, name: "isti sadrzaj.pdf" });
-  await s.p.waitForTimeout(600);
+  await cekaj(s.p, () => document.querySelectorAll("#pd-poslovi .intake").length === 2);
   const e = await ekran(s.p);
-  zapisi("C.dedupe", "isti sadržaj: isti posao (bez duplikata u listi), uz objašnjenje", e.poslovi.length === 1, String(e.poslovi.length));
+  const jobs = Object.values(s.KOR[TA].poslovi);
+  zapisi("C.nova-dostava", "isti bajtovi, nova dostava: dva razlicita receipt-a i posla", e.poslovi.length === 2 && jobs.length === 2 && jobs[0].hash === jobs[1].hash && jobs[0].receipt_id !== jobs[1].receipt_id && jobs[0].id !== jobs[1].id, String(e.poslovi.length));
   await s.zatvori();
 }
 // ── D: greške i nepoznat ishod ──────────────────────────────────────────
 for (const [naziv, kuka, stanje, re] of [
-  ["429", { status: 429 }, "greska", /Previše otpremanja/], ["500", { status: 500 }, "nepoznato", /Ponovo otpremite iste fajlove/], ["prekid", { prekid: true }, "nepoznato", /Ishod otpremanja nije poznat/],
+  ["429", { status: 429 }, "greska", /Previše otpremanja/], ["500", { status: 500 }, "nepoznato", /Ishod prijema nije poznat/], ["prekid", { prekid: true }, "nepoznato", /Ishod prijema nije poznat/],
 ]) {
   const s = await scenario({ pre: (p) => p === "/api/smart-intake/documents:POST" ? kuka : null });
   await otpremi(s.p);
@@ -244,7 +253,7 @@ const SPREMAN = (p) => { if (!p.dokument) { p.status = "completed"; p.dokument =
   await cekaj(s.p, () => /Prikačeno ovom predmetu/.test(document.getElementById("pd-poslovi").innerText));
   e = await ekran(s.p);
   zapisi("H.nepotvrdjeno", "ponovljeno prikačivanje: tek tada „Dokument je prikačen“ i „Prikačeno ovom predmetu“",
-    /^uspeh:Dokument je prikačen predmetu/.test(e.poslovi[0].msg || "") && /Prikačeno ovom predmetu/.test(e.poslovi[0].tekst) && e.poslovi[0].dugmad.length === 0, e.poslovi[0].msg);
+    /^uspeh:Dokument je prikačen predmetu/.test(e.poslovi[0].msg || "") && /Prikačeno ovom predmetu/.test(e.poslovi[0].tekst) && e.poslovi[0].dugmad.every(b => b === "Preuzmi original"), e.poslovi[0].msg);
   await s.zatvori();
 }
 {
@@ -325,7 +334,10 @@ for (const [w, h] of [[390, 844], [1024, 768]]) {
   await s.zatvori();
 }
 
-await browser.close();
+} finally {
+  for (const s of [...otvoreniScenariji]) await s.zatvori();
+  await browser.close();
+}
 zapisi("izolacija", "nijedan zahtev van 127.0.0.1", sviSpoljni.length === 0, sviSpoljni.slice(0, 2).join());
 zapisi("izolacija", "nijedan zahtev ne nosi user_id", sviZahtevi.every(z => !/user_id/i.test(z.upit)));
 zapisi("izolacija", "nijedan DELETE", sviZahtevi.every(z => z.metod !== "DELETE"));

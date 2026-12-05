@@ -186,6 +186,7 @@ async def reap_stale_jobs(stale_after_seconds: int = 300) -> int:
         lambda: _get_supa().table("intake_jobs")
             .select("id, attempts, max_attempts")
             .in_("status", list(in_progress_statuses))
+            .not_.like("storage_path", "beni-office/%")
             .lt("claimed_at", threshold)
             .execute()
     )

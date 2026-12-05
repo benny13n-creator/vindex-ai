@@ -40,6 +40,12 @@ async def create_document(
     ocr_used: bool = False,
     suggested_filename: Optional[str] = None,
 ) -> str:
+    from shared.office_execution import current_source
+    if current_source() is not None:
+        from shared.office_results import write
+        return await write('document',{'document_type':document_type,'classification_confidence':classification_confidence,
+            'classification_method':classification_method,'ocr_confidence':ocr_confidence,'ocr_used':ocr_used,
+            'suggested_filename':suggested_filename},intake_job_id)
     supa = _get_supa()
     res = await asyncio.to_thread(
         lambda: supa.table("intake_documents").insert({
@@ -61,6 +67,10 @@ async def insert_entities(document_id: str, entities: list[dict]) -> list[dict]:
     """Bulk insert Confidence Graph redova. Vraća redove sa dodeljenim id-
     jevima (potrebno da review queue zna tačno koji entity_id treba da se
     ispravi)."""
+    from shared.office_execution import current_source
+    if current_source() is not None:
+        from shared.office_results import write
+        return await write('entities',{'document_id':document_id,'entities':entities})
     if not entities:
         return []
     supa = _get_supa()
@@ -81,6 +91,10 @@ async def create_review_queue_entry(
     reason: str,
     low_confidence_fields: list[str],
 ) -> None:
+    from shared.office_execution import current_source
+    if current_source() is not None:
+        from shared.office_results import write
+        return await write('review',{'document_id':document_id,'reason':reason,'low_confidence_fields':low_confidence_fields},intake_job_id)
     supa = _get_supa()
     await asyncio.to_thread(
         lambda: supa.table("intake_review_queue").insert({
@@ -142,6 +156,14 @@ async def write_processing_outcome(
     Bez njega bi više segmenata jednog posla pisalo nerazlučive
     processing_outcomes redove pod istim intake_job_id (isti job_id, nema
     document_id kolone ovde) — segment_id je jedina stvar koja ih razdvaja."""
+    from shared.office_execution import current_source
+    if current_source() is not None:
+        if user_corrected or fields_corrected or correction_reason or error_source or segment_id:
+            from shared.office_instance import OfficeDenied
+            raise OfficeDenied('OFFICE_RESULT_MUTATION_NOT_ALLOWED')
+        from shared.office_results import write
+        return await write('outcome',{'document_type':document_type,'ocr_confidence':ocr_confidence,
+            'entity_confidence':entity_confidence,'processing_time_ms':processing_time_ms},intake_job_id)
     if error_source is not None and error_source not in ERROR_SOURCES:
         logger.warning("[INTAKE_DOCUMENTS] nepoznat error_source '%s' za job=%s — odbačen", error_source, intake_job_id[:8])
         error_source = None
@@ -174,6 +196,8 @@ async def has_processing_outcome(intake_job_id: str) -> bool:
     normalni put). Program Intake Sprint 001 (2026-08-04) — korišćeno da
     razlikuje "posao je gotov" od "posao je pao usred obrade", jer sama
     provera "da li dokument postoji" (get_job_result) to ne razlikuje."""
+    from shared.office_execution import read_guard
+    await asyncio.to_thread(read_guard,intake_job_id)
     supa = _get_supa()
     res = await asyncio.to_thread(
         lambda: supa.table("intake_processing_outcomes").select("intake_job_id").eq("intake_job_id", intake_job_id).maybe_single().execute()
@@ -189,6 +213,10 @@ async def delete_partial_document(document_id: str, intake_job_id: str) -> None:
     brisanja poštuje FK (extracted_entities i intake_review_queue
     referenciraju intake_documents bez ON DELETE CASCADE — migracija
     074_intake_phase1a.sql) — deca pre roditelja."""
+    from shared.office_execution import current_source
+    if current_source() is not None:
+        from shared.office_results import write
+        return await write('delete_partial',{'document_id':document_id},intake_job_id)
     supa = _get_supa()
     await asyncio.to_thread(lambda: supa.table("extracted_entities").delete().eq("document_id", document_id).execute())
     await asyncio.to_thread(lambda: supa.table("intake_review_queue").delete().eq("document_id", document_id).execute())
@@ -200,6 +228,8 @@ async def get_job_result(intake_job_id: str) -> dict:
     """Vraća sve što UI treba da prikaže za jedan posao — dokument,
     entiteti (Confidence Graph), i da li čeka review. Jedan pogled, ne
     3 zasebna poziva sa frontenda."""
+    from shared.office_execution import read_guard
+    await asyncio.to_thread(read_guard,intake_job_id)
     supa = _get_supa()
 
     # NAPOMENA: instalirana verzija postgrest-py (2.28.3) vraća goli None iz

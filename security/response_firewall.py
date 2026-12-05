@@ -238,6 +238,8 @@ def _ledger_dozvoljen() -> bool:
     samo upis u tuđu, živu bazu.
     """
     import os
+    from shared.ai_provenance import processing_active,processing_audit_allowed
+    if processing_active() and not processing_audit_allowed(os.environ.get('SUPABASE_URL','')):return False
     return not os.getenv("PYTEST_CURRENT_TEST")
 
 
