@@ -22,7 +22,7 @@ def schema_sql(s,name,text):
     server is not necessarily an ERROR line and must not be treated as PASS.
     """
     lab.verify(s)
-    p=lab.compose(s,'exec','-T','db','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-q',data=text,check=False)
+    p=lab.compose(s,'exec','-T','db','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','--echo-errors','-q',data=text,check=False)
     if p.returncode:
         lab.save('s02-ddl-failure.json',{'source':name,'exit':p.returncode,
             'ddl_only_diagnostic':lab.sanitized((p.stdout+p.stderr)[-3500:])})

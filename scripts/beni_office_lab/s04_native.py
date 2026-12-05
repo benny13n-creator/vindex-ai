@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import psycopg
 from psycopg import sql
@@ -18,7 +18,8 @@ from scripts.beni_office_lab.resources import seed, ROOT
 SOURCE = ROOT / 'migrations/166_beni_office_mailbox_admission.sql'
 
 
-def qualify(runtime, *, preexisting_membership=True):
+def qualify(runtime, *, preexisting_membership=True, source_sql=None):
+    candidate=source_sql if source_sql is not None else SOURCE.read_text(encoding="utf-8")
     proof = {}
     with cluster(runtime) as (c, db, temp):
         baseline(c)
@@ -28,7 +29,7 @@ def qualify(runtime, *, preexisting_membership=True):
         before = c.execute('SELECT md5(prosrc) FROM pg_proc WHERE oid=\'public.beni_office_operation(jsonb)\'::regprocedure').fetchone()[0]
         c.execute('BEGIN; GRANT EXECUTE ON FUNCTION public.beni_office_operation(jsonb) TO PUBLIC')
         try:
-            c.execute(SOURCE.read_text(encoding='utf-8'))
+            c.execute(candidate)
         except psycopg.errors.RaiseException:
             c.execute('ROLLBACK')
         else:
@@ -37,7 +38,7 @@ def qualify(runtime, *, preexisting_membership=True):
         assert before == c.execute("SELECT md5(prosrc) FROM pg_proc WHERE oid='public.beni_office_operation(jsonb)'::regprocedure").fetchone()[0]
         proof['unknown_predecessor_acl'] = 'REFUSED_WITHOUT_DDL'
         if preexisting_membership:c.execute('GRANT beni_office_store TO postgres')
-        c.execute(SOURCE.read_text(encoding='utf-8'))
+        c.execute(candidate)
         assert c.execute("SELECT EXISTS(SELECT FROM pg_auth_members WHERE roleid='beni_office_store'::regrole AND member='postgres'::regrole)").fetchone()[0] is preexisting_membership
         if preexisting_membership:c.execute('REVOKE beni_office_store FROM postgres')
         proof['operator_membership_restored']='PASS'
@@ -157,15 +158,30 @@ def qualify(runtime, *, preexisting_membership=True):
         status=call('A','status',{'id':bounded['id'],'actor_id':users['A'],'matter_id':rows['A']['matter_id']})
         assert status['attempts']==3 and status['last_issue']=='attempt_limit' and not status['result_available']
         proof['bounded_failures_survive_fresh_rpc_connections']='PASS'
+        independent=call('A','grant',admission('A',connections['A2'],occurrence='office-mandate-revoke'))
+        mid=str(UUID(hashlib.md5(('mailbox-mandate:'+independent['id']).encode(),usedforsecurity=False).hexdigest()))
+        controls['A'].rpc('beni_office_mandate',{'action':'revoke','a':{'id':mid,'expected_revision':1}}).execute()
+        assert c.execute('SELECT active FROM beni_office_mailbox_grants WHERE id=%s',(independent['id'],)).fetchone()[0]
+        try:
+            call('A','lease',{'id':independent['id'],'revision':1,'lease_owner':str(uuid4())})
+        except psycopg.errors.InsufficientPrivilege:
+            pass
+        else:raise AssertionError('S04_OFFICE_MANDATE_REVOKED_CONTENT_LEASE')
+        proof['independent_office_mandate_revoke_before_content']='PASS'
+
         return {'outcome': 'PASS', 'native_scenarios': proof, 'postgres_version': c.execute('SELECT version()').fetchone()[0],
-                'sql_bytes': len(SOURCE.read_bytes()), 'sql_sha256': hashlib.sha256(SOURCE.read_bytes()).hexdigest(),
+                'sql_bytes': len(candidate.encode()), 'sql_sha256': hashlib.sha256(candidate.encode()).hexdigest(),
                 'real_auth_http_storage_gmail': 'NOT_CLAIMED', 'new_spend': 0}
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(); parser.add_argument('--runtime', required=True); parser.add_argument('--evidence', required=True)
-    args = parser.parse_args(); result = qualify(args.runtime)
-    without = qualify(args.runtime+'-without-membership',preexisting_membership=False)
+    parser.add_argument('--baseline-ref')
+    args = parser.parse_args()
+    from scripts.beni_office_lab.release_schema import git
+    candidate=git('show',args.baseline_ref+':migrations/166_beni_office_mailbox_admission.sql').decode() if args.baseline_ref else None
+    result = qualify(args.runtime,source_sql=candidate)
+    without = qualify(args.runtime+'-without-membership',preexisting_membership=False,source_sql=candidate)
     assert without['outcome']=='PASS'
     result['operator_membership_paths']={'preexisting':'PASS','temporarily_added_then_removed':'PASS'}
     path = Path(args.evidence); path.parent.mkdir(parents=True, exist_ok=True)

@@ -51,7 +51,7 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
                     raw_sha256=hashlib.sha256(b'NOT MIME' if name=='invalid' else raw).hexdigest(),content_sha256=hashlib.sha256(plain).hexdigest(),mime_type='image/png',classification='SYNTHETIC')
                 manifest[ref]=entry;fixtures[name]={'ref':ref,'entry':entry}
             if label=='A':
-                for name,changes in [('conflict',{'raw_sha256':'f'*64}),('restricted',{'actor_id':rows['A']['member_id'],'matter_id':row['second_matter_id']}),('second',{'connection_id':second,'occurrence_id':'Asecond'})]:
+                for name,changes in [('conflict',{'raw_sha256':'f'*64}),('wrong_matter',{'matter_id':row['second_matter_id']}),('restricted',{'actor_id':rows['A']['member_id'],'matter_id':row['second_matter_id']}),('second',{'connection_id':second,'occurrence_id':'Asecond'})]:
                     ref=str(uuid4());entry={**fixtures['event1']['entry'],**changes};manifest[ref]=entry;fixtures[name]={'ref':ref,'entry':entry}
             counter=temp/(label+'-counter.json');counter.write_text(json.dumps({'history':0,'raw':0}))
             wire={'messages':{label+name:base64.urlsafe_b64encode(b'NOT MIME' if name=='invalid' else raw).decode() for name in names},'counter':str(counter),
@@ -91,6 +91,9 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
         proof['db_commit_before_confirmation']='PASS'
         conflict=request('A','POST','/api/beni/office/mailboxes/references/'+data['A']['conflict']['ref']+'/authorize')
         assert conflict.status_code==409,'S04_REPLAY_CONFLICT_NOT_VISIBLE'
+        wrong=request('A','POST','/api/beni/office/mailboxes/references/'+data['A']['wrong_matter']['ref']+'/authorize')
+        assert wrong.status_code==409,'S04_EVENT_MOVED_TO_OTHER_MATTER'
+        assert str(c.execute('SELECT matter_id FROM beni_office_mailbox_grants WHERE id=%s',(first['id'],)).fetchone()[0])==rows['A']['matter_id']
         # Reset the wire barrier, restart a genuinely new API process. The old
         # controller is terminated by the owned API context before replacement.
         extra,path,counter=configs['A'];wire=json.loads(path.read_text());wire['hold_received']=False;path.write_text(json.dumps(wire))
