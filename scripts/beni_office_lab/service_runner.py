@@ -15,14 +15,14 @@ from scripts.r13_ci_lab import runner as lab
 from scripts.r13_ci_lab.schema import baseline_statements
 
 
-def schema_sql(s,name,text):
+def schema_sql(s,name,text,*,operator="postgres"):
     """DDL-only diagnostic, before fixture content/credentials are created.
 
     Keep the real psql transport failure as well as SQL ERROR; a disconnected
     server is not necessarily an ERROR line and must not be treated as PASS.
     """
     lab.verify(s)
-    p=lab.compose(s,'exec','-T','db','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-q',data=text,check=False)
+    p=lab.compose(s,'exec','-T','db','psql','-U',operator,'-d','postgres','-v','ON_ERROR_STOP=1','--echo-errors','-q',data=text,check=False)
     if p.returncode:
         lab.save('s02-ddl-failure.json',{'source':name,'exit':p.returncode,
             'ddl_only_diagnostic':lab.sanitized((p.stdout+p.stderr)[-3500:])})
@@ -37,10 +37,16 @@ def run():
     # actual SQL list. No151/152/153 or historical acceptance is run here.
     sources=[(label,text) for label,text in baseline_statements()]
     lab.save('source.json',{'execution_sha':os.environ['GITHUB_SHA'],'head_sha':os.environ['R13_HEAD_SHA'],
-        'base_sha':os.environ['R13_BASE_SHA'],'suite':'S03 durable recovery' if os.environ.get('R13_S03')=='1' else 'S02 resources only',
+        'base_sha':os.environ['R13_BASE_SHA'],'suite':('S04 scoped mailbox admission' if os.environ.get('R13_S04')=='1' else 'S03 durable recovery') if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else 'S02 resources only',
         'bootstrap':[{'source':label,'sha256':hashlib.sha256(text.encode()).hexdigest()} for label,text in sources],
         'release_files':['156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql','160_beni_office_intake_queue.sql','161_beni_office_worker_reads.sql','162_beni_office_intake_results.sql','163_beni_office_transfer_outcomes.sql','164_beni_office_result_readback.sql','165_beni_office_delegation_provenance.sql'],
         'new_spend':0,'historical_13_4':'NOT_CLAIMED','cloud_configuration':'NOT_VERIFIED'})
+    if os.environ.get('R13_S04')=='1':
+        lab.save('S04-additive-schema.json',{'files':[
+            {'path':'migrations/'+name,'bytes':len((ROOT/'migrations'/name).read_bytes()),
+             'sha256':hashlib.sha256((ROOT/'migrations'/name).read_bytes()).hexdigest()}
+            for name in ('154_beni_mailbox_connections.sql','166_beni_office_mailbox_admission.sql')],
+            'old156_165_unchanged':True,'production_applied':False})
     upstream=lab.download()
     lab.run(['docker','pull','python:3.11-slim'],timeout=240)
     ref=json.loads(lab.run(['docker','image','inspect','python:3.11-slim']).stdout)[0]['RepoDigests'][0]
@@ -51,7 +57,7 @@ def run():
         'RUN python -c "import json,tiktoken; from tiktoken.load import read_file_cached; '+
         "s=json.load(open('scripts/r13_ci_lab/sources.json'))['tokenizer']; "+
         "read_file_cached(s['url'],s['sha256']); tiktoken.get_encoding(s['name'])"+'"\n')
-    if os.environ.get('R13_S03')=='1':
+    if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1'):
         # Reuse the existing pinned browser in a separate TEST-image venv.
         # Production Dockerfile/dependencies and host installs stay unchanged.
         with dockerfile.open('a') as file:
@@ -73,26 +79,40 @@ def run():
             try:lab.sql(s,sql)
             except Exception:
                 lab.save('s02-bootstrap-source.json',{'source':label});raise
+        if os.environ.get('R13_S04')=='1':
+            schema_sql(s,'154_beni_mailbox_connections.sql',(ROOT/'migrations/154_beni_mailbox_connections.sql').read_text())
         for name in ('156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql','160_beni_office_intake_queue.sql','161_beni_office_worker_reads.sql','162_beni_office_intake_results.sql','163_beni_office_transfer_outcomes.sql','164_beni_office_result_readback.sql','165_beni_office_delegation_provenance.sql'):
             data=(ROOT/'migrations'/name).read_bytes();schema_sql(s,name,data.decode())
             lab.save('s02-'+name+'.json',{'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)})
-        if os.environ.get('R13_S03')=='1':
+        if os.environ.get('R13_S04')=='1':
+            # Owned LAB metadata only, before any users/tokens/content fixture.
+            diagnostic=lab.compose(s,'exec','-T','db','psql','-U','postgres','-d','postgres','-At','-c',
+                "SELECT jsonb_build_object('operator_is_postgres',current_user='postgres','lab_ddl_owner_available',EXISTS(SELECT FROM pg_roles WHERE rolname='supabase_admin' AND rolsuper AND rolcanlogin), 'explicit_store_member',EXISTS(SELECT FROM pg_auth_members WHERE roleid='beni_office_store'::regrole AND member=current_user::regrole), 'mailbox_schema_present',to_regclass('public.beni_mailbox_connections') IS NOT NULL,'s04_absent',to_regclass('public.beni_office_mailbox_grants') IS NULL,'predecessors',(SELECT jsonb_object_agg(proname,md5(prosrc)) FROM pg_proc WHERE oid IN(to_regprocedure('public.beni_office_allowed(uuid,text,text)'),to_regprocedure('public.beni_office_operation(jsonb)'),to_regprocedure('public.beni_office_actor(uuid,uuid)'))))")
+            metadata=json.loads(diagnostic.stdout.strip());lab.save('S04-before166.json',metadata)
+            assert metadata['lab_ddl_owner_available'],'S04_AUTHORIZED_LAB_DDL_OWNER_UNAVAILABLE'
+            schema_sql(s,'166_beni_office_mailbox_admission.sql',(ROOT/'migrations/166_beni_office_mailbox_admission.sql').read_text(),operator='supabase_admin')
+            # Explicit READ-ONLY LAB observer, never an application identity.
+            # This grant is outside the proposed production SQL166.
+            schema_sql(s,'S04-owned-observer','GRANT SELECT ON public.beni_office_mailbox_grants TO postgres;',operator='supabase_admin')
+            lab.save('S04-DDL-operator.json',{'operator':'existing owned LAB supabase_admin, DDL only','runtime_operator_changed':False,'new_login_or_role':False,'production_operator':'NOT_QUALIFIED','lab_observer':'postgres: SELECT synthetic grant metadata only; outside SQL166'})
+        if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1'):
             owner=(Path(s['folder'])/'control').stat()
             assert owner.st_uid==os.getuid(),'S03_CONTROL_OWNER_MISMATCH'
             lab.save('S03-producer-ownership.json',{'producer_uid':os.getuid(),'producer_gid':os.getgid(),
                 'control_owner_uid':owner.st_uid,'scope':'new one-shot producer and its future files only',
                 'existing_app_identity_changed':False,'database_role_changed':False,'old_denied_file_accessed':False})
-        result=lab.compose(s,'run','--rm','--no-deps',*(['--user',str(os.getuid())+':'+str(os.getgid())] if os.environ.get('R13_S03')=='1' else []),'app',*(['env','VINDEX_S03_QUALIFICATION=1'] if os.environ.get('R13_S03')=='1' else []),'python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=720)
+        result=lab.compose(s,'run','--rm','--no-deps',*(['--user',str(os.getuid())+':'+str(os.getgid())] if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else []),'app',*(['env','VINDEX_S04_QUALIFICATION=1' if os.environ.get('R13_S04')=='1' else 'VINDEX_S03_QUALIFICATION=1'] if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else []),'python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=720)
         # Export only prefixed, content-free structured outcomes.
         for line in result.stdout.splitlines():
-            if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ','S02_PHASE_RESULT ','S02_API_START_FAILURE ','S02_API_CONTROL_DIAGNOSTIC ','S03_PHASE_RESULT ')):print(line,flush=True)
-        if os.environ.get('R13_S03')=='1':
-            output=Path(s['folder'])/'control'/'s03-output'
+            if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ','S02_PHASE_RESULT ','S02_API_START_FAILURE ','S02_API_CONTROL_DIAGNOSTIC ','S03_PHASE_RESULT ','S04_LAB_RPC_DIAGNOSTIC ')):print(line,flush=True)
+        if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1'):
+            prefix='S04' if os.environ.get('R13_S04')=='1' else 'S03'
+            output=Path(s['folder'])/'control'/(prefix.lower()+'-output')
             for name in ('result-desktop.png','result-390.png','failure.png','browser-proof.json'):
                 source=output/name
                 if source.exists():
                     assert not source.is_symlink() and source.stat().st_size<10000000 and source.stat().st_uid==os.getuid()
-                    (lab.RESULTS/('S03-'+name)).write_bytes(source.read_bytes())
+                    (lab.RESULTS/(prefix+'-'+name)).write_bytes(source.read_bytes())
         assert result.returncode==0,'S02_SERVICE_ACCEPTANCE_FAILED'
         # Inspect only owned synthetic services. Never publish raw service
         # logs (they may contain setup metadata). A zero application log is

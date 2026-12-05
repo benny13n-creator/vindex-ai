@@ -23,6 +23,7 @@ if config.get('complete'):
     os.environ['OPENAI_API_KEY']='s02-local-no-value'
     if config.get('model_base'):os.environ['OPENAI_BASE_URL']=config['model_base']
 if config.get('lease_seconds'):os.environ['VINDEX_BENI_OFFICE_LEASE_SECONDS']=str(config['lease_seconds'])
+if config.get('mailbox_enabled'):os.environ['VINDEX_BENI_OFFICE_MAILBOX_ENABLED']='1'
 if config.get('cloud_transport'):
     from shared.office_destination import CONFIG,OPENAI_DESTINATION
     if config.get('cloud_configured'):os.environ[CONFIG]=OPENAI_DESTINATION

@@ -7,6 +7,7 @@ The durable intake link is published BEFORE the existing upload can enqueue.
 """
 from __future__ import annotations
 import asyncio
+import base64
 import hashlib
 import io
 import json
@@ -155,7 +156,16 @@ def normalize(raw):
         for part in message.walk():
             if part.defects:raise ValueError()
             if part.is_multipart():continue
-            payload=part.get_payload(decode=True) or b'';name=part.get_filename()
+            if str(part.get('Content-Transfer-Encoding','')).strip().lower()=='base64':
+                encoded=part.get_payload().encode('ascii')
+                # MIME permits folding whitespace. Remove only that whitespace;
+                # reject corrupt symbols/padding rather than repair the source.
+                encoded=encoded.translate(None,b' \t\r\n')
+                payload=base64.b64decode(encoded,validate=True)
+            else:payload=part.get_payload(decode=True) or b''
+            name=part.get_filename()
+            # Other decoders may record defects only during payload access.
+            if part.defects:raise ValueError()
             if name:files.append((name,payload,part.get_content_type()))
             elif part.get_content_type()=='text/plain':body+=payload.decode(part.get_content_charset() or 'utf-8',errors='strict')
         if not 1<=len(files)<=20 or not body.strip() or len(body)>10000:raise ValueError()

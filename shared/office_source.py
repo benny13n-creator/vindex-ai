@@ -13,6 +13,7 @@ class OfficeSource:
     revision:int
     purpose:str='document_preparation'
     lease_revision:int|None=None
+    mailbox:bool=False
 
     def __post_init__(self):
         UUID(self.source_id);UUID(self.mandate_id)
@@ -22,6 +23,9 @@ class OfficeSource:
 
     def check(self,operation,destination):
         if os.environ.get('VINDEX_BENI_OFFICE_ENABLED')!='1':raise OfficeDenied('OFFICE_DISABLED')
+        if self.mailbox:
+            from shared.office_mailbox import enabled
+            if not enabled():raise OfficeDenied('OFFICE_MAILBOX_DISABLED')
         if self.instance.kind!='worker':raise OfficeDenied('OFFICE_WORKER_REQUIRED')
         try:
             row=self.instance.client.rpc('beni_office_operation',{'a':{

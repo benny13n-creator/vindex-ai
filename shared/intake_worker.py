@@ -232,7 +232,7 @@ class IntakeWorker:
             await asyncio.to_thread(queue.reap)
         lease=await asyncio.to_thread(queue.claim)
         if lease is None:return False
-        source=OfficeSource(instance,lease['source_id'],lease['mandate_id'],lease['revision'],lease_revision=lease['lease_revision'])
+        source=OfficeSource(instance,lease['source_id'],lease['mandate_id'],lease['revision'],lease_revision=lease['lease_revision'],mailbox=lease.get('mailbox_source',False))
         try:
             metadata=await asyncio.to_thread(source.metadata)
             job={**metadata,'id':source.source_id,'uploaded_by':lease['actor_id'],

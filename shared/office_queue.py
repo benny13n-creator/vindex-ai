@@ -20,8 +20,14 @@ class OfficeQueue:
     def admit(self,source_id,mandate_id,revision,actor_id):
         return self._call('admit',{'source_id':source_id,'mandate_id':mandate_id,'revision':revision,'actor_id':actor_id})
 
-    def claim(self):return self._call('claim',{'lease_seconds':self.lease_seconds})
-    def reap(self):return self._call('reap',{})
+    def claim(self):
+        args={'lease_seconds':self.lease_seconds}
+        from shared.office_mailbox import enabled
+        if enabled():args['mailbox_enabled']=True
+        return self._call('claim',args)
+    def reap(self):
+        from shared.office_mailbox import enabled
+        return self._call('reap',{'mailbox_enabled':True} if enabled() else {})
     def finish(self,lease,needs_review):
         return self._call('finish',{'source_id':lease['source_id'],'lease_revision':lease['lease_revision'],
                                    'state':'awaiting_review' if needs_review else 'completed'})

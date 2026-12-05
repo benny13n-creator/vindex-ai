@@ -190,6 +190,14 @@ async def configured_results(matter_id:UUID,request:Request,response:Response,us
         for entry in manifest.values():
             ref=RegisteredSyntheticSource.model_validate(entry)
             if str(ref.actor_id)==user['user_id'] and ref.matter_id==matter_id and str(ref.source_id) not in ids:ids.append(str(ref.source_id))
+        mail_issues={}
+        from shared.office_mailbox import enabled as mailbox_enabled, OfficeMailboxes
+        if mailbox_enabled():
+            mail_rows=await OfficeMailboxes(instance).acall('sources',{'actor_id':user['user_id'],'matter_id':str(matter_id)})
+            for mail in mail_rows:
+                sid=str(UUID(mail['source_id']))
+                if sid not in ids:ids.append(sid)
+                mail_issues[sid]=mail.get('last_issue')
         results=[]
         for source_id in ids[:50]:
             args={'id':source_id,'actor_id':user['user_id'],'matter_id':str(matter_id)}
@@ -198,7 +206,9 @@ async def configured_results(matter_id:UUID,request:Request,response:Response,us
             if summary.get('classification')!='SYNTHETIC' or summary.get('purpose')!='document_preparation':
                 raise OfficeDenied('OFFICE_SOURCE_SCOPE_CHANGED')
             row=instance.client.rpc('beni_office_user_result',{'a':args}).execute().data
-            if row is not None:results.append(row)
+            if row is not None:
+                if source_id in mail_issues:row['mailbox_issue']=mail_issues[source_id]
+                results.append(row)
         return {'results':results,'scope':'configured_synthetic_sources','truncated':len(ids)>50}
     except Exception as exc:raise safe_failure(exc) from None
 
@@ -220,6 +230,8 @@ def install_routes(app):
         runtime_instance()  # fail startup on missing/broad/mismatched identity
         app.include_router(router)
         app.include_router(sources_router)
+        from routers.office_mailboxes import install as install_mailboxes
+        install_mailboxes(app)
     elif os.environ.get('VINDEX_BENI_OFFICE_READ_ORIGIN'):
         from shared.office_read_proxy import router as read_router, configured_origin
         configured_origin()  # reject invalid private configuration at startup
