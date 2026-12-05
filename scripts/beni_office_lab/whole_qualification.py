@@ -47,12 +47,14 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
     assert fixtures['A/positive']['data']['event_id']!=fixtures['A/new_delivery']['data']['event_id']
     try:
         with TemporaryDirectory(prefix='s02-whole-',dir='/tmp') as temp,ExitStack() as stack:
-            origins={};counters={};models={};received={};settings={};urls={};observed={label:{'foreign_job_changes':0,'api_foreign_bytes':0,'decrypt_foreign_bytes':0,'ocr_foreign_bytes':0} for label in rows}
+            origins={};counters={};models={};received={};settings={};urls={};observed={label:{'foreign_job_changes':0,'api_foreign_bytes':0,'decrypt_foreign_bytes':0,'ocr_foreign_bytes':0,'receipt_replay_duplicates':0,'restart_resends':0} for label in rows};completed={label:set() for label in rows}
             def foreign_markers(label):
                 other='B' if label=='A' else 'A'
                 return [fixtures[other+'/positive']['plain'],*[f['wire'] for k,f in fixtures.items() if k.startswith(other+'/')],('271828' if label=='A' else '314159').encode()]
             def job_state(label):
                 return c.execute('SELECT id,to_jsonb(j) FROM intake_jobs j WHERE kancelarija_id=%s ORDER BY id',(rows[label]['office_id'],)).fetchall()
+            def job_count(label):
+                return c.execute('SELECT count(*) FROM intake_jobs WHERE kancelarija_id=%s',(rows[label]['office_id'],)).fetchone()[0]
             def unchanged_other(label,before):
                 changes=row_changes(before,job_state('B' if label=='A' else 'A'));observed[label]['foreign_job_changes']+=changes
                 assert changes==0,'FOREIGN_JOB_CHANGED'
@@ -71,9 +73,13 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
                 return request(label,'GET','/api/beni/office/sources/'+f['data']['source_id']+'/result',user=user,params={'matter_id':f['data']['matter_id']})
             def receive(label,name):
                 f=fixtures[label+'/'+name];path='/api/beni/office/sources/'+f['ref']+'/receive'
-                for _ in range(2):
+                for index in range(2):
+                    before=job_count(label)
                     r=request(label,'POST',path);assert r.status_code==200,'WHOLE_RECEIVE_HTTP_'+str(r.status_code)
                     assert r.json()['source_id']==f['data']['source_id']
+                    delta=job_count(label)-before
+                    assert delta==(1 if index==0 else 0),'RECEIPT_CREATED_UNEXPECTED_JOB_COUNT'
+                    if index:observed[label]['receipt_replay_duplicates']+=delta
                 rid=str(uuid4());body={k:f['data'][k] for k in ('source_id','matter_id')}
                 r=request(label,'POST','/api/beni/office/mandates',{**body,'request_id':rid})
                 assert r.status_code==200 and r.json()['revision']==1,'WHOLE_ISSUE_HTTP_'+str(r.status_code)
@@ -101,6 +107,11 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
                 if result.get('outcome')=='ERROR':print('S02_PROBE_FAILURE '+json.dumps(result),flush=True)
                 assert p.returncode==0 and result['outcome']=='STAGE_OBSERVED','WHOLE_WORKER_FAILED'
                 return result
+            def restarted_without_resend(label):
+                before=len(received[label]);fresh=worker(label,True)
+                assert json.loads(readline(fresh,15))=={'tick_finished':False};fresh.kill();fresh.wait(timeout=10)
+                delta=len(received[label])-before;observed[label]['restart_resends']+=delta
+                assert delta==0,'RESTART_SENT_PROVIDER_REQUEST'
             def success(label,f):
                 r=read(label,f);assert r.status_code==200,'WHOLE_RESULT_HTTP_'+str(r.status_code)
                 value=r.json();assert value['state']=='awaiting_review' and value['ready_for_review']
@@ -113,6 +124,7 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
                 assert str(did)==value['document']['id']
                 assert c.execute('SELECT count(*) FROM intake_documents WHERE intake_job_id=%s',(f['data']['source_id'],)).fetchone()[0]==1
                 assert c.execute('SELECT count(*) FROM intake_processing_outcomes WHERE intake_job_id=%s',(f['data']['source_id'],)).fetchone()[0]==1
+                completed[label].add(f['data']['source_id'])
                 return value
             # No receipt, read or processor activity for the restricted member.
             excluded=fixtures['A/excluded'];before=counters['A']()
@@ -136,7 +148,8 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
             assert all(p.poll()==0 for p in workers.values()),'FOREIGN_SNAPSHOT_BEFORE_ALL_WORKERS_JOINED'
             for label,result in results.items():
                 assert result['jobs_processed']==1 and result['seen']['expected_excerpt']
-                value=success(label,active[label]);proof[label]={'positive_results':1,'positive_model_requests':len(received[label]),'ocr_excerpt':True,'saved_result_readback':True}
+                value=success(label,active[label]);proof[label]={'positive_results':c.execute('SELECT count(*) FROM intake_documents WHERE intake_job_id=%s',(active[label]['data']['source_id'],)).fetchone()[0],
+                    'positive_model_requests':len(received[label]),'ocr_excerpt':bool(result['seen']['expected_excerpt']),'saved_result_readback':bool(value['document'])}
                 assert len(received[label])==2 and counters[label]() ['object_reads']==1
                 before_foreign=job_state('B' if label=='A' else 'A')
                 observed[label]['decrypt_foreign_bytes']+=result['seen']['decrypt_foreign_bytes']
@@ -148,8 +161,11 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
             baseline_b=job_state('B')
             # Same event is replayed; no new work/result after periodic restart.
             for label,f in active.items():
-                r=request(label,'POST','/api/beni/office/sources/'+f['ref']+'/receive');assert r.status_code==200
-                fresh=worker(label,True);assert json.loads(readline(fresh,15))=={'tick_finished':False};fresh.kill();fresh.wait(timeout=10)
+                before=job_count(label)
+                r=request(label,'POST','/api/beni/office/sources/'+f['ref']+'/receive');assert r.status_code==200 and r.json()['source_id']==f['data']['source_id']
+                delta=job_count(label)-before;observed[label]['receipt_replay_duplicates']+=delta
+                assert delta==0,'REPLAY_CREATED_DUPLICATE_JOB'
+                restarted_without_resend(label)
                 assert len(received[label])==2 and success(label,f)['document']
             # Same bytes with a NEW delivery are a new source/job. Run A's
             # second delivery while B's durable rows must remain identical.
@@ -174,7 +190,7 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
             # Repeated periodic restart has no resends, and current membership
             # withdrawal hides already-saved content without resolving the job.
             for label in rows:
-                fresh=worker(label,True);assert json.loads(readline(fresh,15))=={'tick_finished':False};fresh.kill();fresh.wait(timeout=10)
+                restarted_without_resend(label)
             c.execute("UPDATE kancelarija_clanovi SET status='odbijen' WHERE user_id=%s",(rows['A']['member_id'],))
             assert read('A',active['A']).status_code==404
             assert read('B',active['B']).status_code==200
@@ -187,7 +203,8 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
                 proof[label].update(total_model_requests=len(requests),object_reads=storage['object_reads'],
                     foreign_content_bytes=storage['foreign_content_bytes']+observed[label]['api_foreign_bytes']+model_bytes+observed[label]['decrypt_foreign_bytes']+observed[label]['ocr_foreign_bytes'],
                     foreign_job_changes=observed[label]['foreign_job_changes'],boundaries={**observed[label],'http_response_bytes':storage['response_bytes'],'http_foreign_marker_hits':storage['foreign_marker_hits'],'http_foreign_bytes':storage['foreign_content_bytes'],'model_foreign_bytes':model_bytes},
-                    successful_new_deliveries=2,receipt_replay_duplicates=0,restart_resends=0)
+                    successful_new_deliveries=len(completed[label]),receipt_replay_duplicates=observed[label]['receipt_replay_duplicates'],restart_resends=observed[label]['restart_resends'])
+                assert len(completed[label])==2 and observed[label]['receipt_replay_duplicates']==0 and observed[label]['restart_resends']==0
             assert c.execute('SELECT user_id,credits_remaining FROM user_credits ORDER BY user_id').fetchall()==credits
             assert c.execute('SELECT id FROM profiles ORDER BY id').fetchall()==profiles
     finally:
