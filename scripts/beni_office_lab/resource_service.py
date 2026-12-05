@@ -23,10 +23,10 @@ from scripts.beni_office_lab.pg_rpc import PgRpc
 from scripts.beni_office_lab.ipc import readline
 
 
-def jwt_key(secret,role):
+def jwt_key(secret,role,expires_at=None):
     """LAB-issued machine role credential, never a fabricated user login."""
     enc=lambda x:base64.urlsafe_b64encode(json.dumps(x,separators=(',',':')).encode()).rstrip(b'=')
-    raw=enc({'alg':'HS256','typ':'JWT'})+b'.'+enc({'role':role,'iss':'supabase','exp':int(time.time())+3600})
+    raw=enc({'alg':'HS256','typ':'JWT'})+b'.'+enc({'role':role,'iss':'supabase','exp':int(time.time())+3600 if expires_at is None else expires_at})
     return (raw+b'.'+base64.urlsafe_b64encode(hmac.new(secret.encode(),raw,hashlib.sha256).digest()).rstrip(b'=')).decode()
 
 
@@ -133,7 +133,10 @@ def run():
     from scripts.beni_office_lab.whole_qualification import qualify as qualify_whole
     with psycopg.connect(**db,autocommit=True) as c:whole=qualify_whole(c,db,rows,sessions,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key)
     print('S02_PHASE_RESULT '+json.dumps(whole),flush=True)
-    return {'criterion':'S02-04+05+06+07+08+09+10+11','outcome':'PASS','resources':resources,'controls':controls,'content':content,'queue':queue,'payload':payload,'model':model,'crash':crash,'transfer':transfer,'whole':whole}
+    from scripts.beni_office_lab.entrypoint_qualification import qualify as qualify_entrypoint
+    with psycopg.connect(**db,autocommit=True) as c:entrypoint=qualify_entrypoint(c,db,rows,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key)
+    print('S02_PHASE_RESULT '+json.dumps(entrypoint),flush=True)
+    return {'criterion':'S02-04+05+06+07+08+09+10+11','outcome':'PASS','resources':resources,'controls':controls,'content':content,'queue':queue,'payload':payload,'model':model,'crash':crash,'transfer':transfer,'whole':whole,'entrypoint':entrypoint}
 
 
 if __name__=='__main__':

@@ -47,5 +47,6 @@ jobs:
       - name: Current manual receipt and mailbox review/pause DOM regressions
         working-directory: frontend-v2-ng
         run: |
+          node tests/live-prijem.mjs
           node tests/beni-s02-manual-intake.mjs
           node tests/live-mailbox-settings.mjs

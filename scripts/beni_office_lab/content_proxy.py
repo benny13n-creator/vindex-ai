@@ -7,7 +7,7 @@ import httpx
 
 
 @contextmanager
-def witness(target='http://api-gw:8000',drop_attempt_settle=False):
+def witness(target='http://api-gw:8000',drop_attempt_settle=False,claim_barrier=None,credential_override=None):
     counts=Counter();lock=Lock()
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):pass
@@ -18,6 +18,15 @@ def witness(target='http://api-gw:8000',drop_attempt_settle=False):
             if size>65536:self.send_error(413);return
             body=self.rfile.read(size) if size else None
             headers={k:v for k,v in self.headers.items() if k.lower() not in ('host','content-length','connection','accept-encoding')}
+            if claim_barrier is not None and self.path == '/rest/v1/rpc/beni_office_queue':
+                import json
+                if json.loads(body or b'{}').get('action') == 'claim':
+                    claim_barrier['calls'] += 1
+                    claim_barrier['entered'].set()
+                    if not claim_barrier['release'].wait(10):self.send_error(504);return
+            if credential_override and credential_override.get('active'):
+                headers={k:v for k,v in headers.items() if k.lower()!='authorization'}
+                headers['Authorization']='Bearer '+credential_override['token']
             r=httpx.request(self.command,target+self.path,headers=headers,content=body,timeout=15)
             if self.path.startswith('/rest/v1/rpc/beni_office_attempt') and r.status_code==200:
                 import json

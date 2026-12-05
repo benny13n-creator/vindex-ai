@@ -33,6 +33,7 @@ from shared.intake_segment import PageText, segment_document, uncertain_boundari
 from shared.mailbox_ingress import durable_mailbox_job
 
 logger = logging.getLogger("vindex.intake_worker")
+office_runtime_logger = logging.getLogger("vindex.office_runtime")
 
 
 def _vlasnik_posla(job: dict) -> str | None:
@@ -97,6 +98,8 @@ class IntakeWorker:
         self._tick_count = 0
         self.jobs_processed = 0
         self.jobs_failed = 0
+        self._office_mode = os.environ.get("VINDEX_BENI_OFFICE_ENABLED") == "1"
+        self._office_ticks = 0
 
     def start(self) -> None:
         """Pokreće petlju kao pozadinski asyncio task. Poziva se iz FastAPI
@@ -125,10 +128,17 @@ class IntakeWorker:
     async def _run(self) -> None:
         while not self._shutdown.is_set():
             try:
+                started = time.monotonic()
                 did_work = await self._tick()
+                if self._office_mode:
+                    self._office_ticks += 1
+                    if self._office_ticks == 1 or did_work or self._office_ticks % 30 == 0:
+                        office_runtime_logger.info('OFFICE_TICK_OK ticks=%d work=%d processed=%d failed=%d elapsed_ms=%d',
+                            self._office_ticks, did_work, self.jobs_processed, self.jobs_failed,
+                            int((time.monotonic() - started) * 1000))
             except Exception as exc:
-                if os.environ.get('VINDEX_BENI_OFFICE_ENABLED')=='1':
-                    logger.warning('OFFICE_WORKER_TICK_STOP type=%s',type(exc).__name__)
+                if self._office_mode:
+                    office_runtime_logger.warning('OFFICE_TICK_BLOCKED type=%s',type(exc).__name__)
                 else:
                     logger.exception("[INTAKE_WORKER] %s neočekivana greška u tick-u — petlja nastavlja, ne obara worker.", self.worker_id)
                 did_work = False
