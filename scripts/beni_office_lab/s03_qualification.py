@@ -158,4 +158,50 @@ def exercise(c,db_config,rows,fixtures,manifests,request,read,receive,prepare,wo
         assert value['document']['id']==str(checkpoint[4]) and final[4:]==checkpoint[4:]
         assert len(received['A'])==calls_before
         emit('08/'+name,{'outcome':'PASS','killed_pid':first.pid,'fresh_pid':fresh.pid,'commit_db_time':checkpoint[3].isoformat(),'lease_generation':checkpoint[1],'same_result':True,'documents':final[6],'outcomes':final[7],'review_reasons':['classification_uncertain','ocr_failed'],'additional_local_processor_calls':len(received['A'])-calls_before,'external_paid_calls':0})
-    return {'criterion':'S03_BASELINE','outcome':'STEPS02_08_PASS','step02':'PASS','step03':'GREEN_AFTER_PRESERVED_RED','remaining_steps':'NOT_RUN','production_actions':0,'external_paid_calls':0}
+    #09: same runtime role in separate processes is not lease ownership.
+    def automatic_finish(f):
+        fresh=worker('A',True);assert json.loads(readline(fresh,20))=={'tick_finished':False}
+        retry=until(lambda:c.execute('SELECT next_retry_at FROM intake_jobs WHERE id=%s',(f['data']['source_id'],)).fetchone()[0],10,'S03_LATE_RETRY_MISSING')
+        c.execute('SELECT pg_sleep_until(%s)',(retry,))
+        for _ in range(20):
+            if json.loads(readline(fresh,15))=={'tick_finished':True}:break
+        else:raise AssertionError('S03_LATE_CONTROL_NOT_COMPLETED')
+        fresh.kill();fresh.wait(timeout=10);success('A',f);return fresh
+    def release_stale(old):
+        old.stdin.write('{"continue":true}\n');old.stdin.flush()
+        value=json.loads(readline(old,30));old.wait(timeout=10)
+        assert value['outcome']=='ERROR','S03_STALE_WORKER_NOT_REJECTED'
+    for name in ('late_before','late_after'):
+        f=receive('A',name);prepare('A',f)
+        old=worker('A',lease_seconds=15,barrier='pre_result');tick(old)
+        assert json.loads(readline(old,60))=={'barrier':'pre_result'}
+        lease=db(f);assert lease[4] is None and lease[5] is None
+        c.execute('SELECT pg_sleep_until(%s)',(lease[2],))
+        if name=='late_before':
+            release_stale(old);assert db(f)[4] is None
+            fresh=automatic_finish(f)
+        else:
+            fresh=automatic_finish(f);before=db(f);calls=len(received['A'])
+            audit=c.execute('SELECT count(*) FROM intake_audit_log WHERE intake_job_id=%s',(f['data']['source_id'],)).fetchone()[0]
+            release_stale(old);after=db(f)
+            assert after[:3]==before[:3] and after[4:]==before[4:] and len(received['A'])==calls
+            assert c.execute('SELECT count(*) FROM intake_audit_log WHERE intake_job_id=%s',(f['data']['source_id'],)).fetchone()[0]==audit
+        final=db(f);assert final[6:]==(1,1)
+        emit('09/'+name,{'outcome':'PASS','old_pid':old.pid,'new_pid':fresh.pid,'same_worker_role':True,'old_generation':lease[1],'final_generation':final[1],'db_expiry_waited':True,'stale_publication_effects':0,'control_result':True,'external_paid_calls':0})
+    f=receive('A','revoke_inflight');prepare('A',f)
+    old=worker('A',lease_seconds=30,barrier='pre_result');tick(old)
+    assert json.loads(readline(old,60))=={'barrier':'pre_result'}
+    revoke=request('A','POST','/api/beni/office/mandates/'+f['request_id']+'/revoke',f['body'])
+    assert revoke.status_code==200 and revoke.json()['revision']==2
+    old.stdin.write('{"continue":true}\n');old.stdin.flush();done(old)
+    assert db(f)[0]=='failed' and db(f)[4] is None
+    calls=len(received['A']);fresh=worker('A',True);assert json.loads(readline(fresh,20))=={'tick_finished':False};fresh.kill();fresh.wait(timeout=10)
+    assert len(received['A'])==calls and not read('A',f).json()['ready_for_review']
+    # Revoking processing is separate from current rights to a saved result.
+    saved=accepted['A/E1'];r=request('A','POST','/api/beni/office/mandates/'+saved['request_id']+'/revoke',saved['body']);assert r.status_code==200
+    success('A',saved)
+    c.execute("UPDATE kancelarija_clanovi SET status='odbijen' WHERE user_id=%s",(rows['A']['member_id'],))
+    assert read('A',saved).status_code==404 and read('B',accepted['B/E1']).status_code==200
+    c.execute("UPDATE kancelarija_clanovi SET status='aktivan' WHERE user_id=%s",(rows['A']['member_id'],))
+    emit('09/revoke',{'outcome':'PASS','ordinary_api_revoke_revision':2,'post_revoke_business_effects':0,'automatic_resends':0,'processing_revoke_saved_read':'allowed under current case rights','case_access_revoke_read':404,'independent_B_read':200,'external_paid_calls':0})
+    return {'criterion':'S03_BASELINE','outcome':'STEPS02_09_PASS','step02':'PASS','step03':'GREEN_AFTER_PRESERVED_RED','remaining_steps':'NOT_RUN','production_actions':0,'external_paid_calls':0}

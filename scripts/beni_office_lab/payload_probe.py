@@ -113,6 +113,13 @@ async def main():
         async def after_classify(text):
             result=await classify(text);barrier('after_classify');return result
         worker._classify=after_classify
+    if config.get('barrier')=='pre_result':
+        from shared import office_results
+        original_write=office_results.write
+        async def delayed_result(action,payload,job_id=None):
+            if action=='document':barrier('pre_result')
+            return await original_write(action,payload,job_id)
+        office_results.write=delayed_result
     print('{"ready":true}',flush=True)
     if config.get('run_loop'):
         if config.get('observe_ticks'):

@@ -44,7 +44,7 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key,*,s03=False):
     for name in ('revoke','unavailable'):fixture('A',name)
     fixture('A','excluded',rows['A']['second_matter_id'])
     if s03:
-        for name in ('commit_lost','finish_lost','partial','claim_crash','terminal','commit_crash','crash_before_content','partial_edited'):fixture('A',name)
+        for name in ('commit_lost','finish_lost','partial','claim_crash','terminal','late_before','late_after','revoke_inflight','commit_crash','crash_before_content','partial_edited'):fixture('A',name)
     if s03:
         for kind in ('alias','conflict'):
             f=fixtures['A/positive'];ref=str(uuid4());data=dict(f['data'])
