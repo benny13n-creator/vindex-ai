@@ -1,0 +1,16 @@
+{
+  "accepted": {
+    "A/event1": {"state": "awaiting_review", "results": 1},
+    "A/event2": {"state": "awaiting_review", "results": 1},
+    "B/event1": {"state": "awaiting_review", "results": 1},
+    "A/invalid": {"state": "received", "results": 0}
+  },
+  "relations": {
+    "replay_A_event1": "same_job_same_result",
+    "A_event2": "new_event_same_attachment_bytes_distinct_job",
+    "B_event1": "independent_office_and_source",
+    "conflict": "409_preserve_original",
+    "restricted": "404_no_job",
+    "second_connection_without_admission": "no_content_no_job"
+  }
+}

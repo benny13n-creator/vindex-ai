@@ -31,7 +31,8 @@ jobs:
        github.event.pull_request.head.ref == 'codex/gmail-callback-compat' ||
        github.event.pull_request.head.ref == 'codex/beni-gmail-form-post' ||
        github.event.pull_request.head.ref == 'codex/beni-single-test-mail' ||
-       github.event.pull_request.head.ref == 'codex/beni-inbox-auto')
+       github.event.pull_request.head.ref == 'codex/beni-inbox-auto' ||
+       github.event.pull_request.head.ref == 'codex/beni-office-sprint-04')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:

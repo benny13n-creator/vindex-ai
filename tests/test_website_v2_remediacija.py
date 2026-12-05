@@ -112,8 +112,12 @@ class _Supa:
 def baza():
     tabela = _Tabela()
     obavestenja = []
+    tabela.obavesteno = threading.Event()
+    def zabelezi(p):
+        obavestenja.append(p.email)
+        tabela.obavesteno.set()
     with patch("routers.waitlist._get_supa", return_value=_Supa(tabela)), \
-         patch("routers.waitlist._send_notification", side_effect=lambda p: obavestenja.append(p.email)):
+         patch("routers.waitlist._send_notification", side_effect=zabelezi):
         yield tabela, obavestenja
 
 
@@ -186,14 +190,18 @@ def test_dve_istovremene_prijave_iste_adrese(baza):
         transport = httpx.ASGITransport(app=api.app)
         async with httpx.AsyncClient(transport=transport, base_url="http://t") as c:
             telo = {"ime": "Isti", "email": "ista@example.com"}
-            return await asyncio.gather(c.post("/waitlist/prijava", json=telo),
-                                        c.post("/waitlist/prijava", json=telo))
+            odgovori = await asyncio.gather(c.post("/waitlist/prijava", json=telo),
+                                           c.post("/waitlist/prijava", json=telo))
+            # Keep the ASGI application loop alive until its real background
+            # callback completes. asyncio.run() otherwise cancels pending tasks
+            # before the subsequent sleep can observe them.
+            assert await asyncio.to_thread(tabela.obavesteno.wait, 5), "NOTIFICATION_NOT_COMPLETED"
+            return odgovori
 
     a, b = asyncio.run(dve())
     assert (a.status_code, b.status_code) == (200, 200), (a.text, b.text)
     assert a.json() == b.json()
     assert len(tabela.redovi) == 1
-    time.sleep(0.3)
     assert obavestenja == ["ista@example.com"]
 
 
