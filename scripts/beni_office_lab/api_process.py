@@ -16,7 +16,7 @@ from scripts.beni_office_lab.resource_service import jwt_key
 
 
 @contextmanager
-def api(temp,row,origin,anon,secret,key,sources,model,expires_at=None):
+def api(temp,row,origin,anon,secret,key,sources,model,expires_at=None,*,extra_env=None,entry='api:app',process_holder=None):
     with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
     env={k:os.environ[k] for k in ('PATH','PYTHONPATH','PYTHONUNBUFFERED','TIKTOKEN_CACHE_DIR') if k in os.environ}
     destinations={op:origin for op in ('source_metadata','source_bytes','result_read','result_write')}
@@ -31,9 +31,11 @@ def api(temp,row,origin,anon,secret,key,sources,model,expires_at=None):
             'expires_at':expires_at or (datetime.now(timezone.utc)+timedelta(minutes=30)).isoformat()}),
         VINDEX_BENI_OFFICE_SYNTHETIC_SOURCES=json.dumps(sources),
         VINDEX_MAILBOX_ENABLED='0',VINDEX_MAILBOX_POLL_ENABLED='0')
+    env.update(extra_env or {})
     log=open(Path(temp)/(str(uuid4())+'.log'),'w+')
-    p=subprocess.Popen([sys.executable,'-m','uvicorn','api:app','--host','127.0.0.1','--port',str(port),'--no-access-log'],
+    p=subprocess.Popen([sys.executable,'-m','uvicorn',entry,'--host','127.0.0.1','--port',str(port),'--no-access-log'],
         env=env,stdout=log,stderr=subprocess.STDOUT)
+    if process_holder is not None:process_holder.append(p)
     url='http://127.0.0.1:'+str(port)
     try:
         deadline=time.monotonic()+75
