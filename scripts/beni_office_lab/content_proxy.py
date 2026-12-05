@@ -8,7 +8,7 @@ from scripts.beni_office_lab.isolation_observer import content_observation
 
 
 @contextmanager
-def witness(target='http://api-gw:8000',drop_attempt_settle=False,claim_barrier=None,credential_override=None,foreign_markers=()):
+def witness(target='http://api-gw:8000',drop_attempt_settle=False,claim_barrier=None,credential_override=None,foreign_markers=(),response_gate=None):
     counts=Counter();lock=Lock()
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):pass
@@ -19,6 +19,10 @@ def witness(target='http://api-gw:8000',drop_attempt_settle=False,claim_barrier=
             if size>65536:self.send_error(413);return
             body=self.rfile.read(size) if size else None
             headers={k:v for k,v in self.headers.items() if k.lower() not in ('host','content-length','connection','accept-encoding')}
+            if response_gate and response_gate.get('claim_barrier') and self.path == '/rest/v1/rpc/beni_office_queue':
+                import json
+                if json.loads(body or b'{}').get('action') == 'claim':
+                    response_gate['claim_barrier'].wait(timeout=30)
             if claim_barrier is not None and self.path == '/rest/v1/rpc/beni_office_queue':
                 import json
                 if json.loads(body or b'{}').get('action') == 'claim':
@@ -28,7 +32,28 @@ def witness(target='http://api-gw:8000',drop_attempt_settle=False,claim_barrier=
             if credential_override and credential_override.get('active'):
                 headers={k:v for k,v in headers.items() if k.lower()!='authorization'}
                 headers['Authorization']='Bearer '+credential_override['token']
+            if response_gate and response_gate.get('before'):
+                import json
+                request=json.loads(body or b'{}')
+                if self.path == response_gate.get('path') and request.get('action') == response_gate.get('action') and request.get('a',{}).get('source_id') == response_gate.get('source_id'):
+                    # The observer can prove this request was NOT forwarded.
+                    # The application still must read back before retrying.
+                    with lock:response_gate['dropped']=response_gate.get('dropped',0)+1
+                    import socket
+                    self.close_connection=True;self.connection.shutdown(socket.SHUT_RDWR);return
             r=httpx.request(self.command,target+self.path,headers=headers,content=body,timeout=15)
+            # S03 test transport barrier: upstream has returned after a real
+            # committed RPC. Independent DB reads run before this response is
+            # released/dropped. No production/application implementation hook.
+            if response_gate and not response_gate.get('before') and r.status_code == 200:
+                import json
+                request=json.loads(body or b'{}')
+                if self.path == response_gate.get('path') and request.get('action') == response_gate.get('action') and request.get('a',{}).get('source_id') == response_gate.get('source_id'):
+                    response_gate['entered'].set()
+                    if not response_gate['release'].wait(40):self.close_connection=True;return
+                    if response_gate.get('drop'):
+                        import socket
+                        self.close_connection=True;self.connection.shutdown(socket.SHUT_RDWR);return
             if credential_override and credential_override.get('active'):
                 credential_override.setdefault('observed_status',[]).append(r.status_code)
             if self.path.startswith('/rest/v1/rpc/beni_office_attempt') and r.status_code==200:

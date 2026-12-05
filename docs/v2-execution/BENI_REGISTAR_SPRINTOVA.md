@@ -2,7 +2,7 @@
 
 Koordinator ažurira ovaj registar posle proverenog zadatka ili promene izdanja. [Plan svih sprintova](BENI_PLAN_IMPLEMENTACIJE_2026-12-04.md) · [Mandat osnivača](https://github.com/benny13n-creator/vindex-ai/pull/109) · [Izdanje S01](https://github.com/benny13n-creator/vindex-ai/pull/110) · [Nalog za S02](BENI_S02_CODEX.md)
 
-**Presek 5. decembra 2026.** Sprint 01 razvojno je završen, pregledan, spojen i objavljen. Bojanovo korisničko prihvatanje je otvoreno. Sprint 02 je razvojno verifikovan i predat u PR111 (12/12), a 03–16 čekaju. Produkcijski je izdat1 od16 sprintova; S02 još čeka review i zasebnu release odluku. Razvojna predaja nije produkciono zatvaranje ili pilot GO.
+**Presek 5. decembra 2026.** Sprint 01 razvojno je završen, pregledan, spojen i objavljen. Bojanovo korisničko prihvatanje je otvoreno. Sprint 02 je razvojno verifikovan i predat u PR111 (12/12 i 4/4 korekcije). Sprint 03 je razvojno verifikovan na S02 zavisnosti i predat u Draft PR112. Produkcijski je izdat1 od16 sprintova; S02 još čeka review i zasebnu release odluku. Razvojna predaja nije produkciono zatvaranje ili pilot GO.
 
 **Odobrena odluka od 5. decembra.** Upravljani oblak sa zasebnom instancom i identitetom Benija za svaku kancelariju. Lokalna instalacija nije redovan proizvod. Izbor modela je potvrđen. Izolacija cloud infrastrukture i prihvatanje stvarnih podataka još čekaju dokaz. [Kanonska odluka](BENI_PLAN_IMPLEMENTACIJE_2026-12-04.md#odluka-osnivača-o-oblaku-od-5-decembra-2026) · [Draft PR za S02](https://github.com/benny13n-creator/vindex-ai/pull/111)
 
@@ -12,7 +12,7 @@ Koordinator ažurira ovaj registar posle proverenog zadatka ili promene izdanja.
 | --- | --- | --- | --- |
 | 01 | Izvor i odluka advokata | OBJAVLJEN | 12/12 zadataka, 12/12 primenljivih CI poslova, pregledan `f6055bd`. Produkcija služi `5a4c484`. Korisničko prihvatanje ostaje otvoreno. |
 | 02 | Dozvole i režim poverljivosti | VERIFIKOVAN KANDIDAT | Istorijskih 12/12 razvojnih zadataka; 4/4 korekcije i 12/12 primenljivih CI poslova na 8ce06ff. Produkcija NOT_VERIFIED; Draft PR111 čeka tačnu odluku. |
-| 03 | Trajni interni posao | ČEKA | Ponovljeni događaj i oporavak sa jednim ishodom |
+| 03 | Trajni interni posao | VERIFIKOVAN KANDIDAT | 12/12 koraka, 17/17 LAB scenarija i 12/12 primenljivih CI poslova na 8c7ed04. Draft PR112 zavisi od PR111; NOT_MERGED / NOT_DEPLOYED. |
 | 04 | Dozvoljeni mejl i prilog | ČEKA | Posao, predmet ili razlog izdvajanja za svaki ulaz |
 | 05 | Obaveštavanje i prekid prijema | ČEKA | Isporuka i otvaranje pravog posla na zatvorenom telefonu |
 | 06 | Prvi celovit sintetički predmet | ČEKA | Od prijema do osporavanja i nove revizije |
@@ -26,6 +26,14 @@ Koordinator ažurira ovaj registar posle proverenog zadatka ili promene izdanja.
 | 14 | Druga kancelarija | ČEKA | Odvojeni predmeti, uređaji, podaci i rezultati |
 | 15 | Kvarovi, obnova i cena | ČEKA | Usklađivanje evidencija posle obnove pod opterećenjem |
 | 16 | Kvalifikovano izdanje | ČEKA | Obuka, prihvatanje, podrška i odluka za popisani obim |
+
+### Prelaz iz S02 u S03
+
+Osnivačev nalog od 5. decembra dopušta prelaz na S03 po završetku implementacije S02. Na završnom S02 HEAD-u `f4b5114fe732f0bdea232fe271391b3fcd4f3e0b` uspešni su Test Suite `47517951447`, Production Runtime Parity `47517951498`, S02 target backend `47517951481` i Security `47517951430`; preskočeni nepovezani workflow-i nisu PASS. Programska kvalifikacija i sačuvani nalazi ostaju uz S02, bez novih testova radi ovog dokumentacionog prelaza.
+
+S03 je zaseban lokalni worktree iz tog kandidata, uz main osnovicu `5a4c484c53e1ee1a30b50391161e32426ef4e26c`. Nije samostalno izdanje bez S02 zavisnosti. Novi trošak ostaje ograničen na **0 USD**; razvoj i eventualna kvalifikacija koriste sintetičke podatke i postojeće izolovano okruženje. Nema produkcionog SQL-a, aktivacije, merge-a ili deploy-a ovim prelazom.
+
+Početno čitanje potvrđuje postojeći trajni `OfficeQueue`, `OfficeAttempt`, ograđeni upis u `office_results` i zaseban `workers/office_intake.py`. To se ponovo koristi, bez drugog reda ili assistant engine-a. Konkretan slučaj za proveru: `task_continuation.handle` prvo sačuva PROCESSING pripremu, pa registruje procesni `BackgroundTasks` callback. Prekid između tih koraka ne sme biti proglašen pokrivenim samo zato što Office intake ima trajan red. Ovo je nalaz iz čitanja, **ne izvršen crash dokaz**. S03 prvo precizira vezu događaj–posao–rezultat i relevantne granice oporavka, a zatim dokazuje preostalu deltu. Nema prihvaćenih S03 implementacionih stavki na osnovu ove pripreme.
 
 ## Sprint 01 — izvor i odluka
 
@@ -419,3 +427,128 @@ Pre proizvodnog GO ostaje jedan objedinjeni skup odluka: (1) odobreni M12/prefix
 Sopstveni runtime/temp je ispražnjen i uklonjen; native PG i CI Docker cleanup su prošli. Evidence, WIP, tuđi worktree-ovi i S14 Temp su očuvani. Produkcioni upiti/promene, novi resursi/troškovi i stvarni provider pozivi: 0. Prihvaćeni Voice/avatar i N07/mailbox/PR100/billing ostaju van izmene.
 
 **S02_CORRECTIONS_VERIFIED_LAB — PR111 DRAFT / NOT_MERGED / NOT_DEPLOYED.** S03/Gmail, N07, R13.4, N12, S5, P i beta GO nisu zatvoreni ovim paketom.
+
+
+## Sprint 03 — trajni interni posao (razvoj, izolovani sintetički obim)
+
+Osnovica je S02 f4b5114 / tree 479db3701d15fda9214b212e527c2621a1e96e7f, main 5a4c484. Remote reference ponovo očitane preko GitHub konektora 5.12.2026: nema novijeg main/S02 ili udaljene S03 grane. Postojeći S03 worktree i njegova nekomitovana priprema registra su sačuvani. Mandat PR109/22f0a98 ostaje zasebna referenca, nije tiho mergeovan.
+
+### S03-01 — PASS, mapa odabrane putanje i granice
+
+Odabrani proizvod je interni Smart Intake dokument za pregled, ne C/E/K pravni nacrt. Efektivne definicije: office_mandates.receive → OfficeQueue.receive → SQL164 beni_office_receive (source/job atomski), issue → SQL156/158 mandat, prepare → SQL160 admit (jednokratna ljudska dozvola obrade), workers.office_intake → IntakeWorker._tick_office → SQL160 claim/reap → OfficeSource/SQL159 operation → OfficeAttempt/SQL163 → SQL162 document/entities/review/outcome → zasebni SQL160 finish → redovan autentifikovani GET result/SQL164. SQL165 čuva aktuelno poreklo delegacije. Jedini vlasnik izvršenja je OfficeQueue lease; BackgroundTasks, autonomy agenti i Event Bus ne učestvuju u ovom toku. Posle prepare nema korisničkog ponovnog pokretanja pri restartu.
+
+Granice: prijem/source/job je jedna transakcija; svaki document/entities/review/outcome RPC ima svoju; outcome/source-result link je atomski, ali finish je naredna transakcija. Reap koristi DB sat, trajne attempts/backoff i generation fencing. Provider IN_FLIGHT/UNKNOWN ostaje bez automatskog resenda. Korisnički ready zahteva završni status i sačuvan rezultat. Ručne korekcije/razrešen review sprečavaju delete_partial kroz SQL162.
+
+Otvorena C/E/K beleška prati shared/task_continuation.py → staging PROCESSING → procesni BackgroundTasks → routers/multi_agent.py i relevantne writer-e; to nije Office intake niti dokaz njegovog oporavka. C/E/K pravni rezultat, Case Actions jedini pisac i NS007/services/autonomy lifecycle nisu prošireni ovim S03 dokazom. Ne zatvaraju se implicitno. Beni ne postaje novi izvršilac.
+
+Komanda na neizmenjenom programu: python -m pytest -q tests/test_office_worker.py tests/test_office_attempt.py tests/test_intake_e2e_restart.py → 11 PASS (2.59s). Lokalni Docker nije raspoloživ; stvarni Auth/PG/Storage procesni dokaz ide kroz postojeći odobreni izolovani CI launcher, uz eksplicitnu S03 granu i nove čvorove. To nije trenutni BLOCKED cele implementacije niti tvrdnja da je LAB već izvršen.
+
+### S03-02 — očekivanja zamrznuta, pozitivni backend dokaz PENDING
+
+Nezavisan popis scripts/beni_office_lab/s03_manifest.json prethodi promeni programa: četiri prihvaćena događaja, tri različita rezultata i jedan terminalni neuspeh; konflikt starog A/E1 i nedozvoljeni A/TEST-02 nisu prihvaćeni poslovi. Test usaglašava identitete, ne samo zbirove. Pozitivni API tok i samoprovera namerno izostavljenog/dupliranog rezultata moraju biti izvršeni pre PASS.
+
+| Korak | Trenutni status | Dokaz / preostalo |
+|---|---|---|
+| 01 | PASS | Efektivne putanje i vlasnik OfficeQueue mapirani; 11 pocetnih regresija. C/E/K pravni nacrt nije ova putanja. |
+| 02 | PASS | Finalni run 47542487921/faza 02: unapred popisana 4 dogadjaja, 3 razlicita rezultata i 1 neuspeh; missing/duplicate oracle odbija. API/Auth/PG stvarni. |
+| 03 | PASS | RED 1889bbf/run 47532622971 sacuvan: commit bez potvrde ostavlja failed. Finalna faza 03 GREEN; nezavisan readback, isti dokument, 0 dodatnih poziva. |
+| 04 | PASS | Finalna faza 04: stvarni rollback pa isti obicni API prijem; dva restarta ostavljaju neodobren posao na cekanju. Prepare je jedna ljudska granica, ne ponavlja se pri oporavku. |
+| 05 | PASS | Finalna faza 05: dve istovremene transportne dostave isti posao; novi dogadjaj istih bajtova drugi rezultat. Konflikt 409 i A/TEST-02 odbijanje 404 cuvaju original. |
+| 06 | PASS | Finalna faza 06: dva stvarna procesa iste role na claim barijeri, jedan pobednik/rezultat i uspesna pozitivna kontrola. |
+| 07 | PASS | Finalne faze 07: SIGKILL posle claim-a i delimicnog upisa, DB lease/backoff, novi periodicni proces. Fixture ljudska izmena sacuvana; njen normalni UI unos nije predmet ove probe. |
+| 08 | PASS | Finalne faze 08: nezavisni commit vidljiv pre izgubljenog odgovora/SIGKILL-a; novi proces i replay vracaju isti dokument/outcome i oba review razloga. 0 dodatnih poziva, ukljucen izgubljen finish odgovor. |
+| 09 | PASS | Finalne faze 09: ista worker rola, stara generacija 1 odbijena pre/posle nove 3; opoziv obrade zaustavlja upis, gubitak prava na predmet daje 404, B ostaje 200. |
+| 10 | PASS | Finalne faze 10: transient 4 lokalna poziva ukupno; iscrpljenje 5/5, 3 trajna attempts i vidljiv failed. UNKNOWN posle prihvata zahteva ostaje bez resenda kroz dva restarta. |
+| 11 | PASS | Finalna faza 11: stvarni V2/Auth/API/PG prikaz upravo oporavljenog izvora, reload isti dokument, opoziv/restore, 1440/390 i pregledani snimci. 0 promena poslova/kredita/poziva. Nije fizicki telefon/PWA. |
+| 12 | PASS | Program 8c7ed04/tree 01676c8: 118 lokalnih regresija, 21 novi pytest cvor po punoj bateriji, 17 stvarnih LAB scenarija, 12/12 CI poslova. Interni pregled nije nezavisan ljudski review; produkcija nije izvrsena. |
+
+S03 početni dokazni kandidat menja samo LAB/harness, nezavisan popis i registar. Runtime shared/intake_worker i migracije su neizmenjeni. Oracle self-test i brze regresije: 12 PASS (2.85s), git diff --check PASS. Prvi S03 CI izvodi redom pozitivni korak 02 pa transportnu commit probu 03; očekivani RED je eksplicitni zapis, ne zatvaranje S03. Draft PR se slaže na S02 granu da diff prikaže samo S03.
+
+S03 prvi CI 47531805801/job145710450170: FAIL u fixture-u pre pozitivnog prijema (WHOLE_RECEIVE_HTTP_503). Izdvojeni S03 preskočio je enterprise profile iz S02 control_qualification; vraća se ista sintetička priprema profila uz stvarni GoTrue i PermissionService, bez fake auth-a ili izmene aplikacije. Koraci 02/03 još nisu PASS/RED poslovnog ugovora. Owned Docker cleanup je izvršen.
+
+Drugi S03 run 47532199022/job145711666161: FAIL nezavisne observer konekcije (OperationalError) posle prvog normalnog rezultata. Psycopg connection.info.dsn ne čuva privatni pristup potreban za novu konekciju. Observer sada dobija izvornu setup db konfiguraciju u memoriji roditelja, kao postojeće kvalifikacije; ništa ne izvozi niti predaje radniku. Program je i dalje neizmenjen. Ovo nije crash RED niti PASS koraka 02.
+
+S03-02 PASS / S03-03 reprodukovan RED na 1889bbf, run47532622971/job145712969542. Četiri prihvaćena događaja, tri različita poslovna rezultata, jedan vidljiv terminalni neuspeh i oracle missing/duplicate negativne kontrole prolaze kroz pravi API/Auth/PG/Storage. Stvarni outcome RPC uspeva pre prekida odgovora; nezavisna DB konekcija vidi document+outcome i jedan red svakog. Dok finish nije upisan, korisnik nema lažni ready. Posle gubitka odgovora radnik označava posao failed; novi proces i ponovljena dostava ne vraćaju spreman rezultat, iako je isti dokument ostao u bazi. Dodatni processor pozivi 0. To je stvarni kvar oporavka, ne produkciona ranjivost. Zelen CI ovde znači izvršenu RED probu, ne S03 zatvaranje. Program i SQL još neizmenjeni; slede koraci 04–07 i minimalna korekcija potvrđene granice.
+
+S03-04–06 PASS na982a6e6, run47533254083/job145714938781: pre prepare dva sveža procesa ostavljaju received bez sadržajne obrade; SQL164 atomski vezuje source/job. Dve istovremene fizičke dostave preko druge opaque reference vraćaju isti posao; promenjeni immutable hash daje409, ograničeni predmet404 bez novog posla, A/E2 istih bajtova ima drugi dokument. Dva procesa iste kancelarije i iste worker role zaista dolaze na transportnu claim barijeru: jedan izvršni pobednik, jedan dokument i uspešna pozitivna kontrola. Postojeći ugovor se ne menja. Commit-response RED ostaje. Slede S03-07 procesni prekidi, pa08 korekcija potvrđenog kvara.
+
+S03-07 PASS na6fe4b58/run47533863906/job145716825148. Stvarno ugašeni zasebni procesi posle claim-a i posle document commit-a; nezavisna konekcija beleži DB vreme, generaciju i lease. Svež periodični proces čeka zapisani istek i backoff, bez novog prepare. Oba slučaja završavaju sa jednim dokumentom/outcome-om i awaiting_review. Delimični rezultat sa operator-fixture ljudskom ispravkom entiteta ostaje failed/not-ready, isti dokument i ispravka su očuvani; dodatni lokalni model pozivi0. To dokazuje čuvanje autoritativne ispravke, ne normalan UI put njenog unosa. Dodatna2 lokalna poziva kod nepotpunog/nikad objavljenog rezultata su izmerena, budžet se ne resetuje. Spoljni/naplativi pozivi0. SQL i program još nisu menjani.
+
+S03-08 PASS na83b6d98/run47534780148/job145719656886: izvorni commit-response RED je GREEN sa jednim ciljanim readback-om. Zasebno stvarno ugašen worker pri zadržanom outcome HTTP200 posle commit-a: nova DB sesija vidi dokument i outcome, pre finish nije ready; novi periodični proces posle lease/backoff i replay vraća isto ID, 1 dokument/1 outcome, oba izvorna review razloga, 0 dodatnih processor poziva. Finish commit sa izgubljenim odgovorom i ugašenim workerom takođe vraća isti rezultat bez resenda. SQL je neizmenjen. 103 lokalne Office/intake regresije PASS; nove readback unit kontrole uključuju izmenjen payload i opozvana prava. Potvrđeno DB odbijanje nije retryable. Istorijski RED i fixture FAIL ostaju sačuvani.
+
+S03-09 PASS nad4015a0/run47535635340/job145722283330. Stari proces iste worker role posle DB isteka pre novog claim-a i posle novog završetka ne pravi poslovni/audit efekat; novi proces završava kontrolni posao, generacija1→3. Opoziv kroz obični API rev2 pre result_write daje0 poslovnih upisa i0 automatskih resenda. Odvojeno, opoziv processing mandata ne briše ranije zakonit rezultat: korisnik ga čita pod važećim pravom na predmet. Posle potvrđenog gubitka prava čitanje404; nezavisni B200. SQL je neizmenjen, plaćeni/spoljni pozivi0.
+
+S03-10 PASS na38213b3/run47536695126/job145725606853. Transport pre SQL-a nezavisno potvrđuje da outcome nije upisan; transient slučaj kroz trajni backoff završava sa1 dokumentom/outcome-om i4 ukupna lokalna poziva (ne dodatni pozivi nakon potvrđenog rezultata). Iscrpljenje staje na5/5 postojećeg provider budžeta, job attempts3, failed/not-ready bez beskonačne petlje; attempts se ne resetuju restartom. Stvarni prihvat lokalnog modela pa kill ostavlja OFFICE_PROVIDER_OUTCOME_UNKNOWN; dva nova periodična procesa prave0 resenda i0 poslovnih rezultata. Svi spoljni/naplativi pozivi0. SQL nepromenjen.
+
+S03-11 implementaciona dopuna (dokaz PENDING): postojeći V2 prijem dobija read-only prikaz istih Office rezultata. Discovery je iz postojećih odobrenih synthetic referenci (najviše50, duplikati istog source se ne prikazuju); status i sadržaj svaki put dolaze iz postojećeg beni_office_user_result RPC-ja, ne iz konfiguracije. To nije univerzalni trajni indeks sve istorije. Prazna/neispravna konfiguracija je503, ne lažno "nema poslova". Nema nove migracije.
+
+Opcioni VINDEX_BENI_OFFICE_READ_ORIGIN vezuje postojeći normalni web za jedan unapred konfigurisan Office kontroler, samo dva GET read puta, bez redirects/fallback-a ili client-selected odredišta. Prosleđuje se samo normalni korisnički Bearer; downstream ponavlja Auth, multi_agent, case i source prava. Office režim se ne uključuje na broad-key webu. U LAB-u normalni web jeste postojeći broad-service-key foreground proces, odvojen od scoped kontrolera/radnika; ne koristi se kao dokaz worker izolacije. Samo nerelevantni globalni warmup/legacy startup loop-ovi isključeni su u UI read harness-u. HTTP handler-i/Auth/DB/V2 su stvarni, bez response double-a. Browser dobija samo stvarnu GoTrue sesiju u privatnom0600 fajlu, bez serverskog ključa. Planirani browser dokaz: ponovno otvaranje istog rezultata, stvarni opoziv/restore delegacije,1440/390 prikaz i screenshots;390 nije fizički telefon ni PWA dokaz.
+
+Jači dokaz prijema ponavlja stvarni scoped SQL receive u transakciji, nezavisno vidi0 necommit-ovanih redova, potvrđuje rollback, pa isti događaj prolazi obični API jednom. LAB nazivi A/TEST-01 i B/TEST-01 sada su zaista isti javni naziv, uz različite interne ID-eve; TEST-02 ostaje ograničen. Core effect manifest izvozi samo sintetičke ID-eve/otiske i ishode; nema tokena, SSML-a, originala ili privatnih konfiguracija u artefaktu.
+
+S03-11 funkcionalni browser PASS na29a9217/run47539097904/job145733082581: stvarna GoTrue sesija, normalni V2/API/DB i scoped Office readback; reload isti dokument, opoziv delegacije uklanja prikaz, restore ponovo vraća isti rezultat,1440/390,0 HTTP write i0 spoljnih browser zahteva,0 promena poslova/kredita i0 dodatnih modelskih poziva. Sva4 core ishoda ponovo su usaglašena. Stvarni rollback→ponovni API receive takođe PASS. To nije fizički telefon ili PWA dokaz.
+
+CI je ipak **FAIL_PERMISSION**, ne konačni PASS: root producer je napravio browser-proof.json koji host runner nije mogao da izveze/obriše. Docker cleanup je zabeležio0 preostalih owned kontejnera/mreža/volumena; host kontrolni folder cleanup je pao na dozvoli. Stari odbijeni JSON nije čitan, niti su menjane njegove dozvole/vlasnik. Dve PNG slike koje su već uspešno izvezene legalno su preuzete iz artefakta15941256859, ZIP SHA256f644cc298f67f452a7ec3e468f34c186d3693b9c24d2b9a7639bae0aec39ce0a. Stvarno su pregledane: podaci čitljivi, ali element screenshot ima nepotrebno dug prazan deo. Nova proba snima stvarni viewport i koristi postojeće intake/text-btn klase, bez promene design sistema/avatara.
+
+Korekcija ownership-a odnosi se samo na sledećeg sopstvenog one-shot proizvođača: od početka UID/GID host runner-a kao već postojeći R13 obrazac. Budući privatni0600 config i screenshot/proof fajlovi nastaju pod ispravnim vlasnikom; nema chmod/chown popravke starih odbijenih resursa, promene Docker service identiteta, DB role ili worker prava. Konačna proba proverava browser baš nad oporavljenim commit_crash izvorom, ne samo redovnim rezultatom. Brojači UI poslova/kredita/modela i celog korpusa izvode se iz stvarnih before/after stanja. Svih17 obaveznih runtime scenarija mora biti izvršeno i PASS da LAB vrati VERIFIED.
+
+Za verifikaciju ove UI korekcije i konačnog kandidata isti postojeći Test Suite/Production Runtime/Security workflow-i dodaju samo stacked PR base codex/beni-office-sprint-02. Push/main uslovi i source/branch zaštite laboratorije ostaju. Nema required skip/xfail ili slabljenja; branch-gated nepovezani poslovi nisu PASS. Završni pregled S03-12 ostaje otvoren do terminalnih rezultata i pregledanih novih snimaka.
+
+
+S03-11 dodatni harness RED na f17ccff/run47540964079/job145738898125: svi stvarni procesni scenariji02-10 ponovo PASS, ali browser izlazi pre prve ready poruke (OWNED_PROCESS_PROTOCOL_CLOSED); nije napravljen screenshot. Tacan launch stderr nije izvezen i uzrok nije lazno proglasen dokazanim. Privatni child env nema HOME; nova najmanja korekcija vezuje HOME za sopstveni privatni TemporaryDirectory pre Node/Chromium starta i daje samo bezbednu klasifikaciju greske, bez raw stderr-a, sesije ili root fallback-a. Ownership, Docker/host folder/image cleanup sada stvarno PASS. Nema pristupa starom odbijenom JSON-u ili promene njegovih dozvola. Ovaj novi RED zahteva novi target run; stari puni CI nije dokaz popravljene probe. Sve runtime/migracione izmene su iste kao f17; promenjen je samo LAB startup i registar.
+
+Dopuna istog finalnog dokaznog paketa: svaka S03 faza sada izvozi stvarne razlike lokalnog model-witness broja, pokrenutih worker procesa i trajnog attempts zbira za obe dozvoljene instance. To nisu konstante niti broj gubitnickih claim HTTP zahteva. Originalni dodatni-pozivi assert-i ostaju nepromenjeni. Ova LAB-only promena zahteva izvrsenje nove konacne probe; raniji CI nije prenet kao njen PASS.
+
+### S03 — konačni razvojni presek, 5. decembar 2026.
+
+**12/12 koraka VERIFIED u izolovanom sintetičkom obimu; PR112 DRAFT / NOT_MERGED / NOT_DEPLOYED.** Tabela iznad je aktuelna; raniji PENDING/FAIL zapisi ispod nje čuvaju istoriju, ne predstavljaju konačnu presudu.
+
+- Osnovica: S02 `f4b5114fe732f0bdea232fe271391b3fcd4f3e0b`; njen programski kandidat `8ce06ff` ostaje zaseban. Main je ponovo očitan pre predaje: `5a4c484c53e1ee1a30b50391161e32426ef4e26c`, bez drifta.
+- Testirani S03 HEAD: `8c7ed049172e9f57867d9a07465999d151235d11`; tree `01676c89885bd8a28c78c84a61a51b3685502351`. CI merge checkout `d971fae22d19e66407b6e422f8636925f958e87f` ima isti tree. Razlika PR112 je samo S03 prema S02 grani, ne ceo neisporučeni S02 prema main-u.
+- Ovaj završni upis registra je docs-only delta. Nije novi programski test niti se njegov novi HEAD prikazuje kao identičan testiranom Git tree-u. Program, SQL, workflow-i i testovi ostaju isti.
+
+Najjači pokušaj obaranja bio je stvaran uspešan outcome commit sa zadržanim HTTP odgovorom i nasilnim gašenjem baš sopstvenog radnika. Nezavisna PostgreSQL konekcija vidi jedan dokument i jedan outcome, dok korisnik pre završetka nema lažni ready. Na neizmenjenom programu `1889bbf` to je stvarno palo: novi proces nije usaglasio posao. Posle najmanje korekcije, svež periodični proces koristi trajno stanje, DB lease/backoff i postojeći rezultat; isti korisnik posle replay-a/reload-a vidi isti dokument i ista dva razloga za pregled. Dodatni pozivi obrađivaču zbog izgubljene potvrde su 0. Nije uvedeno globalno obećanje exactly-once. Odvojeno je dokazan izgubljen odgovor već potvrđenog finish-a.
+
+| CI na testiranom programu | Stvarni terminalni rezultat |
+|---|---|
+| [Test Suite 47542487933](https://github.com/benny13n-creator/vindex-ai/actions/runs/47542487933) | 2/2 SUCCESS; Python 3.11 i 3.13 po 14.705 PASS / 189 SKIP / 2 XFAIL. Svih 21 novih S03 pytest čvorova stvarno PASSED u obe baterije. |
+| [Production Runtime 47542487918](https://github.com/benny13n-creator/vindex-ai/actions/runs/47542487918) | 3/3 SUCCESS; Python 3.11.18: 14.818 PASS / 86 SKIP / 2 XFAIL; zasebno 67 OCR PASS i 64 OCR PASS u izgrađenoj produkcionoj slici. Ovo je CI slika, ne produkcioni deploy. |
+| [S03 backend/browser 47542487921](https://github.com/benny13n-creator/vindex-ai/actions/runs/47542487921) | 1/1 SUCCESS; 17/17 obaveznih scenarija stvarno izvršeno, realni GoTrue/PG/PostgREST/Storage i procesi, V2/browser, SQL recovery 10 scenarija / 11 referentnih profila, DOM 53/53 + 12/12 + 30/30. DOM transportni double nije backend/OAuth dokaz. |
+| [Security 47542488023](https://github.com/benny13n-creator/vindex-ai/actions/runs/47542488023) | 6/6 SUCCESS. Puni Bandit 1.494 i Semgrep 55 nalaza; nisu zero-findings. Core Semgrep 65 pravila / 273 fajla / 0 nalaza uz dva postojeća `api.py` timeout-a: dangerous-subprocess-use-tainted-env-args i dangerous-system-call-tainted-env-args. |
+
+Ukupno **12/12 primenljivih poslova SUCCESS**. Nasleđeni SKIP/XFAIL nisu pretvoreni u PASS; neprimenljivi S17/S01/mailbox branch-gated workflow-i nisu S03 dokaz. Raniji f17 Production Runtime full posao je CANCELLED posle novije revizije, ne SUCCESS. Završni rezultat iz tabele zamenjuje tu nepotpunu kvalifikaciju. Nema required skip/xfail, assertion weakening-a ili ponavljanja neizmenjenog neuspeha radi zelenila.
+
+Komande iz korena repozitorijuma:
+
+```text
+python -m pytest -q tests/test_office_worker.py tests/test_office_attempt.py tests/test_intake_e2e_restart.py
+python -m pytest -q tests/test_office*.py tests/test_intake_e2e_restart.py -p no:cacheprovider
+git diff --check
+python -m scripts.beni_office_lab.service_runner
+python scripts/r13_ci_lab/runner.py cleanup
+python -m scripts.beni_office_lab.release_qualification --runtime <owned-runtime> --evidence <owned-evidence>
+node tests/live-prijem.mjs
+node tests/beni-s02-manual-intake.mjs
+node tests/live-mailbox-settings.mjs
+```
+
+Prva komanda na osnovici: 11 PASS. Lokalni pogođeni skup na finalnom aplikacionom kodu: 118 PASS; kasnije dve LAB-only dopune ne menjaju taj program. `git diff --check` PASS. Servisni launcher izvršen je u postojećem Linux CI okruženju iz `beni-s03.yml`, sa `R13_S03=1`, stvarnim HEAD/base/checkout identitetima i postojećom privatnom sintetičkom pripremom/cleanup-om. Ove komande nisu obećanje da samostalni launcher bez njegove propisane pripreme radi na Windowsu bez Dockera. Izolovano izvršavanje koristi pinned Supabase izvor `33b35d8bc181dcccec62165fdf9d8e2e9a74a4ed`; zaseban native compatibility PG je 16.16.
+
+Merenja po svakoj fazi nalaze se u `S03_PHASE_RESULT` u istom finalnom CI poslu i privatnom `s03-final-service-proof.json`. Ukupno je neposredno zabeleženo 43 lokalna kontrolisana model zahteva i 35 pokrenutih worker procesa. To uključuje prvobitno pravljenje i dozvoljene nepotpune pokušaje, nije broj ponovljenih poziva posle uspešnog commit-a. Faza 02: 7 poziva / 4 procesa; 04 i 05: 0 poziva; 06: 2; 07: 2/4/2 ukupno, od toga 2/2/0 dodatno posle prekida; obe 08 probe: po 2 prvobitna i 0 dodatnih; 09 pre/posle/opoziv: 4/4/2 ukupno; 10 transient/exhausted/unknown: 4/5/1; UI: 0. Izvedene promene trajnog attempts broja su iz baze, nisu broj izgubljenih claim takmičenja. UNKNOWN posle stvarnog prihvata lokalnog modela ostaje bez automatskog ponavljanja. Plaćeni/spoljni provider pozivi i nove kupovine/resursi: 0; izvršni LAB je u postojećoj izolovanoj mreži sa lokalnim transportima.
+
+Stvarno pregledani završni snimci: `S03-result-desktop.png` i `S03-result-390.png`, artefakt `15943007183`, ZIP SHA-256 `64fb773aa0ec196d972709a6fa2b67b174526a1a8369a3ee831fa6665a3b404c`. Chromium `148.0.7778.96`, Playwright `1.60.0`, Linux UID/GID 1001. Prikazan je baš oporavljeni commit_crash izvor, isti dokument posle reload-a; opoziv stvarne delegacije uklanja prikaz, restore ga vraća. Model/posao/krediti se ne menjaju. Service worker je u ovoj probi blokiran; 390 px nije fizički telefon niti PWA kvalifikacija. Prikaz je čitljiv u oba viewport-a.
+
+Mapa S03 razlike:
+
+- `shared/office_results.py`, `shared/intake_worker.py`, `shared/intake_documents.py`: ciljani readback nepotvrđenog ishoda, samo tipizovan bounded retry, očuvanje više razloga za pregled; običan intake i potvrđeno DB odbijanje ostaju odvojeni.
+- `routers/office_mandates.py`, `shared/office_read_proxy.py`, `frontend-v2-ng/src/prijem-predmeta.js`: postojeći autentifikovani readback u V2, pod aktuelnim pravima. Opcioni serverski `VINDEX_BENI_OFFICE_READ_ORIGIN` je default-off; samo dva GET puta, korisnički Bearer, bez service-key prosleđivanja, redirects/fallback-a ili odredišta iz zahteva. Office se ne aktivira na broad-key web servisu.
+- `s03_manifest.json`, `s03_qualification.py`, `s03_ui_qualification.py`, `s03_web_probe.py`, `s03_browser.py` unutar `scripts/beni_office_lab`: zamrznuti očekivani događaji, stvarni procesi/DB/normalni V2 prikaz, sintetički oracle i merljivi brojači. Normalni foreground web harness izostavlja samo nepovezane startup loop-ove; nije worker identitet niti zamena za njegovu izolaciju.
+- `content_proxy.py`, `payload_probe.py`, `whole_qualification.py`, `resource_service.py`, `service_runner.py`: kontrolisane LAB barijere na stvarnom transportu/commit-u, dva claim procesa, nezavisni posmatrač i vlasništvo novih izlaznih fajlova. Nema proizvodnog fault injection-a.
+- `tests/test_office_s03_manifest.py`, `test_office_s03_readback.py`, `test_office_s03_read_proxy.py`: 21 novi čvor, svi izvršeni u punim baterijama.
+- `.github/workflows/beni-s03.yml` dodaje propisan S03 launcher; `tests.yml`, `production-runtime.yml`, `security.yml` dodaju samo primenljiv stacked PR base. Ovaj registar ostaje jedina evidencija. Nema migracionog diffa; SQL 156–165 ostaje tačan S02 paket, a 151–155 nije ponavljan.
+
+Interni self/code pregled završen je nad stvarnom razlikom. Novi hunk Bandit nalazi: 111 LOW i 1 MEDIUM; 0 novih Semgrep nalaza. Runtime LOW B110 u `office_results.py` ostavlja readback grešku nepotvrđenom, bez fail-open objave; MEDIUM je privatni nasumični `TemporaryDirectory` u sopstvenom LAB kontejneru. Nalazi nisu potisnuti `nosec`/ignore promenom. To nije nezavisan ljudski/security review.
+
+Čišćenje konačnog run-a: PASS za sopstvene Docker kontejnere/mreže/volumene, host kontrolni folder i test sliku/browser resurse; producer vlasništvo UID/GID 1001 potvrđeno pre izvoza. Lokalni manifestovani runtime bio je prazan i uklonjen posle provere pune putanje. Dokazi i tuđi worktree-ovi su sačuvani, S14 Temp nije pristupan. Istorijski 29a9217 host folder cleanup FAIL_PERMISSION ostaje u evidenciji; odbijeni stari fajl nije čitan niti mu je menjan ACL/vlasnik, a njegovo kasnije uklanjanje sa završenog hosted runner-a nije nezavisno potvrđeno. f17 browser-start FAIL je sačuvan; posle privatnog HOME-a oba naredna stvarna browser prolaza uspevaju.
+
+Granice predaje: ovo je sačuvan Smart Intake interni pregled klasifikacije/entiteta i razloga za proveru, ne kvalifikovan C/E/K pravni nacrt. Discovery obuhvata samo postojeće konfigurisane sintetičke reference, do 50, ne svu istoriju. Model kvalitet i pravnikovo prihvatanje nisu mereni lokalnim double-om. Ljudska jednokratna dozvola prepare je eksplicitna; restart je ne traži ponovo. Produkciona šema/konfiguracija/aktivacija/smoke su NOT_RUN i čekaju zasebno tačno odobrenje, pregled i S02 zavisnost. Prihvaćeni glas/avatar, editor, billing, PR100/Gmail, N07, R13.4, N12, S5, P i beta GO nisu zatvoreni ili menjani. S04 nije započet.

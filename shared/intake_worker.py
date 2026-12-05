@@ -247,7 +247,11 @@ class IntakeWorker:
             # Error strings may contain content/provider credentials. This
             # slice has no automatic payload retry; later recovery is S03.
             logger.warning('OFFICE_WORKER_STOP type=%s',type(exc).__name__)
-            await asyncio.to_thread(queue.fail,lease,'OFFICE_PROCESSING_STOPPED',False)
+            from shared.office_results import OfficeResultUnconfirmed
+            # Result persistence may have committed despite a lost response.
+            # Durable bounded retry rechecks the result before any generation;
+            # the existing UNKNOWN-provider trigger still forbids resending.
+            await asyncio.to_thread(queue.fail,lease,'OFFICE_PROCESSING_STOPPED',isinstance(exc,OfficeResultUnconfirmed))
         return True
 
     @durable_mailbox_job
