@@ -5,12 +5,12 @@ No internet, providers, legal-quality assertion or public body/log output.
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 import json
-from threading import Thread,Lock
+from threading import Thread,Lock,Event
 
 
 @contextmanager
 def model_witness():
-    received=[];lock=Lock();settings={'mode':'normal'}
+    received=[];lock=Lock();settings={'mode':'normal','accepted':Event(),'release':Event()}
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):pass
         def do_POST(self):
@@ -19,6 +19,9 @@ def model_witness():
             raw=self.rfile.read(size);value=json.loads(raw)
             with lock:received.append({'path':self.path,'body':value,'bytes':len(raw)})
             if self.path!='/v1/chat/completions':self.send_error(400);return
+            if settings['mode']=='blocked':
+                settings['accepted'].set()
+                if not settings['release'].wait(timeout=30):self.close_connection=True;return
             if settings['mode']=='redirect':
                 self.send_response(302);self.send_header('Location',settings['redirect_target']);self.send_header('Content-Length','0');self.end_headers();return
             if settings['mode']=='rejected':
@@ -31,7 +34,9 @@ def model_witness():
             data=json.dumps({'id':'synthetic-local-response','object':'chat.completion','created':1,'model':'synthetic-local-double',
                 'choices':[{'index':0,'message':{'role':'assistant','content':json.dumps(content)},'finish_reason':'stop'}],
                 'usage':{'prompt_tokens':1,'completion_tokens':1,'total_tokens':2}}).encode()
-            self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
+            try:
+                self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
+            except (BrokenPipeError,ConnectionResetError):pass
     server=ThreadingHTTPServer(('127.0.0.1',0),Handler);thread=Thread(target=server.serve_forever,daemon=True);thread.start()
     try:yield 'http://127.0.0.1:'+str(server.server_port)+'/v1',received,settings
     finally:server.shutdown();server.server_close();thread.join(timeout=5)

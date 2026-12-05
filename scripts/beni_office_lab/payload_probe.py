@@ -20,6 +20,7 @@ os.environ.update(SUPABASE_URL=config['url'],SUPABASE_ANON_KEY=config['anon'],
 if config.get('complete'):
     os.environ['OPENAI_API_KEY']='s02-local-no-value'
     if config.get('model_base'):os.environ['OPENAI_BASE_URL']=config['model_base']
+if config.get('lease_seconds'):os.environ['VINDEX_BENI_OFFICE_LEASE_SECONDS']=str(config['lease_seconds'])
 from shared.office_instance import runtime_instance
 from shared.intake_worker import IntakeWorker
 from security.crypto import validate_field_encryption_key
@@ -35,7 +36,7 @@ def barrier(name):
 
 async def main():
     validate_field_encryption_key();runtime_instance()
-    worker=IntakeWorker();download=worker._download_and_decrypt;extract=worker._extract_text
+    worker=IntakeWorker(reap_every_n_ticks=1 if config.get('run_loop') else 30);download=worker._download_and_decrypt;extract=worker._extract_text
     seen={'decrypted':0,'ocr_started':0,'ocr_completed':0,'expected_excerpt':False}
     async def guarded_download(path):
         if config['barrier']=='pre_download':barrier('pre_download')
@@ -91,6 +92,12 @@ async def main():
             return result
         worker._classify=classify_and_probe
     print('{"ready":true}',flush=True)
+    if config.get('run_loop'):
+        # Actual periodic worker loop, no browser/manual business invocation.
+        worker.start()
+        try:await asyncio.Event().wait()
+        finally:await worker.stop()
+        return
     assert json.loads(sys.stdin.readline())=={'tick':True}
     worked=await worker._tick()
     assert worked is True

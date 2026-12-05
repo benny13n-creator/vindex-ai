@@ -124,7 +124,10 @@ def run():
     from scripts.beni_office_lab.model_qualification import qualify as qualify_model
     with psycopg.connect(**db,autocommit=True) as c:model=qualify_model(c,db,rows,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key)
     print('S02_PHASE_RESULT '+json.dumps(model),flush=True)
-    return {'criterion':'S02-04+05+06+07+08+09','outcome':'PASS','resources':resources,'controls':controls,'content':content,'queue':queue,'payload':payload,'model':model}
+    from scripts.beni_office_lab.transfer_crash_qualification import qualify as qualify_crash
+    with psycopg.connect(**db,autocommit=True) as c:crash=qualify_crash(c,db,rows,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key,expect_red=True)
+    print('S02_PHASE_RESULT '+json.dumps(crash),flush=True)
+    return {'criterion':'S02-04+05+06+07+08+09','outcome':'PASS_THROUGH_09_ONLY','resources':resources,'controls':controls,'content':content,'queue':queue,'payload':payload,'model':model,'S02_10_RED':crash}
 
 
 if __name__=='__main__':
