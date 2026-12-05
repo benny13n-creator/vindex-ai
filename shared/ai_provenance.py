@@ -181,7 +181,10 @@ _processing_binding=contextvars.ContextVar('processing_actor_binding',default=No
 def processing_active():return _processing_ctx.get() is not None or _processing_binding.get() is not None
 def _processing_policy():
     p=_processing_ctx.get()
-    if not isinstance(p,ProcessingPolicy) or p.mode!='P_CANDIDATE_SYNTHETIC' or p.classification!='SYNTHETIC':raise ProcessingDenied('UNKNOWN_POLICY_OR_CLASSIFICATION')
+    if not isinstance(p,ProcessingPolicy) or p.classification!='SYNTHETIC':raise ProcessingDenied('UNKNOWN_POLICY_OR_CLASSIFICATION')
+    if p.mode!='P_CANDIDATE_SYNTHETIC':
+        from shared.office_cloud_policy import confirmed
+        if not confirmed(p):raise ProcessingDenied('UNKNOWN_POLICY_OR_CLASSIFICATION')
     if not all(isinstance(v,str) and v for v in (p.user_id,p.tenant_id,p.scope_key,p.revision)) or not p.scope_key.startswith(('matter:','intake:','office:')) or not p.scope_key.split(':',1)[1] or not isinstance(p.allowed,frozenset):raise ProcessingDenied('MISSING_SCOPE')
     try:current=p.is_current() is True
     except Exception:current=False
@@ -227,7 +230,12 @@ def require_processor(operation,destination):
             u=urlsplit(target)
             local=u.scheme in ('http','https') and ipaddress.ip_address(u.hostname or '').is_loopback and u.port is not None and not (u.username or u.password or u.query or u.fragment)
         except (ValueError,TypeError):local=False
-    if not local or (operation,target) not in p.allowed:raise ProcessingDenied('PROCESSOR_NOT_APPROVED')
+    approved_transport=local
+    if not approved_transport and p.mode=='OFFICE_SYNTHETIC_CANARY' and operation=='model':
+        from shared.office_cloud_policy import confirmed
+        from shared.office_destination import OPENAI_DESTINATION
+        approved_transport=target==OPENAI_DESTINATION and confirmed(p)
+    if not approved_transport or (operation,target) not in p.allowed:raise ProcessingDenied('PROCESSOR_NOT_APPROVED')
 
 def processing_sdk_boundary(resource,operation='model'):
     if not processing_active():return

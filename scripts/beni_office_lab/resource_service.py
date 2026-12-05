@@ -136,7 +136,10 @@ def run():
     from scripts.beni_office_lab.entrypoint_qualification import qualify as qualify_entrypoint
     with psycopg.connect(**db,autocommit=True) as c:entrypoint=qualify_entrypoint(c,db,rows,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key)
     print('S02_PHASE_RESULT '+json.dumps(entrypoint),flush=True)
-    return {'criterion':'S02-04+05+06+07+08+09+10+11','outcome':'PASS','resources':resources,'controls':controls,'content':content,'queue':queue,'payload':payload,'model':model,'crash':crash,'transfer':transfer,'whole':whole,'entrypoint':entrypoint}
+    from scripts.beni_office_lab.cloud_qualification import qualify as qualify_cloud
+    with psycopg.connect(**db,autocommit=True) as c:cloud=qualify_cloud(c,db,rows,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key)
+    print('S02_PHASE_RESULT '+json.dumps(cloud),flush=True)
+    return {'criterion':'S02-04+05+06+07+08+09+10+11','outcome':'PASS','resources':resources,'controls':controls,'content':content,'queue':queue,'payload':payload,'model':model,'crash':crash,'transfer':transfer,'whole':whole,'entrypoint':entrypoint,'cloud_policy_transport':cloud}
 
 
 if __name__=='__main__':

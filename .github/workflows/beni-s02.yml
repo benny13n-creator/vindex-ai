@@ -30,12 +30,17 @@ jobs:
         with:
           python-version: '3.11'
       - name: Existing launcher dependency
-        run: python -m pip install PyYAML==6.0.3
+        run: python -m pip install PyYAML==6.0.3 'psycopg[binary]==3.3.4'
       - name: Actual scoped Auth PostgreSQL PostgREST Storage
         run: python -m scripts.beni_office_lab.service_runner
       - name: Exact owned resource and image cleanup
         if: always()
         run: python scripts/r13_ci_lab/runner.py cleanup
+      - name: Exact SQL prefix readback and safe resume on owned PostgreSQL
+        run: >-
+          python -m scripts.beni_office_lab.release_qualification
+          --runtime "${{ runner.temp }}/s02-release-runtime"
+          --evidence "${{ runner.temp }}/s02-release-evidence"
       - uses: actions/setup-node@v4
         with:
           node-version: '24.15.0'

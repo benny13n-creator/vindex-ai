@@ -19,6 +19,10 @@ def policy_metadata(value,resource_origin=None):
     for operation,target in destinations.items():
         if not isinstance(target,str):raise ValueError('MANDATE_INVALID_DESTINATION')
         if (operation=='decrypt' and target=='local:aes256gcm') or (operation=='ocr' and target=='local:tesseract'):continue
+        if operation=='model':
+            from shared.office_destination import model_destination
+            if model_destination(target)!=target:raise ValueError('MANDATE_NONCANONICAL_DESTINATION')
+            continue
         u=urlsplit(target)
         if operation in ('source_metadata','source_bytes','result_read','result_write') and resource_origin and target==resource_origin:
             if u.scheme in ('http','https') and u.hostname and not (u.username or u.password or u.query or u.fragment):continue
@@ -32,7 +36,8 @@ class OfficeMandates:
     def __init__(self,client):self.client=client
     def _policy(self,value):
         # Only the already configured scoped backend may be a non-loopback
-        # resource target. This never permits a cloud model/OCR destination.
+        # resource target. A cloud model separately requires the exact
+        # server-owned Office destination; no cloud OCR exemption exists.
         origin=str(getattr(self.client,'supabase_url','')).rstrip('/') or None
         return policy_metadata(value,origin)
     def _call(self,action,args):return self.client.rpc('beni_office_mandate',{'action':action,'a':args}).execute().data

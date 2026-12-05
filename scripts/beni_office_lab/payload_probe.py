@@ -21,6 +21,13 @@ if config.get('complete'):
     os.environ['OPENAI_API_KEY']='s02-local-no-value'
     if config.get('model_base'):os.environ['OPENAI_BASE_URL']=config['model_base']
 if config.get('lease_seconds'):os.environ['VINDEX_BENI_OFFICE_LEASE_SECONDS']=str(config['lease_seconds'])
+if config.get('cloud_transport'):
+    from shared.office_destination import CONFIG,OPENAI_DESTINATION
+    if config.get('cloud_configured'):os.environ[CONFIG]=OPENAI_DESTINATION
+    else:os.environ.pop(CONFIG,None)
+    from scripts.beni_office_lab.cloud_transport import install
+    install(config['cloud_transport'])
+
 from shared.office_instance import runtime_instance
 from shared.intake_worker import IntakeWorker
 from security.crypto import validate_field_encryption_key

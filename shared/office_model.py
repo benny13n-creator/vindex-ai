@@ -7,7 +7,14 @@ from shared.ai_provenance import ProcessingDenied,ProcessingPolicy,processing_co
 async def call(client,kwargs):
     source=current_source()
     if source is None:raise ProcessingDenied('OFFICE_CONTEXT_MISSING')
-    target=str(client.base_url).rstrip('/')
+    from shared.office_destination import model_destination,OPENAI_DESTINATION,MODEL
+    try:target=model_destination(str(client.base_url))
+    except ValueError:raise ProcessingDenied('OFFICE_MODEL_DESTINATION_UNCONFIRMED') from None
+    if target==OPENAI_DESTINATION:
+        if kwargs.get('model')!=MODEL:raise ProcessingDenied('OFFICE_MODEL_UNCONFIRMED')
+        from shared.office_destination import cloud_request
+        try:cloud_request(kwargs)
+        except ValueError:raise ProcessingDenied('OFFICE_MODEL_BUDGET_UNCONFIRMED') from None
     def checked():
         try:return source.check('model',target)
         except Exception:raise ProcessingDenied('OFFICE_MODEL_DESTINATION_UNCONFIRMED') from None
@@ -17,7 +24,11 @@ async def call(client,kwargs):
         except Exception:return False
     scope='intake:'+source.source_id
     actor=(await asyncio.to_thread(checked))['actor_id']
-    policy=ProcessingPolicy(actor,source.instance.office_id,scope,frozenset({('model',target)}),current,
+    policy_type=ProcessingPolicy
+    if target==OPENAI_DESTINATION:
+        from shared.office_cloud_policy import OfficeCloudPolicy
+        policy_type=OfficeCloudPolicy
+    policy=policy_type(actor,source.instance.office_id,scope,frozenset({('model',target)}),current,
                             revision=str(source.revision))
     with processing_context(policy):
         bind_processing_scope(actor,source.instance.office_id,scope)
