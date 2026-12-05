@@ -26,12 +26,17 @@ def qualify(c,db,rows,anon,secret,admin_key):
                   (jid,digest,path,actor,row['office_id'],matter,filename))
         client=PgRpc(row['control']['database'])
         client.rpc('beni_office_resource',{'action':'register','a':{'id':jid,'actor_id':actor,'matter_id':matter,'classification':classification}}).execute()
+        expiry=c.execute("SELECT clock_timestamp()+interval '10 seconds'").fetchone()[0] if expired else datetime.now(timezone.utc)+timedelta(hours=1)
         mandate=OfficeMandates(client).issue(id=str(uuid4()),actor_id=actor,matter_id=matter,source_id=jid,purpose='document_preparation',classification='SYNTHETIC',policy={
             'operations':['source_metadata','source_bytes'],'destinations':{'source_metadata':origin,'source_bytes':origin},
-            'expires_at':(datetime.now(timezone.utc)+timedelta(hours=1)).isoformat()})
-        if expired:c.execute("UPDATE beni_processing_mandates SET expires_at=clock_timestamp()-interval '1 minute' WHERE id=%s",(mandate['id'],))
+            'expires_at':expiry.isoformat()})
         r=httpx.post('http://api-gw:8000/storage/v1/object/intake-dokumenti/'+path,headers={'apikey':admin_key,'Authorization':'Bearer '+admin_key,'Content-Type':'application/octet-stream'},content=content,timeout=15)
         assert r.status_code in (200,201),'CONTENT_FIXTURE_UPLOAD_FAILED'
+        if expired:
+            # A deterministic clock barrier, not a sleep-race or table rewrite:
+            # enter the test only AFTER the exact database expiry is reached.
+            c.execute('SELECT pg_sleep_until(%s)',(expiry,))
+            assert c.execute('SELECT clock_timestamp()>=%s',(expiry,)).fetchone()[0]
         return {'source_id':jid,'mandate_id':mandate['id'],'revision':1,
                 'filename_sha256':hashlib.sha256(filename.encode()).hexdigest(),'content_sha256':digest}
     children=[];proof={}
@@ -74,7 +79,7 @@ def qualify(c,db,rows,anon,secret,admin_key):
             if p.poll() is None:p.terminate()
             p.wait(timeout=10)
     return {'criterion':'S02-06','outcome':'PASS','observer':'external forwarding witness; actual PostgreSQL/PostgREST/Storage responses',
-            'cases':proof,'expiry_fixture':'LAB operator sets an existing synthetic mandate expiry into the past',
+            'cases':proof,'expiry_fixture':'issued through normal control RPC; exact DB clock expiry barrier, no table UPDATE grant',
             'wrong_purpose':'unsupported constructor purpose rejected; source DB CHECK remains unchanged',
             'repository_outage_scope':'new operation RPC EXECUTE temporarily unavailable, not a physical DB outage',
             'worker_pipeline':'first-content adapter only; intake worker/queue integration follows07/08',
