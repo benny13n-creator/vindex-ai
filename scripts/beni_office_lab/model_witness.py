@@ -19,6 +19,10 @@ def model_witness():
             raw=self.rfile.read(size);value=json.loads(raw)
             with lock:received.append({'path':self.path,'body':value,'bytes':len(raw)})
             if self.path!='/v1/chat/completions':self.send_error(400);return
+            if settings['mode']=='lost':
+                settings['accepted'].set();self.close_connection=True
+                import socket
+                self.connection.shutdown(socket.SHUT_RDWR);return
             if settings['mode']=='blocked':
                 settings['accepted'].set()
                 if not settings['release'].wait(timeout=30):self.close_connection=True;return

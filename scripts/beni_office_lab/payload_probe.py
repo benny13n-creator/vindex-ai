@@ -91,8 +91,18 @@ async def main():
                     else:raise AssertionError('VECTOR_BOUNDARY_FAILED')
             return result
         worker._classify=classify_and_probe
+    if config.get('barrier')=='after_classify':
+        classify=worker._classify
+        async def after_classify(text):
+            result=await classify(text);barrier('after_classify');return result
+        worker._classify=after_classify
     print('{"ready":true}',flush=True)
     if config.get('run_loop'):
+        if config.get('observe_ticks'):
+            tick=worker._tick
+            async def observed_tick():
+                value=await tick();print(json.dumps({'tick_finished':value}),flush=True);return value
+            worker._tick=observed_tick
         # Actual periodic worker loop, no browser/manual business invocation.
         worker.start()
         try:await asyncio.Event().wait()

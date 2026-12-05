@@ -34,7 +34,7 @@ def qualify(c,db,rows,anon,secret,admin_key,expect_red=True):
             cfg={'url':origin,'anon':anon,'token':jwt_key(secret,row['worker']['role']),
                 'instance_id':row['instance_id'],'office_id':row['office_id'],
                 'field_key':base64.urlsafe_b64encode(key).decode(),'barrier':'positive','expected_excerpt':excerpt,
-                'complete':True,'model_base':target,'run_loop':True,'lease_seconds':15}
+                'complete':True,'model_base':target,'run_loop':True,'lease_seconds':15,'observe_ticks':not expect_red}
             def start():
                 path=Path(temp)/(str(uuid4())+'.json');path.write_text(json.dumps(cfg));path.chmod(0o600)
                 log=open(Path(temp)/(str(uuid4())+'.log'),'w+')
@@ -46,6 +46,8 @@ def qualify(c,db,rows,anon,secret,admin_key,expect_red=True):
             settings['mode']='blocked';first=start()
             assert settings['accepted'].wait(timeout=35),'CRASH_REQUEST_NOT_ACCEPTED'
             assert len(received)==1
+            if not expect_red:
+                assert c.execute('SELECT provider_state,provider_attempts FROM beni_processing_sources WHERE id=%s',(jid,)).fetchone()==('IN_FLIGHT',1)
             lease=c.execute('SELECT lease_until FROM beni_processing_sources WHERE id=%s',(jid,)).fetchone()[0]
             first.kill();first.wait(timeout=10)  # only the manifest-owned child
             settings['release'].set();settings['release']=Event();settings['accepted']=Event()
@@ -67,12 +69,20 @@ def qualify(c,db,rows,anon,secret,admin_key,expect_red=True):
                 state=until(stopped,20,'UNKNOWN_TRANSFER_NOT_STOPPED')
                 assert state[1]=='OFFICE_PROVIDER_OUTCOME_UNKNOWN'
                 assert len(received)==1,'UNKNOWN_TRANSFER_WAS_RESENT'
+                assert json.loads(readline(fresh,15))=={'tick_finished':False}
+                assert c.execute('SELECT provider_state,provider_attempts FROM beni_processing_sources WHERE id=%s',(jid,)).fetchone()==('UNKNOWN',1)
                 outcome='PASS'
             fresh.kill();fresh.wait(timeout=10);settings['release'].set()
+            if not expect_red:
+                repeated=start()
+                assert json.loads(readline(repeated,15))=={'tick_finished':False}
+                repeated.kill();repeated.wait(timeout=10)
+                assert len(received)==1
             assert c.execute('SELECT count(*) FROM intake_documents WHERE intake_job_id=%s',(jid,)).fetchone()[0]==0
             proof={'criterion':'S02-10_CRASH','outcome':outcome,'provider_acceptances':len(received),
                 'actual_killed_worker':True,'fresh_process_same_database':True,'automatic_periodic_recovery':True,
-                'browser':'NOT_USED','published_results':0,'test_lease_seconds':15,'production_default_lease_seconds':300}
+                'browser':'NOT_USED','published_results':0,'test_lease_seconds':15,'production_default_lease_seconds':300,
+                'second_restart_without_resend':not expect_red}
     finally:
         for p,log in children:
             if p.poll() is None:p.kill()

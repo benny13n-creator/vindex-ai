@@ -23,7 +23,7 @@ from shared.office_instance import OfficeInstance
 from shared.office_queue import OfficeQueue
 
 
-def setup_source(c,row,label,key,origin,admin_key,extra_destinations=None):
+def setup_source(c,row,label,key,origin,admin_key,extra_destinations=None,expiry_seconds=1800):
     actor=row.get('member_id',row['actor_id']);jid=str(uuid4())
     image=Image.new('RGB',(1600,450),'white');draw=ImageDraw.Draw(image)
     font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',48)
@@ -41,7 +41,7 @@ def setup_source(c,row,label,key,origin,admin_key,extra_destinations=None):
     targets={op:origin for op in operations};targets.update(decrypt='local:aes256gcm',ocr='local:tesseract');targets.update(extra_destinations or {})
     operations=list(targets)
     mandate=OfficeMandates(client).issue(id=str(uuid4()),actor_id=actor,matter_id=row['matter_id'],source_id=jid,purpose='document_preparation',classification='SYNTHETIC',policy={
-        'operations':operations,'destinations':targets,'expires_at':(datetime.now(timezone.utc)+timedelta(minutes=30)).isoformat()})
+        'operations':operations,'destinations':targets,'expires_at':(datetime.now(timezone.utc)+timedelta(seconds=expiry_seconds)).isoformat()})
     r=httpx.post('http://api-gw:8000/storage/v1/object/intake-dokumenti/'+path,
         headers={'apikey':admin_key,'Authorization':'Bearer '+admin_key,'Content-Type':'application/octet-stream'},content=encrypted,timeout=15)
     assert r.status_code in (200,201),'PAYLOAD_FIXTURE_UPLOAD_FAILED'

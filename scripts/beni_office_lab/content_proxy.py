@@ -7,7 +7,7 @@ import httpx
 
 
 @contextmanager
-def witness(target='http://api-gw:8000'):
+def witness(target='http://api-gw:8000',drop_attempt_settle=False):
     counts=Counter();lock=Lock()
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):pass
@@ -19,6 +19,16 @@ def witness(target='http://api-gw:8000'):
             body=self.rfile.read(size) if size else None
             headers={k:v for k,v in self.headers.items() if k.lower() not in ('host','content-length','connection','accept-encoding')}
             r=httpx.request(self.command,target+self.path,headers=headers,content=body,timeout=15)
+            if self.path.startswith('/rest/v1/rpc/beni_office_attempt') and r.status_code==200:
+                import json
+                request=json.loads(body)
+                with lock:
+                    if request['action']=='status':counts['attempt_status_reads']+=1
+                    drop=drop_attempt_settle and counts['lost_settle_responses']==0 and request['action']=='settle' and request['a'].get('outcome')=='KNOWN'
+                    if drop:counts['lost_settle_responses']+=1
+                if drop:
+                    import socket
+                    self.close_connection=True;self.connection.shutdown(socket.SHUT_RDWR);return
             if r.status_code==200:
                 with lock:
                     if self.path.startswith('/storage/v1/object/'):
@@ -35,11 +45,18 @@ def witness(target='http://api-gw:8000'):
     server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
     thread=Thread(target=server.serve_forever,daemon=True);thread.start()
     def snapshot():
-        with lock:return {key:counts[key] for key in ('object_reads','content_bytes','filename_reads','filename_bytes')}
+        with lock:return {key:counts[key] for key in ('object_reads','content_bytes','filename_reads','filename_bytes','attempt_status_reads','lost_settle_responses')}
     stopped=False
     def stop():
         nonlocal stopped
         if not stopped:
             stopped=True;server.shutdown();server.server_close();thread.join(timeout=5)
+    def resume():
+        nonlocal stopped,server,thread
+        if stopped:
+            port=server.server_port
+            server=ThreadingHTTPServer(('127.0.0.1',port),Handler)
+            thread=Thread(target=server.serve_forever,daemon=True);thread.start();stopped=False
+    stop.resume=resume
     try:yield 'http://127.0.0.1:'+str(server.server_port),snapshot,stop
     finally:stop()
