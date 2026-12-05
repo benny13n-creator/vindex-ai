@@ -108,18 +108,18 @@ def exercise(admin,db,rows,temp,service=None):
         admin.execute('SELECT pg_sleep_until(%s)',(b_lease['lease_until'],))
         assert command(a,'reap')=={'ok':True,'result':0}
         assert command(fresh,'reap')=={'ok':True,'result':1}
-        stale=command(b,'finish',lease=b_lease);assert stale=={'ok':False,'code':'40001'}
+        stale=command(b,'finish',lease=b_lease);assert stale=={'ok':False,'code':'PT409'}
         state=snap('B');assert state[0]=='received' and state[1]==1 and state[3] is not None
         assert command(fresh,'claim')=={'ok':True,'result':None}  # persisted backoff, not reset by restart
         admin.execute('SELECT pg_sleep_until(%s)',(state[3],))
         current=command(fresh,'claim')['result'];assert current['source_id']==b_lease['source_id'] and current['lease_revision']>b_lease['lease_revision']
-        assert command(b,'finish',lease=b_lease)=={'ok':False,'code':'40001'}
+        assert command(b,'finish',lease=b_lease)=={'ok':False,'code':'PT409'}
         assert command(fresh,'finish',lease=current)['result']['state']=='awaiting_review'
         before=snap('B');assert command(fresh,'disable')=={'ok':False,'code':'OFFICE_DISABLED'};assert snap('B')==before
         assert admin.execute("SELECT count(*) FROM intake_audit_log WHERE intake_job_id=%s AND event_type='office_finish'",(inputs['A']['source_id'],)).fetchone()[0]==1
         proof.update(outcome='PASS',simultaneous_office_processes=2,fresh_same_office_process=True,issue_only_claim=None,
             legacy_claim='ordinary_only',legacy_protected_update='42501',foreign_changes_by_A=0,
-            A_state=snap('A')[0],B_state=snap('B')[0],B_attempts=snap('B')[1],stale_finish='40001',finish_replay_audit_rows=1,
+            A_state=snap('A')[0],B_state=snap('B')[0],B_attempts=snap('B')[1],stale_finish='PT409',finish_replay_audit_rows=1,
             same_office_concurrent_claim_winners=1,backoff_persisted=True,disabled_claim='OFFICE_DISABLED',lease_seconds={'default':300,'expiry_test_only':1})
     finally:
         for p in children:
@@ -131,11 +131,27 @@ def exercise(admin,db,rows,temp,service=None):
 def qualify(runtime):
     with cluster(runtime) as (admin,db,temp):
         native_baseline(admin)
-        for name in ['156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql','160_beni_office_intake_queue.sql']:
-            admin.execute((ROOT/'migrations'/name).read_text(encoding='utf-8'))
+        password=secrets.token_urlsafe(24)
+        admin.execute(sql.SQL('CREATE ROLE s02_queue_operator LOGIN CREATEROLE BYPASSRLS PASSWORD {}').format(sql.Literal(password)))
+        admin.execute('GRANT USAGE,CREATE ON SCHEMA public,storage TO s02_queue_operator; GRANT USAGE ON SCHEMA auth TO s02_queue_operator; GRANT SELECT ON ALL TABLES IN SCHEMA public TO s02_queue_operator')
+        admin.execute('ALTER SCHEMA public OWNER TO s02_queue_operator; ALTER SCHEMA storage OWNER TO s02_queue_operator')
+        for schema,table in [('public','intake_jobs'),('public','intake_audit_log'),('storage','objects'),('storage','buckets')]:
+            admin.execute(sql.SQL('ALTER TABLE {}.{} OWNER TO s02_queue_operator').format(sql.Identifier(schema),sql.Identifier(table)))
+        admin.execute('ALTER FUNCTION claim_intake_job(text,text) OWNER TO s02_queue_operator')
+        with psycopg.connect(**{**db,'user':'s02_queue_operator','password':password},autocommit=True) as operator:
+            for name in ['156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql','160_beni_office_intake_queue.sql']:
+                operator.execute((ROOT/'migrations'/name).read_text(encoding='utf-8'))
+            assert operator.execute("SELECT rolsuper FROM pg_roles WHERE rolname=current_user").fetchone()[0] is False
         users={k:str(uuid4()) for k in ('A','B','member')}
         for uid in users.values():admin.execute('INSERT INTO auth.users VALUES(%s)',(uid,))
-        return exercise(admin,db,seed(admin,db,users),temp)
+        # Fixture creation only, not a release/application grant. Revoke
+        # before any tested worker/control operation.
+        admin.execute('GRANT INSERT ON kancelarije,predmeti,kancelarija_clanovi,predmet_delegiranja TO s02_queue_operator')
+        admin.execute('SET ROLE s02_queue_operator')
+        rows=seed(admin,db,users)
+        admin.execute('RESET ROLE')
+        admin.execute('REVOKE INSERT ON kancelarije,predmeti,kancelarija_clanovi,predmet_delegiranja FROM s02_queue_operator')
+        return exercise(admin,db,rows,temp)|{'schema_operator_superuser':False}
 
 
 if __name__=='__main__':

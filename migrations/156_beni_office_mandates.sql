@@ -98,7 +98,7 @@ BEGIN
       ON CONFLICT(id) DO NOTHING RETURNING * INTO row;
     IF row.id IS NULL THEN
       SELECT * INTO row FROM public.beni_processing_mandates WHERE id=(a->>'id')::uuid AND instance_id=inst;
-      IF row.id IS NULL OR row.initial_request<>original THEN RAISE EXCEPTION 'MANDATE_ISSUE_CONFLICT' USING ERRCODE='40001'; END IF;
+      IF row.id IS NULL OR row.initial_request<>original THEN RAISE EXCEPTION 'MANDATE_ISSUE_CONFLICT' USING ERRCODE='PT409'; END IF;
       RETURN to_jsonb(row)-'initial_request';
     END IF;
   ELSIF action IN ('revise','revoke') THEN
@@ -107,7 +107,7 @@ BEGIN
     SELECT * INTO row FROM public.beni_processing_mandates WHERE id=(a->>'id')::uuid AND instance_id=inst FOR UPDATE;
     IF row.id IS NULL THEN RETURN 'null'::jsonb; END IF;
     IF action='revoke' AND NOT row.active THEN RETURN to_jsonb(row)-'initial_request'; END IF;
-    IF NOT row.active OR row.revision<>(a->>'expected_revision')::bigint THEN RAISE EXCEPTION 'MANDATE_STALE_REVISION' USING ERRCODE='40001'; END IF;
+    IF NOT row.active OR row.revision<>(a->>'expected_revision')::bigint THEN RAISE EXCEPTION 'MANDATE_STALE_REVISION' USING ERRCODE='PT409'; END IF;
     IF action='revise' AND (a->>'expires_at')::timestamptz<=clock_timestamp() THEN RAISE EXCEPTION 'MANDATE_EXPIRED'; END IF;
     UPDATE public.beni_processing_mandates SET revision=revision+1,updated_at=clock_timestamp(),
       active=CASE WHEN action='revoke' THEN false ELSE active END,
@@ -115,7 +115,7 @@ BEGIN
       destinations=CASE WHEN action='revise' THEN a->'destinations' ELSE destinations END,
       expires_at=CASE WHEN action='revise' THEN (a->>'expires_at')::timestamptz ELSE expires_at END
       WHERE id=row.id AND instance_id=inst AND revision=(a->>'expected_revision')::bigint RETURNING * INTO row;
-    IF row.id IS NULL THEN RAISE EXCEPTION 'MANDATE_STALE_REVISION' USING ERRCODE='40001'; END IF;
+    IF row.id IS NULL THEN RAISE EXCEPTION 'MANDATE_STALE_REVISION' USING ERRCODE='PT409'; END IF;
   ELSE RAISE EXCEPTION 'MANDATE_UNKNOWN_ACTION' USING ERRCODE='22023';
   END IF;
   INSERT INTO public.beni_processing_events(mandate_id,instance_id,revision,actor_id,operation)
@@ -131,7 +131,9 @@ ALTER FUNCTION public.beni_office_caller() OWNER TO beni_office_store;
 ALTER FUNCTION public.beni_office_instance() OWNER TO beni_office_store;
 ALTER FUNCTION public.beni_office_mandate(text,jsonb) OWNER TO beni_office_store;
 REVOKE ALL ON TABLE public.beni_office_instances,public.beni_office_credentials,public.beni_processing_mandates,public.beni_processing_events FROM PUBLIC,anon,authenticated,service_role;
-REVOKE ALL ON FUNCTION public.beni_office_caller(),public.beni_office_instance(),public.beni_office_mandate(text,jsonb) FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION public.beni_office_caller() FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION public.beni_office_instance() FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION public.beni_office_mandate(text,jsonb) FROM PUBLIC,anon,authenticated,service_role;
 GRANT USAGE ON SCHEMA public TO beni_office_store,beni_office_control,beni_office_worker;
 GRANT EXECUTE ON FUNCTION public.beni_office_mandate(text,jsonb) TO beni_office_control,beni_office_worker;
 -- Only the schema/configuration operator provisions immutable role bindings.

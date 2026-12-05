@@ -126,6 +126,10 @@ def qualify(c,rows,sessions,anon,secret):
                     r=httpx.post(url+'/api/beni/office/mandates',headers=headers,json={**body,'source_id':row['second_job_id'],'matter_id':row['second_matter_id']},timeout=20)
                     assert r.status_code==404 and r.json()==denied
                 revoke={'source_id':source,'matter_id':matter,'expected_revision':1}
+                stale=httpx.post(url+'/api/beni/office/mandates/'+request_id+'/revoke',headers=headers,
+                    json={**revoke,'expected_revision':2},timeout=10)
+                assert stale.status_code==409 and stale.json().get('detail')=='OFFICE_REVISION_CONFLICT'
+                assert c.execute('SELECT revision,active FROM beni_processing_mandates WHERE id=%s',(expected,)).fetchone()==(1,True)
                 for _ in range(2):
                     r=httpx.post(url+'/api/beni/office/mandates/'+request_id+'/revoke',headers=headers,json=revoke,timeout=20)
                     assert r.status_code==200 and r.json()['revision']==2 and r.json()['active'] is False

@@ -61,7 +61,9 @@ def qualify(runtime):
             try:
                 result=client.revoke(args['id'],1) if action=='revoke' else client.revise(args['id'],1,{**policy,'expires_at':(datetime.now(timezone.utc)+timedelta(minutes=30)).isoformat()})
                 return {'outcome':'committed','action':action,'revision':result['revision']}
-            except psycopg.errors.SerializationFailure:return {'outcome':'stale','action':action}
+            except psycopg.DatabaseError as exc:
+                assert exc.sqlstate=='PT409'
+                return {'outcome':'stale','action':action}
         with ThreadPoolExecutor(max_workers=2) as pool:outcomes=list(pool.map(compete,['revoke','revise']))
         assert sum(x['outcome']=='committed' for x in outcomes)==1
         current=client.status(args['id'])
@@ -70,7 +72,7 @@ def qualify(runtime):
         assert client.revoke(args['id'],1)==current
         assert client.issue(**args)==current  # replay never revives a revoked mandate
         try:client.revise(args['id'],1,policy)
-        except psycopg.errors.SerializationFailure:pass
+        except psycopg.DatabaseError as exc:assert exc.sqlstate=='PT409'
         else:raise AssertionError('Stale revision revived')
         events=admin.execute('SELECT revision,operation FROM beni_processing_events ORDER BY revision').fetchall()
         assert len(events)==current['revision'] and [r[0] for r in events]==list(range(1,current['revision']+1))

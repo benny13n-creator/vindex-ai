@@ -37,6 +37,10 @@ BEGIN
   ORDER BY j.created_at FOR UPDATE OF j SKIP LOCKED LIMIT 1) RETURNING *;
 END $$;
 
+-- Keep the canonical147 service-only legacy execution boundary explicit.
+REVOKE ALL ON FUNCTION public.claim_intake_job(text,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.claim_intake_job(text,text) TO service_role;
+
 -- Bounded metadata guard must see a protected binding even for the unbound
 -- legacy role. Its existing operator owner does not return any source content.
 CREATE FUNCTION public.beni_office_job_fence() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
@@ -81,6 +85,9 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
    AND public.beni_office_actor(s.actor_id,s.matter_id))
 $$;
 
+REVOKE ALL ON FUNCTION public.beni_office_allowed(uuid,text,text) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.beni_office_allowed(uuid,text,text) TO beni_office_control,beni_office_worker;
+
 GRANT INSERT,UPDATE ON public.intake_jobs TO beni_office_store;
 CREATE POLICY beni_office_store_job_insert ON public.intake_jobs FOR INSERT TO beni_office_store
  WITH CHECK(beni_office_instance_id=public.beni_office_instance());
@@ -109,7 +116,7 @@ BEGIN
  SELECT * INTO job FROM public.intake_jobs WHERE idempotency_key=event_key;
  IF job.id IS NULL OR job.id<>(a->>'source_id')::uuid OR job.content_sha256<>a->>'content_sha256' OR job.uploaded_by<>a->>'actor_id'
   OR job.storage_path<>a->>'storage_path' OR job.predmet_id<>a->>'matter_id'
-  THEN RAISE EXCEPTION 'OFFICE_RECEIPT_CONFLICT' USING ERRCODE='40001'; END IF;
+  THEN RAISE EXCEPTION 'OFFICE_RECEIPT_CONFLICT' USING ERRCODE='PT409'; END IF;
  INSERT INTO public.beni_processing_sources(id,instance_id,actor_id,matter_id,storage_path,classification,purpose,content_sha256)
   VALUES(job.id,inst,(a->>'actor_id')::uuid,(a->>'matter_id')::uuid,job.storage_path,'SYNTHETIC','document_preparation',job.content_sha256)
   ON CONFLICT(id) DO NOTHING RETURNING * INTO source;
@@ -118,7 +125,7 @@ BEGIN
  ELSE
   SELECT * INTO source FROM public.beni_processing_sources WHERE id=job.id AND instance_id=inst AND actor_id=(a->>'actor_id')::uuid
    AND matter_id=(a->>'matter_id')::uuid AND content_sha256=job.content_sha256 AND storage_path=job.storage_path AND classification='SYNTHETIC';
-  IF source.id IS NULL THEN RAISE EXCEPTION 'OFFICE_RECEIPT_CONFLICT' USING ERRCODE='40001'; END IF;
+  IF source.id IS NULL THEN RAISE EXCEPTION 'OFFICE_RECEIPT_CONFLICT' USING ERRCODE='PT409'; END IF;
  END IF;
  RETURN jsonb_build_object('source_id',job.id,'state',job.status);
 END $$;
@@ -145,7 +152,7 @@ BEGIN
   IF source.admitted_mandate_id=m.id AND source.admitted_revision=m.revision THEN
    RETURN jsonb_build_object('accepted',true,'job_id',source.id,'revision',m.revision,'state',job.status);
   END IF;
-  IF job.status<>'received' OR source.lease_role IS NOT NULL THEN RAISE EXCEPTION 'OFFICE_QUEUE_CONFLICT' USING ERRCODE='40001'; END IF;
+  IF job.status<>'received' OR source.lease_role IS NOT NULL THEN RAISE EXCEPTION 'OFFICE_QUEUE_CONFLICT' USING ERRCODE='PT409'; END IF;
   UPDATE public.beni_processing_sources SET admitted_mandate_id=m.id,admitted_revision=m.revision WHERE id=source.id;
   UPDATE public.intake_jobs SET beni_office_instance_id=inst WHERE id=source.id;
   RETURN jsonb_build_object('accepted',true,'job_id',source.id,'revision',m.revision,'state',job.status);
@@ -192,7 +199,7 @@ BEGIN
   END IF;
   IF source.lease_role IS DISTINCT FROM public.beni_office_caller() OR source.lease_revision IS DISTINCT FROM (a->>'lease_revision')::bigint
    OR source.lease_until IS NULL OR source.lease_until<=clock_timestamp() OR job.status NOT IN ('preprocessing','classifying','extracting','matching','dedup_check')
-   THEN RAISE EXCEPTION 'OFFICE_STALE_LEASE' USING ERRCODE='40001'; END IF;
+   THEN RAISE EXCEPTION 'OFFICE_STALE_LEASE' USING ERRCODE='PT409'; END IF;
   IF action='finish' THEN
    IF coalesce(a->>'state','') NOT IN ('completed','awaiting_review') OR NOT public.beni_office_allowed(source.id,'source_metadata')
     THEN RAISE EXCEPTION 'OFFICE_QUEUE_DENIED' USING ERRCODE='42501'; END IF;

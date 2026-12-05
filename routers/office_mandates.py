@@ -45,7 +45,7 @@ def safe_failure(exc):
     code=getattr(exc,'code',None) or getattr(exc,'sqlstate',None)
     safe_code=code if isinstance(code,str) and re.fullmatch(r'[A-Z0-9]{1,12}',code) else 'UNAVAILABLE'
     logger.warning('OFFICE_CONTROL_FAILURE type=%s code=%s',type(exc).__name__,safe_code)
-    if code=='40001':return HTTPException(409,detail='OFFICE_REVISION_CONFLICT')
+    if code in ('40001','PT409'):return HTTPException(409,detail='OFFICE_REVISION_CONFLICT')
     if code=='42501':return HTTPException(404,detail='OFFICE_SOURCE_UNAVAILABLE')
     return HTTPException(503,detail='OFFICE_CONTROL_UNAVAILABLE')
 
