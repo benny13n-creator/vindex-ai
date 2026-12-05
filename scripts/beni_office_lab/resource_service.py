@@ -122,6 +122,10 @@ def run():
     if os.environ.get('VINDEX_S03_QUALIFICATION')=='1':
         from scripts.beni_office_lab.whole_qualification import qualify as qualify_s03
         with psycopg.connect(**db,autocommit=True) as c:
+            # Same synthetic normal-user profile fixture as control_qualification;
+            # never bypass get_current_user or PermissionService in the API.
+            for session in sessions.values():
+                c.execute("INSERT INTO profiles(id,subscription_type) VALUES(%s,'enterprise') ON CONFLICT(id) DO UPDATE SET subscription_type='enterprise'",(session['user']['id'],))
             return qualify_s03(c,db,rows,sessions,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key,s03=True)
     from scripts.beni_office_lab.control_qualification import qualify
     with psycopg.connect(**db,autocommit=True) as c:controls=qualify(c,rows,sessions,anon,os.environ['SUPABASE_JWT_SECRET'])

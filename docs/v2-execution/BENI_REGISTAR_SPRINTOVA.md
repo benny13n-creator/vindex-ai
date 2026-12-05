@@ -463,3 +463,5 @@ Nezavisan popis scripts/beni_office_lab/s03_manifest.json prethodi promeni progr
 | 12 | NOT_RUN | Završna delta i CI. |
 
 S03 početni dokazni kandidat menja samo LAB/harness, nezavisan popis i registar. Runtime shared/intake_worker i migracije su neizmenjeni. Oracle self-test i brze regresije: 12 PASS (2.85s), git diff --check PASS. Prvi S03 CI izvodi redom pozitivni korak 02 pa transportnu commit probu 03; očekivani RED je eksplicitni zapis, ne zatvaranje S03. Draft PR se slaže na S02 granu da diff prikaže samo S03.
+
+S03 prvi CI 47531805801/job145710450170: FAIL u fixture-u pre pozitivnog prijema (WHOLE_RECEIVE_HTTP_503). Izdvojeni S03 preskočio je enterprise profile iz S02 control_qualification; vraća se ista sintetička priprema profila uz stvarni GoTrue i PermissionService, bez fake auth-a ili izmene aplikacije. Koraci 02/03 još nisu PASS/RED poslovnog ugovora. Owned Docker cleanup je izvršen.
