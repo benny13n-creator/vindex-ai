@@ -18,7 +18,9 @@ CREATE ROLE beni_office_worker NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYP
 -- PostgreSQL requires SET ROLE membership and schema CREATE for ownership
 -- transfer even for a CREATEROLE operator. Both setup powers are transaction
 -- local in effect: revoke them before COMMIT; no application gets membership.
-GRANT beni_office_store TO CURRENT_USER;
+-- Explicitly quoted role names also avoid the pinned Supabase extension's
+-- CURRENT_USER RoleSpec crash (supabase/postgres issue2348). No bypass/upgrade.
+DO $$ BEGIN EXECUTE format('GRANT beni_office_store TO %I',current_user); END $$;
 GRANT USAGE,CREATE ON SCHEMA public TO beni_office_store;
 CREATE TABLE public.beni_office_instances(
   id uuid PRIMARY KEY, kancelarija_id uuid NOT NULL UNIQUE
@@ -133,7 +135,7 @@ REVOKE ALL ON FUNCTION public.beni_office_caller(),public.beni_office_instance()
 GRANT USAGE ON SCHEMA public TO beni_office_store,beni_office_control,beni_office_worker;
 GRANT EXECUTE ON FUNCTION public.beni_office_mandate(text,jsonb) TO beni_office_control,beni_office_worker;
 -- Only the schema/configuration operator provisions immutable role bindings.
-GRANT SELECT,INSERT,UPDATE ON public.beni_office_instances,public.beni_office_credentials TO CURRENT_USER;
+DO $$ BEGIN EXECUTE format('GRANT SELECT,INSERT,UPDATE ON public.beni_office_instances,public.beni_office_credentials TO %I',current_user); END $$;
 REVOKE CREATE ON SCHEMA public FROM beni_office_store;
-REVOKE beni_office_store FROM CURRENT_USER;
+DO $$ BEGIN EXECUTE format('REVOKE beni_office_store FROM %I',current_user); END $$;
 COMMIT;

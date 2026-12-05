@@ -7,12 +7,14 @@ DO $$ BEGIN
    RAISE EXCEPTION 'BENI_OFFICE_RESOURCE_SCHEMA_REQUIRES_MANIFEST_REVIEW';
  END IF;
 END $$;
-GRANT beni_office_store TO CURRENT_USER;
+DO $$ BEGIN EXECUTE format('GRANT beni_office_store TO %I',current_user); END $$;
 GRANT CREATE ON SCHEMA public TO beni_office_store;
 -- The existing operator's bounded metadata helper reads only this role map.
 -- The worker/control roles still have no direct SELECT on it.
-GRANT SELECT ON public.beni_office_credentials,public.beni_office_instances TO CURRENT_USER;
-GRANT EXECUTE ON FUNCTION public.beni_office_caller() TO CURRENT_USER;
+DO $$ BEGIN
+ EXECUTE format('GRANT SELECT ON public.beni_office_credentials,public.beni_office_instances TO %I',current_user);
+ EXECUTE format('GRANT EXECUTE ON FUNCTION public.beni_office_caller() TO %I',current_user);
+END $$;
 CREATE TABLE public.beni_processing_sources(
  id uuid PRIMARY KEY REFERENCES public.intake_jobs(id), instance_id uuid NOT NULL REFERENCES public.beni_office_instances(id),
  actor_id uuid NOT NULL, matter_id uuid NOT NULL, storage_path text NOT NULL UNIQUE,
@@ -127,5 +129,5 @@ GRANT SELECT ON public.intake_jobs TO beni_office_worker;
 CREATE POLICY beni_office_job_read ON public.intake_jobs FOR SELECT TO beni_office_worker USING(public.beni_office_allowed(id,'source_metadata'));
 CREATE POLICY beni_office_job_read_bound ON public.intake_jobs AS RESTRICTIVE FOR SELECT TO beni_office_worker USING(public.beni_office_allowed(id,'source_metadata'));
 REVOKE CREATE ON SCHEMA public FROM beni_office_store;
-REVOKE beni_office_store FROM CURRENT_USER;
+DO $$ BEGIN EXECUTE format('REVOKE beni_office_store FROM %I',current_user); END $$;
 COMMIT;
