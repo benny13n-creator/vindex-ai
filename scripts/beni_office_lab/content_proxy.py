@@ -23,7 +23,7 @@ def witness(target='http://api-gw:8000',drop_attempt_settle=False,claim_barrier=
                 if json.loads(body or b'{}').get('action') == 'claim':
                     claim_barrier['calls'] += 1
                     claim_barrier['entered'].set()
-                    if not claim_barrier['release'].wait(10):self.send_error(504);return
+                    if not claim_barrier['release'].wait(45):self.send_error(504);return
             if credential_override and credential_override.get('active'):
                 headers={k:v for k,v in headers.items() if k.lower()!='authorization'}
                 headers['Authorization']='Bearer '+credential_override['token']

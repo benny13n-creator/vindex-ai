@@ -60,7 +60,8 @@ def configured_instance(environment,kind,client_factory=None):
         from supabase import create_client,ClientOptions
         def client_factory(url,anon,token):
             return create_client(url,anon,options=ClientOptions(headers={'Authorization':'Bearer '+token},
-                persist_session=False,auto_refresh_token=False))
+                persist_session=False,auto_refresh_token=False,
+                postgrest_client_timeout=15,storage_client_timeout=15))
     client=client_factory(environment['SUPABASE_URL'],environment['SUPABASE_ANON_KEY'],environment['VINDEX_BENI_OFFICE_TOKEN'])
     return OfficeInstance.bind(client,environment['VINDEX_BENI_OFFICE_INSTANCE_ID'],environment['VINDEX_BENI_OFFICE_ID'],kind)
 

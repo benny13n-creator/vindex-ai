@@ -44,3 +44,18 @@ def test_service_identity_must_match_startup_binding(settings,different):
 def test_service_failure_is_not_identity(settings):
     def unavailable(*args):raise ConnectionError('synthetic outage')
     with pytest.raises(ConnectionError):configured_instance(settings,'worker',unavailable)
+
+
+def test_scoped_transport_timeouts_fit_shutdown_budget(settings,monkeypatch):
+    import supabase
+    seen={}
+    class Client:
+        def rpc(self,name,args):
+            value={'instance_id':settings['VINDEX_BENI_OFFICE_INSTANCE_ID'],'office_id':settings['VINDEX_BENI_OFFICE_ID'],'kind':'worker'}
+            return SimpleNamespace(execute=lambda:SimpleNamespace(data=value))
+    def create(url,anon,options):seen['options']=options;return Client()
+    monkeypatch.setattr(supabase,'create_client',create)
+    assert configured_instance(settings,'worker').kind=='worker'
+    assert seen['options'].postgrest_client_timeout==15
+    assert seen['options'].storage_client_timeout==15
+    assert seen['options'].auto_refresh_token is False and seen['options'].persist_session is False

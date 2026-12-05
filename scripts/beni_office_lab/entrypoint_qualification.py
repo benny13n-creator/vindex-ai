@@ -62,6 +62,15 @@ def qualify(c,db,rows,anon,secret,admin_key):
                 barrier['release'].set();p.wait(timeout=10)
                 assert p.returncode==0 and barrier['calls']==1 and len(received)==0
                 proof['sigterm_before_claim']={'exit':0,'claims':1,'provider_calls':0,'drained':logged(log,'OFFICE_STOPPED')}
+            barrier={'entered':Event(),'release':Event(),'calls':0}
+            with witness(claim_barrier=barrier) as (origin,_,_),model_witness() as (target,received,settings):
+                p,log=start(origin,target)
+                assert barrier['entered'].wait(30),'ENTRY_DB_TIMEOUT_NOT_REACHED'
+                try:
+                    elapsed=stop(p,log)
+                    assert not received and logged(log,'OFFICE_TICK_BLOCKED')
+                    proof['database_timeout']={'exit':0,'shutdown_seconds':elapsed,'provider_calls':0}
+                finally:barrier['release'].set()
             for phase in ('during_work','credential_revoked','credential_expired','provider_timeout'):
                 expired={'active':False,'token':jwt_key(secret,row['worker']['role'],expires_at=int(time.time())-120)}
                 with witness(credential_override=expired) as (origin,_,_),model_witness() as (target,received,settings):
