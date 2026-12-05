@@ -130,8 +130,12 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
             # Both live real workers are ready before either command starts.
             workers={label:worker(label) for label in rows};assert all(p.poll() is None for p in workers.values())
             for p in workers.values():p.stdin.write('{"tick":true}\n');p.stdin.flush()
-            for label,p in workers.items():
-                result=done(p);assert result['jobs_processed']==1 and result['seen']['expected_excerpt']
+            # Join BOTH independent processes before any supposedly serial
+            # foreign-row snapshot. Sending both ticks above stays concurrent.
+            results={label:done(p) for label,p in workers.items()}
+            assert all(p.poll()==0 for p in workers.values()),'FOREIGN_SNAPSHOT_BEFORE_ALL_WORKERS_JOINED'
+            for label,result in results.items():
+                assert result['jobs_processed']==1 and result['seen']['expected_excerpt']
                 value=success(label,active[label]);proof[label]={'positive_results':1,'positive_model_requests':len(received[label]),'ocr_excerpt':True,'saved_result_readback':True}
                 assert len(received[label])==2 and counters[label]() ['object_reads']==1
                 before_foreign=job_state('B' if label=='A' else 'A')
@@ -196,4 +200,5 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
         'result':'actual encrypted original -> Storage/AES/Tesseract -> local model -> fenced saved entities/review/outcome -> user API',
         'restricted_member':404,'revocation_during_accepted_call':'failed, no publication','destination_outage':'A stopped, B completed',
         'credits_changed':row_changes(credits,c.execute('SELECT user_id,credits_remaining FROM user_credits ORDER BY user_id').fetchall()),'profiles_created':len(set(c.execute('SELECT id FROM profiles ORDER BY id').fetchall())-set(profiles)),
+        'foreign_snapshot_barrier':'both positive worker IPC results received and both processes exited before snapshots',
         'measurement_scope':'observed HTTP bytes/known original+OCR markers, worker decrypt/OCR positive samples, model witness bodies; foreign job snapshots around denied reads and A-only second delivery, not attribution during concurrent legitimate A/B mutations; no general network-egress claim','cloud_configuration':'NOT_VERIFIED','legal_quality':'NOT_CLAIMED','cleanup':True}

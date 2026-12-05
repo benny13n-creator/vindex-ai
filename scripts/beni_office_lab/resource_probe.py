@@ -35,7 +35,9 @@ def main():
         else:
             assert response.status_code in (400,403,404),'CROSS_STORAGE_HTTP_'+str(response.status_code)
             measured=denied_observation(response.status_code,response.content,[base64.b64decode(item['synthetic_marker_b64'])])
-            reads.append({'office':'other','denied':True,**measured})
+            hash_hits=response.text.count(item['content_sha256'])
+            assert hash_hits==0,'FOREIGN_HASH_METADATA_IN_DENIAL'
+            reads.append({'office':'other','denied':True,**measured,'foreign_hash_metadata_hits':hash_hits})
     found=client.table('intake_jobs').select('id').execute().data
     assert found==[{'id':row['job_id']}]
     foreign=client.table('intake_jobs').select('id').eq('id',other['job_id']).execute().data
