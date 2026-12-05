@@ -15,6 +15,8 @@
 
 **Jedinica uspeha:** radni tok koji advokat zaista završi.
 
+**Dopuna osnivača od 4. decembra 2026.** [Obavezujući mandat Benija](../governance/BENI-MANDAT-AUTONOMNOG-RADA.md) propisuje ko pokreće i završava svaki korak tog toka. Kada postoji dozvoljen izvorni događaj ili izostane očekivana dopuna, Beni sam preuzima pripremu i dopušteno interno izvršenje. Za takav tok završna provera obuhvata rad sa zatvorenom aplikacijom, pregled na računaru i telefonu, osporavanje i ponovnu predaju. Za odluku i aktivaciju pojedinačnog nivoa autonomije važe PAD-001 i granice ovlašćenja ovog dokumenta.
+
 ## Prekretnice
 | | Obuhvat | Zadaci |
 |---|---|---|
