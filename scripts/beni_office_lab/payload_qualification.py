@@ -23,6 +23,31 @@ from shared.office_instance import OfficeInstance
 from shared.office_queue import OfficeQueue
 
 
+def setup_source(c,row,label,key,origin,admin_key,extra_destinations=None):
+    actor=row.get('member_id',row['actor_id']);jid=str(uuid4())
+    image=Image.new('RGB',(1600,450),'white');draw=ImageDraw.Draw(image)
+    font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',48)
+    excerpt='P 1234/2026'
+    draw.multiline_text((70,55),'SINTETICKI TEST '+label+'\n'+excerpt+'\nRok nije potvrdjen. Dokument nije poslat.',font=font,fill='black',spacing=30)
+    memory=io.BytesIO();image.save(memory,format='PNG');plain=memory.getvalue()
+    nonce=secrets.token_bytes(12);encrypted=base64.urlsafe_b64encode(nonce+AESGCM(key).encrypt(nonce,plain,None))
+    path='beni-office/'+row['instance_id']+'/'+str(uuid4())
+    c.execute("INSERT INTO intake_jobs(id,content_sha256,storage_path,uploaded_by,kancelarija_id,predmet_id,original_filename,mime_type) VALUES(%s,%s,%s,%s,%s,%s,%s,'image/png')",
+        (jid,hashlib.sha256(plain).hexdigest(),path,actor,row['office_id'],row['matter_id'],'SYNTHETIC-'+label+'.png'))
+    client=PgRpc(row['control']['database'])
+    client.rpc('beni_office_resource',{'action':'register','a':{'id':jid,'actor_id':actor,'matter_id':row['matter_id'],'classification':'SYNTHETIC'}}).execute()
+    operations=['source_metadata','source_bytes','decrypt','ocr','result_read']
+    targets={op:origin for op in operations};targets.update(decrypt='local:aes256gcm',ocr='local:tesseract');targets.update(extra_destinations or {})
+    operations=list(targets)
+    mandate=OfficeMandates(client).issue(id=str(uuid4()),actor_id=actor,matter_id=row['matter_id'],source_id=jid,purpose='document_preparation',classification='SYNTHETIC',policy={
+        'operations':operations,'destinations':targets,'expires_at':(datetime.now(timezone.utc)+timedelta(minutes=30)).isoformat()})
+    r=httpx.post('http://api-gw:8000/storage/v1/object/intake-dokumenti/'+path,
+        headers={'apikey':admin_key,'Authorization':'Bearer '+admin_key,'Content-Type':'application/octet-stream'},content=encrypted,timeout=15)
+    assert r.status_code in (200,201),'PAYLOAD_FIXTURE_UPLOAD_FAILED'
+    OfficeQueue(OfficeInstance.bind(client,row['instance_id'],row['office_id'],'control')).admit(jid,mandate['id'],1,actor)
+    return jid,mandate,excerpt,len(encrypted)
+
+
 def qualify(c,db,rows,anon,secret,admin_key):
     keys={label:secrets.token_bytes(32) for label in rows}
     assert len(set(keys.values()))==len(rows)
@@ -33,32 +58,10 @@ def qualify(c,db,rows,anon,secret,admin_key):
             print('S02_PROBE_FAILURE '+json.dumps(value),flush=True)
             raise RuntimeError('PAYLOAD_PROCESS_ERROR')
         return value
-    def fixture(label,origin):
-        row=rows[label];actor=row.get('member_id',row['actor_id']);jid=str(uuid4())
-        image=Image.new('RGB',(1600,450),'white');draw=ImageDraw.Draw(image)
-        font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',48)
-        excerpt='P 1234/2026'
-        draw.multiline_text((70,55),'SINTETICKI TEST '+label+'\n'+excerpt+'\nRok nije potvrdjen. Dokument nije poslat.',font=font,fill='black',spacing=30)
-        memory=io.BytesIO();image.save(memory,format='PNG');plain=memory.getvalue()
-        nonce=secrets.token_bytes(12);encrypted=base64.urlsafe_b64encode(nonce+AESGCM(keys[label]).encrypt(nonce,plain,None))
-        path='beni-office/'+row['instance_id']+'/'+str(uuid4())
-        c.execute("INSERT INTO intake_jobs(id,content_sha256,storage_path,uploaded_by,kancelarija_id,predmet_id,original_filename,mime_type) VALUES(%s,%s,%s,%s,%s,%s,%s,'image/png')",
-            (jid,hashlib.sha256(plain).hexdigest(),path,actor,row['office_id'],row['matter_id'],'SYNTHETIC-'+label+'.png'))
-        client=PgRpc(row['control']['database'])
-        client.rpc('beni_office_resource',{'action':'register','a':{'id':jid,'actor_id':actor,'matter_id':row['matter_id'],'classification':'SYNTHETIC'}}).execute()
-        operations=['source_metadata','source_bytes','decrypt','ocr','result_read']
-        targets={op:origin for op in operations};targets.update(decrypt='local:aes256gcm',ocr='local:tesseract')
-        mandate=OfficeMandates(client).issue(id=str(uuid4()),actor_id=actor,matter_id=row['matter_id'],source_id=jid,purpose='document_preparation',classification='SYNTHETIC',policy={
-            'operations':operations,'destinations':targets,'expires_at':(datetime.now(timezone.utc)+timedelta(minutes=30)).isoformat()})
-        r=httpx.post('http://api-gw:8000/storage/v1/object/intake-dokumenti/'+path,
-            headers={'apikey':admin_key,'Authorization':'Bearer '+admin_key,'Content-Type':'application/octet-stream'},content=encrypted,timeout=15)
-        assert r.status_code in (200,201),'PAYLOAD_FIXTURE_UPLOAD_FAILED'
-        OfficeQueue(OfficeInstance.bind(client,row['instance_id'],row['office_id'],'control')).admit(jid,mandate['id'],1,actor)
-        return jid,mandate,excerpt,len(encrypted)
     try:
         with TemporaryDirectory(prefix='s02-payload-',dir='/tmp') as temp,witness() as (origin,snapshot,_):
             for label,phase in [('A','pre_download'),('A','pre_ocr'),('A','positive'),('B','positive'),('A','wrong_key')]:
-                row=rows[label];jid,mandate,excerpt,wire_bytes=fixture(label,origin)
+                row=rows[label];jid,mandate,excerpt,wire_bytes=setup_source(c,row,label,keys[label],origin,admin_key)
                 field_key=keys[label] if phase!='wrong_key' else secrets.token_bytes(32)
                 cfg={'url':origin,'anon':anon,'token':jwt_key(secret,row['worker']['role']),
                     'instance_id':row['instance_id'],'office_id':row['office_id'],

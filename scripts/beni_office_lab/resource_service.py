@@ -121,7 +121,10 @@ def run():
     from scripts.beni_office_lab.payload_qualification import qualify as qualify_payload
     with psycopg.connect(**db,autocommit=True) as c:payload=qualify_payload(c,db,rows,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key)
     print('S02_PHASE_RESULT '+json.dumps(payload),flush=True)
-    return {'criterion':'S02-04+05+06+07+08','outcome':'PASS','resources':resources,'controls':controls,'content':content,'queue':queue,'payload':payload}
+    from scripts.beni_office_lab.model_qualification import qualify as qualify_model
+    with psycopg.connect(**db,autocommit=True) as c:model=qualify_model(c,db,rows,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key)
+    print('S02_PHASE_RESULT '+json.dumps(model),flush=True)
+    return {'criterion':'S02-04+05+06+07+08+09','outcome':'PASS','resources':resources,'controls':controls,'content':content,'queue':queue,'payload':payload,'model':model}
 
 
 if __name__=='__main__':

@@ -28,6 +28,10 @@ async def _pozovi_classify_api(oai, **kwargs):
     """CELINA 4 (2026-07-24): @llm_retry -- max 3 pokušaja sa exponential
     backoff-om za rate-limit/5xx/timeout/connection greške (nezavisno od
     postojeće 3x JSON-parse retry petlje ispod, koja rešava drugi problem)."""
+    from shared.office_execution import current_source
+    if current_source() is not None:
+        from shared.office_model import call
+        return await call(oai,kwargs)
     return await oai.chat.completions.create(**kwargs)
 
 DOCUMENT_TYPES = (
@@ -119,10 +123,14 @@ async def classify_llm(text: str) -> tuple[str, float]:
             doc_type = parsed.get("document_type", "other")
             confidence = float(parsed.get("confidence", 0.5))
             if doc_type not in DOCUMENT_TYPES:
+                from shared.office_execution import current_source
+                if current_source() is not None:raise ProcessingDenied('OFFICE_MODEL_FORMAT_UNCONFIRMED')
                 logger.warning("[INTAKE_CLASSIFY] LLM vratio nepoznat tip '%s' — koristim 'other'.", doc_type)
                 doc_type, confidence = "other", 0.3
             return doc_type, max(0.0, min(1.0, confidence))
         except (json.JSONDecodeError, ValueError) as e:
+            from shared.office_execution import current_source
+            if current_source() is not None:raise ProcessingDenied('OFFICE_MODEL_FORMAT_UNCONFIRMED') from None
             logger.warning("[INTAKE_CLASSIFY] parse greška (pokušaj %d/3): %s", attempt + 1, e)
         except ProcessingDenied:raise
         except Exception as e:

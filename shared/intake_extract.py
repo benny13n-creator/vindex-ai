@@ -33,6 +33,10 @@ async def _pozovi_extract_api(oai, **kwargs):
     """CELINA 4 (2026-07-24): @llm_retry -- max 3 pokušaja sa exponential
     backoff-om za rate-limit/5xx/timeout/connection greške (nezavisno od
     postojeće 3x JSON-parse retry petlje ispod, koja rešava drugi problem)."""
+    from shared.office_execution import current_source
+    if current_source() is not None:
+        from shared.office_model import call
+        return await call(oai,kwargs)
     return await oai.chat.completions.create(**kwargs)
 
 ENTITY_TYPES = (
@@ -412,6 +416,8 @@ async def extract_free_text_entities(text: str) -> dict:
                 result[t] = (value, max(0.0, min(1.0, confidence)))
             return result
         except (json.JSONDecodeError, ValueError, TypeError) as e:
+            from shared.office_execution import current_source
+            if current_source() is not None:raise ProcessingDenied('OFFICE_MODEL_FORMAT_UNCONFIRMED') from None
             logger.warning("[INTAKE_EXTRACT] parse greška (pokušaj %d/3): %s", attempt + 1, e)
         except ProcessingDenied:raise
         except Exception as e:

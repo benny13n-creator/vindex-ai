@@ -8,6 +8,8 @@ import json
 import os
 from pathlib import Path
 import sys
+import logging
+logging.basicConfig(level=logging.INFO)
 
 config=json.loads(Path(sys.argv[1]).read_text())
 os.environ.update(SUPABASE_URL=config['url'],SUPABASE_ANON_KEY=config['anon'],
@@ -15,6 +17,9 @@ os.environ.update(SUPABASE_URL=config['url'],SUPABASE_ANON_KEY=config['anon'],
     VINDEX_BENI_OFFICE_TOKEN=config['token'],VINDEX_BENI_OFFICE_INSTANCE_ID=config['instance_id'],
     VINDEX_BENI_OFFICE_ID=config['office_id'],FIELD_ENCRYPTION_KEY=config['field_key'],
     FOUNDER_EMAILS='no-founder@example.invalid',PYTHON_DOTENV_DISABLED='1')
+if config.get('complete'):
+    os.environ['OPENAI_API_KEY']='s02-local-no-value'
+    if config.get('model_base'):os.environ['OPENAI_BASE_URL']=config['model_base']
 from shared.office_instance import runtime_instance
 from shared.intake_worker import IntakeWorker
 from security.crypto import validate_field_encryption_key
@@ -52,13 +57,45 @@ async def main():
     async def before_model(text):raise QualificationStop()
     worker._download_and_decrypt=guarded_download
     worker._extract_text=observed_extract
-    worker._classify=before_model
+    if not config.get('complete'):worker._classify=before_model
+    if config.get('boundary_probes'):
+        original_classify=worker._classify
+        async def classify_and_probe(text):
+            result=await original_classify(text)
+            from shared.office_execution import current_source
+            from shared.ai_provenance import ProcessingPolicy,processing_context,bind_processing_scope,ProcessingDenied,scoped_vector_index
+            from openai import AsyncOpenAI
+            source=current_source();target=config['model_base'].rstrip('/')
+            actor=source.check('model',target)['actor_id'];scope='intake:'+source.source_id
+            def current():
+                try:source.check('model',target);return True
+                except Exception:return False
+            with processing_context(ProcessingPolicy(actor,source.instance.office_id,scope,frozenset({('model',target)}),current)):
+                bind_processing_scope(actor,source.instance.office_id,scope)
+                client=AsyncOpenAI(api_key='s02-local-no-value',base_url=target,max_retries=0)
+                try:
+                    try:await client.embeddings.create(model='synthetic-embedding',input=text)
+                    except ProcessingDenied:seen['embedding_boundary_denied']=True
+                    else:raise AssertionError('EMBEDDING_BOUNDARY_FAILED')
+                finally:await client.close()
+                from types import SimpleNamespace
+                class Index:
+                    _config=SimpleNamespace(host=target)
+                    def upsert(self,**kwargs):raise AssertionError('UNAPPROVED_VECTOR_TRANSPORT_REACHED')
+                    def query(self,**kwargs):raise AssertionError('UNAPPROVED_VECTOR_TRANSPORT_REACHED')
+                index=scoped_vector_index(Index())
+                for name,args in [('upsert',{'vectors':[{'id':'synthetic','values':[0.0],'metadata':{'filename':'SYNTHETIC','text':text}}]}),('query',{'vector':[0.0],'top_k':1})]:
+                    try:getattr(index,name)(**args)
+                    except ProcessingDenied:seen['vector_'+name+'_boundary_denied']=True
+                    else:raise AssertionError('VECTOR_BOUNDARY_FAILED')
+            return result
+        worker._classify=classify_and_probe
     print('{"ready":true}',flush=True)
     assert json.loads(sys.stdin.readline())=={'tick':True}
     worked=await worker._tick()
     assert worked is True
     print(json.dumps({'outcome':'STAGE_OBSERVED','seen':seen,'job_failed':worker.jobs_failed,
-        'model_requests':0,'business_result':'NOT_CLAIMED_BEFORE_09'}),flush=True)
+        'jobs_processed':worker.jobs_processed,'controlled_pre_model_stop':not config.get('complete')}),flush=True)
 
 
 if __name__=='__main__':
