@@ -1,9 +1,36 @@
 """Immutable instance binding. No office may be selected by a request or job."""
 from dataclasses import dataclass,field
 from uuid import UUID
+from urllib.parse import urlsplit
 
 
 class OfficeDenied(RuntimeError):pass
+
+
+def configured_instance(environment,kind,client_factory=None):
+    """One startup binding, off by default. Never fall back to a broad client.
+
+    The setup operator supplies a pre-issued scoped role credential privately.
+    A worker does not hold a service-role key or a JWT signing secret.
+    """
+    if environment.get('VINDEX_BENI_OFFICE_ENABLED')!='1':return None
+    if kind not in ('control','worker'):raise OfficeDenied('OFFICE_KIND_INVALID')
+    if environment.get('SUPABASE_SERVICE_KEY') or environment.get('SUPABASE_JWT_SECRET'):
+        raise OfficeDenied('OFFICE_BROAD_CREDENTIAL_FORBIDDEN')
+    names=['SUPABASE_URL','SUPABASE_ANON_KEY','VINDEX_BENI_OFFICE_TOKEN',
+           'VINDEX_BENI_OFFICE_INSTANCE_ID','VINDEX_BENI_OFFICE_ID']
+    if not all(isinstance(environment.get(k),str) and environment[k].strip() for k in names):
+        raise OfficeDenied('OFFICE_CONFIGURATION_INCOMPLETE')
+    target=urlsplit(environment['SUPABASE_URL'])
+    if target.scheme not in ('http','https') or not target.hostname or target.username or target.password or target.query or target.fragment:
+        raise OfficeDenied('OFFICE_SERVICE_URL_INVALID')
+    if client_factory is None:
+        from supabase import create_client,ClientOptions
+        def client_factory(url,anon,token):
+            return create_client(url,anon,options=ClientOptions(headers={'Authorization':'Bearer '+token},
+                persist_session=False,auto_refresh_token=False))
+    client=client_factory(environment['SUPABASE_URL'],environment['SUPABASE_ANON_KEY'],environment['VINDEX_BENI_OFFICE_TOKEN'])
+    return OfficeInstance.bind(client,environment['VINDEX_BENI_OFFICE_INSTANCE_ID'],environment['VINDEX_BENI_OFFICE_ID'],kind)
 
 
 @dataclass(frozen=True)

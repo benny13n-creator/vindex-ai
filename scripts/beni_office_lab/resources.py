@@ -60,6 +60,10 @@ def seed(c,db,users):
     c.execute('INSERT INTO predmeti(id,user_id,naziv) VALUES(%s,%s,%s)',(second,a['actor_id'],'TEST-02'))
     c.execute('INSERT INTO predmet_delegiranja(predmet_id,od_user_id,na_user_id) VALUES(%s,%s,%s)',(a['matter_id'],a['actor_id'],member))
     a.update(member_id=member,second_matter_id=second)
+    excluded=str(uuid4());excluded_path='beni-office/'+a['instance_id']+'/'+str(uuid4())
+    c.execute('INSERT INTO intake_jobs(id,content_sha256,storage_path,uploaded_by,kancelarija_id,predmet_id) VALUES(%s,%s,%s,%s,%s,%s)',
+              (excluded,'0'*64,excluded_path,a['actor_id'],a['office_id'],second))
+    a.update(second_job_id=excluded,second_path=excluded_path)
     return result
 
 

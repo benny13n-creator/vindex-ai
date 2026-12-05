@@ -24,6 +24,7 @@ def qualify(runtime):
         for o,r in rows.items():register_and_issue(controls[o],r,r.get('member_id'))
         actor_assertions(workers,rows)
         for r in rows.values():admin.execute("INSERT INTO storage.objects(bucket_id,name) VALUES('intake-dokumenti',%s)",(r['path'],))
+        admin.execute("INSERT INTO storage.objects(bucket_id,name) VALUES('intake-dokumenti',%s)",(rows['A']['second_path'],))
         for o,r in rows.items():
             other=rows['B' if o=='A' else 'A']
             with psycopg.connect(**r['worker']['database']) as c:

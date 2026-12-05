@@ -20,6 +20,7 @@ from psycopg import sql
 from supabase import create_client,ClientOptions
 from scripts.beni_office_lab.resources import ROOT,seed,register_and_issue,actor_assertions
 from scripts.beni_office_lab.pg_rpc import PgRpc
+from scripts.beni_office_lab.ipc import readline
 
 
 def run():
@@ -44,6 +45,8 @@ def run():
             register_and_issue(PgRpc(row['control']['database']),row,row.get('member_id'))
             r=httpx.post(base+'/storage/v1/object/intake-dokumenti/'+row['path'],headers={'apikey':admin_key,'Authorization':'Bearer '+admin_key,'Content-Type':'application/octet-stream'},content=row['content'],timeout=15)
             assert r.status_code in (200,201),'STORAGE_SETUP_STATUS_'+str(r.status_code)
+        r=httpx.post(base+'/storage/v1/object/intake-dokumenti/'+rows['A']['second_path'],headers={'apikey':admin_key,'Authorization':'Bearer '+admin_key,'Content-Type':'application/octet-stream'},content=b'EXCLUDED SYNTHETIC TEST-02',timeout=15)
+        assert r.status_code in (200,201),'EXCLUDED_STORAGE_FIXTURE_FAILED'
         c.execute("NOTIFY pgrst,'reload schema'")
         # Readiness retries only: schema cache reload, never the acceptance calls.
         end=time.monotonic()+20
@@ -70,7 +73,7 @@ def run():
                 path=Path(temp)/(label+'.json');path.write_text(json.dumps(config));path.chmod(0o600)
                 env={k:os.environ[k] for k in ('PATH','PYTHONPATH','PYTHONUNBUFFERED') if k in os.environ}
                 p=subprocess.Popen([sys.executable,'-u','-m','scripts.beni_office_lab.resource_probe',str(path)],env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
-                children.append((label,p));assert json.loads(p.stdout.readline())=={'ready':True},'SCOPED_PROCESS_START'
+                children.append((label,p));assert json.loads(readline(p))=={'ready':True},'SCOPED_PROCESS_START'
             assert all(p.poll() is None for _,p in children) and len({p.pid for _,p in children})==2
             for _,p in children:p.stdin.write('go\n');p.stdin.flush()
             for label,p in children:

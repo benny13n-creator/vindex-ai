@@ -4,14 +4,15 @@ from pathlib import Path
 import sys
 import httpx
 from supabase import create_client,ClientOptions
-from shared.office_instance import OfficeInstance,OfficeDenied
+from shared.office_instance import configured_instance,OfficeDenied
 
 
 def main():
     config=json.loads(Path(sys.argv[1]).read_text())
-    client=create_client(config['url'],config['anon'],options=ClientOptions(
-        headers={'Authorization':'Bearer '+config['token']},persist_session=False,auto_refresh_token=False))
-    instance=OfficeInstance.bind(client,config['instance_id'],config['office_id'],'worker')
+    instance=configured_instance({'VINDEX_BENI_OFFICE_ENABLED':'1','SUPABASE_URL':config['url'],
+        'SUPABASE_ANON_KEY':config['anon'],'VINDEX_BENI_OFFICE_TOKEN':config['token'],
+        'VINDEX_BENI_OFFICE_INSTANCE_ID':config['instance_id'],'VINDEX_BENI_OFFICE_ID':config['office_id']},'worker')
+    client=instance.client
     print(json.dumps({'ready':True}),flush=True)
     assert sys.stdin.readline().strip()=='go'
     row=config['row'];other=config['other']
@@ -42,6 +43,8 @@ def main():
         try:instance.actor_access(row['member_id'],row['second_matter_id'])
         except OfficeDenied:pass
         else:raise AssertionError('RESTRICTED_MEMBER_ACCEPTED')
+        r=httpx.get(config['url']+'/storage/v1/object/intake-dokumenti/'+row['second_path'],headers=headers,timeout=15)
+        assert r.status_code in (400,403,404),'EXCLUDED_SOURCE_STORAGE_ACCEPTED'
     print(json.dumps({'outcome':'PASS','storage':reads,'own_db_rows':len(found),'other_db_rows':len(foreign),
                       'role_token_only':True,'case_gate':True}),flush=True)
 

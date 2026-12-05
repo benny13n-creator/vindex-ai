@@ -10,6 +10,7 @@ from urllib.request import urlopen
 from uuid import uuid4
 from psycopg import sql
 from scripts.beni_office_lab.cluster import cluster
+from scripts.beni_office_lab.ipc import readline
 
 ROOT=Path(__file__).resolve().parents[2]
 
@@ -52,16 +53,16 @@ def qualify(runtime):
                 p=subprocess.Popen([sys.executable,'-u','-m',module,str(path)],cwd=ROOT,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
                 children.append(p);return p
             observer=spawn('scripts.beni_office_lab.observer',observer_path)
-            base='http://127.0.0.1:'+str(json.loads(observer.stdout.readline())['port'])
+            base='http://127.0.0.1:'+str(json.loads(readline(observer))['port'])
             probes={}
             for office,config in configs.items():
                 path=temp/(office+'.json');path.write_text(json.dumps({**config,'base':base}),encoding='utf-8')
                 probes[office]=spawn('scripts.beni_office_lab.probe',path)
-                assert json.loads(probes[office].stdout.readline())=={'ready':True}
+                assert json.loads(readline(probes[office]))=={'ready':True}
             assert len({p.pid for p in probes.values()})==2 and all(p.poll() is None for p in probes.values())
             def command(office,action):
                 p=probes[office];p.stdin.write(json.dumps({'action':action})+'\n');p.stdin.flush()
-                value=json.loads(p.stdout.readline());assert value.get('ok') is True;return value
+                value=json.loads(readline(p));assert value.get('ok') is True;return value
             def snapshot():
                 with urlopen(base+'/snapshot',timeout=5) as r: counters=json.load(r)
                 writes={o:admin.execute('SELECT count(*) FROM measure.changes WHERE office=%s',(o,)).fetchone()[0] for o in ('A','B')}

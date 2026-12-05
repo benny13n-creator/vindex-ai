@@ -16,7 +16,16 @@ from scripts.r13_ci_lab.schema import baseline_statements
 
 
 def run():
-    lab.preflight();upstream=lab.download()
+    lab.preflight()
+    # Replace inherited historical-suite inventory with this execution's
+    # actual SQL list. No151/152/153 or historical acceptance is run here.
+    sources=[(label,text) for label,text in baseline_statements()]
+    lab.save('source.json',{'execution_sha':os.environ['GITHUB_SHA'],'head_sha':os.environ['R13_HEAD_SHA'],
+        'base_sha':os.environ['R13_BASE_SHA'],'suite':'S02 resources only',
+        'bootstrap':[{'source':label,'sha256':hashlib.sha256(text.encode()).hexdigest()} for label,text in sources],
+        'release_files':['156_beni_office_mandates.sql','157_beni_office_resources.sql'],
+        'new_spend':0,'historical_13_4':'NOT_CLAIMED','cloud_configuration':'NOT_VERIFIED'})
+    upstream=lab.download()
     lab.run(['docker','pull','python:3.11-slim'],timeout=240)
     ref=json.loads(lab.run(['docker','image','inspect','python:3.11-slim']).stdout)[0]['RepoDigests'][0]
     dockerfile=lab.BASE/'Dockerfile.s02';text=(ROOT/'Dockerfile').read_text()

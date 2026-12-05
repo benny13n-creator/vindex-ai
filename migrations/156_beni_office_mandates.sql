@@ -15,6 +15,11 @@ END $$;
 CREATE ROLE beni_office_store NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
 CREATE ROLE beni_office_control NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
 CREATE ROLE beni_office_worker NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+-- PostgreSQL requires SET ROLE membership and schema CREATE for ownership
+-- transfer even for a CREATEROLE operator. Both setup powers are transaction
+-- local in effect: revoke them before COMMIT; no application gets membership.
+GRANT beni_office_store TO CURRENT_USER;
+GRANT USAGE,CREATE ON SCHEMA public TO beni_office_store;
 CREATE TABLE public.beni_office_instances(
   id uuid PRIMARY KEY, kancelarija_id uuid NOT NULL UNIQUE
 );
@@ -127,4 +132,6 @@ REVOKE ALL ON TABLE public.beni_office_instances,public.beni_office_credentials,
 REVOKE ALL ON FUNCTION public.beni_office_caller(),public.beni_office_instance(),public.beni_office_mandate(text,jsonb) FROM PUBLIC,anon,authenticated,service_role;
 GRANT USAGE ON SCHEMA public TO beni_office_store,beni_office_control,beni_office_worker;
 GRANT EXECUTE ON FUNCTION public.beni_office_mandate(text,jsonb) TO beni_office_control,beni_office_worker;
+REVOKE CREATE ON SCHEMA public FROM beni_office_store;
+REVOKE beni_office_store FROM CURRENT_USER;
 COMMIT;
