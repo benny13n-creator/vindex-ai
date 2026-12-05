@@ -40,7 +40,10 @@ def run():
         for row in rows.values():
             for kind in ('control','worker'):
                 role=row[kind]['role']
-                c.execute(sql.SQL('GRANT {} TO authenticator,supabase_storage_admin').format(sql.Identifier(role)))
+                # Supported custom-role entry point. Do not modify membership
+                # of the reserved Storage administrator (not an app identity).
+                # https://supabase.com/docs/guides/storage/schema/custom-roles
+                c.execute(sql.SQL('GRANT {} TO authenticator').format(sql.Identifier(role)))
         for label,row in rows.items():
             register_and_issue(PgRpc(row['control']['database']),row,row.get('member_id'))
             r=httpx.post(base+'/storage/v1/object/intake-dokumenti/'+row['path'],headers={'apikey':admin_key,'Authorization':'Bearer '+admin_key,'Content-Type':'application/octet-stream'},content=row['content'],timeout=15)
