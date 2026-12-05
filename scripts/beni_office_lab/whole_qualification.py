@@ -15,6 +15,7 @@ import sys
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 import httpx
+from scripts.beni_office_lab.isolation_observer import content_observation,row_changes
 from scripts.beni_office_lab.api_process import api
 from scripts.beni_office_lab.content_proxy import witness
 from scripts.beni_office_lab.model_witness import model_witness
@@ -37,7 +38,7 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
         r=httpx.post('http://api-gw:8000/storage/v1/object/intake-dokumenti/'+data['storage_path'],
             headers={'apikey':admin_key,'Authorization':'Bearer '+admin_key,'Content-Type':'application/octet-stream'},content=wire,timeout=15)
         assert r.status_code in (200,201),'WHOLE_ORIGINAL_UPLOAD'
-        manifests[label][ref]=data;fixtures[label+'/'+name]={'ref':ref,'data':data,'wire_bytes':len(wire),'excerpt':excerpt}
+        manifests[label][ref]=data;fixtures[label+'/'+name]={'ref':ref,'data':data,'wire_bytes':len(wire),'excerpt':excerpt,'plain':plain,'wire':wire}
     for label in rows:
         for name in ('positive','new_delivery'):fixture(label,name)
     for name in ('revoke','unavailable'):fixture('A',name)
@@ -46,14 +47,25 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
     assert fixtures['A/positive']['data']['event_id']!=fixtures['A/new_delivery']['data']['event_id']
     try:
         with TemporaryDirectory(prefix='s02-whole-',dir='/tmp') as temp,ExitStack() as stack:
-            origins={};counters={};models={};received={};settings={};urls={}
+            origins={};counters={};models={};received={};settings={};urls={};observed={label:{'foreign_job_changes':0,'api_foreign_bytes':0,'decrypt_foreign_bytes':0,'ocr_foreign_bytes':0} for label in rows}
+            def foreign_markers(label):
+                other='B' if label=='A' else 'A'
+                return [fixtures[other+'/positive']['plain'],*[f['wire'] for k,f in fixtures.items() if k.startswith(other+'/')],('271828' if label=='A' else '314159').encode()]
+            def job_state(label):
+                return c.execute('SELECT id,to_jsonb(j) FROM intake_jobs j WHERE kancelarija_id=%s ORDER BY id',(rows[label]['office_id'],)).fetchall()
+            def unchanged_other(label,before):
+                changes=row_changes(before,job_state('B' if label=='A' else 'A'));observed[label]['foreign_job_changes']+=changes
+                assert changes==0,'FOREIGN_JOB_CHANGED'
             for label,row in rows.items():
-                origins[label],counters[label],_=stack.enter_context(witness())
+                origins[label],counters[label],_=stack.enter_context(witness(foreign_markers=foreign_markers(label)))
                 models[label],received[label],settings[label]=stack.enter_context(model_witness())
                 urls[label]=stack.enter_context(api(temp,row,origins[label],anon,secret,keys[label],manifests[label],models[label]))
             def request(label,method,path,body=None,user=None,params=None):
                 actor=user or ('member' if label=='A' else 'B')
                 r=httpx.request(method,urls[label]+path,headers={'Authorization':'Bearer '+sessions[actor]['access_token']},json=body,params=params,timeout=25)
+                measured=content_observation(r.content,foreign_markers(label))
+                observed[label]['api_foreign_bytes']+=measured['foreign_content_bytes']
+                assert not measured['foreign_content_bytes'],'FOREIGN_API_CONTENT'
                 return r
             def read(label,f,user=None):
                 return request(label,'GET','/api/beni/office/sources/'+f['data']['source_id']+'/result',user=user,params={'matter_id':f['data']['matter_id']})
@@ -75,6 +87,8 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
                 row=rows[label];cfg={'url':origins[label],'anon':anon,'token':jwt_key(secret,row['worker']['role']),
                     'instance_id':row['instance_id'],'office_id':row['office_id'],'field_key':base64.urlsafe_b64encode(keys[label]).decode(),
                     'barrier':'positive','expected_excerpt':'P 1234/2026','complete':True,'model_base':models[label],
+                    'foreign_markers':[base64.b64encode(m).decode() for m in foreign_markers(label)],
+                    'foreign_text_marker':'271828' if label=='A' else '314159',
                     **({'run_loop':True,'observe_ticks':True} if loop else {})}
                 path=Path(temp)/(str(uuid4())+'.json');path.write_text(json.dumps(cfg));path.chmod(0o600)
                 log=open(Path(temp)/(str(uuid4())+'.log'),'w+')
@@ -117,10 +131,14 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
                 result=done(p);assert result['jobs_processed']==1 and result['seen']['expected_excerpt']
                 value=success(label,active[label]);proof[label]={'positive_results':1,'positive_model_requests':len(received[label]),'ocr_excerpt':True,'saved_result_readback':True}
                 assert len(received[label])==2 and counters[label]() ['object_reads']==1
+                before_foreign=job_state('B' if label=='A' else 'A')
+                observed[label]['decrypt_foreign_bytes']+=result['seen']['decrypt_foreign_bytes']
+                observed[label]['ocr_foreign_bytes']+=result['seen']['ocr_foreign_bytes']
                 foreign=read(label,active['B' if label=='A' else 'A'])
                 assert foreign.status_code==404 and foreign.json().get('detail')=='OFFICE_SOURCE_UNAVAILABLE'
                 foreign_user=read(label,active[label],user='B' if label=='A' else 'A');assert foreign_user.status_code==404
-            baseline_b=c.execute('SELECT id,status,attempts,claimed_at,next_retry_at FROM intake_jobs WHERE kancelarija_id=%s ORDER BY id',(rows['B']['office_id'],)).fetchall()
+                unchanged_other(label,before_foreign)
+            baseline_b=job_state('B')
             # Same event is replayed; no new work/result after periodic restart.
             for label,f in active.items():
                 r=request(label,'POST','/api/beni/office/sources/'+f['ref']+'/receive');assert r.status_code==200
@@ -129,7 +147,7 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
             # Same bytes with a NEW delivery are a new source/job. Run A's
             # second delivery while B's durable rows must remain identical.
             second=receive('A','new_delivery');prepare('A',second);p=worker('A');p.stdin.write('{"tick":true}\n');p.stdin.flush();done(p);success('A',second)
-            assert c.execute('SELECT id,status,attempts,claimed_at,next_retry_at FROM intake_jobs WHERE kancelarija_id=%s ORDER BY id',(rows['B']['office_id'],)).fetchall()==baseline_b
+            unchanged_other('A',baseline_b)
             # Commit revocation through the ordinary user API during a real
             # accepted local model request; nothing after the response publishes.
             f=receive('A','revoke');prepare('A',f);settings['A']['mode']='blocked'
@@ -157,7 +175,11 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
             for label,requests in received.items():
                 own='314159' if label=='A' else '271828';other='271828' if label=='A' else '314159'
                 assert all(own in r['body']['messages'][1]['content'] and other not in r['body']['messages'][1]['content'] for r in requests)
-                proof[label].update(total_model_requests=len(requests),object_reads=counters[label]() ['object_reads'],foreign_content_bytes=0,foreign_job_changes=0,
+                model_bytes=sum(content_observation(json.dumps(r['body'],ensure_ascii=False).encode(),foreign_markers(label))['foreign_content_bytes'] for r in requests)
+                storage=counters[label]();assert not storage['foreign_content_bytes'] and not model_bytes
+                proof[label].update(total_model_requests=len(requests),object_reads=storage['object_reads'],
+                    foreign_content_bytes=storage['foreign_content_bytes']+observed[label]['api_foreign_bytes']+model_bytes+observed[label]['decrypt_foreign_bytes']+observed[label]['ocr_foreign_bytes'],
+                    foreign_job_changes=observed[label]['foreign_job_changes'],boundaries={**observed[label],'http_response_bytes':storage['response_bytes'],'http_foreign_marker_hits':storage['foreign_marker_hits'],'http_foreign_bytes':storage['foreign_content_bytes'],'model_foreign_bytes':model_bytes},
                     successful_new_deliveries=2,receipt_replay_duplicates=0,restart_resends=0)
             assert c.execute('SELECT user_id,credits_remaining FROM user_credits ORDER BY user_id').fetchall()==credits
             assert c.execute('SELECT id FROM profiles ORDER BY id').fetchall()==profiles
@@ -170,4 +192,5 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
     return {'criterion':'S02-11','outcome':'PASS','instances':proof,'auth':'real GoTrue + normal Vindex auth/permission/profile/credit path',
         'result':'actual encrypted original -> Storage/AES/Tesseract -> local model -> fenced saved entities/review/outcome -> user API',
         'restricted_member':404,'revocation_during_accepted_call':'failed, no publication','destination_outage':'A stopped, B completed',
-        'credits_changed':0,'profiles_created':0,'cloud_configuration':'NOT_VERIFIED','legal_quality':'NOT_CLAIMED','cleanup':True}
+        'credits_changed':row_changes(credits,c.execute('SELECT user_id,credits_remaining FROM user_credits ORDER BY user_id').fetchall()),'profiles_created':len(set(c.execute('SELECT id FROM profiles ORDER BY id').fetchall())-set(profiles)),
+        'measurement_scope':'observed HTTP bytes/known original+OCR markers, worker decrypt/OCR positive samples, model witness bodies; foreign job snapshots around denied reads and A-only second delivery, not attribution during concurrent legitimate A/B mutations; no general network-egress claim','cloud_configuration':'NOT_VERIFIED','legal_quality':'NOT_CLAIMED','cleanup':True}

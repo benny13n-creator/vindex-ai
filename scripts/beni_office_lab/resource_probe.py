@@ -1,5 +1,7 @@
 """One office process. Its private config has only its own scoped credential."""
 import json
+import base64
+from scripts.beni_office_lab.isolation_observer import denied_observation
 from pathlib import Path
 import sys
 import httpx
@@ -32,8 +34,8 @@ def main():
             reads.append({'office':'own','status':200,'bytes':len(response.content)})
         else:
             assert response.status_code in (400,403,404),'CROSS_STORAGE_HTTP_'+str(response.status_code)
-            assert item['content_sha256'] not in response.text
-            reads.append({'office':'other','denied':True,'content_bytes':0})
+            measured=denied_observation(response.status_code,response.content,[base64.b64decode(item['synthetic_marker_b64'])])
+            reads.append({'office':'other','denied':True,**measured})
     found=client.table('intake_jobs').select('id').execute().data
     assert found==[{'id':row['job_id']}]
     foreign=client.table('intake_jobs').select('id').eq('id',other['job_id']).execute().data
@@ -44,7 +46,8 @@ def main():
         except OfficeDenied:pass
         else:raise AssertionError('RESTRICTED_MEMBER_ACCEPTED')
         r=httpx.get(config['url']+'/storage/v1/object/intake-dokumenti/'+row['second_path'],headers=headers,timeout=15)
-        assert r.status_code in (400,403,404),'EXCLUDED_SOURCE_STORAGE_ACCEPTED'
+        excluded=denied_observation(r.status_code,r.content,[b'EXCLUDED SYNTHETIC TEST-02'])
+        reads.append({'office':'excluded_matter',**excluded})
     print(json.dumps({'outcome':'PASS','storage':reads,'own_db_rows':len(found),'other_db_rows':len(foreign),
                       'role_token_only':True,'case_gate':True}),flush=True)
 

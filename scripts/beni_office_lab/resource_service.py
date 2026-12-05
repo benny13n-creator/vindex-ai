@@ -80,7 +80,7 @@ def run():
                 other=rows['B' if label=='A' else 'A']
                 def safe(r):
                     names=('instance_id','office_id','actor_id','matter_id','job_id','path','member_id','second_matter_id','second_path')
-                    return {**{k:r[k] for k in names if k in r},'content_sha256':hashlib.sha256(r['content']).hexdigest()}
+                    return {**{k:r[k] for k in names if k in r},'content_sha256':hashlib.sha256(r['content']).hexdigest(),'synthetic_marker_b64':base64.b64encode(r['content']).decode()}
                 config={'url':base,'anon':anon,'token':jwt_key(os.environ['SUPABASE_JWT_SECRET'],row['worker']['role']),
                         'instance_id':row['instance_id'],'office_id':row['office_id'],'row':safe(row),'other':safe(other)}
                 path=Path(temp)/(label+'.json');path.write_text(json.dumps(config));path.chmod(0o600)

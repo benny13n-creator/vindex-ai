@@ -4,6 +4,8 @@ Barriers are test-only wrappers around the real handler methods. No Auth,
 repository, Storage, decryption or OCR implementation is replaced.
 """
 import asyncio
+import base64
+from scripts.beni_office_lab.isolation_observer import content_observation
 import json
 import os
 from pathlib import Path
@@ -48,6 +50,10 @@ async def main():
     async def guarded_download(path):
         if config['barrier']=='pre_download':barrier('pre_download')
         data=await download(path);seen['decrypted']+=1
+        if config.get('foreign_markers'):
+            measured=content_observation(data,[base64.b64decode(m) for m in config['foreign_markers']])
+            seen['decrypt_foreign_bytes']=seen.get('decrypt_foreign_bytes',0)+measured['foreign_content_bytes']
+            assert not measured['foreign_content_bytes'],'FOREIGN_DECRYPTED_CONTENT'
         if config['barrier']=='pre_ocr':barrier('pre_ocr')
         return data
     def observed_extract(path):
@@ -59,6 +65,10 @@ async def main():
         result=extract(path)
         assert result[2] is True,'ACTUAL_OCR_NOT_USED'
         text=' '.join(result[0].split())
+        if config.get('foreign_text_marker'):
+            measured=content_observation(text.encode(),[config['foreign_text_marker'].encode()])
+            seen['ocr_foreign_bytes']=seen.get('ocr_foreign_bytes',0)+measured['foreign_content_bytes']
+            assert not measured['foreign_content_bytes'],'FOREIGN_OCR_CONTENT'
         assert config['expected_excerpt'] in text,'OCR_EXCERPT_MISMATCH'
         seen['ocr_completed']+=1;seen['expected_excerpt']=True
         return result

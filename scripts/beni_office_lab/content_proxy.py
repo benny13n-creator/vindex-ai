@@ -4,10 +4,11 @@ from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from threading import Thread,Lock
 import httpx
+from scripts.beni_office_lab.isolation_observer import content_observation
 
 
 @contextmanager
-def witness(target='http://api-gw:8000',drop_attempt_settle=False,claim_barrier=None,credential_override=None):
+def witness(target='http://api-gw:8000',drop_attempt_settle=False,claim_barrier=None,credential_override=None,foreign_markers=()):
     counts=Counter();lock=Lock()
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):pass
@@ -40,6 +41,10 @@ def witness(target='http://api-gw:8000',drop_attempt_settle=False,claim_barrier=
                 if drop:
                     import socket
                     self.close_connection=True;self.connection.shutdown(socket.SHUT_RDWR);return
+            if foreign_markers:
+                observed=content_observation(r.content,foreign_markers)
+                with lock:
+                    for key,value in observed.items():counts[key]+=value
             if r.status_code==200:
                 with lock:
                     if self.path.startswith('/storage/v1/object/'):
@@ -56,7 +61,7 @@ def witness(target='http://api-gw:8000',drop_attempt_settle=False,claim_barrier=
     server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
     thread=Thread(target=server.serve_forever,daemon=True);thread.start()
     def snapshot():
-        with lock:return {key:counts[key] for key in ('object_reads','content_bytes','filename_reads','filename_bytes','attempt_status_reads','lost_settle_responses')}
+        with lock:return {key:counts[key] for key in ('object_reads','content_bytes','filename_reads','filename_bytes','attempt_status_reads','lost_settle_responses',* (('response_bytes','foreign_marker_hits','foreign_content_bytes') if foreign_markers else ()))}
     stopped=False
     def stop():
         nonlocal stopped
