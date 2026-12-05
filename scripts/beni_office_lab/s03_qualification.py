@@ -204,4 +204,49 @@ def exercise(c,db_config,rows,fixtures,manifests,request,read,receive,prepare,wo
     assert read('A',saved).status_code==404 and read('B',accepted['B/E1']).status_code==200
     c.execute("UPDATE kancelarija_clanovi SET status='aktivan' WHERE user_id=%s",(rows['A']['member_id'],))
     emit('09/revoke',{'outcome':'PASS','ordinary_api_revoke_revision':2,'post_revoke_business_effects':0,'automatic_resends':0,'processing_revoke_saved_read':'allowed under current case rights','case_access_revoke_read':404,'independent_B_read':200,'external_paid_calls':0})
-    return {'criterion':'S03_BASELINE','outcome':'STEPS02_09_PASS','step02':'PASS','step03':'GREEN_AFTER_PRESERVED_RED','remaining_steps':'NOT_RUN','production_actions':0,'external_paid_calls':0}
+    #10: unknown internal write response is resolved against actual DB state.
+    # Here the transport independently proves no outcome write was forwarded.
+    # Incomplete unpublished work may retry within the existing durable budget;
+    # this is distinct from the committed-result tests, which allow ZERO calls.
+    for name in ('transient','exhausted'):
+        f=receive('A',name);prepare('A',f);gate=gates['A']
+        gate.update(path='/rest/v1/rpc/beni_office_result',action='outcome',source_id=f['data']['source_id'],before=True)
+        calls=len(received['A']);first=worker('A');tick(first);done(first)
+        assert db(f)[0]=='received' and db(f)[5] is None and gate['dropped']==1
+        if name=='transient':gate.clear()
+        fresh=worker('A',True);assert json.loads(readline(fresh,20))=={'tick_finished':False}
+        for cycle in range(3):
+            retry=c.execute('SELECT next_retry_at FROM intake_jobs WHERE id=%s',(f['data']['source_id'],)).fetchone()[0]
+            assert retry is not None,'S03_RETRY_NOT_DURABLE'
+            c.execute('SELECT pg_sleep_until(%s)',(retry,))
+            for _ in range(80):
+                if json.loads(readline(fresh,15))=={'tick_finished':True}:break
+            else:raise AssertionError('S03_BOUNDED_RETRY_NOT_OBSERVED')
+            if db(f)[0] in ('failed','awaiting_review','completed'):break
+        else:raise AssertionError('S03_UNBOUNDED_ATTEMPTS')
+        fresh.kill();fresh.wait(timeout=10);gate.clear()
+        state=db(f);count=len(received['A'])-calls
+        attempts=c.execute('SELECT j.attempts,j.max_attempts,s.provider_attempts FROM intake_jobs j JOIN beni_processing_sources s ON s.id=j.id WHERE j.id=%s',(f['data']['source_id'],)).fetchone()
+        if name=='transient':success('A',f);assert count==4 and state[6:]==(1,1)
+        else:
+            assert state[0]=='failed' and state[5] is None and count==attempts[2]==attempts[1]==5
+            assert not read('A',f).json()['ready_for_review']
+            for _ in range(2):
+                idle=worker('A',True);assert json.loads(readline(idle,20))=={'tick_finished':False};idle.kill();idle.wait(timeout=10)
+            assert len(received['A'])-calls==count
+        emit('10/'+name,{'outcome':'PASS','state':state[0],'local_processor_calls':count,'provider_attempts':attempts[2],'existing_budget':attempts[1],'job_attempts':attempts[0],'persistent_backoff':True,'confirmed_outcome_absent_before_retry':True,'external_paid_calls':0})
+    f=receive('A','provider_unknown');prepare('A',f)
+    settings['A'].update(mode='blocked',accepted=Event(),release=Event())
+    first=worker('A',lease_seconds=5);tick(first)
+    assert settings['A']['accepted'].wait(35),'S03_UNKNOWN_PROVIDER_NOT_ACCEPTED'
+    lease=db(f);calls=len(received['A'])
+    assert c.execute('SELECT provider_state FROM beni_processing_sources WHERE id=%s',(f['data']['source_id'],)).fetchone()[0]=='IN_FLIGHT'
+    first.kill();first.wait(timeout=10);settings['A']['release'].set();settings['A']['mode']='normal'
+    c.execute('SELECT pg_sleep_until(%s)',(lease[2],))
+    for _ in range(2):
+        idle=worker('A',True);assert json.loads(readline(idle,20))=={'tick_finished':False};idle.kill();idle.wait(timeout=10)
+    value=read('A',f).json()
+    assert value['state']=='failed' and value['stop_reason']=='OFFICE_PROVIDER_OUTCOME_UNKNOWN' and not value['ready_for_review']
+    assert len(received['A'])==calls and db(f)[6:]==(0,0)
+    emit('10/provider_unknown',{'outcome':'PASS','accepted_then_killed':True,'state':value['state'],'reason':value['stop_reason'],'repeated_restart_resends':len(received['A'])-calls,'business_results':0,'external_paid_calls':0})
+    return {'criterion':'S03_BASELINE','outcome':'STEPS02_10_PASS','step02':'PASS','step03':'GREEN_AFTER_PRESERVED_RED','remaining_steps':'NOT_RUN','production_actions':0,'external_paid_calls':0}
