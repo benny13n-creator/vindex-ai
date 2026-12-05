@@ -15,14 +15,14 @@ from scripts.r13_ci_lab import runner as lab
 from scripts.r13_ci_lab.schema import baseline_statements
 
 
-def schema_sql(s,name,text):
+def schema_sql(s,name,text,*,operator="postgres"):
     """DDL-only diagnostic, before fixture content/credentials are created.
 
     Keep the real psql transport failure as well as SQL ERROR; a disconnected
     server is not necessarily an ERROR line and must not be treated as PASS.
     """
     lab.verify(s)
-    p=lab.compose(s,'exec','-T','db','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','--echo-errors','-q',data=text,check=False)
+    p=lab.compose(s,'exec','-T','db','psql','-U',operator,'-d','postgres','-v','ON_ERROR_STOP=1','--echo-errors','-q',data=text,check=False)
     if p.returncode:
         lab.save('s02-ddl-failure.json',{'source':name,'exit':p.returncode,
             'ddl_only_diagnostic':lab.sanitized((p.stdout+p.stderr)[-3500:])})
@@ -87,9 +87,11 @@ def run():
         if os.environ.get('R13_S04')=='1':
             # Owned LAB metadata only, before any users/tokens/content fixture.
             diagnostic=lab.compose(s,'exec','-T','db','psql','-U','postgres','-d','postgres','-At','-c',
-                "SELECT jsonb_build_object('operator_is_postgres',current_user='postgres', 'explicit_store_member',EXISTS(SELECT FROM pg_auth_members WHERE roleid='beni_office_store'::regrole AND member=current_user::regrole), 'mailbox_schema_present',to_regclass('public.beni_mailbox_connections') IS NOT NULL,'s04_absent',to_regclass('public.beni_office_mailbox_grants') IS NULL,'predecessors',(SELECT jsonb_object_agg(proname,md5(prosrc)) FROM pg_proc WHERE oid IN(to_regprocedure('public.beni_office_allowed(uuid,text,text)'),to_regprocedure('public.beni_office_operation(jsonb)'),to_regprocedure('public.beni_office_actor(uuid,uuid)'))))")
-            lab.save('S04-before166.json',json.loads(diagnostic.stdout.strip()))
-            schema_sql(s,'166_beni_office_mailbox_admission.sql',(ROOT/'migrations/166_beni_office_mailbox_admission.sql').read_text())
+                "SELECT jsonb_build_object('operator_is_postgres',current_user='postgres','lab_ddl_owner_available',EXISTS(SELECT FROM pg_roles WHERE rolname='supabase_admin' AND rolsuper AND rolcanlogin), 'explicit_store_member',EXISTS(SELECT FROM pg_auth_members WHERE roleid='beni_office_store'::regrole AND member=current_user::regrole), 'mailbox_schema_present',to_regclass('public.beni_mailbox_connections') IS NOT NULL,'s04_absent',to_regclass('public.beni_office_mailbox_grants') IS NULL,'predecessors',(SELECT jsonb_object_agg(proname,md5(prosrc)) FROM pg_proc WHERE oid IN(to_regprocedure('public.beni_office_allowed(uuid,text,text)'),to_regprocedure('public.beni_office_operation(jsonb)'),to_regprocedure('public.beni_office_actor(uuid,uuid)'))))")
+            metadata=json.loads(diagnostic.stdout.strip());lab.save('S04-before166.json',metadata)
+            assert metadata['lab_ddl_owner_available'],'S04_AUTHORIZED_LAB_DDL_OWNER_UNAVAILABLE'
+            schema_sql(s,'166_beni_office_mailbox_admission.sql',(ROOT/'migrations/166_beni_office_mailbox_admission.sql').read_text(),operator='supabase_admin')
+            lab.save('S04-DDL-operator.json',{'operator':'existing owned LAB supabase_admin, DDL only','runtime_operator_changed':False,'new_login_or_role':False,'production_operator':'NOT_QUALIFIED'})
         if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1'):
             owner=(Path(s['folder'])/'control').stat()
             assert owner.st_uid==os.getuid(),'S03_CONTROL_OWNER_MISMATCH'

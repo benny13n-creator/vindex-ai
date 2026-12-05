@@ -6,7 +6,7 @@ DO $$ BEGIN
  IF EXISTS(SELECT FROM pg_roles WHERE rolname='beni_office_store' AND (rolcanlogin OR rolsuper OR rolbypassrls))
  OR has_schema_privilege('beni_office_store','public','CREATE')
  THEN RAISE EXCEPTION 'OFFICE_MAILBOX_STORE_ROLE_UNCONFIRMED'; END IF;
- IF current_user<>'postgres' OR to_regclass('public.beni_mailbox_connections') IS NULL
+ IF current_user NOT IN ('postgres','supabase_admin') OR to_regclass('public.beni_mailbox_connections') IS NULL
  OR to_regclass('public.beni_office_mailbox_grants') IS NOT NULL
  OR to_regprocedure('public.beni_office_mailbox(text,jsonb)') IS NOT NULL
  OR to_regprocedure('public.beni_office_mailbox_connection_scope(uuid)') IS NOT NULL
@@ -28,11 +28,12 @@ DO $$ BEGIN
   WHERE p.oid=to_regprocedure('public.beni_office_operation(jsonb)'))<>2
  THEN RAISE EXCEPTION 'OFFICE_MAILBOX_PREDECESSOR_ACL'; END IF;
 END $$;
--- Newly added temporary DDL membership follows the existing156-164 convention. The
--- runtime control/worker receives neither this membership nor a broad key.
-SELECT set_config('vindex.s04_store_member_before',EXISTS(SELECT FROM pg_auth_members WHERE roleid='beni_office_store'::regrole AND member=current_user::regrole)::text,true);
+-- An existing authorized DDL owner is required. No role escalation, SET ROLE,
+-- temporary login or grant workaround. Application identities never use it.
 DO $$ BEGIN
- IF NOT current_setting('vindex.s04_store_member_before')::boolean THEN GRANT beni_office_store TO postgres; END IF;
+ IF NOT has_column_privilege(current_user,'public.beni_processing_sources','id','REFERENCES')
+ OR NOT has_column_privilege(current_user,'public.beni_office_instances','id','REFERENCES')
+ THEN RAISE EXCEPTION 'OFFICE_MAILBOX_DDL_OWNER_REQUIRED'; END IF;
 END $$;
 GRANT CREATE ON SCHEMA public TO beni_office_store;
 CREATE FUNCTION public.beni_office_mailbox_connection_scope(actor uuid) RETURNS boolean
@@ -42,6 +43,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
  OR EXISTS(SELECT FROM public.kancelarija_clanovi m WHERE m.kancelarija_id=i.kancelarija_id
  AND m.user_id=actor::text AND lower(m.status) IN ('active','aktivan'))))
 $$;
+ALTER FUNCTION public.beni_office_mailbox_connection_scope(uuid) OWNER TO postgres;
 REVOKE ALL ON FUNCTION public.beni_office_mailbox_connection_scope(uuid) FROM PUBLIC,anon,authenticated,service_role,beni_office_control,beni_office_worker;
 GRANT EXECUTE ON FUNCTION public.beni_office_mailbox_connection_scope(uuid) TO beni_office_store;
 GRANT SELECT,UPDATE(lease_owner,lease_until,version) ON public.beni_mailbox_connections TO beni_office_store;
@@ -49,15 +51,6 @@ CREATE POLICY beni_office_mailbox_scoped_connections ON public.beni_mailbox_conn
  USING(public.beni_office_mailbox_connection_scope(user_id));
 CREATE POLICY beni_office_mailbox_scoped_connection_lease ON public.beni_mailbox_connections FOR UPDATE TO beni_office_store
  USING(public.beni_office_mailbox_connection_scope(user_id)) WITH CHECK(public.beni_office_mailbox_connection_scope(user_id));
--- Same explicit operator privilege pattern as160: membership alone does not
--- imply REFERENCES, and this platform does not permit SET ROLE to this owner.
--- Preserve preexisting effective privileges; remove only newly added columns.
-SELECT set_config('vindex.s04_source_ref_before',has_column_privilege(current_user,'public.beni_processing_sources','id','REFERENCES')::text,true);
-SELECT set_config('vindex.s04_instance_ref_before',has_column_privilege(current_user,'public.beni_office_instances','id','REFERENCES')::text,true);
-DO $$ BEGIN
- IF NOT current_setting('vindex.s04_source_ref_before')::boolean THEN GRANT REFERENCES(id) ON public.beni_processing_sources TO postgres; END IF;
- IF NOT current_setting('vindex.s04_instance_ref_before')::boolean THEN GRANT REFERENCES(id) ON public.beni_office_instances TO postgres; END IF;
-END $$;
 CREATE TABLE public.beni_office_mailbox_grants(
  id uuid PRIMARY KEY REFERENCES public.beni_processing_sources(id),
  instance_id uuid NOT NULL REFERENCES public.beni_office_instances(id),
@@ -105,6 +98,10 @@ BEGIN
   AND conn.granted_scopes <@ ARRAY['https://www.googleapis.com/auth/gmail.readonly','openid','email','profile']::text[]
   AND conn.state='ACTIVE' AND conn.provider='gmail' AND conn.user_id=g.actor_id AND conn.account_id=g.account_id
   AND conn.selection->>'id'=g.selection_id AND public.beni_office_actor(g.actor_id,g.matter_id)
+  AND EXISTS(SELECT FROM public.beni_processing_sources s WHERE s.id=g.id AND s.instance_id=g.instance_id
+   AND s.actor_id=g.actor_id AND s.matter_id=g.matter_id AND s.classification='SYNTHETIC'
+   AND s.purpose='document_preparation' AND s.content_sha256=g.content_sha256
+   AND s.storage_path='beni-office/'||g.instance_id::text||'/'||g.id::text)
   AND EXISTS(SELECT FROM public.beni_processing_mandates m WHERE m.id=md5('mailbox-mandate:'||sid::text)::uuid
    AND m.source_id=g.id AND m.instance_id=g.instance_id AND m.actor_id=g.actor_id AND m.matter_id=g.matter_id
    AND m.active AND m.revision=1 AND m.expires_at>clock_timestamp()
@@ -249,7 +246,9 @@ BEGIN
     CASE WHEN NOT g.active THEN 'revoked' WHEN g.expires_at<=clock_timestamp() THEN 'source_unavailable'
      WHEN NOT public.beni_office_mailbox_allowed(g.id) THEN 'source_unavailable' ELSE g.last_issue END,
     'last_successful_check',g.last_successful_check,'ingested',g.ingested_at IS NOT NULL,'attempts',g.ingress_attempts,
-    'state',j.status,'result_available',j.status IN ('completed','awaiting_review')) INTO result
+    'state',j.status,'result_available',j.status IN ('completed','awaiting_review') AND EXISTS(
+      SELECT FROM public.beni_processing_sources s JOIN public.intake_documents d ON d.id=s.result_document_id AND d.intake_job_id=s.id
+       JOIN public.intake_processing_outcomes o ON o.id=s.result_outcome_id AND o.intake_job_id=s.id WHERE s.id=g.id)) INTO result
    FROM public.intake_jobs j WHERE j.id=g.id;
   RETURN result;
  END IF;
@@ -260,7 +259,7 @@ BEGIN
    THEN RAISE EXCEPTION 'OFFICE_MAILBOX_REVISION_CHANGED' USING ERRCODE='PT409'; END IF;
   IF conn.lease_owner IS DISTINCT FROM (a->>'lease_owner')::uuid OR conn.version IS DISTINCT FROM (a->>'connection_version')::bigint
    THEN RAISE EXCEPTION 'OFFICE_MAILBOX_LEASE_LOST' USING ERRCODE='PT409'; END IF;
-  IF a->>'issue' NOT IN ('waiting_event','reauth_required','source_unavailable','rate_limited','temporary','history_expired','input_invalid','revision_conflict','attempt_limit')
+  IF coalesce(a->>'issue','') NOT IN ('waiting_event','reauth_required','source_unavailable','rate_limited','temporary','history_expired','input_invalid','revision_conflict','attempt_limit')
    THEN RAISE EXCEPTION 'OFFICE_MAILBOX_ISSUE_INVALID'; END IF;
   UPDATE public.beni_office_mailbox_grants SET last_issue=a->>'issue',
    ingress_attempts=CASE WHEN a->>'issue'='waiting_event' THEN greatest(ingress_attempts-1,0) ELSE ingress_attempts END,
@@ -417,12 +416,5 @@ BEGIN
  RAISE EXCEPTION 'OFFICE_QUEUE_OPERATION_DENIED' USING ERRCODE='42501';
 END $$;
 
-DO $$ BEGIN
- IF NOT current_setting('vindex.s04_source_ref_before')::boolean THEN REVOKE REFERENCES(id) ON public.beni_processing_sources FROM postgres; END IF;
- IF NOT current_setting('vindex.s04_instance_ref_before')::boolean THEN REVOKE REFERENCES(id) ON public.beni_office_instances FROM postgres; END IF;
-END $$;
 REVOKE CREATE ON SCHEMA public FROM beni_office_store;
-DO $$ BEGIN
- IF NOT current_setting('vindex.s04_store_member_before')::boolean THEN REVOKE beni_office_store FROM postgres; END IF;
-END $$;
 COMMIT;

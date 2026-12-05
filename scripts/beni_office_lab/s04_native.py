@@ -168,6 +168,16 @@ def qualify(runtime, *, preexisting_membership=True, source_sql=None):
             pass
         else:raise AssertionError('S04_OFFICE_MANDATE_REVOKED_CONTENT_LEASE')
         proof['independent_office_mandate_revoke_before_content']='PASS'
+        changed_binding=call('A','grant',admission('A',connections['A2'],occurrence='changed-binding'))
+        c.execute("UPDATE beni_processing_sources SET content_sha256=%s WHERE id=%s",('d'*64,changed_binding['id']))
+        try:
+            call('A','lease',{'id':changed_binding['id'],'revision':1,'lease_owner':str(uuid4())})
+        except psycopg.errors.InsufficientPrivilege:
+            pass
+        else:raise AssertionError('S04_CHANGED_SOURCE_BINDING_ALLOWED')
+        assert c.execute('SELECT content_sha256 FROM beni_office_mailbox_grants WHERE id=%s',(changed_binding['id'],)).fetchone()[0]=='b'*64
+        proof['changed_authoritative_source_binding_before_content']='PASS'
+
 
         return {'outcome': 'PASS', 'native_scenarios': proof, 'postgres_version': c.execute('SELECT version()').fetchone()[0],
                 'sql_bytes': len(candidate.encode()), 'sql_sha256': hashlib.sha256(candidate.encode()).hexdigest(),
@@ -183,7 +193,7 @@ if __name__ == '__main__':
     result = qualify(args.runtime,source_sql=candidate)
     without = qualify(args.runtime+'-without-membership',preexisting_membership=False,source_sql=candidate)
     assert without['outcome']=='PASS'
-    result['operator_membership_paths']={'preexisting':'PASS','temporarily_added_then_removed':'PASS'}
+    result['operator_membership_paths']={'preexisting':'PASS','absent_remains_absent':'PASS'}
     path = Path(args.evidence); path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(result, indent=2)+'\n', encoding='utf-8')
     print(json.dumps(result))

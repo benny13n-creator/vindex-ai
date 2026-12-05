@@ -15,6 +15,8 @@ import time
 from uuid import uuid4
 import httpx
 from shared.mailbox_security import TokenCipher, TokenContext
+from scripts.beni_office_lab.isolation_observer import content_observation,denied_observation,row_changes
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from scripts.beni_office_lab.api_process import api
 from scripts.beni_office_lab.ipc import readline
 from scripts.beni_office_lab.model_witness import model_witness
@@ -31,18 +33,19 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
             assert time.monotonic()<deadline, name
             time.sleep(.05)  # observe a named asynchronous barrier, never retry a business operation
     with TemporaryDirectory(prefix='s04-', dir='/tmp') as temp, ExitStack() as stack:
-        temp = Path(temp); keys = {}; data = {}; urls = {}; configs = {}; witnesses = {}; controllers = {}; connection_ids = {}; expiries = {}
+        temp = Path(temp); keys = {}; data = {}; urls = {}; configs = {}; witnesses = {}; controllers = {}; connection_ids = {}; privacy = {}; expiries = {}; plains = {}; wires = {}; api_foreign_bytes = {}
         for label, row in rows.items():
             expiries[label]=(datetime.now(timezone.utc)+timedelta(minutes=20)).isoformat()
             key = secrets.token_bytes(32); keys[label] = key
             token_key = secrets.token_bytes(32); cipher = TokenCipher({'s04': token_key}, 's04')
             cid = str(uuid4()); second = str(uuid4()); actor = row['actor_id']
             connection_ids[label]={cid,second}
+            privacy[label]=[base64.urlsafe_b64encode(token_key).decode(),base64.urlsafe_b64encode(key).decode(),sessions[label]['access_token'],'synthetic-local-only','synthetic-refresh']
             for index,connection in enumerate((cid, second),1):
                 envelope = cipher.encrypt(json.dumps({'access_token':'synthetic-local-only','refresh_token':'synthetic-refresh'}), TokenContext(actor,connection,'gmail','credentials'))
                 c.execute("INSERT INTO beni_mailbox_connections(id,user_id,provider,account_id,mailbox,granted_scopes,selection,credential_envelope,token_expires_at,state,cursor) VALUES(%s,%s,'gmail',%s,%s,ARRAY['https://www.googleapis.com/auth/gmail.readonly'],%s::jsonb,%s,clock_timestamp()+interval '1 hour','ACTIVE',%s::jsonb)",
                     (connection, actor, label+str(index)+'@example.invalid', label+str(index)+'@example.invalid',json.dumps({'kind':'label','id':'Label-S04','allow_processing':False}), envelope,json.dumps({'history_id':'10','page_token':None})))
-            plain, _, _ = original(label, key); mail = EmailMessage();mail['From']='synthetic@example.invalid';mail['To']='synthetic-target@example.invalid';mail.set_content('Synthetic fixture only')
+            plain, _, _ = original(label, key);plains[label]=plain;api_foreign_bytes[label]=0; mail = EmailMessage();mail['From']='synthetic@example.invalid';mail['To']='synthetic-target@example.invalid';mail.set_content('Synthetic fixture only')
             mail.add_attachment(plain, maintype='image', subtype='png', filename='synthetic.png');raw = mail.as_bytes()
             manifest = {}; fixtures = {}; names = ['event1','event2','invalid'] if label=='A' else ['event1']
             for name in names:
@@ -64,9 +67,14 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
                 'VINDEX_BENI_OFFICE_MAILBOX_TOKEN_ACTIVE_KEY_ID':'s04'}
             configs[label]=(extra,path,counter);data[label]=fixtures
             controllers[label]=[]
-            urls[label]=stack.enter_context(api(temp,row,origin,anon,secret,key,{},model,extra_env=extra,expires_at=expiries[label],entry='scripts.beni_office_lab.s04_api_entry:app',process_holder=controllers[label]))
+            urls[label]=stack.enter_context(api(temp,row,origin,anon,secret,key,{},model,extra_env=extra,expires_at=expiries[label],entry='scripts.beni_office_lab.s04_api_entry:app',process_holder=controllers[label],privacy_markers=privacy[label]))
         def request(label, method, path, actor=None, body=None, params=None):
-            return httpx.request(method, urls[label]+path, headers={'Authorization':'Bearer '+sessions[actor or label]['access_token']},json=body,params=params,timeout=25)
+            r=httpx.request(method, urls[label]+path, headers={'Authorization':'Bearer '+sessions[actor or label]['access_token']},json=body,params=params,timeout=25)
+            other='B' if label=='A' else 'A'
+            markers=[plains[other],b'271828' if label=='A' else b'314159']+([wires[other]] if other in wires else [])
+            observed=content_observation(r.content,markers);api_foreign_bytes[label]+=observed['foreign_content_bytes']
+            assert observed['foreign_content_bytes']==0,'S04_FOREIGN_API_CONTENT'
+            return r
         def grant(label,name):
             r=request(label,'POST','/api/beni/office/mailboxes/references/'+data[label][name]['ref']+'/authorize')
             assert r.status_code==200, 'S04_GRANT_HTTP_'+str(r.status_code)
@@ -99,7 +107,7 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
         extra,path,counter=configs['A'];wire=json.loads(path.read_text());wire['hold_received']=False;path.write_text(json.dumps(wire))
         before_calls=json.loads(counter.read_text())
         controllers['A'][0].kill();controllers['A'][0].wait(timeout=10)
-        fresh=stack.enter_context(api(temp,rows['A'],origin,anon,secret,keys['A'],{},witnesses['A'][0],expires_at=expiries['A'],extra_env=extra,entry='scripts.beni_office_lab.s04_api_entry:app'))
+        fresh=stack.enter_context(api(temp,rows['A'],origin,anon,secret,keys['A'],{},witnesses['A'][0],expires_at=expiries['A'],extra_env=extra,entry='scripts.beni_office_lab.s04_api_entry:app',privacy_markers=privacy['A']))
         urls['A']=fresh
         r=request('A','GET','/api/beni/office/mailboxes/'+first['id'],params={'matter_id':rows['A']['matter_id']})
         assert r.status_code==200 and r.json()['ingested']
@@ -129,6 +137,8 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
             assert json.loads(readline(p,60))=={'ready':True};p.stdin.write('{"tick":true}\n');p.stdin.flush()
             result=json.loads(readline(p,90));p.wait(timeout=10)
             assert p.returncode==0 and result['outcome']=='STAGE_OBSERVED','S04_WORKER_RESULT'
+            seen=result['seen'];assert seen['decrypted']==seen['ocr_completed']==1 and seen['expected_excerpt']
+            proof.setdefault('worker_stages',[]).append({'office':label,'decrypted':seen['decrypted'],'ocr_completed':seen['ocr_completed']})
         try:
             worker('A');worker('A');worker('B')
             for label,name in [('A','event1'),('A','event2'),('B','event1')]:
@@ -137,8 +147,31 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
                 v=r.json();assert str(c.execute('SELECT result_document_id FROM beni_processing_sources WHERE id=%s',(f['id'],)).fetchone()[0])==v['document']['id']
                 assert c.execute('SELECT count(*) FROM intake_documents WHERE intake_job_id=%s',(f['id'],)).fetchone()[0]==1
                 again=request(label,'GET','/api/beni/office/sources/'+f['id']+'/result',params={'matter_id':rows[label]['matter_id']});assert again.json()==v
+            storage_proof={}
+            for label in ('A','B'):
+                source=data[label]['event1']['id'];path='beni-office/'+rows[label]['instance_id']+'/'+source
+                headers={'apikey':anon,'Authorization':'Bearer '+jwt_key(secret,rows[label]['worker']['role'])}
+                own=httpx.get(origin+'/storage/v1/object/intake-dokumenti/'+path,headers=headers,timeout=15)
+                assert own.status_code==200,'S04_STORAGE_POSITIVE'
+                wire=own.content;decoded=base64.urlsafe_b64decode(wire+b'==')
+                assert AESGCM(keys[label]).decrypt(decoded[:12],decoded[12:],None)==plains[label]
+                wires[label]=wire
+                other='B' if label=='A' else 'A'
+                cross=httpx.get(origin+'/storage/v1/object/intake-dokumenti/'+path,headers={
+                    'apikey':anon,'Authorization':'Bearer '+jwt_key(secret,rows[other]['worker']['role'])},timeout=15)
+                storage_proof[label]=denied_observation(cross.status_code,cross.content,[wire,plains[label],b'314159' if label=='A' else b'271828'])
+                model_bytes=json.dumps(witnesses[label][1]).encode()
+                own_marker=b'314159' if label=='A' else b'271828';foreign_marker=b'271828' if label=='A' else b'314159'
+                assert own_marker in model_bytes and content_observation(model_bytes,[foreign_marker])['foreign_content_bytes']==0,'S04_MODEL_MARKER_ISOLATION'
+            proof['storage_denials_measured']=storage_proof
+            a_ids=[data['A'][name]['id'] for name in ('event1','event2','invalid')]
+            before_jobs=c.execute('SELECT id,to_jsonb(j) FROM intake_jobs j WHERE id=ANY(%s::uuid[]) ORDER BY id',(a_ids,)).fetchall()
             denied=request('B','GET','/api/beni/office/sources/'+first['id']+'/result',params={'matter_id':rows['A']['matter_id']})
             assert denied.status_code==404,'S04_FOREIGN_RESULT'
+            changes=row_changes(before_jobs,c.execute('SELECT id,to_jsonb(j) FROM intake_jobs j WHERE id=ANY(%s::uuid[]) ORDER BY id',(a_ids,)).fetchall())
+            assert changes==0,'S04_FOREIGN_JOB_CHANGED'
+            proof['api_foreign_marker_bytes']=api_foreign_bytes
+            proof['foreign_job_changes']=changes
             proof['attachment_storage_aes_ocr_existing_worker_three_user_results']='PASS'
             expected=json.loads((Path(__file__).with_name('s04_manifest.json')).read_text())
             actual={}
@@ -165,9 +198,17 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
             did=c.execute('SELECT result_document_id FROM beni_processing_sources WHERE id=%s',(first['id'],)).fetchone()[0]
             proof['browser']=qualify_ui(c,rows,{'data':{'source_id':first['id']}},lambda _: (None,None,None,None,did),
                 {k:v[1] for k,v in witnesses.items()}, {'sessions':sessions,'anon':anon,'admin_key':admin_key,'urls':urls})
+            revoked=request('A','POST','/api/beni/office/mailboxes/'+first['id']+'/revoke',body={'matter_id':rows['A']['matter_id'],'expected_revision':1})
+            assert revoked.status_code==200 and not revoked.json()['active'] and revoked.json()['result_available']
+            path='beni-office/'+rows['A']['instance_id']+'/'+first['id']
+            denied=httpx.get(origin+'/storage/v1/object/intake-dokumenti/'+path,headers={'apikey':anon,'Authorization':'Bearer '+jwt_key(secret,rows['A']['worker']['role'])},timeout=15)
+            proof['processing_revoke_storage']=denied_observation(denied.status_code,denied.content,[wires['A'],plains['A'],b'314159'])
+            preserved=request('A','GET','/api/beni/office/sources/'+first['id']+'/result',params={'matter_id':rows['A']['matter_id']})
+            assert preserved.status_code==200 and preserved.json()['ready_for_review']
             proof['real_google']='NOT_RUN'
             return {'criterion':'S04_REAL_BACKEND','outcome':'PASS','proof':proof,'scope':'isolated synthetic only; Google/model are explicit doubles'}
         finally:
             for p,log in workers:
                 if p.poll() is None:p.kill()
-                p.wait(timeout=10);log.close()
+                p.wait(timeout=10);log.seek(0);logged=log.read();log.close()
+                assert all(marker not in logged for markers in privacy.values() for marker in markers),'S04_WORKER_PRIVATE_MARKER_LOGGED'
