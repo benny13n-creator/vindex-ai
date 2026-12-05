@@ -12,11 +12,13 @@ class OfficeSource:
     mandate_id:str
     revision:int
     purpose:str='document_preparation'
+    lease_revision:int|None=None
 
     def __post_init__(self):
         UUID(self.source_id);UUID(self.mandate_id)
         if type(self.revision) is not int or self.revision<1:raise OfficeDenied('OFFICE_REVISION_UNCONFIRMED')
         if self.purpose!='document_preparation':raise OfficeDenied('OFFICE_PURPOSE_DENIED')
+        if self.lease_revision is not None and (type(self.lease_revision) is not int or self.lease_revision<1):raise OfficeDenied('OFFICE_LEASE_UNCONFIRMED')
 
     def check(self,operation,destination):
         if os.environ.get('VINDEX_BENI_OFFICE_ENABLED')!='1':raise OfficeDenied('OFFICE_DISABLED')
@@ -24,7 +26,7 @@ class OfficeSource:
         try:
             row=self.instance.client.rpc('beni_office_operation',{'a':{
                 'source_id':self.source_id,'mandate_id':self.mandate_id,'revision':self.revision,
-                'operation':operation,'destination':destination}}).execute().data
+                'operation':operation,'destination':destination,**({'lease_revision':self.lease_revision} if self.lease_revision is not None else {})}}).execute().data
         except Exception:raise OfficeDenied('OFFICE_CONTENT_UNCONFIRMED') from None
         if not isinstance(row,dict) or row.get('id')!=self.source_id or row.get('instance_id')!=self.instance.instance_id or row.get('mandate_id')!=self.mandate_id or row.get('revision')!=self.revision:
             raise OfficeDenied('OFFICE_CONTENT_UNCONFIRMED')

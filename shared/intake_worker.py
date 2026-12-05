@@ -222,7 +222,7 @@ class IntakeWorker:
             await asyncio.to_thread(queue.reap)
         lease=await asyncio.to_thread(queue.claim)
         if lease is None:return False
-        source=OfficeSource(instance,lease['source_id'],lease['mandate_id'],lease['revision'])
+        source=OfficeSource(instance,lease['source_id'],lease['mandate_id'],lease['revision'],lease_revision=lease['lease_revision'])
         try:
             metadata=await asyncio.to_thread(source.metadata)
             job={**metadata,'id':source.source_id,'uploaded_by':lease['actor_id'],
@@ -606,15 +606,29 @@ class IntakeWorker:
         from security.crypto import _get_field_key
         from shared.deps import _get_supa
 
-        supa = _get_supa()
-        bucket = supa.storage.from_("intake-dokumenti")
-        raw_encrypted = await asyncio.to_thread(lambda: bucket.download(storage_path))
+        from shared.office_execution import current_source
+        source=current_source()
+        if source is not None:
+            raw_encrypted=await asyncio.to_thread(source.download)
+            # Receiving encrypted bytes is not permission to decrypt them.
+            await asyncio.to_thread(source.check,'decrypt','local:aes256gcm')
+        else:
+            supa = _get_supa()
+            bucket = supa.storage.from_("intake-dokumenti")
+            raw_encrypted = await asyncio.to_thread(lambda: bucket.download(storage_path))
 
         key = _get_field_key()
         blob_raw = base64.urlsafe_b64decode(raw_encrypted + b"==")
         nonce, ct = blob_raw[:12], blob_raw[12:]
         aesgcm = AESGCM(key)
-        return aesgcm.decrypt(nonce, ct, None)
+        plain=aesgcm.decrypt(nonce, ct, None)
+        if source is not None:
+            import hashlib
+            expected=await asyncio.to_thread(source.check,'decrypt','local:aes256gcm')
+            if hashlib.sha256(plain).hexdigest()!=expected['content_sha256']:
+                from shared.office_instance import OfficeDenied
+                raise OfficeDenied('OFFICE_SOURCE_HASH_MISMATCH')
+        return plain
 
     @staticmethod
     def _guess_suffix(original_filename: str | None, mime_type: str | None) -> str:
@@ -639,6 +653,9 @@ class IntakeWorker:
 
     @staticmethod
     def _extract_text(path: Path) -> tuple[str, bool, bool, list[str] | None, float | None]:
+        from shared.office_execution import current_source
+        source=current_source()
+        if source is not None:source.check('ocr','local:tesseract')
         from shared.email_ingress_context import ensure_email_allowed
         ensure_email_allowed('ocr')
         from uploaded_doc.extractor import extract
@@ -650,6 +667,9 @@ class IntakeWorker:
         """OCR001 (B2/B4): opis onoga što NIJE pouzdano pročitano, za pregled advokata (prazno = ništa).
         Strana sa vidljivim sadržajem a bez teksta, OCR bez srpskog jezičkog paketa i OCR niske pouzdanosti (npr.
         okrenut sken: izmereno CER 82 %, ali ≥ 30 znakova „teksta“). Nemerljivo (None) se ne prijavljuje kao greška."""
+        from shared.office_execution import current_source
+        source=current_source()
+        if source is not None:source.check('ocr','local:tesseract')
         from uploaded_doc.extractor import PRAG_POUZDANOSTI_OCR, necitljive_strane_pdf, upozorenje_jezika_ocr
         opisi: list[str] = []
         if pages and path.suffix.lower() == ".pdf":

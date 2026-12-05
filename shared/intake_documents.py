@@ -174,6 +174,8 @@ async def has_processing_outcome(intake_job_id: str) -> bool:
     normalni put). Program Intake Sprint 001 (2026-08-04) — korišćeno da
     razlikuje "posao je gotov" od "posao je pao usred obrade", jer sama
     provera "da li dokument postoji" (get_job_result) to ne razlikuje."""
+    from shared.office_execution import read_guard
+    await asyncio.to_thread(read_guard,intake_job_id)
     supa = _get_supa()
     res = await asyncio.to_thread(
         lambda: supa.table("intake_processing_outcomes").select("intake_job_id").eq("intake_job_id", intake_job_id).maybe_single().execute()
@@ -200,6 +202,8 @@ async def get_job_result(intake_job_id: str) -> dict:
     """Vraća sve što UI treba da prikaže za jedan posao — dokument,
     entiteti (Confidence Graph), i da li čeka review. Jedan pogled, ne
     3 zasebna poziva sa frontenda."""
+    from shared.office_execution import read_guard
+    await asyncio.to_thread(read_guard,intake_job_id)
     supa = _get_supa()
 
     # NAPOMENA: instalirana verzija postgrest-py (2.28.3) vraća goli None iz

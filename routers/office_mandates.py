@@ -111,7 +111,7 @@ async def issue(body:Issue,request:Request,response:Response,user=Depends(get_cu
     if source['classification']!='SYNTHETIC' or source['purpose']!='document_preparation':
         raise HTTPException(403,detail='OFFICE_PROCESSING_NOT_ALLOWED')
     try:
-        policy=policy_metadata(json.loads(os.environ['VINDEX_BENI_OFFICE_POLICY_JSON']))
+        policy=policy_metadata(json.loads(os.environ['VINDEX_BENI_OFFICE_POLICY_JSON']),instance.resource_origin)
         row=OfficeMandates(instance.client).issue(id=identity(instance,user,body.source_id,body.request_id),
             actor_id=user['user_id'],matter_id=str(body.matter_id),source_id=str(body.source_id),
             classification=source['classification'],purpose=source['purpose'],policy=policy)

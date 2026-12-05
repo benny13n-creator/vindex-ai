@@ -118,7 +118,10 @@ def run():
         queue=exercise(c,db,rows,Path(temp),{'url':base,'anon':anon,
             'tokens':{label:{kind:jwt_key(os.environ['SUPABASE_JWT_SECRET'],row[kind]['role']) for kind in ('control','worker')} for label,row in rows.items()}})
     print('S02_PHASE_RESULT '+json.dumps(queue),flush=True)
-    return {'criterion':'S02-04+05+06+07','outcome':'PASS','resources':resources,'controls':controls,'content':content,'queue':queue}
+    from scripts.beni_office_lab.payload_qualification import qualify as qualify_payload
+    with psycopg.connect(**db,autocommit=True) as c:payload=qualify_payload(c,db,rows,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key)
+    print('S02_PHASE_RESULT '+json.dumps(payload),flush=True)
+    return {'criterion':'S02-04+05+06+07+08','outcome':'PASS','resources':resources,'controls':controls,'content':content,'queue':queue,'payload':payload}
 
 
 if __name__=='__main__':
