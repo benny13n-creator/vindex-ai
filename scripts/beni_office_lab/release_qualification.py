@@ -50,6 +50,17 @@ def qualify(runtime,evidence):
         old_records=c.execute('SELECT id,uploaded_by,predmet_id,status,attempts,content_sha256 FROM intake_jobs ORDER BY id').fetchall()
         for _ in range(5):applied.append(apply_next(c,profiles)['applied'])
         assert position(c,profiles)==5
+        # Each isolated drift starts from the independent clean prefix5.
+        for name,mutation in [('audit_acl',"GRANT SELECT ON public.intake_audit_log TO anon"),
+                              ('audit_policy',"ALTER POLICY beni_office_store_audit ON public.intake_audit_log WITH CHECK(true)")]:
+            c.execute('BEGIN');c.execute(mutation);bad=fingerprint(catalog(c))
+            assert bad!=profiles[5],'AUDIT_DRIFT_INVISIBLE_'+name.upper()
+            try:apply_next(c,profiles)
+            except ValueError as exc:assert str(exc)=='OFFICE_RELEASE_SCHEMA_UNKNOWN_OR_DRIFTED'
+            else:raise AssertionError('AUDIT_DRIFT_ACCEPTED_'+name.upper())
+            assert fingerprint(catalog(c))==bad,'DRIFT_WAS_REWRITTEN'
+            c.rollback();assert position(c,profiles)==5
+            proof[name]='FINGERPRINT_CHANGED_REFUSED_NO_NEXT_DDL'
         # Client/process restart at a transaction boundary; same actual DB.
         with psycopg.connect(**db,autocommit=True) as fresh:
             assert position(fresh,profiles)==5

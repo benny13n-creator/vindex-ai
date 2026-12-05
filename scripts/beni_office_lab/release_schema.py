@@ -20,7 +20,7 @@ EXPECTED=('0953ead877f9f1a0feacb84e1ee7cb81e46661ad45662d99da1e332a3e1011eb','55
 '21c21e82ed7fb8651cd25e977e53f488c31b29839a6c0d4774745e963f43f377','2863a39006f9ca88b3379857994138aae798aad32def6b68420e0c0056654c4b',
 '63f7be1703550d34deee964bc8280aefa54d6b92230cdd2be3f1169eecd8eae2','d332df6cd2958a37c8a1cf1843ad93e91b79a66ab7de8d678ae762a10d6dfb34')
 TABLES=('beni_office_instances','beni_office_credentials','beni_processing_mandates','beni_processing_events','beni_processing_sources',
-'intake_jobs','intake_documents','intake_review_queue','intake_processing_outcomes','intake_job_segments','extracted_entities',
+'intake_jobs','intake_audit_log','intake_documents','intake_review_queue','intake_processing_outcomes','intake_job_segments','extracted_entities',
 'predmeti','kancelarije','kancelarija_clanovi','predmet_delegiranja','objects','buckets')
 ROLES=('beni_office_store','beni_office_control','beni_office_worker')
 PREFIX_STATE_SQL="SELECT EXISTS(SELECT 1 FROM public.intake_jobs WHERE storage_path LIKE 'beni-office/%') AS existing_office_prefix"
@@ -125,6 +125,7 @@ def apply_next(c,reviewed_profiles):
 
 
 def manifest():return {'files':[{k:v for k,v in f.items() if k!='sql'} for f in package()],
+    'catalog_inventory':{'relations':list(TABLES),'functions':function_names(),'scoped_group_roles':list(ROLES)},
     'transaction':'one BEGIN/COMMIT per file, in listed order','lock_timeout':'5s','statement_timeout':'60s',
     'preflight_state_boolean':PREFIX_STATE_SQL,'first_release_expected_existing_prefix':False,
     'postgrest_after_full_package':"NOTIFY pgrst,'reload schema'",'production_approval':False,
