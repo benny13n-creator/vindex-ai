@@ -237,9 +237,9 @@ def _ledger_dozvoljen() -> bool:
     firewall-a se u testu i dalje u potpunosti izvršava i loguje — izostaje
     samo upis u tuđu, živu bazu.
     """
-    from shared.ai_provenance import processing_active,processing_audit_allowed
-    if processing_active() and not processing_audit_allowed('local:response-ledger'):return False
     import os
+    from shared.ai_provenance import processing_active,processing_audit_allowed
+    if processing_active() and not processing_audit_allowed(os.environ.get('SUPABASE_URL','')):return False
     return not os.getenv("PYTEST_CURRENT_TEST")
 
 

@@ -73,6 +73,16 @@ def run():
         for line in result.stdout.splitlines():
             if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ','S02_PHASE_RESULT ','S02_API_START_FAILURE ','S02_API_CONTROL_DIAGNOSTIC ')):print(line,flush=True)
         assert result.returncode==0,'S02_SERVICE_ACCEPTANCE_FAILED'
+        # Inspect only owned synthetic services. Never publish raw service
+        # logs (they may contain setup metadata). A zero application log is
+        # not used as proof about PostgreSQL/PostgREST/Storage telemetry.
+        logs=lab.compose(s,'logs','--no-color','db','rest','storage',check=False,timeout=30)
+        assert logs.returncode==0,'S02_LOG_OBSERVER_FAILED'
+        markers=['SINTETICKI TEST','SYNTHETIC-A.png','SYNTHETIC-B.png','LEAK_SENTINEL_PRIVATE_MODEL_OUTPUT','P 1234/2026']
+        counts={str(i):logs.stdout.count(marker)+logs.stderr.count(marker) for i,marker in enumerate(markers)}
+        print('S02_PHASE_RESULT '+json.dumps({'criterion':'S02-09_SERVICE_LOGS','observed_bytes':len(logs.stdout)+len(logs.stderr),
+            'content_marker_matches':sum(counts.values()),'outcome':'PASS' if not any(counts.values()) else 'FAIL'}),flush=True)
+        assert not any(counts.values()),'S02_CONTENT_FOUND_IN_SERVICE_LOG'
     finally:
         assert lab.cleanup(s),'S02_OWNED_CLEANUP_FAILED'
 

@@ -19,6 +19,11 @@ def model_witness():
             raw=self.rfile.read(size);value=json.loads(raw)
             with lock:received.append({'path':self.path,'body':value,'bytes':len(raw)})
             if self.path!='/v1/chat/completions':self.send_error(400);return
+            if settings['mode']=='redirect':
+                self.send_response(302);self.send_header('Location',settings['redirect_target']);self.send_header('Content-Length','0');self.end_headers();return
+            if settings['mode']=='rejected':
+                data=json.dumps({'error':{'message':'LEAK_SENTINEL_PRIVATE_MODEL_OUTPUT','type':'rate_limit_error','code':'rate_limit'}}).encode()
+                self.send_response(429);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
             system=value['messages'][0]['content']
             if settings['mode']=='invalid':content={'document_type':'LEAK_SENTINEL_PRIVATE_MODEL_OUTPUT','confidence':.5}
             elif 'document_type' in system:content={'document_type':'other','confidence':.5}

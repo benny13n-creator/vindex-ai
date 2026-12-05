@@ -475,7 +475,7 @@ def _capture_chat_provenance(self, kwargs: dict, response, latency_ms: int, erro
     chat.completions.create poziv. Nikad ne baca — greška ovde ne sme
     da utiče na AI poziv koji je vec zavrsen (uspesno ili neuspesno)."""
     from shared.ai_provenance import processing_active,processing_audit_allowed
-    if processing_active() and not processing_audit_allowed('local:ai-forensics'):return
+    if processing_active() and not processing_audit_allowed(os.environ.get('SUPABASE_URL','')):return
     try:
         import asyncio
         from shared import ai_provenance as _prov
@@ -550,7 +550,7 @@ def _capture_embedding_provenance(self, kwargs: dict, response, latency_ms: int,
     system/user razdvajanje ni izlazni tekst (vektor nije 'odgovor' u istom
     smislu), pa se hashuje ulazni tekst i broje tokeni ako su dostupni."""
     from shared.ai_provenance import processing_active,processing_audit_allowed
-    if processing_active() and not processing_audit_allowed('local:ai-forensics'):return
+    if processing_active() and not processing_audit_allowed(os.environ.get('SUPABASE_URL','')):return
     try:
         import asyncio
         from shared import ai_provenance as _prov

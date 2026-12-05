@@ -19,8 +19,9 @@ def qualify(c,db,rows,anon,secret,admin_key):
     keys={label:secrets.token_bytes(32) for label in rows};proof={};children=[]
     try:
         with TemporaryDirectory(prefix='s02-model-',dir='/tmp') as temp,witness() as (origin,snapshot,_),model_witness() as (target,received,settings),model_witness() as (wrong_target,wrong_received,_):
-            for label,mode in [('A','positive'),('B','positive'),('A','wrong_target'),('A','default_target'),('A','invalid')]:
-                row=rows[label];settings['mode']='invalid' if mode=='invalid' else 'normal'
+            for label,mode in [('A','positive'),('B','positive'),('A','wrong_target'),('A','default_target'),('A','invalid'),('A','redirect'),('A','rejected')]:
+                row=rows[label];settings['mode']=mode if mode in ('invalid','redirect','rejected') else 'normal'
+                settings['redirect_target']=wrong_target+'/chat/completions'
                 jid,mandate,excerpt,wire_bytes=setup_source(c,row,label,keys[label],origin,admin_key,{'model':target,'result_write':origin})
                 actual=wrong_target if mode=='wrong_target' else (None if mode=='default_target' else target)
                 cfg={'url':origin,'anon':anon,'token':jwt_key(secret,row['worker']['role']),
@@ -51,7 +52,13 @@ def qualify(c,db,rows,anon,secret,admin_key):
                 if mode=='positive':
                     assert result['jobs_processed']==1 and result['job_failed']==0,'MODEL_POSITIVE_NOT_COMPLETED'
                     assert all(result['seen'].get(k) is True for k in ('embedding_boundary_denied','vector_upsert_boundary_denied','vector_query_boundary_denied'))
-                    assert state==('awaiting_review',0) and counts=={'intake_documents':1,'intake_review_queue':1,'intake_processing_outcomes':1}
+                    # The frozen short image excerpt must retain the existing
+                    # short-OCR warning as well as uncertain classification.
+                    # These are two distinct reviews, not duplicate results.
+                    reasons=[r[0] for r in c.execute('SELECT reason FROM intake_review_queue WHERE intake_job_id=%s ORDER BY reason',(jid,)).fetchall()]
+                    print('S02_PHASE_RESULT '+json.dumps({'criterion':'S02-09_RESULT_READBACK','state':state[0],'counts':counts,'review_reasons':reasons}),flush=True)
+                    assert state==('awaiting_review',0) and counts=={'intake_documents':1,'intake_review_queue':2,'intake_processing_outcomes':1}
+                    assert reasons==['classification_uncertain','ocr_failed']
                     assert len(own)==2,'MODEL_REQUEST_COUNT'
                     for request in own:
                         text=request['body']['messages'][1]['content']
@@ -60,7 +67,7 @@ def qualify(c,db,rows,anon,secret,admin_key):
                     assert values and '1234/2026' in values[0][0]
                 else:
                     assert state==('failed',1) and all(v==0 for v in counts.values())
-                    assert len(own)==(1 if mode=='invalid' else 0),'DENIED_MODEL_REQUEST_COUNT'
+                    assert len(own)==(1 if mode in ('invalid','redirect','rejected') else 0),'DENIED_MODEL_REQUEST_COUNT'
                 proof[label+'/'+mode]={'model_requests':len(own),'unapproved_requests':len(foreign),
                     'state':state[0],'counts':counts,'log_content_matches':0,'safe_log_observed':True,
                     'embedding_vector_boundary':{k:v for k,v in result['seen'].items() if 'boundary' in k}}
