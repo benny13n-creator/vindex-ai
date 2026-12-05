@@ -18,7 +18,7 @@ EXPECTED=('0953ead877f9f1a0feacb84e1ee7cb81e46661ad45662d99da1e332a3e1011eb','55
 '761f614dfd8631c58972aba81a984e290d26257fe7dcc5dc99cad35140397511','d99fad5964d728413f29c654d3f49cc341153689aee220321cb287e5d105bd3b',
 'd5e9cb2bd5960d86143b323db74d0842cf36e1157bfc07b6c7669742b57fad46','3381beb02a8c279f19ee9670cb894631cabd0eae0bff601255dfa031bc3385a8',
 '21c21e82ed7fb8651cd25e977e53f488c31b29839a6c0d4774745e963f43f377','2863a39006f9ca88b3379857994138aae798aad32def6b68420e0c0056654c4b',
-'63f7be1703550d34deee964bc8280aefa54d6b92230cdd2be3f1169eecd8eae2','d332df6cd2958a37c8a1cf1843ad93e91b79a66ab7de8d678ae762a10d6dfb34')
+'63f7be1703550d34deee964bc8280aefa54d6b92230cdd2be3f1169eecd8eae2','1615e9e4070003928b5f2d701f9fe0fa2e36dd6f9ba767e2c44316b440af4ea2')
 TABLES=('beni_office_instances','beni_office_credentials','beni_processing_mandates','beni_processing_events','beni_processing_sources',
 'intake_jobs','intake_audit_log','intake_documents','intake_review_queue','intake_processing_outcomes','intake_job_segments','extracted_entities',
 'predmeti','kancelarije','kancelarija_clanovi','predmet_delegiranja','objects','buckets')

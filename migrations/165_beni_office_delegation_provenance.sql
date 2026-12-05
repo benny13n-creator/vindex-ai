@@ -31,6 +31,8 @@ BEGIN
    OR EXISTS(SELECT FROM public.kancelarija_clanovi WHERE kancelarija_id=office AND user_id=owner_uid AND lower(status) IN ('active','aktivan'))) THEN RETURN false; END IF;
  RETURN owner_uid=actor::text OR EXISTS(SELECT FROM public.predmet_delegiranja WHERE predmet_id=matter AND na_user_id=actor AND od_user_id::text=owner_uid AND status='aktivno');
 END $$;
+-- Preserve the reviewed closed ACL and explicitly satisfy the migration guard.
+REVOKE ALL ON FUNCTION public.beni_office_actor(uuid,uuid) FROM PUBLIC,anon,authenticated,service_role;
 -- CREATE OR REPLACE retains the reviewed predecessor owner and ACL.
 -- A current owner can still act directly; active owner-issued delegates remain.
 -- A stale/unproven issuer stops only this Office path before content/provider.
