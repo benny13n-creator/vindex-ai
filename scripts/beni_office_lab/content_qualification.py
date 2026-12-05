@@ -41,7 +41,7 @@ def qualify(c,db,rows,anon,secret,admin_key):
                 'filename_sha256':hashlib.sha256(filename.encode()).hexdigest(),'content_sha256':digest}
     children=[];proof={}
     try:
-        with TemporaryDirectory(prefix='s02-content-',dir='/tmp') as temp,witness() as (origin,snapshot):
+        with TemporaryDirectory(prefix='s02-content-',dir='/tmp') as temp,witness() as (origin,snapshot,stop_gateway):
             cases={o:{'allowed':setup(r,origin,'allowed')} for o,r in rows.items()}
             a=rows['A']
             cases['A'].update(unknown=setup(a,origin,'unknown','UNKNOWN'),formal=setup(a,origin,'formal','FORMALLY_CLASSIFIED'),
@@ -57,23 +57,22 @@ def qualify(c,db,rows,anon,secret,admin_key):
                 p=subprocess.Popen([sys.executable,'-u','-m','scripts.beni_office_lab.content_probe',str(path)],env=env,
                     stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
                 children.append((label,p));assert json.loads(readline(p))=={'ready':True}
-            def attempt(label,key,allowed=False):
+            def attempt(label,key,allowed=False,evidence_key=None):
                 before=snapshot();p=dict(children)[label]
                 p.stdin.write(json.dumps({'case':key})+'\n');p.stdin.flush();result=json.loads(readline(p))
                 assert result['outcome']==('allowed' if allowed else 'denied'),'FIRST_CONTENT_GATE_FAILED'
                 after=snapshot();delta={k:after[k]-before[k] for k in before}
                 if allowed:assert delta['object_reads']==1 and delta['filename_reads']==1 and delta['content_bytes']==result['bytes']>0
                 else:assert all(v==0 for v in delta.values()),'DENIED_CONTENT_WAS_READ'
-                proof[label+'/'+key]=delta
+                proof[evidence_key or label+'/'+key]=delta
             assert all(v==0 for v in snapshot().values())
             for key in ('unknown','formal','expired','purpose','disabled','other'):attempt('A',key)
             attempt('B','other')
-            # Actual repository privilege fault, not a fake authorization reply.
-            c.execute('REVOKE EXECUTE ON FUNCTION beni_office_operation(jsonb) FROM beni_office_worker')
-            try:attempt('A','allowed')
-            finally:c.execute('GRANT EXECUTE ON FUNCTION beni_office_operation(jsonb) TO beni_office_worker')
-            proof['repository_check_unavailable']=proof.pop('A/allowed')
             attempt('A','allowed',True);attempt('B','allowed',True)
+            # Stop the real forwarding listener. No fake permission response,
+            # changed DB privilege or administrative bypass makes it fail.
+            stop_gateway()
+            attempt('A','allowed',evidence_key='repository_check_unavailable')
     finally:
         for _,p in children:
             if p.poll() is None:p.terminate()
@@ -81,6 +80,6 @@ def qualify(c,db,rows,anon,secret,admin_key):
     return {'criterion':'S02-06','outcome':'PASS','observer':'external forwarding witness; actual PostgreSQL/PostgREST/Storage responses',
             'cases':proof,'expiry_fixture':'issued through normal control RPC; exact DB clock expiry barrier, no table UPDATE grant',
             'wrong_purpose':'unsupported constructor purpose rejected; source DB CHECK remains unchanged',
-            'repository_outage_scope':'new operation RPC EXECUTE temporarily unavailable, not a physical DB outage',
+            'repository_outage_scope':'actual connection refusal after stopping the owned forwarding listener; DB itself not stopped',
             'worker_pipeline':'first-content adapter only; intake worker/queue integration follows07/08',
             'cloud_configuration':'NOT_VERIFIED','cleanup':True}

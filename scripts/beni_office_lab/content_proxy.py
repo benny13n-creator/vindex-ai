@@ -36,5 +36,10 @@ def witness(target='http://api-gw:8000'):
     thread=Thread(target=server.serve_forever,daemon=True);thread.start()
     def snapshot():
         with lock:return {key:counts[key] for key in ('object_reads','content_bytes','filename_reads','filename_bytes')}
-    try:yield 'http://127.0.0.1:'+str(server.server_port),snapshot
-    finally:server.shutdown();server.server_close();thread.join(timeout=5)
+    stopped=False
+    def stop():
+        nonlocal stopped
+        if not stopped:
+            stopped=True;server.shutdown();server.server_close();thread.join(timeout=5)
+    try:yield 'http://127.0.0.1:'+str(server.server_port),snapshot,stop
+    finally:stop()
