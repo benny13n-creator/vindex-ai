@@ -250,10 +250,19 @@ async def get_job_result(intake_job_id: str) -> dict:
     )
     entities = ent_res.data or []
 
-    review_res = await asyncio.to_thread(
-        lambda: supa.table("intake_review_queue").select("*").eq("intake_job_id", intake_job_id).is_("resolved_at", "null").maybe_single().execute()
-    )
-    review = review_res.data if review_res else None
+    from shared.office_execution import current_source
+    if current_source() is not None:
+        # One Office job can legitimately have several independent reasons.
+        # Recovery only needs whether ANY unresolved review remains; every
+        # persisted reason is retained and the user API reads the complete set.
+        review_res = await asyncio.to_thread(lambda: supa.table("intake_review_queue").select("*").eq(
+            "intake_job_id", intake_job_id).is_("resolved_at", "null").order("id").execute())
+        review = (review_res.data or [None])[0]
+    else:
+        review_res = await asyncio.to_thread(
+            lambda: supa.table("intake_review_queue").select("*").eq("intake_job_id", intake_job_id).is_("resolved_at", "null").maybe_single().execute()
+        )
+        review = review_res.data if review_res else None
 
     return {"document": document, "entities": entities, "review": review}
 

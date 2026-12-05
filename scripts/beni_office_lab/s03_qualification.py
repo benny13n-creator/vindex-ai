@@ -70,7 +70,7 @@ def exercise(c,db_config,rows,fixtures,manifests,request,read,receive,prepare,wo
     unchanged_calls=len(received['A'])==before_calls
     passed=result['ready_for_review'] and result['document']['id']==str(committed[4]) and unchanged_calls
     emit('03',{'outcome':'PASS' if passed else 'RED','boundary':'actual outcome commit before HTTP response','independent_commit_visible':True,'pre_finish_not_ready':True,'state_after_lost_response':after[0],'fresh_process':True,'same_delivery_replayed':True,'same_document_retained':db(f)[4]==committed[4],'additional_processor_calls':len(received['A'])-before_calls,'required_recovery_pass':passed,'external_paid_calls':0})
-    assert not passed,'S03_BASELINE_ALREADY_PASSES_REVIEW_EXPECTATION'
+    assert passed,'S03_COMMITTED_RESULT_NOT_RECOVERED'
     #04: durable receipt precedes processing permission, with no browser wakeup.
     waiting=receive('A','claim_crash');assert db(waiting)[0]=='received'
     for _ in range(2):
@@ -121,9 +121,10 @@ def exercise(c,db_config,rows,fixtures,manifests,request,read,receive,prepare,wo
         assert json.loads(readline(fresh,20))=={'tick_finished':False}
         retry=until(lambda:c.execute('SELECT next_retry_at FROM intake_jobs WHERE id=%s',(f['data']['source_id'],)).fetchone()[0],10,'S03_RETRY_TIME_MISSING')
         c.execute('SELECT pg_sleep_until(%s)',(retry,))
-        while True:
+        for _ in range(20):
             event=json.loads(readline(fresh,15))
             if event=={'tick_finished':True}:break
+        else:raise AssertionError('S03_RECOVERY_NOT_OBSERVED')
         fresh.kill();fresh.wait(timeout=10)
         final=db(f);value=read('A',f).json()
         if name=='partial_edited':
@@ -133,4 +134,28 @@ def exercise(c,db_config,rows,fixtures,manifests,request,read,receive,prepare,wo
         else:
             success('A',f);assert final[6:]==(1,1)
         emit('07/'+name,{'outcome':'PASS','killed_pid':first.pid,'fresh_pid':fresh.pid,'db_time':checkpoint[3].isoformat(),'lease_generation':checkpoint[1],'lease_until':checkpoint[2].isoformat(),'recorded_backoff_waited':True,'state':final[0],'partial_ready':False,'manual_changes_preserved':name=='partial_edited','additional_local_processor_calls':len(received['A'])-calls_before,'external_paid_calls':0})
-    return {'criterion':'S03_BASELINE','outcome':'RED_PRESERVED','step02':'PASS','step03':'RED','remaining_steps':'NOT_RUN','production_actions':0,'external_paid_calls':0}
+    #08: actually kill a process while the committed HTTP response is held.
+    for name,path,action in [('commit_crash','/rest/v1/rpc/beni_office_result','outcome'),('finish_lost','/rest/v1/rpc/beni_office_queue','finish')]:
+        f=receive('A',name);prepare('A',f);gate=gates['A']
+        gate.update(path=path,action=action,source_id=f['data']['source_id'],entered=Event(),release=Event(),drop=True)
+        first=worker('A',lease_seconds=5);tick(first)
+        assert gate['entered'].wait(60),'S03_FINAL_COMMIT_NOT_OBSERVED'
+        checkpoint=db(f);calls_before=len(received['A'])
+        assert checkpoint[4] and checkpoint[5] and checkpoint[6:]==(1,1)
+        assert read('A',f).json()['ready_for_review']==(action=='finish')
+        first.kill();first.wait(timeout=10);gate['release'].set();gate.clear()
+        replay=request('A','POST','/api/beni/office/sources/'+f['ref']+'/receive');assert replay.status_code==200
+        if action=='outcome':c.execute('SELECT pg_sleep_until(%s)',(checkpoint[2],))
+        fresh=worker('A',True);assert json.loads(readline(fresh,20))=={'tick_finished':False}
+        if action=='outcome':
+            retry=until(lambda:c.execute('SELECT next_retry_at FROM intake_jobs WHERE id=%s',(f['data']['source_id'],)).fetchone()[0],10,'S03_FINAL_RETRY_MISSING')
+            c.execute('SELECT pg_sleep_until(%s)',(retry,))
+            for _ in range(20):
+                if json.loads(readline(fresh,15))=={'tick_finished':True}:break
+            else:raise AssertionError('S03_FINAL_RECOVERY_NOT_OBSERVED')
+        fresh.kill();fresh.wait(timeout=10)
+        value=success('A',f);final=db(f)
+        assert value['document']['id']==str(checkpoint[4]) and final[4:]==checkpoint[4:]
+        assert len(received['A'])==calls_before
+        emit('08/'+name,{'outcome':'PASS','killed_pid':first.pid,'fresh_pid':fresh.pid,'commit_db_time':checkpoint[3].isoformat(),'lease_generation':checkpoint[1],'same_result':True,'documents':final[6],'outcomes':final[7],'review_reasons':['classification_uncertain','ocr_failed'],'additional_local_processor_calls':len(received['A'])-calls_before,'external_paid_calls':0})
+    return {'criterion':'S03_BASELINE','outcome':'STEPS02_08_PASS','step02':'PASS','step03':'GREEN_AFTER_PRESERVED_RED','remaining_steps':'NOT_RUN','production_actions':0,'external_paid_calls':0}
