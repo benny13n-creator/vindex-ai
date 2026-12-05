@@ -122,6 +122,9 @@ def run():
     from scripts.beni_office_lab.control_qualification import qualify
     with psycopg.connect(**db,autocommit=True) as c:controls=qualify(c,rows,sessions,anon,os.environ['SUPABASE_JWT_SECRET'])
     print('S02_PHASE_RESULT '+json.dumps(controls),flush=True)
+    from scripts.beni_office_lab.expiry_qualification import qualify as qualify_expiry
+    with psycopg.connect(**db,autocommit=True) as c:expiry=qualify_expiry(c,rows,sessions,anon,os.environ['SUPABASE_JWT_SECRET'])
+    print('S02_PHASE_RESULT '+json.dumps(expiry),flush=True)
     from scripts.beni_office_lab.content_qualification import qualify as qualify_content
     with psycopg.connect(**db,autocommit=True) as c:content=qualify_content(c,db,rows,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key)
     print('S02_PHASE_RESULT '+json.dumps(content),flush=True)
