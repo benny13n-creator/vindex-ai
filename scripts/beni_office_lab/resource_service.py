@@ -23,6 +23,13 @@ from scripts.beni_office_lab.pg_rpc import PgRpc
 from scripts.beni_office_lab.ipc import readline
 
 
+def jwt_key(secret,role):
+    """LAB-issued machine role credential, never a fabricated user login."""
+    enc=lambda x:base64.urlsafe_b64encode(json.dumps(x,separators=(',',':')).encode()).rstrip(b'=')
+    raw=enc({'alg':'HS256','typ':'JWT'})+b'.'+enc({'role':role,'iss':'supabase','exp':int(time.time())+3600})
+    return (raw+b'.'+base64.urlsafe_b64encode(hmac.new(secret.encode(),raw,hashlib.sha256).digest()).rstrip(b'=')).decode()
+
+
 def run():
     assert os.environ['R13_CI_LAB']=='1' and os.environ['SUPABASE_URL']=='http://api-gw:8000'
     base=os.environ['SUPABASE_URL'];anon=os.environ['SUPABASE_ANON_KEY'];admin_key=os.environ['SUPABASE_SERVICE_KEY']
@@ -52,18 +59,17 @@ def run():
         assert r.status_code in (200,201),'EXCLUDED_STORAGE_FIXTURE_FAILED'
         c.execute("NOTIFY pgrst,'reload schema'")
         # Readiness retries only: schema cache reload, never the acceptance calls.
+        scoped=jwt_key(os.environ['SUPABASE_JWT_SECRET'],rows['A']['worker']['role'])
         end=time.monotonic()+20
         while True:
-            r=httpx.get(base+'/rest/v1/',headers={'apikey':admin_key,'Authorization':'Bearer '+admin_key},timeout=5)
-            if r.status_code==200 and 'beni_office_resource' in r.text:break
+            # The historical service_role deliberately has no EXECUTE on the
+            # new RPC. It cannot be the oracle for its OpenAPI visibility.
+            r=httpx.post(base+'/rest/v1/rpc/beni_office_resource',headers={'apikey':anon,'Authorization':'Bearer '+scoped},json={'action':'identity','a':{}},timeout=5)
+            if r.status_code==200 and r.json().get('instance_id')==rows['A']['instance_id']:break
             assert time.monotonic()<end,'REST_SCHEMA_NOT_READY'
             time.sleep(.2)
     # Issuing infrastructure role JWTs is LAB SETUP, not a fake user login.
     # The signing secret is deliberately unavailable in both child environments.
-    def jwt_key(secret,role):
-        enc=lambda x:base64.urlsafe_b64encode(json.dumps(x,separators=(',',':')).encode()).rstrip(b'=')
-        raw=enc({'alg':'HS256','typ':'JWT'})+b'.'+enc({'role':role,'iss':'supabase','exp':int(time.time())+3600})
-        return (raw+b'.'+base64.urlsafe_b64encode(hmac.new(secret.encode(),raw,hashlib.sha256).digest()).rstrip(b'=')).decode()
     children=[];proof={}
     try:
         with TemporaryDirectory(prefix='s02-scope-',dir='/tmp') as temp:
@@ -100,6 +106,8 @@ if __name__=='__main__':
     try:print('S02_SERVICE_RESULT '+json.dumps(run()),flush=True)
     except Exception as exc:
         import traceback
+        import re
         frames=[{'file':Path(f.filename).name,'line':f.lineno,'function':f.name} for f in traceback.extract_tb(exc.__traceback__) if 'beni_office_lab' in f.filename]
-        print('S02_SERVICE_FAILURE '+json.dumps({'type':type(exc).__name__,'sqlstate':getattr(exc,'sqlstate',None),'frames':frames}),flush=True)
+        reason=str(exc) if re.fullmatch(r'[A-Z][A-Z0-9_]{1,70}',str(exc)) else None
+        print('S02_SERVICE_FAILURE '+json.dumps({'type':type(exc).__name__,'sqlstate':getattr(exc,'sqlstate',None),'controlled_reason':reason,'frames':frames}),flush=True)
         raise SystemExit(1)

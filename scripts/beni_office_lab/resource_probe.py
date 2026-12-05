@@ -53,7 +53,10 @@ if __name__=='__main__':
     try:main()
     except Exception as exc:
         import traceback
+        import re
+        reason=str(exc) if re.fullmatch(r'[A-Z][A-Z0-9_]{1,70}',str(exc)) else None
         print('S02_PROBE_FAILURE '+json.dumps({'type':type(exc).__name__,
+            'controlled_reason':reason,
             'code':getattr(exc,'code',None) if str(getattr(exc,'code','')).isalnum() else None,
             'lines':[f.lineno for f in traceback.extract_tb(exc.__traceback__) if Path(f.filename).name=='resource_probe.py']}),file=sys.stderr,flush=True)
         raise SystemExit(1)
