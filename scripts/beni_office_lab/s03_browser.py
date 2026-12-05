@@ -6,10 +6,17 @@ from playwright.async_api import async_playwright
 
 async def main():
     cfg=json.loads(Path(sys.argv[1]).read_text());base=cfg['base'];output=Path(cfg['output']);output.mkdir(parents=True,exist_ok=True)
-    root=Path(cfg['temp']);os.environ.update(TEMP=str(root),TMP=str(root),TMPDIR=str(root),XDG_CONFIG_HOME=str(root/'config'),XDG_CACHE_HOME=str(root/'cache'))
+    root=Path(cfg['temp']);os.environ.update(HOME=str(root),TEMP=str(root),TMP=str(root),TMPDIR=str(root),XDG_CONFIG_HOME=str(root/'config'),XDG_CACHE_HOME=str(root/'cache'))
     blocked=[];requests=[]
     async with async_playwright() as p:
-        browser=await p.chromium.launch(headless=True,args=['--disable-background-networking','--disable-component-update','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'])
+        try:
+            browser=await p.chromium.launch(headless=True,args=['--disable-background-networking','--disable-component-update','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'])
+        except Exception as exc:
+            # Never export raw browser stderr, paths or a session/config.
+            message=str(exc)
+            reason='CRASHPAD_HOME' if '--database is required' in message else 'PERMISSION' if 'Permission denied' in message else 'MISSING_EXECUTABLE' if "Executable doesn't exist" in message else 'UNCLASSIFIED'
+            print(json.dumps({'browser_start_failed':reason,'type':type(exc).__name__}),flush=True)
+            raise SystemExit(1) from None
         context=await browser.new_context(viewport={'width':1440,'height':1000},reduced_motion='reduce',service_workers='block')
         async def fence(route):
             u=urlsplit(route.request.url)

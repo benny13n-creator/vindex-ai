@@ -452,15 +452,15 @@ Nezavisan popis scripts/beni_office_lab/s03_manifest.json prethodi promeni progr
 | 01 | PASS | Mapa efektivnog ugovora i 11 brzih regresija iznad. |
 | 02 | PASS | Run47532622971: 4 događaja / 3 rezultata / 1 neuspeh; oracle odbija izostavljen/dupli rezultat. |
 | 03 | PASS_DIAGNOSIS_RED | Run47532622971: pravi commit vidljiv; lost response ostavlja failed i bez automatskog usaglašavanja. |
-| 04 | NOT_RUN | Prijem/prepare rollback i restart. |
-| 05 | NOT_RUN | Deduplikacija događaja/konflikt. |
-| 06 | NOT_RUN | Dva procesa iste instance. |
-| 07 | NOT_RUN | Prekid posle claim-a i delimični upis. |
-| 08 | NOT_RUN | Centralni poslovni commit i izgubljen finish odgovor. |
-| 09 | NOT_RUN | Istek/generacija i opoziv. |
-| 10 | NOT_RUN | Ograničen retry, terminalni i nepoznat ishod. |
-| 11 | NOT_RUN | Celovit redovni korisnički put i izolacija. |
-| 12 | NOT_RUN | Završna delta i CI. |
+| 04 | PASS | Run47533254083 i dopuna47539097904: trajan prijem, stvarni rollback pa isti API prijem; bez obrade pre jednokratnog prepare. |
+| 05 | PASS | Run47533254083: paralelan replay isti posao, novi dogadjaj istih bajtova drugi rezultat, konflikt409 i odbijanje404. |
+| 06 | PASS | Run47533254083: dva stvarna procesa iste uloge na claim barijeri, jedan pobednik i pozitivni rezultat. |
+| 07 | PASS | Run47533863906: SIGKILL, DB lease/backoff i nov proces; nepotpuno nije ready, fixture ljudska izmena sacuvana. |
+| 08 | PASS | Run47534780148: nezavisno vidljiv commit, izgubljen odgovor/kill, isti rezultat i 0 dodatnih poziva; finish takodje. |
+| 09 | PASS | Run47535635340: stari worker pre/posle nove generacije odbijen; API opoziv i zaseban opoziv citanja. |
+| 10 | PASS | Run47536695126: ograniceni retry5/5, vidljiv failure i UNKNOWN bez resenda kroz ponovne restarte. |
+| 11 | FAIL_HARNESS | Funkcionalni browser47539097904 PASS, izvoz FAIL_PERMISSION; na f17/run47540964079 proces browsera zavrsava pre ready. Finalna obnova potrebna. |
+| 12 | IN_PROGRESS | Interni pregled i118 lokalnih regresija PASS; konacni programski/CI kandidat jos nije prihvacen. |
 
 S03 početni dokazni kandidat menja samo LAB/harness, nezavisan popis i registar. Runtime shared/intake_worker i migracije su neizmenjeni. Oracle self-test i brze regresije: 12 PASS (2.85s), git diff --check PASS. Prvi S03 CI izvodi redom pozitivni korak 02 pa transportnu commit probu 03; očekivani RED je eksplicitni zapis, ne zatvaranje S03. Draft PR se slaže na S02 granu da diff prikaže samo S03.
 
@@ -493,3 +493,6 @@ CI je ipak **FAIL_PERMISSION**, ne konačni PASS: root producer je napravio brow
 Korekcija ownership-a odnosi se samo na sledećeg sopstvenog one-shot proizvođača: od početka UID/GID host runner-a kao već postojeći R13 obrazac. Budući privatni0600 config i screenshot/proof fajlovi nastaju pod ispravnim vlasnikom; nema chmod/chown popravke starih odbijenih resursa, promene Docker service identiteta, DB role ili worker prava. Konačna proba proverava browser baš nad oporavljenim commit_crash izvorom, ne samo redovnim rezultatom. Brojači UI poslova/kredita/modela i celog korpusa izvode se iz stvarnih before/after stanja. Svih17 obaveznih runtime scenarija mora biti izvršeno i PASS da LAB vrati VERIFIED.
 
 Za verifikaciju ove UI korekcije i konačnog kandidata isti postojeći Test Suite/Production Runtime/Security workflow-i dodaju samo stacked PR base codex/beni-office-sprint-02. Push/main uslovi i source/branch zaštite laboratorije ostaju. Nema required skip/xfail ili slabljenja; branch-gated nepovezani poslovi nisu PASS. Završni pregled S03-12 ostaje otvoren do terminalnih rezultata i pregledanih novih snimaka.
+
+
+S03-11 dodatni harness RED na f17ccff/run47540964079/job145738898125: svi stvarni procesni scenariji02-10 ponovo PASS, ali browser izlazi pre prve ready poruke (OWNED_PROCESS_PROTOCOL_CLOSED); nije napravljen screenshot. Tacan launch stderr nije izvezen i uzrok nije lazno proglasen dokazanim. Privatni child env nema HOME; nova najmanja korekcija vezuje HOME za sopstveni privatni TemporaryDirectory pre Node/Chromium starta i daje samo bezbednu klasifikaciju greske, bez raw stderr-a, sesije ili root fallback-a. Ownership, Docker/host folder/image cleanup sada stvarno PASS. Nema pristupa starom odbijenom JSON-u ili promene njegovih dozvola. Ovaj novi RED zahteva novi target run; stari puni CI nije dokaz popravljene probe. Sve runtime/migracione izmene su iste kao f17; promenjen je samo LAB startup i registar.
