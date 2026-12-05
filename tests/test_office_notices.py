@@ -86,6 +86,8 @@ def test_resolver_boundaries(monkeypatch,scenario):
     instance=SimpleNamespace(client=SimpleNamespace(auth=SimpleNamespace(get_user=verify)))
     monkeypatch.setattr(route,'controller',lambda:instance)
     monkeypatch.setattr(route,'watch_status',lambda inst:{'intake':{'state':'unknown'},'mailbox':{'state':'unknown'}})
+    async def delivery_status(*args):return {'deliveries':[]}
+    monkeypatch.setattr(route,'delivery_status',delivery_status)
     class Ledger:
         def __init__(self,inst): assert inst is instance
         def locate(self,n,a):

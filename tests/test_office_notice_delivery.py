@@ -15,12 +15,16 @@ def test_wire_matches_frozen_service_worker_discriminator():
 def fixture(monkeypatch):
     monkeypatch.setenv('VINDEX_BENI_OFFICE_ENABLED','1')
     monkeypatch.setenv('VINDEX_BENI_OFFICE_NOTICES_ENABLED','1')
+    monkeypatch.setenv('VINDEX_BENI_OFFICE_NOTICE_PUSH_ENABLED','1')
     calls=[];lease={'notice_id':str(uuid4()),'generation':1};state={}
     class Ledger:
         async def claim(self):calls.append('claim');return lease
         async def begin(self,l):calls.append('begin');assert l is lease;return {'private_device':'not-logged'}
-        async def complete(self,l,outcome):calls.append('complete');state['value']=outcome;return outcome
+        async def complete(self,l,outcome):
+            calls.append('complete');state['value']='ready' if outcome in ('not_sent','rate_limited') else outcome
+            return state['value']
         async def readback(self,l):calls.append('readback');return state.get('value')
+        async def quarantine(self,l):calls.append('quarantine');state['value']='unknown';return 'unknown'
     class Transport:
         async def send(self,target,payload):
             calls.append('send');assert payload==neutral_payload(lease['notice_id'])
@@ -71,12 +75,19 @@ async def test_disabled_before_claim(fixture,monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_push_disabled_before_claim(fixture,monkeypatch):
+    f=fixture;monkeypatch.setenv('VINDEX_BENI_OFFICE_NOTICE_PUSH_ENABLED','0')
+    with pytest.raises(OfficeDenied,match='PUSH_DISABLED'):await NoticeDelivery(f.ledger,f.transport).tick()
+    assert f.calls==[]
+
+
+@pytest.mark.asyncio
 async def test_disable_after_begin_never_sends(fixture,monkeypatch):
     f=fixture;original=f.ledger.begin
     async def begin(l):
         value=await original(l);monkeypatch.setenv('VINDEX_BENI_OFFICE_NOTICES_ENABLED','0');return value
     f.ledger.begin=begin
-    assert await NoticeDelivery(f.ledger,f.transport).tick()=={'state':'not_sent'}
+    assert await NoticeDelivery(f.ledger,f.transport).tick()=={'state':'ready'}
     assert 'send' not in f.calls
 
 
@@ -88,6 +99,19 @@ async def test_no_confirmed_readback_is_not_success(fixture):
     with pytest.raises(OfficeDenied,match='COMMIT_UNCONFIRMED'):
         await NoticeDelivery(f.ledger,f.transport).tick()
     assert f.calls.count('send')==1
+    assert f.state['value']=='unknown' and f.calls[-1]=='quarantine'
+
+
+@pytest.mark.asyncio
+async def test_readback_contradicting_known_transport_is_not_success(fixture):
+    f=fixture
+    async def lost(*args):raise TimeoutError()
+    async def contradictory(*args):return 'ready'
+    f.ledger.complete=lost;f.ledger.readback=contradictory
+    with pytest.raises(OfficeDenied,match='COMMIT_UNCONFIRMED'):
+        await NoticeDelivery(f.ledger,f.transport).tick()
+    assert f.calls.count('send')==1
+    assert f.state['value']=='unknown' and f.calls[-1]=='quarantine'
 
 
 @pytest.mark.parametrize('value',['https://example.invalid','../x','not-a-uuid'])

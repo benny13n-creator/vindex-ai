@@ -47,15 +47,19 @@ def install_lifecycle(app):
         if not 5<=interval<=300: raise OfficeDenied('OFFICE_NOTICE_INTERVAL_INVALID')
         stop.clear()
         async def run():
+            delivery_halted=False
             while not stop.is_set() and enabled():
                 try:
                     count=await asyncio.to_thread(reconciler.tick)
                     logger.info('OFFICE_NOTICE_SCAN_OK count=%d',count)
-                    if sender is not None and enabled() and not stop.is_set():
+                    if sender is not None and not delivery_halted and enabled() and os.environ.get('VINDEX_BENI_OFFICE_NOTICE_PUSH_ENABLED')=='1' and not stop.is_set():
                         outcome=await sender.tick()
                         logger.info('OFFICE_NOTICE_DELIVERY state=%s',outcome['state'])
                 except Exception as exc:
                     logger.warning('OFFICE_NOTICE_SCAN_FAILED type=%s',type(exc).__name__)
+                    if isinstance(exc,OfficeDenied) and str(exc)=='OFFICE_NOTICE_COMMIT_UNCONFIRMED':
+                        delivery_halted=True
+                        logger.warning('OFFICE_NOTICE_DELIVERY_HALTED')
                 try: await asyncio.wait_for(stop.wait(),timeout=interval)
                 except asyncio.TimeoutError: pass
         task=asyncio.create_task(run())

@@ -60,6 +60,14 @@
       var p=d.createElement('p');p.className='notice';p.textContent='Spremno za pregled nije pravno odobreno. Ništa nije poslato klijentu.';$('result').append(p);
       var ref=d.createElement('p');ref.className='field__help';ref.textContent='Referenca izvora: '+x.source_id.slice(0,8);$('result').append(ref);
       (Array.isArray(x.entities)?x.entities:[]).slice(0,100).forEach(function(e){var item=d.createElement('p');item.textContent=root.VxNazivi.poljePodatka(e.entity_type)+': '+String(e.corrected_value==null?e.value||'':e.corrected_value);$('result').append(item);});
+      var deliveryText={ready:'Obaveštenje čeka dostavu.',claimed:'Dostava se priprema.',in_flight:'Dostava je započeta; potvrda još nije sačuvana.',
+        accepted:'Servis je prihvatio obaveštenje. Prijem na uređaju nije potvrđen.',unknown:'Ishod dostave nije poznat. Slanje se ne ponavlja automatski.',
+        gone:'Pretplata uređaja više nije važeća.',blocked:'Dostava je zaustavljena zbog dozvole ili dostupnosti izvora.',failed:'Pokušaji dostave su zaustavljeni. Posao ostaje dostupan.'};
+      (Array.isArray(v.delivery_status)?v.delivery_status:[]).forEach(function(delivery){
+        var line=d.createElement('p');line.className='field__help';line.textContent=deliveryText[delivery.state]||'Status dostave nije potvrđen.';
+        if(delivery.device_active===false)line.textContent+=' Dozvola uređaja trenutno nije važeća.';
+        $('result').append(line);
+      });
       var activity=v.process_activity;
       if(!activity||!activity.intake||!activity.mailbox||activity.intake.state!=='recent'||activity.mailbox.state!=='recent'){
         var warning=d.createElement('p');warning.className='notice';warning.textContent='Aktivnost prijema ili obrade nije potvrđena. Ovaj pregled ne potvrđuje da nema novih poruka.';$('result').append(warning);

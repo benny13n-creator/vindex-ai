@@ -49,6 +49,9 @@ def qualify(c,rows,recovered,db_snapshot,received,ctx,*,notice_id=None):
             browser_env={k:v for k,v in browser_env.items() if k in ('PATH','PYTHONPATH','PYTHONUNBUFFERED','PLAYWRIGHT_BROWSERS_PATH','TEMP','TMP')}
             browser=subprocess.Popen(['/opt/vindex-s17-browser/bin/python','-u','-m','scripts.beni_office_lab.s05_browser' if notice_id else 'scripts.beni_office_lab.s04_browser',str(path)],env=browser_env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log,text=True)
             startup=json.loads(readline(browser,90))
+            if notice_id and startup.get('browser_failure'):
+                print('S05_PHASE_RESULT '+json.dumps({'criterion':'S05_BROWSER_DIAGNOSTIC','outcome':'FAIL',**startup}),flush=True)
+                raise RuntimeError('S05_BROWSER_FAILED')
             if startup.get('browser_start_failed') in ('CRASHPAD_HOME','PERMISSION','MISSING_EXECUTABLE','UNCLASSIFIED'):
                 raise RuntimeError('S04_BROWSER_START_'+startup['browser_start_failed'])
             assert startup=={'browser_ready_to_revoke':True}

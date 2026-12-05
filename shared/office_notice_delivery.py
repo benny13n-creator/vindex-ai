@@ -39,6 +39,7 @@ class NoticeDelivery:
 
     async def tick(self):
         if not enabled():raise OfficeDenied('OFFICE_NOTICES_DISABLED')
+        if os.environ.get('VINDEX_BENI_OFFICE_NOTICE_PUSH_ENABLED')!='1':raise OfficeDenied('OFFICE_PUSH_DISABLED')
         lease=await self.ledger.claim()
         if lease is None:return {'state':'idle'}
         # begin must recheck current rights/device and durably mark IN_FLIGHT
@@ -51,7 +52,7 @@ class NoticeDelivery:
             # No transport call; leave durable claim for bounded reconciliation.
             raise OfficeDenied('OFFICE_NOTICE_BEGIN_UNCONFIRMED') from None
         if target is None:return {'state':'blocked'}
-        if not enabled():
+        if not enabled() or os.environ.get('VINDEX_BENI_OFFICE_NOTICE_PUSH_ENABLED')!='1':
             result=TransportResult(Outcome.NOT_SENT)
         else:
             try:
@@ -66,8 +67,12 @@ class NoticeDelivery:
         except Exception:
             try:state=await self.ledger.readback(lease)
             except Exception:raise OfficeDenied('OFFICE_NOTICE_COMMIT_UNCONFIRMED') from None
-            if state not in ('accepted','unknown','gone','ready','failed','blocked'):
-                raise OfficeDenied('OFFICE_NOTICE_COMMIT_UNCONFIRMED')
+        expected={'accepted':{'accepted','unknown'},'gone':{'gone','unknown'},'unknown':{'unknown'},
+                  'rate_limited':{'ready','failed','unknown'},'not_sent':{'ready','failed','unknown'}}
+        if not isinstance(state,str) or state not in expected[result.outcome.value]:
+            try:await self.ledger.quarantine(lease)
+            except Exception:pass  # Caller halts delivery until reconciliation.
+            raise OfficeDenied('OFFICE_NOTICE_COMMIT_UNCONFIRMED')
         return {'state':state}
 
 
@@ -79,8 +84,10 @@ class OfficeNoticeDeliveries:
         if self.instance.kind!='control':raise OfficeDenied('OFFICE_NOTICE_CONTROL_REQUIRED')
         # Disabling stops enrollment/planning/claim/begin immediately. A known
         # in-flight outcome may still be recorded/read back without new send.
-        if not enabled() and action not in ('complete','readback'):
+        if not enabled() and action not in ('complete','readback','quarantine'):
             raise OfficeDenied('OFFICE_NOTICES_DISABLED')
+        if action in ('plan','claim','begin') and os.environ.get('VINDEX_BENI_OFFICE_NOTICE_PUSH_ENABLED')!='1':
+            raise OfficeDenied('OFFICE_PUSH_DISABLED')
         return await asyncio.to_thread(lambda:self.instance.client.rpc('beni_office_notice_delivery',{
             'action':action,'a':args}).execute().data)
 
@@ -93,3 +100,4 @@ class OfficeNoticeDeliveries:
     async def begin(self,lease):return await self.call('begin',self.key(lease))
     async def complete(self,lease,outcome):return await self.call('complete',{**self.key(lease),'outcome':outcome})
     async def readback(self,lease):return await self.call('readback',self.key(lease))
+    async def quarantine(self,lease):return await self.call('quarantine',self.key(lease))

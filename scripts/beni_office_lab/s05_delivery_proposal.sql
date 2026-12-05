@@ -116,6 +116,16 @@ BEGIN
   INSERT INTO public.beni_office_notice_device_requests(instance_id,actor_id,request_id,device_id,fingerprint)
    VALUES(inst,sub.user_id,(a->>'request_id')::uuid,device.id,request_fingerprint);
   RETURN jsonb_build_object('id',device.id,'revision',device.revision,'active',device.active AND device.expires_at>clock_timestamp(),'expires_at',device.expires_at);
+ ELSIF action='status' AND a-ARRAY['notice_id','actor_id']='{}'::jsonb THEN
+  IF public.beni_office_notice('locate',jsonb_build_object('id',a->>'notice_id','actor_id',a->>'actor_id')) IS NULL THEN RETURN NULL; END IF;
+  SELECT coalesce(jsonb_agg(jsonb_build_object('device_id',d.device_id,'state',CASE
+   WHEN d.state='in_flight' AND d.lease_until<=clock_timestamp() THEN 'unknown'
+   WHEN d.state='claimed' AND d.lease_until<=clock_timestamp() THEN CASE WHEN d.attempts<3 THEN 'ready' ELSE 'failed' END
+   ELSE d.state END,
+   'device_active',v.active AND v.expires_at>clock_timestamp()) ORDER BY d.id),'[]'::jsonb) INTO result
+   FROM public.beni_office_notice_deliveries d JOIN public.beni_office_notice_devices v ON v.id=d.device_id
+   WHERE d.instance_id=inst AND d.notice_id=(a->>'notice_id')::uuid AND v.actor_id=(a->>'actor_id')::uuid;
+  RETURN jsonb_build_object('deliveries',result);
  ELSIF action='request_status' AND a-ARRAY['request_id','actor_id']='{}'::jsonb THEN
   SELECT * INTO previous FROM public.beni_office_notice_device_requests WHERE instance_id=inst AND actor_id=(a->>'actor_id')::uuid AND request_id=(a->>'request_id')::uuid;
   SELECT * INTO device FROM public.beni_office_notice_devices WHERE id=previous.device_id AND instance_id=inst AND actor_id=(a->>'actor_id')::uuid;
@@ -151,11 +161,16 @@ BEGIN
   UPDATE public.beni_office_notice_deliveries SET state='claimed',generation=generation+1,attempts=attempts+1,
    lease_until=clock_timestamp()+interval '30 seconds',updated_at=clock_timestamp() WHERE id=delivery.id RETURNING * INTO delivery;
   RETURN jsonb_build_object('id',delivery.id,'notice_id',delivery.notice_id,'generation',delivery.generation);
- ELSIF action IN ('begin','complete','readback') AND a-ARRAY['id','generation','outcome']='{}'::jsonb THEN
+ ELSIF action IN ('begin','complete','readback','quarantine') AND a-ARRAY['id','generation','outcome']='{}'::jsonb THEN
   SELECT * INTO delivery FROM public.beni_office_notice_deliveries WHERE id=(a->>'id')::uuid AND instance_id=inst FOR UPDATE;
   IF delivery.id IS NULL OR delivery.generation IS DISTINCT FROM (a->>'generation')::bigint THEN
    RAISE EXCEPTION 'OFFICE_DELIVERY_STALE' USING ERRCODE='PT409'; END IF;
   IF action='readback' THEN RETURN to_jsonb(delivery.state); END IF;
+  IF action='quarantine' THEN
+   UPDATE public.beni_office_notice_deliveries SET state='unknown',lease_until=NULL,updated_at=clock_timestamp()
+    WHERE id=delivery.id AND state IN ('ready','claimed','in_flight') RETURNING * INTO delivery;
+   RETURN to_jsonb(delivery.state);
+  END IF;
   IF delivery.lease_until IS NULL OR delivery.lease_until<=clock_timestamp() THEN RAISE EXCEPTION 'OFFICE_DELIVERY_STALE' USING ERRCODE='PT409'; END IF;
   IF action='complete' THEN
    IF delivery.state<>'in_flight' THEN RAISE EXCEPTION 'OFFICE_DELIVERY_PHASE' USING ERRCODE='PT409'; END IF;

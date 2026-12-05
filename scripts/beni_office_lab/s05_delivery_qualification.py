@@ -58,7 +58,7 @@ def qualify(runtime):
         except psycopg.errors.InsufficientPrivilege:pass
         else:raise AssertionError('FOREIGN_DEVICE_ADMITTED')
         proof['device_owner']='OWN_ENROLL_FOREIGN_DENIED'
-        notice(ac,'reconcile',{'source_id':a['job_id']});call(ac,'plan',{});call(ac,'plan',{})
+        initial_notice=notice(ac,'reconcile',{'source_id':a['job_id']});call(ac,'plan',{});call(ac,'plan',{})
         assert c.execute('SELECT count(*) FROM beni_office_notice_deliveries').fetchone()[0]==1
         proof['planning']='ONE_LOGICAL_DELIVERY'
         ctx=multiprocessing.get_context('spawn');workers=[];pipes=[]
@@ -96,6 +96,11 @@ def qualify(runtime):
         assert call(ac,'readback',key)=='unknown'
         assert call(ac,'claim',{}) is None
         proof['crashed_in_flight']='UNKNOWN_NO_RECLAIM'
+        status=call(ac,'status',{'notice_id':initial_notice['id'],'actor_id':a['actor_id']})
+        assert status['deliveries']==[{'device_id':device['id'],'state':'unknown','device_active':True}]
+        assert call(bc,'status',{'notice_id':initial_notice['id'],'actor_id':a['actor_id']}) is None
+        assert call(ac,'status',{'notice_id':initial_notice['id'],'actor_id':a['member_id']}) is None
+        proof['status_readback']='OWN_UNKNOWN_STATE_NO_FOREIGN_DEVICE_OR_KEYS'
         # A separate fresh device/notice delivery proves the sender is not inert.
         sid2=str(uuid4())
         c.execute("INSERT INTO push_subscriptions(id,user_id,endpoint,p256dh,auth) VALUES(%s,%s,'https://web.push.apple.com/CONTROL','SYNTHETIC_P256DH','SYNTHETIC_AUTH')",(sid2,a['actor_id']))
@@ -110,7 +115,7 @@ def qualify(runtime):
                       (sid,a['actor_id'],'https://web.push.apple.com/'+sid))
             return call(ac,'enroll',{**args,'subscription_id':sid,'request_id':str(uuid4())})
         another_device()
-        for name in ('VINDEX_BENI_OFFICE_ENABLED','VINDEX_BENI_OFFICE_NOTICES_ENABLED'):os.environ[name]='1'
+        for name in ('VINDEX_BENI_OFFICE_ENABLED','VINDEX_BENI_OFFICE_NOTICES_ENABLED','VINDEX_BENI_OFFICE_NOTICE_PUSH_ENABLED'):os.environ[name]='1'
         class LostComplete(PgRpc):
             def rpc(self,name,args):
                 pending=super().rpc(name,args)
@@ -175,6 +180,15 @@ def qualify(runtime):
         call(ac,'plan',{});attention=call(ac,'claim',{})
         assert attention['notice_id']==stopped['id']
         proof['operational_attention']='CONFIRMED_FAILED_JOB_PRECEDES_NORMAL_RECEIPT_NO_LEGAL_URGENCY_CLAIM'
+        qkey={k:attention[k] for k in ('id','generation')}
+        assert call(ac,'quarantine',qkey)=='unknown'
+        assert call(ac,'readback',qkey)=='unknown'
+        next_claim=call(ac,'claim',{})
+        assert next_claim is None or next_claim['id']!=attention['id']
+        try:call(ac,'quarantine',{**qkey,'generation':qkey['generation']-1})
+        except psycopg.Error as exc:assert exc.sqlstate=='PT409'
+        else:raise AssertionError('STALE_QUARANTINE_ACCEPTED')
+        proof['unconfirmed_commit_quarantine']='DURABLE_UNKNOWN_NO_RECLAIM_STALE_GENERATION_DENIED'
         for role in ('anon','authenticated','service_role','beni_office_control','beni_office_worker'):
             for table in ('beni_office_notice_devices','beni_office_notice_deliveries'):
                 assert not c.execute('SELECT has_table_privilege(%s,%s,\'SELECT\')',(role,'public.'+table)).fetchone()[0]

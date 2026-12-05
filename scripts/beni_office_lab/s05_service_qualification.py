@@ -84,6 +84,7 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
             'device_enroll_replay_readback':True,'revoked_request_not_reactivated':True,'local_push_transport_calls':witness['calls'],
             'target_notice_local_sends':witness['notice_ids'].count(notices['A']),'real_push':'NOT_RUN','physical_phone':'NOT_RUN'}
         from scripts.beni_office_lab.s04_ui_qualification import qualify as qualify_ui
+        print('S05_PHASE_RESULT '+json.dumps({'criterion':'S05_AUTH_DELIVERY_PREFIX','outcome':'PASS','proof':proof}),flush=True)
         proof['browser']=qualify_ui(c,rows,{'data':{'source_id':saved['A']['source']}},lambda _:(None,None,None,None,saved['A']['document']),{},
             {'sessions':sessions,'anon':anon,'admin_key':admin_key,'urls':urls},notice_id=notices['A'])
         # Current access withdrawal hides already-saved notice content.

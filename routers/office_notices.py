@@ -16,6 +16,11 @@ router=APIRouter(prefix='/api/beni/office/notices',tags=['beni-office-notices'])
 HEADERS={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}
 
 
+async def delivery_status(instance,notice_id,actor_id):
+    from shared.office_notice_delivery import OfficeNoticeDeliveries
+    return await OfficeNoticeDeliveries(instance).call('status',{'notice_id':str(notice_id),'actor_id':actor_id})
+
+
 def push_key_shape(value,field_name):
     import re
     if not re.fullmatch(r'[A-Za-z0-9_-]+={0,2}',value):raise ValueError('OFFICE_PUSH_KEY_INVALID')
@@ -156,6 +161,9 @@ async def resolve(notice_id:UUID,request:Request,response:Response,user=Depends(
         # Recheck current source/actor again at content read, not just locate.
         value=ledger.resolve(str(notice_id),user['user_id'])
         if not value: raise HTTPException(404,'OFFICE_NOTICE_UNAVAILABLE')
+        status=await delivery_status(instance,notice_id,user['user_id'])
+        if status is None:raise HTTPException(404,'OFFICE_NOTICE_UNAVAILABLE')
+        value['delivery_status']=status['deliveries']
         try:value['process_activity']=watch_status(instance)
         except Exception:
             value['process_activity']={'intake':{'state':'unknown'},'mailbox':{'state':'unknown'}}

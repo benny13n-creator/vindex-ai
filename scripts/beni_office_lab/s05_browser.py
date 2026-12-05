@@ -25,28 +25,32 @@ async def main():
         await context.add_init_script('localStorage.setItem("sb-czsxymueizfqrbbgqqob-auth-token",'+json.dumps(json.dumps(cfg['session']))+');')
         page=await context.new_page();page.set_default_timeout(25000)
         path='/api/beni/office/notices/'+cfg['notice_id']
-        async def check():
+        async def check(reload=False):
             async with page.expect_response(lambda response:urlsplit(response.url).path==path and response.status==200) as reply:
-                await page.goto(base+'/app#/obavestenja/'+cfg['notice_id'],wait_until='domcontentloaded')
+                if reload:await page.reload(wait_until='domcontentloaded')
+                else:await page.goto(base+'/app#/obavestenja/'+cfg['notice_id'],wait_until='domcontentloaded')
             response=await reply.value
             value=await response.json()
             assert value['result']['source_id']==cfg['source_id'] and value['result']['document']['id']==cfg['document_id']
             await page.get_by_text('Spremno za interni pregled',exact=True).wait_for()
             assert await page.locator('#bn-link').get_attribute('href')=='#/predmeti/'+cfg['matter_id']+'/prijem'
             assert not await page.locator('#bn-result img').count()
+        phase='initial_read'
         try:
-            await check();await check()
+            await check();phase='reload_read';await check(True)
+            phase='screenshots'
             await page.screenshot(path=str(output/'result-desktop.png'),full_page=False)
             await page.set_viewport_size({'width':390,'height':844});await page.screenshot(path=str(output/'result-390.png'),full_page=False)
             print('{"browser_ready_to_revoke":true}',flush=True)
             assert json.loads(sys.stdin.readline())=={'continue':True}
+            phase='revocation'
             await page.locator('#bn-refresh').click()
             await page.get_by_text('Obaveštenje trenutno nije dostupno. Posao nije promenjen.',exact=True).wait_for()
             assert await page.locator('#bn-result').inner_text()==''
             assert not await page.locator('#bn-link').is_visible()
             print('{"revoked_observed":true}',flush=True)
             assert json.loads(sys.stdin.readline())=={'continue':True}
-            await check()
+            phase='restored_read';await check(True)
             assert not blocked,'S05_BROWSER_EGRESS'
             proof={'outcome':'PASS','real_session':True,'actual_API_DB':True,'same_document_after_reload':True,
                 'current_access_revoke_cleared':True,'positive_after_restore':True,'viewports':[1440,390],
@@ -54,8 +58,10 @@ async def main():
                 'client_uid':os.getuid(),'client_gid':os.getgid(),'service_workers':'blocked in this read test',
                 'write_requests':sum(x['method']!='GET' for x in requests),'external_requests':len(blocked)}
             (output/'browser-proof.json').write_text(json.dumps(proof,indent=2)+'\n');print(json.dumps(proof),flush=True)
-        except Exception:
-            await page.screenshot(path=str(output/'failure.png'),full_page=True);raise
+        except Exception as exc:
+            await page.screenshot(path=str(output/'failure.png'),full_page=True)
+            print(json.dumps({'browser_failure':type(exc).__name__,'phase':phase}),flush=True)
+            raise
         finally:await browser.close()
 
 

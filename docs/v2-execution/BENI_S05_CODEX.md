@@ -68,3 +68,12 @@ Lokalni dokazi: 96 ciljanih Python provera PASS; 12 native PG ledger/watch prove
 Sačuvani RED: odsutan ledger na neizmenjenoj osnovici, sandbox initdb ograničenje, Windows Event teardown u crash harness-u (zamenjen pipe barijerom), pokušaj nove push politike da čita nedodeljenu metadata tabelu, odbijen sa InsufficientPrivilege (zamenjen postojećim scoped actor helperom bez novih metadata grantova), OFF hook regresija (ispravljen guard pre runtime bindinga), razlika backend `protocol` / zamrznuti SW `kind` (usklađeno na kind). Originalne assertions nisu oslabljene. Tačni ishodi ostaju u istom registru i privatnom evidence direktorijumu.
 
 Nema produkcione aktivacije, novog troška, stvarnog push-a, promene tajni ili merge/deploy-a ovim checkpoint-om. S06/S07 nisu započeti. S05 mora najpre proći relevantni CI i konačnu release kapiju; aktivni cilj, preflight delte postojeće claim funkcije, resursni budžet/operator i fizički telefon ostaju otvoreni.
+
+
+### Dopuna posle prvog S05 CI RED-a
+
+Prvi programski kandidat 0b98a16 u Draft PR114 nije konačno prihvaćen: ciljni CI47582881649 FAIL. Prvi realni V2 render je pregledan, a nepotpun browser handshake ostaje RED. Eksplicitni reload i sanitizovane faze kvara dopunjuju harness; minimalne postojeće FastAPI/HTTPX host zavisnosti uklanjaju native ModuleNotFoundError. Produkcioni requirements nisu menjani.
+
+Stroži readback protokol sada odbija rezultat koji protivreči poznatom ishodu transporta. Fenced quarantine trajno beleži unknown; ako commit nije pouzdan, sender se zaustavlja dok se stanje ne razjasni, uz nastavak izvedenog read reconciliation-a. Ugašen push ne claim-uje posao. Korisnički prikaz odvaja accepted od stvarnog prijema, unknown od bezbednog retry-a i isteklo/ukinuto pravo uređaja od stanja poslovnog posla. Lokalni obnovljeni skup: 99 Python, 14 native delivery, 12 DOM PASS; 0 stvarnih provider poziva. To nije konačan CI ili produkcioni PASS.
+
+Offline poređenje već dozvoljenog metadata dokaza pokazalo je da se legacy claim telo razlikuje od SQL073 isključivo po 15 CRLF parova; posle CRLF→LF bajt-po-bajt je kanonsko telo. Strogi SQL160 hash gate ipak nije prošao na posmatranim sirovim bajtovima. To zahteva tačno pregledanu kompatibilnost pre primene, ne ponovljen opšti audit, novu produkcionu proveru ili zaključak o logičkom defektu. Raniji SQL fajlovi nisu izmenjeni.

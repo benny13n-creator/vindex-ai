@@ -30,7 +30,7 @@ async function api(req,url,res){
   if(url.pathname===root+'/'+notice){
     const reply=()=>json(res,200,{id:notice,reason:'ready_for_review',result:{source_id:source,matter_id:matter,
       state:'awaiting_review',ready_for_review:true,document:{id:randomUUID()},entities:[{entity_type:'case_number',value:'P SYNTHETIC 1234/2026'},{entity_type:'test',value:'<img src=x onerror=alert(1)>'}]},
-      process_activity:{intake:{state:'stale'},mailbox:{state:'unknown'}}});
+      delivery_status:[{device_id:device,state:'unknown',device_active:true}],process_activity:{intake:{state:'stale'},mailbox:{state:'unknown'}}});
     if(mode==='hold'){pending=reply;return true;}reply();return true;
   }
   json(res,404,{});return true;
@@ -60,6 +60,7 @@ try{
   expect('same saved result shown',await page.locator('#bn-result').textContent().then(s=>s.includes('P SYNTHETIC 1234/2026')));
   expect('current matter link only',(await page.locator('#bn-link').getAttribute('href'))==='#/predmeti/'+matter+'/prijem');
   expect('unconfirmed activity visible',(await page.locator('#bn-result').textContent()).includes('nije potvrđena'));
+  expect('unknown delivery is distinct and never called delivered',(await page.locator('#bn-result').textContent()).includes('Ishod dostave nije poznat. Slanje se ne ponavlja automatski.'));
   expect('source text not HTML',await page.locator('#bn-result img').count()===0);
   await page.locator('#bn-enable:not([disabled])').waitFor();
   expect('no permission on opening',await page.evaluate(()=>window.__pushCalls.length===0)&&posts===0);
