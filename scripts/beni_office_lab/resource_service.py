@@ -55,6 +55,9 @@ def run():
             row['initial_mandate']=register_and_issue(PgRpc(row['control']['database']),row,row.get('member_id'))
             r=httpx.post(base+'/storage/v1/object/intake-dokumenti/'+row['path'],headers={'apikey':admin_key,'Authorization':'Bearer '+admin_key,'Content-Type':'application/octet-stream'},content=row['content'],timeout=15)
             assert r.status_code in (200,201),'STORAGE_SETUP_STATUS_'+str(r.status_code)
+        a=rows['A']
+        PgRpc(a['control']['database']).rpc('beni_office_resource',{'action':'register','a':{
+            'id':a['second_job_id'],'actor_id':a['actor_id'],'matter_id':a['second_matter_id'],'classification':'SYNTHETIC'}}).execute()
         r=httpx.post(base+'/storage/v1/object/intake-dokumenti/'+rows['A']['second_path'],headers={'apikey':admin_key,'Authorization':'Bearer '+admin_key,'Content-Type':'application/octet-stream'},content=b'EXCLUDED SYNTHETIC TEST-02',timeout=15)
         assert r.status_code in (200,201),'EXCLUDED_STORAGE_FIXTURE_FAILED'
         c.execute("NOTIFY pgrst,'reload schema'")

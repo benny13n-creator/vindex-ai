@@ -9,8 +9,33 @@ import sys
 from tempfile import TemporaryDirectory
 import time
 from uuid import uuid4,uuid5,UUID
+from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from threading import Thread,Event
+from contextlib import contextmanager
 import httpx
 from scripts.beni_office_lab.resource_service import jwt_key
+
+
+@contextmanager
+def lost_response_proxy(target):
+    """Actual HTTP response lost AFTER the upstream handler committed."""
+    committed=Event()
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self,*args):pass
+        def do_POST(self):
+            size=int(self.headers.get('Content-Length','0'))
+            if self.path!='/api/beni/office/mandates' or not 0<size<8192:
+                self.send_error(400);return
+            body=self.rfile.read(size)
+            r=httpx.post(target+self.path,headers={'Authorization':self.headers.get('Authorization',''),
+                'Content-Type':'application/json'},content=body,timeout=20)
+            if r.status_code==200:committed.set()
+            self.close_connection=True
+            self.connection.shutdown(socket.SHUT_RDWR)
+    server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+    thread=Thread(target=server.serve_forever,daemon=True);thread.start()
+    try:yield 'http://127.0.0.1:'+str(server.server_port),committed
+    finally:server.shutdown();server.server_close();thread.join(timeout=5)
 
 
 def qualify(c,rows,sessions,anon,secret):
@@ -44,7 +69,14 @@ def qualify(c,rows,sessions,anon,secret):
                         # No raw traceback/env/error args: only safe code lines.
                         import re
                         safe=[line.strip() for line in lines if re.fullmatch(r'\s*(?:ModuleNotFoundError|ImportError|RuntimeError|ValueError|OfficeDenied): [A-Z_0-9]+',line)]
-                        print('S02_API_START_FAILURE '+json.dumps({'exit':p.returncode,'safe_codes':safe[-2:]}),flush=True)
+                        frames=[];types=[]
+                        for line in lines:
+                            match=re.fullmatch(r'\s*File "(/app/[a-zA-Z0-9_./-]+\.py)", line ([0-9]+), in ([a-zA-Z0-9_<>]+)',line)
+                            if match:frames.append({'file':match[1][5:],'line':int(match[2]),'function':match[3]})
+                            match=re.match(r'^([A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception|Denied)):',line)
+                            if match:types.append(match[1])
+                        print('S02_API_START_FAILURE '+json.dumps({'exit':p.returncode,'safe_codes':safe[-2:],'frames':frames[-12:],'exception_types':types[-3:],
+                            'mentioned_configuration_names':{name:any(name in line for line in lines) for name in ['FIELD_ENCRYPTION_KEY','SUPABASE_SERVICE_KEY','SUPABASE_JWT_SECRET','OPENAI_API_KEY']}}),flush=True)
                         raise RuntimeError('OFFICE_API_NOT_STARTED')
                     try:
                         r=httpx.get(url+'/api/version',timeout=1)
@@ -86,11 +118,21 @@ def qualify(c,rows,sessions,anon,secret):
                 for _ in range(2):
                     r=httpx.post(url+'/api/beni/office/mandates/'+request_id+'/revoke',headers=headers,json=revoke,timeout=20)
                     assert r.status_code==200 and r.json()['revision']==2 and r.json()['active'] is False
-                assert c.execute('SELECT count(*) FROM beni_processing_mandates').fetchone()[0]==before+1
+                lost_id=str(uuid4())
+                with lost_response_proxy(url) as (proxy,committed):
+                    try:httpx.post(proxy+'/api/beni/office/mandates',headers=headers,json={**body,'request_id':lost_id},timeout=25)
+                    except httpx.RemoteProtocolError:pass
+                    else:raise AssertionError('RESPONSE_WAS_NOT_LOST')
+                    assert committed.wait(timeout=2),'UPSTREAM_NOT_COMMITTED'
+                # Do NOT issue again. Resolve only through the status contract.
+                r=httpx.get(url+'/api/beni/office/mandates/'+lost_id,headers=headers,params=query,timeout=20)
+                assert r.status_code==200 and r.json()['revision']==1 and r.json()['active']
+                assert c.execute('SELECT count(*) FROM beni_processing_mandates').fetchone()[0]==before+2
                 assert c.execute('SELECT id,status,attempts,claimed_at,next_retry_at FROM intake_jobs ORDER BY id').fetchall()==snapshot
                 assert c.execute('SELECT user_id,credits_remaining FROM user_credits ORDER BY user_id').fetchall()==credits
                 assert c.execute('SELECT revision,operation FROM beni_processing_events WHERE mandate_id=%s ORDER BY revision',(expected,)).fetchall()==[(1,'issue'),(2,'revoke')]
                 proof[label]={'issue':200,'replay_rows':1,'status_readback':True,'revoke_revision':2,'audit_events':2,
+                              'lost_http_response_after_commit':'STATUS_READBACK_NO_REISSUE',
                               'cross_actor':404,'anonymous':401,'queue_changes':0,'credit_changes':0}
     finally:
         for p,log in children:
