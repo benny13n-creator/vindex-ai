@@ -11,7 +11,7 @@ Koordinator ažurira ovaj registar posle proverenog zadatka ili promene izdanja.
 | Sprint | Isporuka iz plana | Razvoj | Dokaz ili sledeća obaveza |
 | --- | --- | --- | --- |
 | 01 | Izvor i odluka advokata | OBJAVLJEN | 12/12 zadataka, 12/12 primenljivih CI poslova, pregledan `f6055bd`. Produkcija služi `5a4c484`. Korisničko prihvatanje ostaje otvoreno. |
-| 02 | Dozvole i režim poverljivosti | RAZVOJNO VERIFIKOVAN | 12/12. PR111 kandidat;12/12 primenljivih CI poslova SUCCESS na programskom `d74be45`. Cloud/pilot/produkcija NOT_VERIFIED; čeka pregled i zasebnu odluku. |
+| 02 | Dozvole i režim poverljivosti | VERIFIKOVAN KANDIDAT | Istorijskih 12/12 razvojnih zadataka; 4/4 korekcije i 12/12 primenljivih CI poslova na 8ce06ff. Produkcija NOT_VERIFIED; Draft PR111 čeka tačnu odluku. |
 | 03 | Trajni interni posao | ČEKA | Ponovljeni događaj i oporavak sa jednim ishodom |
 | 04 | Dozvoljeni mejl i prilog | ČEKA | Posao, predmet ili razlog izdvajanja za svaki ulaz |
 | 05 | Obaveštavanje i prekid prijema | ČEKA | Isporuka i otvaranje pravog posla na zatvorenom telefonu |
@@ -322,10 +322,10 @@ Istorijski c84e44c i d36b646 CI12/12 ostaju sacuvani, ali **pogođeno konacno pr
 
 | Korekcija | Stanje | Dokaz / granica |
 |---|---|---|
-| 1 Merenje izolacije | IN_PROGRESS | RED reprodukovan: stara SHA-text provera prihvata403sa stvarnim sintetikim izvornikom i lazno prijavljuje0. Privatni correction1-red.json. Novi observer meri HTTP velicinu posebno od unije stvarno prepoznatih bajtova originala/markera; 5unit samoproveraPASS, ukljucujuci403sa izvornikom, bez mesanja error body-ja i dokumenta. Stvarni A/B servisni/E2E dokaz cekaCI. |
-| 2 Poreklo delegacije | OPEN | Stari uredni vlasnicki grant nije dokaz za neproverljivo poreklo. |
-| 3 Migracioni otisak audit tabele | OPEN | intake_audit_log nije u starom relacijskom inventaru. |
-| 4 Istek/novo izdavanje preko API-ja | OPEN_SUSPICION |503nije potvrden; potreban stvarni obicni authAPI. |
+| 1 Merenje izolacije | PASS_LAB | Stvarno merenje i A/B backend potvrđeni na 8ce06ff; završni dokaz i granice u poslednjem preseku. |
+| 2 Poreklo delegacije | PASS_LAB | Sadašnji vlasnik/validni delegat i negativne kontrole potvrđeni; završni dokaz ispod. |
+| 3 Migracioni otisak audit tabele | PASS_LAB | Audit ACL/policy drift odbija sledeći DDL; 10 scenarija / 11 profila. |
+| 4 Istek/novo izdavanje preko API-ja | PASS_LAB | Stvarni API RED 503 i GREEN 409, izričit opoziv i novo izdavanje potvrđeni. |
 
 Korekcija1 menja samo LAB merenje: stvarni original/marker u Storage403, svi statusi forwarding HTTP-a, normalni API odgovori i bodies model witness-a; posmatrani decrypt/OCR pozitivni uzorci imaju posebne markere. Tuđi job changes racunaju se iz punih pre/posle redova u jasno serijalizovanim prozorima (odbijeni foreign read i A-only nova dostava), ne pripisuju se proizvoljno tokom legitimnog konkurentnog A/B rada. HTTP denial, prazni DBredovi, job-state i content-markeri ostaju odvojeni dokazi, bez obecanja opsteg egress nadzora. Voice/avatar/N07/PR100/billing151–155 i produkcija nisu menjani.
 
@@ -380,3 +380,42 @@ ZavrsniDOM53/53+12/12+30/30PASS i ownedDocker/PGcleanupSUCCESS; model/vector su 
 
 
 **Obavezni puniCI RED nafd8a37c:** Python3.11/run47514141723/job145655785409 zavrsava1FAIL/14683PASS/189SKIP/2XFAIL. Postojeci test_migracije_javne_privilegije_guard za165trazi eksplicitniREVOKE javnihuloga u novomSQLfajlu. Stari165preflight je vec odbijao javni/defaultACL i cuvao zatvorenowner/storeACL (stvarniPG dokaz), pa ovo nije dokaz realnog javnoggranta ili produkcione ranjivosti. Guard/asser tions nisu menjani/izuzeti. Dodaje se izricitiREVOKE ALL odPUBLIC/anon/authenticated/service_role nakon poznatogCREATEORREPLACE, bez promene efektivnihprava; preflight i dalje odbija nepoznatACL preizmene. Nova165ima2945bajtova/SHA2561615e9e4070003928b5f2d701f9fe0fa2e36dd6f9ba767e2c44316b440af4ea2, paket156–16582722bajtova. Prethodni165rawfajl/manifest/RED su privatno sacuvani.156–164 ostaju nepromenjeni. Materijalno izmenjeniSQL dobija novi manifest i obnovljene stvarnePG/CI dokaze; stari12/12ili fd8backendPASS nisu puni finalniPASS novogpaketa.
+
+
+Dopuna novog8ce kandidata: lokalno35/35postojecihmigration-public-privileges guard proveraPASS i novi165ponovo stvarno primenjen naPG17.9. Owner/ACLpreservation i PUBLIC/grant-option negativePASS; svih10recoveryscenarija i11profila ostaju isti pre/posle eksplicitnogREVOKE-a. Novi [S02target47515610668](https://github.com/benny13n-creator/vindex-ai/actions/runs/47515610668) kompletnoSUCCESS (Auth/PG/PostgREST/Storage,4korekcije,10nativePG16.16scenarija,DOM53+12+30). CI je primenio tacno1652945bajtova/SHA2561615e9e4070003928b5f2d701f9fe0fa2e36dd6f9ba767e2c44316b440af4ea2. Sirovi paket156–16582722bajtova; SQL156–164nepromenjeni. Svi faktickiRED-ovi (falsegreenmerenje,fixturemetadataequality,legacyissuer,missingcatalog,expiryfixture42501,actualAPI503,requiredmigrationguardFAIL) sacuvani bezpreimenovanja.
+
+[TestSuite47515610683](https://github.com/benny13n-creator/vindex-ai/actions/runs/47515610683) Python3.11i3.13SUCCESS, svaka14684PASS/189SKIP/2XFAIL. Novi mapper/inventory/observer/165guard cvorovi eksplicitnoPASSED. Razlika naspramstarijeg3.13 188SKIP je postojeci tests/test_ns008_t22_scale.py::test_rast_upita_je_sublinearan: neizmenjeni test koristiMERENJAglobals i samsepreskaceako aggregate dodjepre[1000]parametra; stvarni log pokazuje[1],[100]PASS→aggregateSKIP→[1000]PASS. To nije noviS02skip i nije pretvoren uPASS niti je menjan redosled/seed radi zelenila. Svi globalniSKIP/XFAILostaju zasebni; branch-gatedS17/S01/mailbox workflow-iSKIPPED nisuPASS.
+
+[Security47515610645](https://github.com/benny13n-creator/vindex-ai/actions/runs/47515610645)6/6SUCCESS, finalniartefakti1383Bandit/55Semgrep. PogođeniPython review kao prethodnigranicar, bez novogruntime nalaza; novaSQLdelta samo eksplicitniREVOKEzatvorenihprava. TrenutnicoreSemgrep65pravila/272fajla/0nalaza zavrsava bezprijavljenogtimeout-a; prethodna2api.pytimeout-a ostajusacuvana i ne brisu se iz istorije. Fullfindingsnisuzero, internipreglednijenezavisanreview. ProductionRuntimefullsuitejosradi; build/boot/compileSUCCESS. Zavrsna zbirnapresuda ceka poslednjiposao.
+
+### Završni korektivni presek — 5. decembar 2026.
+
+Četiri ponovo otvorena kriterijuma su **VERIFIED u izolovanom sintetičkom LAB-u**. Raniji razvojni preseci 5/12 i 12/12, svi RED rezultati i ograničenja ostaju sačuvani iznad. Ovo nije produkcioni PASS.
+
+- Testirani programski HEAD: `8ce06ffef078988eb098aea1d87c756621d0bcf5`; tree: `5ca166c3acd36fa4c66c8bb7ee02df29df4fe4f4`.
+- Osnovica: `5a4c484c53e1ee1a30b50391161e32426ef4e26c`; CI merge checkout: `cd4c7d885b0af1ed205c519f021f437980b28850`, potvrđen isti tree.
+- Završni upis ovog registra je samo dokumentaciona delta; ne menja testirani program ili SQL.
+
+| Kriterijum | Stvarni dokaz | Ishod i ograničenje |
+|---|---|---|
+| Merenje izolacije | Stvarni Auth/PG/PostgREST/Storage, pozitivni A/B procesi završeni pre snapshots; 403 sa izvornim markerom pada u samoproveri. Izmereni HTTP bajtovi A 377.465 / B 249.564, poznati foreign izlazni bajtovi i promene tuđeg posla 0. | PASS za navedene DB/HTTP/decrypt/OCR/model granice i serijske prozore; nije opšti dokaz egress-a ili odsustva orakla u memoriji testnog posmatrača. |
+| Poreklo delegacije | Vlasnik i validni delegat: 200 / 53 izvorna bajta. Neproveren izdavalac, opoziv i stara delegacija posle promene vlasnika: 400 / 88 error bajtova / 0 izvornih markera. Native PG odbija PUBLIC EXECUTE i grant-option pre izmene. | PASS za postojeći Office ugovor sadašnji vlasnik → delegat. Ne tvrdi istoriju vlasništva koja nema autoritativan zapis. |
+| Migracioni otisak | Nezavisni audit ACL i policy drift menjaju otisak i odbijaju sledeći DDL. Native PG 16.16 i 17.9: 10 scenarija, 11 čistih referentnih profila. | PASS u LAB-u. M12 i proizvodni preflight nisu izvršeni. |
+| Istek i novo izdavanje | Stvarni GoTrue/full API: potvrđeni RED 503 → GREEN 409; izričit revoke 200/rev2 pa novi issue 200/rev1. Izgubljen odgovor razrešen korisničkim GET-om pre replay-a; ukupno 2 mandata, očuvan audit. | PASS. Nema automatske obnove, oživljavanja opozvanog reda, modelskih poziva ili čitanja originala u ovoj probi. |
+
+| Završni CI na programskom HEAD-u | Rezultat |
+|---|---|
+| [Test Suite](https://github.com/benny13n-creator/vindex-ai/actions/runs/47515610683) | 2/2 SUCCESS; Python 3.11 i 3.13 po 14.684 PASS / 189 SKIP / 2 XFAIL. |
+| [Production Runtime](https://github.com/benny13n-creator/vindex-ai/actions/runs/47515610667) | 3/3 SUCCESS; 14.797 PASS / 86 SKIP / 2 XFAIL; zasebno 67 OCR PASS i 64 OCR PASS u produkcionoj slici, Python 3.11.18. |
+| [S02 target/backend/browser](https://github.com/benny13n-creator/vindex-ai/actions/runs/47515610668) | 1/1 SUCCESS; četiri korekcije, stvarni backend, native migracioni scenariji i DOM 53 + 12 + 30. |
+| [Security](https://github.com/benny13n-creator/vindex-ai/actions/runs/47515610645) | 6/6 SUCCESS; 1.383 Bandit / 55 Semgrep nalaza ostaju vidljivi. Trenutni core: 65 pravila / 272 fajla / 0 nalaza, bez prijavljenog timeout-a; prethodna dva timeout-a su sačuvana. |
+
+Ukupno **12/12 primenljivih poslova SUCCESS**. Novi korektivni testni čvorovi i neizmenjeni guard za migraciju 165 stvarno su izvršeni. Nasleđeni SKIP/XFAIL i branch-gated preskočeni workflow-i nisu PASS. Interni pregled nije ljudski ili nezavisan security review.
+
+SQL 156–164 ostaje nepromenjen. Nova 165: 2.945 bajtova, SHA-256 `1615e9e4070003928b5f2d701f9fe0fa2e36dd6f9ba767e2c44316b440af4ea2`. Paket 156–165: 10 fajlova / 82.722 raw Git bajta, jedna transakcija po fajlu, lock timeout 5s / statement timeout 60s. Prethodni manifesti i required guard FAIL su očuvani.
+
+Pre proizvodnog GO ostaje jedan objedinjeni skup odluka: (1) odobreni M12/prefix pregled i kompatibilnost stvarnog cilja; (2) imenovani operator, scoped izdavanje/rotacija i dostupan kompatibilni recovery/safe-stop; (3) postojeći namenski kontroler/radnik ili odobrenje minimalnog predloga dva servisa i troška; (4) aktuelni postojeći sintetički korisnik/kancelarija/predmet/izvor i privatne reference; (5) dozvoljeni postojeći model, kvota, procesorski opseg i budžet; (6) potrebni ljudski review i tačno release odobrenje. Podaci i postupci objedinjeni su u postojećem privatnom PRODUCTION-APPROVAL-PACKAGE.json, bez tvrdnje READY dok su nepoznati.
+
+Sopstveni runtime/temp je ispražnjen i uklonjen; native PG i CI Docker cleanup su prošli. Evidence, WIP, tuđi worktree-ovi i S14 Temp su očuvani. Produkcioni upiti/promene, novi resursi/troškovi i stvarni provider pozivi: 0. Prihvaćeni Voice/avatar i N07/mailbox/PR100/billing ostaju van izmene.
+
+**S02_CORRECTIONS_VERIFIED_LAB — PR111 DRAFT / NOT_MERGED / NOT_DEPLOYED.** S03/Gmail, N07, R13.4, N12, S5, P i beta GO nisu zatvoreni ovim paketom.
