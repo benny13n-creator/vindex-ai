@@ -15,6 +15,22 @@ from scripts.r13_ci_lab import runner as lab
 from scripts.r13_ci_lab.schema import baseline_statements
 
 
+def schema_sql(s,name,text):
+    """DDL-only diagnostic, before fixture content/credentials are created.
+
+    Keep the real psql transport failure as well as SQL ERROR; a disconnected
+    server is not necessarily an ERROR line and must not be treated as PASS.
+    """
+    lab.verify(s)
+    p=lab.compose(s,'exec','-T','db','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-q',data=text,check=False)
+    if p.returncode:
+        lab.save('s02-ddl-failure.json',{'source':name,'exit':p.returncode,
+            'ddl_only_diagnostic':lab.sanitized((p.stdout+p.stderr)[-3500:])})
+        # This phase precedes any synthetic document/user/token fixture.
+        lab.startup_diagnostics(s)
+        raise RuntimeError('S02_SCHEMA_DDL_FAILED')
+
+
 def run():
     lab.preflight()
     # Replace inherited historical-suite inventory with this execution's
@@ -46,7 +62,7 @@ def run():
             except Exception:
                 lab.save('s02-bootstrap-source.json',{'source':label});raise
         for name in ('156_beni_office_mandates.sql','157_beni_office_resources.sql'):
-            data=(ROOT/'migrations'/name).read_bytes();lab.sql(s,data.decode())
+            data=(ROOT/'migrations'/name).read_bytes();schema_sql(s,name,data.decode())
             lab.save('s02-'+name+'.json',{'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)})
         result=lab.compose(s,'run','--rm','--no-deps','app','python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=180)
         # Export only prefixed, content-free structured outcomes.
