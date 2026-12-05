@@ -36,3 +36,16 @@ jobs:
       - name: Exact owned resource and image cleanup
         if: always()
         run: python scripts/r13_ci_lab/runner.py cleanup
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+      - name: Existing locked browser dependency
+        working-directory: frontend-v2-ng
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Current manual receipt and mailbox review/pause DOM regressions
+        working-directory: frontend-v2-ng
+        run: |
+          node tests/beni-s02-manual-intake.mjs
+          node tests/live-mailbox-settings.mjs
