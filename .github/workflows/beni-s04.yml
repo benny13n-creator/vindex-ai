@@ -42,6 +42,11 @@ jobs:
           python -m scripts.beni_office_lab.release_qualification
           --runtime "${{ runner.temp }}/s02-release-runtime"
           --evidence "${{ runner.temp }}/s02-release-evidence"
+      - name: S04 scoped SQL revocation expiry and bounded attempts
+        run: >-
+          python -m scripts.beni_office_lab.s04_native
+          --runtime "${{ runner.temp }}/s04-native-runtime"
+          --evidence "${{ runner.temp }}/s04-native-evidence.json"
       - uses: actions/setup-node@v4
         with:
           node-version: '24.15.0'

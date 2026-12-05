@@ -29,7 +29,8 @@ LOG = logging.getLogger(__name__)
 
 
 def enabled():
-    return os.environ.get(FLAG) == '1' and os.environ.get('VINDEX_BENI_OFFICE_ENABLED') == '1'
+    return (os.environ.get(FLAG) == '1' and os.environ.get('VINDEX_BENI_OFFICE_ENABLED') == '1'
+            and os.environ.get('VINDEX_MAILBOX_POLL_ENABLED') != '1')
 
 
 def source_id(instance_id, connection_id, occurrence_id):

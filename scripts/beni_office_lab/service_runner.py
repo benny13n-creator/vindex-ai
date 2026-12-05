@@ -37,10 +37,16 @@ def run():
     # actual SQL list. No151/152/153 or historical acceptance is run here.
     sources=[(label,text) for label,text in baseline_statements()]
     lab.save('source.json',{'execution_sha':os.environ['GITHUB_SHA'],'head_sha':os.environ['R13_HEAD_SHA'],
-        'base_sha':os.environ['R13_BASE_SHA'],'suite':'S03 durable recovery' if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else 'S02 resources only',
+        'base_sha':os.environ['R13_BASE_SHA'],'suite':('S04 scoped mailbox admission' if os.environ.get('R13_S04')=='1' else 'S03 durable recovery') if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else 'S02 resources only',
         'bootstrap':[{'source':label,'sha256':hashlib.sha256(text.encode()).hexdigest()} for label,text in sources],
         'release_files':['156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql','160_beni_office_intake_queue.sql','161_beni_office_worker_reads.sql','162_beni_office_intake_results.sql','163_beni_office_transfer_outcomes.sql','164_beni_office_result_readback.sql','165_beni_office_delegation_provenance.sql'],
         'new_spend':0,'historical_13_4':'NOT_CLAIMED','cloud_configuration':'NOT_VERIFIED'})
+    if os.environ.get('R13_S04')=='1':
+        lab.save('S04-additive-schema.json',{'files':[
+            {'path':'migrations/'+name,'bytes':len((ROOT/'migrations'/name).read_bytes()),
+             'sha256':hashlib.sha256((ROOT/'migrations'/name).read_bytes()).hexdigest()}
+            for name in ('154_beni_mailbox_connections.sql','166_beni_office_mailbox_admission.sql')],
+            'old156_165_unchanged':True,'production_applied':False})
     upstream=lab.download()
     lab.run(['docker','pull','python:3.11-slim'],timeout=240)
     ref=json.loads(lab.run(['docker','image','inspect','python:3.11-slim']).stdout)[0]['RepoDigests'][0]
@@ -91,12 +97,13 @@ def run():
         for line in result.stdout.splitlines():
             if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ','S02_PHASE_RESULT ','S02_API_START_FAILURE ','S02_API_CONTROL_DIAGNOSTIC ','S03_PHASE_RESULT ')):print(line,flush=True)
         if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1'):
-            output=Path(s['folder'])/'control'/'s03-output'
+            prefix='S04' if os.environ.get('R13_S04')=='1' else 'S03'
+            output=Path(s['folder'])/'control'/(prefix.lower()+'-output')
             for name in ('result-desktop.png','result-390.png','failure.png','browser-proof.json'):
                 source=output/name
                 if source.exists():
                     assert not source.is_symlink() and source.stat().st_size<10000000 and source.stat().st_uid==os.getuid()
-                    (lab.RESULTS/('S03-'+name)).write_bytes(source.read_bytes())
+                    (lab.RESULTS/(prefix+'-'+name)).write_bytes(source.read_bytes())
         assert result.returncode==0,'S02_SERVICE_ACCEPTANCE_FAILED'
         # Inspect only owned synthetic services. Never publish raw service
         # logs (they may contain setup metadata). A zero application log is

@@ -39,3 +39,18 @@ Osnovica: `5f2c81f364ab92512d0073d22036ce870271addf`, tree `1d919570c5fe6cc0b450
 `routers/office_mandates.py` → `OfficeQueue.receive/admit` → `workers.office_intake` → `office_results` → postojeći user result readback predstavlja S02/S03 dokazanu scoped putanju, samo kada je izričito aktivirana u laboratoriji. Potrebno je kvalifikovati kancelarijsku vezu sa konekcijom i mailbox prijemom; postojanje oba lanca nije dokaz njihove integracije.
 
 Za kapije 03–11 izvršiti postojeći izolovani backend sa stvarnim ulogama. Python/HTTP dublovi dokazuju transportni protokol, ne trajnost, tenant izolaciju ili stvarni Gmail. Nedostajući dokaz ostaje NOT_RUN/IN_PROGRESS; ne zatvarati ga brojem unit testova.
+
+
+## Izvršivi kandidat i granice aktivacije
+
+S04 put je `office_mailboxes.authorize` → SQL166 grant + postojeći receive/mandate u istoj transakciji → kontrolerski lifecycle sa vezom/lease-om → postojeći GmailReader/normalize → scoped Storage/AES → atomski admit + checkpoint → postojeći OfficeQueue/IntakeWorker → postojeći result readback/V2. Kontroler ima samo sopstveni office role i office-scoped ključ omotača; radnik nema Google ključ, token mapu ili service-role. Interna NOLOGIN store uloga preko zatvorenih funkcija dobija RLS-ograničen SELECT konekcija i UPDATE samo tri lease kolone. Privremeno članstvo migracionog operatora u toj ulozi uklanja se pre COMMIT-a. Runtime uloge ne dobijaju to članstvo.
+
+Nova konfiguracija je default-OFF `VINDEX_BENI_OFFICE_MAILBOX_ENABLED`. I kontroler i radnik zahtevaju S02 Office ON u izolovanom testu, ali produkcija ostaje OFF. Stari `VINDEX_MAILBOX_POLL_ENABLED` mora ostati OFF; njegov ON isključuje novi put. Nema novog servisa, scheduler-a, queue-a ili globalnog owner-a. Kontroler radi najviše jednu ograničenu proveru po referenci u ciklusu od 60 sekundi i odmah se budi posle izričitog mandata. Koristi postojeći 60s lease konekcije, najviše 3 neuspešna sadržajna pokušaja; uspešna provera bez događaja nije neuspešan pokušaj. Token se automatski ne osvežava: istek jasno zaustavlja prijem. Ponovno lično povezivanje ostaje zaseban OAuth tok.
+
+Prvi obim je isključivo unapred zamrznuta serverska SYNTHETIC referenca i jedan tačno otisnut prilog po poruci. Klijent ne šalje sirovi sadržaj, proizvoljan predmet, procesor ili politiku. Dodatni/nejasni prilozi ostaju na pregledu; to nije dokaz opšte obrade svakog mejla. Druga konekcija nije nasleđeni mandat. Nova stvarna dostava istih bajtova ima svoj message occurrence i posao; fizički replay istog događaja ima isti posao. Stvarni Google transport nije zamenjen demo servisom u proizvodnom kodu: samo privatni LAB entry koristi HTTPX Google dubl.
+
+### Drugi stvarni nalog — posebna buduća kvalifikacija, NOT_RUN
+
+Ovlašćeni vlasnik lično prolazi postojeći Vindex OAuth tok za taj nalog i njegovu postojeću korisničku oznaku. Readonly scope je na nivou sandučeta; oznaka je filter. Tek nakon potvrde konekcije i zasebne politike/mandata na odobrenom cilju proverava se jedan sintetički prilog. To se ne izvršava u ovom razvojnom zadatku, ne podrazumeva novu cloud aktivaciju i ne dobija PASS iz laboratorijske druge konekcije.
+
+Safe-stop: prvo ugasiti novi S04 flag na kontroleru i radniku (u budućem posebno odobrenom izdanju). Time staju novi pristupi sadržaju, claim i reap novih mejl poslova; podaci i zakonito sačuvani rezultati ostaju. Ne vraćati starog izvršioca koji zaobilazi 166 provere. Ne brisati grantove, konekcije, poslove ili Storage radi oporavka. SQL166 je aditivni predlog, bez automatske primene ili rollback DDL-a. Pre budućeg izdanja potrebni su tačan target/operator, schema preflight, kompletna konfiguracija, dozvoljena obrada i kompatibilan recovery; ova predaja to ne aktivira.

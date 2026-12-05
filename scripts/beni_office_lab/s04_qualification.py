@@ -21,7 +21,7 @@ from scripts.beni_office_lab.payload_qualification import original
 from scripts.beni_office_lab.resource_service import jwt_key
 
 
-def qualify(c, db, rows, sessions, anon, secret):
+def qualify(c, db, rows, sessions, anon, secret, admin_key):
     proof = {}; origin = 'http://api-gw:8000'; workers = []
     credits = c.execute('SELECT user_id,credits_remaining FROM user_credits ORDER BY user_id').fetchall()
     def wait(check, name):
@@ -35,23 +35,23 @@ def qualify(c, db, rows, sessions, anon, secret):
             key = secrets.token_bytes(32); keys[label] = key
             token_key = secrets.token_bytes(32); cipher = TokenCipher({'s04': token_key}, 's04')
             cid = str(uuid4()); second = str(uuid4()); actor = row['actor_id']
-            for connection in (cid, second):
+            for index,connection in enumerate((cid, second),1):
                 envelope = cipher.encrypt(json.dumps({'access_token':'synthetic-local-only','refresh_token':'synthetic-refresh'}), TokenContext(actor,connection,'gmail','credentials'))
                 c.execute("INSERT INTO beni_mailbox_connections(id,user_id,provider,account_id,mailbox,granted_scopes,selection,credential_envelope,token_expires_at,state,cursor) VALUES(%s,%s,'gmail',%s,%s,ARRAY['https://www.googleapis.com/auth/gmail.readonly'],%s::jsonb,%s,clock_timestamp()+interval '1 hour','ACTIVE',%s::jsonb)",
-                    (connection, actor, label+'@example.invalid', label+'@example.invalid',json.dumps({'kind':'label','id':'Label-S04','allow_processing':False}), envelope,json.dumps({'history_id':'10','page_token':None})))
+                    (connection, actor, label+str(index)+'@example.invalid', label+str(index)+'@example.invalid',json.dumps({'kind':'label','id':'Label-S04','allow_processing':False}), envelope,json.dumps({'history_id':'10','page_token':None})))
             plain, _, _ = original(label, key); mail = EmailMessage();mail['From']='synthetic@example.invalid';mail['To']='synthetic-target@example.invalid';mail.set_content('Synthetic fixture only')
             mail.add_attachment(plain, maintype='image', subtype='png', filename='synthetic.png');raw = mail.as_bytes()
-            manifest = {}; fixtures = {}; names = ['event1','event2'] if label=='A' else ['event1']
+            manifest = {}; fixtures = {}; names = ['event1','event2','invalid'] if label=='A' else ['event1']
             for name in names:
                 ref = str(uuid4()); occurrence = label+name
                 entry = dict(actor_id=actor,matter_id=row['matter_id'],connection_id=cid,selection_id='Label-S04',occurrence_id=occurrence,
-                    raw_sha256=hashlib.sha256(raw).hexdigest(),content_sha256=hashlib.sha256(plain).hexdigest(),mime_type='image/png',classification='SYNTHETIC')
+                    raw_sha256=hashlib.sha256(b'NOT MIME' if name=='invalid' else raw).hexdigest(),content_sha256=hashlib.sha256(plain).hexdigest(),mime_type='image/png',classification='SYNTHETIC')
                 manifest[ref]=entry;fixtures[name]={'ref':ref,'entry':entry}
             if label=='A':
                 for name,changes in [('conflict',{'raw_sha256':'f'*64}),('restricted',{'actor_id':rows['A']['member_id'],'matter_id':row['second_matter_id']}),('second',{'connection_id':second,'occurrence_id':'Asecond'})]:
                     ref=str(uuid4());entry={**fixtures['event1']['entry'],**changes};manifest[ref]=entry;fixtures[name]={'ref':ref,'entry':entry}
             counter=temp/(label+'-counter.json');counter.write_text(json.dumps({'history':0,'raw':0}))
-            wire={'messages':{label+name:base64.urlsafe_b64encode(raw).decode() for name in names},'counter':str(counter),
+            wire={'messages':{label+name:base64.urlsafe_b64encode(b'NOT MIME' if name=='invalid' else raw).decode() for name in names},'counter':str(counter),
                   'hold_received':label=='A','committed':str(temp/(label+'-committed'))}
             path=temp/(label+'-wire.json');path.write_text(json.dumps(wire));path.chmod(0o600)
             model,calls,settings=stack.enter_context(model_witness());witnesses[label]=(model,calls)
@@ -104,6 +104,13 @@ def qualify(c, db, rows, sessions, anon, secret):
             wait(lambda g=g:c.execute('SELECT ingested_at IS NOT NULL FROM beni_office_mailbox_grants WHERE id=%s',(g['id'],)).fetchone()[0],'S04_ADMISSION_NOT_COMPLETED')
         assert first['id']!=second['id']!=foreign['id']
         proof['archived_label_without_inbox_replay_new_delivery']='PASS'
+        invalid=grant('A','invalid')
+        wait(lambda:c.execute('SELECT last_issue FROM beni_office_mailbox_grants WHERE id=%s',(invalid['id'],)).fetchone()[0]=='input_invalid','S04_INVALID_INPUT_NOT_VISIBLE')
+        bad=request('A','GET','/api/beni/office/sources/'+invalid['id']+'/result',params={'matter_id':rows['A']['matter_id']})
+        assert bad.status_code==200 and not bad.json()['ready_for_review'] and bad.json()['document'] is None
+        assert c.execute('SELECT admitted_mandate_id IS NULL FROM beni_processing_sources WHERE id=%s',(invalid['id'],)).fetchone()[0]
+        proof['invalid_attachment_visible_no_processing']='PASS'
+
         def worker(label):
             row=rows[label];cfg={'url':origin,'anon':anon,'token':jwt_key(secret,row['worker']['role']),'instance_id':row['instance_id'],'office_id':row['office_id'],
                 'field_key':base64.urlsafe_b64encode(keys[label]).decode(),'barrier':'positive','expected_excerpt':'P 1234/2026','complete':True,
@@ -126,9 +133,28 @@ def qualify(c, db, rows, sessions, anon, secret):
             denied=request('B','GET','/api/beni/office/sources/'+first['id']+'/result',params={'matter_id':rows['A']['matter_id']})
             assert denied.status_code==404,'S04_FOREIGN_RESULT'
             proof['attachment_storage_aes_ocr_existing_worker_three_user_results']='PASS'
+            expected=json.loads((Path(__file__).with_name('s04_manifest.json')).read_text())
+            actual={}
+            for name, expectation in expected['accepted'].items():
+                label,event=name.split('/')
+                source=data[label][event]['id']
+                state=c.execute('SELECT j.status,s.matter_id,s.instance_id,count(d.id) FROM intake_jobs j JOIN beni_processing_sources s ON s.id=j.id LEFT JOIN intake_documents d ON d.intake_job_id=j.id WHERE j.id=%s GROUP BY j.status,s.matter_id,s.instance_id',(source,)).fetchone()
+                assert state[0]==expectation['state'] and state[3]==expectation['results']
+                assert str(state[1])==rows[label]['matter_id'] and str(state[2])==rows[label]['instance_id']
+                actual[name]={'source_id':source,'state':state[0],'results':state[3]}
+            assert len({v['source_id'] for v in actual.values()})==4 and sum(v['results'] for v in actual.values())==3
+            from shared.office_mailbox import source_id
+            no_grant=source_id(rows['A']['instance_id'],data['A']['second']['entry']['connection_id'],'Asecond')
+            assert c.execute('SELECT count(*) FROM intake_jobs WHERE id=%s',(no_grant,)).fetchone()[0]==0
+            proof['frozen_expected_reconciliation']=actual
+
             assert credits==c.execute('SELECT user_id,credits_remaining FROM user_credits ORDER BY user_id').fetchall(),'S04_UNEXPECTED_DEBIT'
             proof['additional_purchase_or_debit']=0
             proof['local_model_requests']={label:len(w[1]) for label,w in witnesses.items()}
+            from scripts.beni_office_lab.s04_ui_qualification import qualify as qualify_ui
+            did=c.execute('SELECT result_document_id FROM beni_processing_sources WHERE id=%s',(first['id'],)).fetchone()[0]
+            proof['browser']=qualify_ui(c,rows,{'data':{'source_id':first['id']}},lambda _: (None,None,None,None,did),
+                {k:v[1] for k,v in witnesses.items()}, {'sessions':sessions,'anon':anon,'admin_key':admin_key,'urls':urls})
             proof['real_google']='NOT_RUN'
             return {'criterion':'S04_REAL_BACKEND','outcome':'PASS','proof':proof,'scope':'isolated synthetic only; Google/model are explicit doubles'}
         finally:

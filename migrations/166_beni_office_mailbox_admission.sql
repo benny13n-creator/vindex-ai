@@ -6,6 +6,8 @@ DO $$ BEGIN
  IF current_user<>'postgres' OR to_regclass('public.beni_mailbox_connections') IS NULL
  OR to_regclass('public.beni_office_mailbox_grants') IS NOT NULL
  OR to_regprocedure('public.beni_office_mailbox(text,jsonb)') IS NOT NULL
+ OR to_regprocedure('public.beni_office_mailbox_connection_scope(uuid)') IS NOT NULL
+ OR EXISTS(SELECT FROM pg_auth_members WHERE roleid='beni_office_store'::regrole AND member=current_user::regrole)
  OR (SELECT md5(prosrc) FROM pg_proc WHERE oid=to_regprocedure('public.beni_office_allowed(uuid,text,text)')) IS DISTINCT FROM 'e82c7751334e96e452911491b0ec54af'
  OR (SELECT md5(prosrc) FROM pg_proc WHERE oid=to_regprocedure('public.beni_office_operation(jsonb)')) IS DISTINCT FROM '1982a51c8f6e34a51015e35eb7876169'
  OR (SELECT md5(prosrc) FROM pg_proc WHERE oid=to_regprocedure('public.beni_office_actor(uuid,uuid)')) IS DISTINCT FROM '12afb49dc49ff2eaed9cd131b32ef15c'
@@ -24,6 +26,24 @@ DO $$ BEGIN
   WHERE p.oid=to_regprocedure('public.beni_office_operation(jsonb)'))<>2
  THEN RAISE EXCEPTION 'OFFICE_MAILBOX_PREDECESSOR_ACL'; END IF;
 END $$;
+-- Temporary DDL membership follows the existing156-164 convention. The
+-- runtime control/worker receives neither this membership nor a broad key.
+GRANT beni_office_store TO postgres;
+GRANT CREATE ON SCHEMA public TO beni_office_store;
+CREATE FUNCTION public.beni_office_mailbox_connection_scope(actor uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT EXISTS(SELECT FROM public.beni_office_instances i WHERE i.id=public.beni_office_instance()
+ AND (EXISTS(SELECT FROM public.kancelarije k WHERE k.id=i.kancelarija_id AND k.admin_uid=actor::text)
+ OR EXISTS(SELECT FROM public.kancelarija_clanovi m WHERE m.kancelarija_id=i.kancelarija_id
+ AND m.user_id=actor::text AND lower(m.status) IN ('active','aktivan'))))
+$$;
+REVOKE ALL ON FUNCTION public.beni_office_mailbox_connection_scope(uuid) FROM PUBLIC,anon,authenticated,service_role,beni_office_control,beni_office_worker;
+GRANT EXECUTE ON FUNCTION public.beni_office_mailbox_connection_scope(uuid) TO beni_office_store;
+GRANT SELECT,UPDATE(lease_owner,lease_until,version) ON public.beni_mailbox_connections TO beni_office_store;
+CREATE POLICY beni_office_mailbox_scoped_connections ON public.beni_mailbox_connections FOR SELECT TO beni_office_store
+ USING(public.beni_office_mailbox_connection_scope(user_id));
+CREATE POLICY beni_office_mailbox_scoped_connection_lease ON public.beni_mailbox_connections FOR UPDATE TO beni_office_store
+ USING(public.beni_office_mailbox_connection_scope(user_id)) WITH CHECK(public.beni_office_mailbox_connection_scope(user_id));
 CREATE TABLE public.beni_office_mailbox_grants(
  id uuid PRIMARY KEY REFERENCES public.beni_processing_sources(id),
  instance_id uuid NOT NULL REFERENCES public.beni_office_instances(id),
@@ -41,9 +61,13 @@ CREATE TABLE public.beni_office_mailbox_grants(
  last_issue text CHECK(last_issue IN ('waiting_event','reauth_required','source_unavailable','rate_limited','temporary','history_expired','input_invalid','revision_conflict','attempt_limit','revoked')),
  UNIQUE(instance_id,connection_id,occurrence_id)
 );
+ALTER TABLE public.beni_office_mailbox_grants OWNER TO beni_office_store;
 ALTER TABLE public.beni_office_mailbox_grants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.beni_office_mailbox_grants FORCE ROW LEVEL SECURITY;
 REVOKE ALL ON public.beni_office_mailbox_grants FROM PUBLIC,anon,authenticated,service_role,beni_office_control,beni_office_worker,beni_office_store;
+CREATE POLICY beni_office_mailbox_grants_scope ON public.beni_office_mailbox_grants FOR ALL TO beni_office_store
+ USING(instance_id=public.beni_office_instance()) WITH CHECK(instance_id=public.beni_office_instance());
+GRANT SELECT,INSERT,UPDATE ON public.beni_office_mailbox_grants TO beni_office_store;
 -- Internal checked helper; no credentials/content in its result. For existing
 -- non-mail Office sources preserve the old contract. Missing email provenance
 -- is a denial, never a manual-upload fallback.
@@ -62,9 +86,12 @@ BEGIN
   SELECT * INTO conn FROM public.beni_mailbox_connections WHERE id=g.connection_id;
  END IF;
  RETURN g.instance_id=public.beni_office_instance() AND g.active AND g.expires_at>clock_timestamp()
+  AND conn.granted_scopes @> ARRAY['https://www.googleapis.com/auth/gmail.readonly']::text[]
+  AND conn.granted_scopes <@ ARRAY['https://www.googleapis.com/auth/gmail.readonly','openid','email','profile']::text[]
   AND conn.state='ACTIVE' AND conn.provider='gmail' AND conn.user_id=g.actor_id AND conn.account_id=g.account_id
   AND conn.selection->>'id'=g.selection_id AND public.beni_office_actor(g.actor_id,g.matter_id);
 END $$;
+ALTER FUNCTION public.beni_office_mailbox_allowed(uuid,boolean) OWNER TO beni_office_store;
 REVOKE ALL ON FUNCTION public.beni_office_mailbox_allowed(uuid,boolean) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.beni_office_mailbox_allowed(uuid,boolean) TO beni_office_store,beni_office_control,beni_office_worker;
 
@@ -255,6 +282,7 @@ BEGIN
  END IF;
  RAISE EXCEPTION 'OFFICE_MAILBOX_ACTION_DENIED' USING ERRCODE='42501';
 END $$;
+ALTER FUNCTION public.beni_office_mailbox(text,jsonb) OWNER TO beni_office_store;
 REVOKE ALL ON FUNCTION public.beni_office_mailbox(text,jsonb) FROM PUBLIC,anon,authenticated,service_role,beni_office_worker,beni_office_store;
 GRANT EXECUTE ON FUNCTION public.beni_office_mailbox(text,jsonb) TO beni_office_control;
 -- Add a restrictive gate, preserving existing instance/storage policies. A
@@ -264,6 +292,7 @@ LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path='' AS $$
  SELECT coalesce((SELECT public.beni_office_mailbox_allowed(j.id) FROM public.intake_jobs j
   JOIN public.beni_processing_sources s ON s.id=j.id WHERE path=s.storage_path),true)
 $$;
+ALTER FUNCTION public.beni_office_mailbox_path_allowed(text) OWNER TO beni_office_store;
 REVOKE ALL ON FUNCTION public.beni_office_mailbox_path_allowed(text) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.beni_office_mailbox_path_allowed(text) TO beni_office_control,beni_office_worker;
 CREATE POLICY beni_office_mailbox_storage_read ON storage.objects AS RESTRICTIVE FOR SELECT TO beni_office_control,beni_office_worker
@@ -366,4 +395,6 @@ BEGIN
  RAISE EXCEPTION 'OFFICE_QUEUE_OPERATION_DENIED' USING ERRCODE='42501';
 END $$;
 
+REVOKE CREATE ON SCHEMA public FROM beni_office_store;
+REVOKE beni_office_store FROM postgres;
 COMMIT;

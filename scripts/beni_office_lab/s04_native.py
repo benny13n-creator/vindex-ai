@@ -122,6 +122,15 @@ def qualify(runtime):
         proof['changed_source_conflict_preserves_original'] = 'PASS'
         revoke = call('A', 'revoke', {'id': grants['A']['id'], 'revision': 1, 'actor_id': users['A'], 'matter_id': rows['A']['matter_id']})
         assert revoke['active'] is False and revoke['last_issue'] == 'revoked'
+        c.execute("UPDATE beni_processing_sources SET lease_until=clock_timestamp()+interval '30 seconds' WHERE id=%s", (grants['A']['id'],))
+        try:
+            worker.rpc('beni_office_operation', {'a':{'source_id':claimed['source_id'],'mandate_id':claimed['mandate_id'],
+                'revision':claimed['revision'],'lease_revision':claimed['lease_revision'],
+                'operation':'result_write','destination':'http://127.0.0.1:20001'}}).execute()
+        except psycopg.errors.InsufficientPrivilege as exc:
+            assert 'OFFICE_MAILBOX_PERMISSION_CHANGED' in str(exc)
+        else:
+            raise AssertionError('S04_REVOKED_PUBLICATION_ALLOWED')
         with psycopg.connect(**rows['A']['worker']['database']) as w:
             assert w.execute('SELECT public.beni_office_mailbox_allowed(%s)', (grants['A']['id'],)).fetchone()[0] is False
             assert not w.execute("SELECT has_table_privilege(current_user,'public.beni_mailbox_connections','SELECT')").fetchone()[0]
