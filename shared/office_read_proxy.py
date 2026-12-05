@@ -16,8 +16,11 @@ router=APIRouter(prefix='/api/beni/office/sources',tags=['beni-office-read'])
 
 def configured_origin():
     raw=os.environ.get('VINDEX_BENI_OFFICE_READ_ORIGIN','')
-    u=urlsplit(raw)
-    if u.scheme not in ('http','https') or not u.hostname or u.username or u.password or u.query or u.fragment or u.path not in ('','/'):
+    try:
+        u=urlsplit(raw)
+        invalid_port=u.port is not None and not 1<=u.port<=65535
+    except ValueError:raise RuntimeError('OFFICE_READ_ORIGIN_INVALID') from None
+    if any(ch.isspace() for ch in raw) or '?' in raw or '#' in raw or invalid_port or u.scheme not in ('http','https') or not u.hostname or u.username is not None or u.password is not None or u.path not in ('','/'):
         raise RuntimeError('OFFICE_READ_ORIGIN_INVALID')
     if u.scheme=='http' and u.hostname not in ('127.0.0.1','localhost') and not u.hostname.endswith('.internal'):
         raise RuntimeError('OFFICE_READ_ORIGIN_TLS_REQUIRED')
@@ -26,13 +29,16 @@ def configured_origin():
 
 async def forward(request,path,matter):
     auth=request.headers.get('Authorization','')
-    if not auth.startswith('Bearer ') or len(auth)>8192:raise HTTPException(401,'OFFICE_AUTH_UNCONFIRMED')
+    scheme,_,token=auth.partition(' ');token=token.strip()
+    if scheme.lower()!='bearer' or not token or any(ch.isspace() for ch in token) or len(auth)>8192:
+        raise HTTPException(401,'OFFICE_AUTH_UNCONFIRMED',headers={'Cache-Control':'no-store'})
+    auth='Bearer '+token
     try:
-        async with httpx.AsyncClient(follow_redirects=False,timeout=15) as client:
+        async with httpx.AsyncClient(follow_redirects=False,timeout=15,trust_env=False) as client:
             response=await client.get(configured_origin()+path,params={'matter_id':str(matter)},headers={'Authorization':auth,'Accept':'application/json'})
         if response.status_code not in (200,401,403,404,409,422,429,503):raise ValueError('UNEXPECTED_STATUS')
         value=response.json()
-    except Exception:raise HTTPException(503,'OFFICE_READ_UNAVAILABLE') from None
+    except Exception:raise HTTPException(503,'OFFICE_READ_UNAVAILABLE',headers={'Cache-Control':'no-store'}) from None
     return JSONResponse(value,status_code=response.status_code,headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
 
 

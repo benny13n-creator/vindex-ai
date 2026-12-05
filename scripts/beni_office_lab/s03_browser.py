@@ -31,9 +31,11 @@ async def main():
             assert 'P 1234/2026' in await page.locator(card).inner_text()
             await page.reload(wait_until='domcontentloaded');await page.locator(card).wait_for()
             assert await page.locator(card).get_attribute('data-office-document')==cfg['document_id']
-            await page.locator('#pd-office-results').screenshot(path=str(output/'result-desktop.png'))
+            await page.locator(card).scroll_into_view_if_needed()
+            await page.screenshot(path=str(output/'result-desktop.png'),full_page=False)
             await page.set_viewport_size({'width':390,'height':844})
-            await page.locator('#pd-office-results').screenshot(path=str(output/'result-390.png'))
+            await page.locator(card).scroll_into_view_if_needed()
+            await page.screenshot(path=str(output/'result-390.png'),full_page=False)
             print('{"browser_ready_to_revoke":true}',flush=True)
             assert json.loads(sys.stdin.readline())=={'continue':True}
             await page.locator('#pd-office-results button').click()
@@ -47,7 +49,7 @@ async def main():
             await page.reload(wait_until='domcontentloaded');await page.locator(card).wait_for()
             assert await page.locator(card).get_attribute('data-office-document')==cfg['document_id']
             assert not blocked,'S03_BROWSER_EGRESS'
-            proof={'outcome':'PASS','real_session':True,'actual_API_DB':True,'same_document_after_reload':True,'case_revoke_cleared':True,'positive_after_restore':True,'viewports':[1440,390],'physical_phone':False,'PWA':'NOT_CLAIMED','write_requests':sum(x['method']!='GET' for x in requests),'external_requests':len(blocked)}
+            proof={'outcome':'PASS','real_session':True,'actual_API_DB':True,'same_document_after_reload':True,'case_revoke_cleared':True,'positive_after_restore':True,'viewports':[1440,390],'physical_phone':False,'PWA':'NOT_CLAIMED','browser_version':browser.version,'client_uid':os.getuid(),'client_gid':os.getgid(),'service_workers':'blocked in this browser test','write_requests':sum(x['method']!='GET' for x in requests),'external_requests':len(blocked)}
             (output/'browser-proof.json').write_text(json.dumps(proof,indent=2)+'\n')
             print(json.dumps(proof),flush=True)
         except Exception:

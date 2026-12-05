@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import psycopg
 from scripts.beni_office_lab.transfer_crash_qualification import until
 from scripts.beni_office_lab.ipc import readline
+from scripts.beni_office_lab.isolation_observer import row_changes
 
 
 def reconcile(expected, observed):
@@ -20,6 +21,8 @@ def exercise(c,db_config,rows,fixtures,manifests,request,read,receive,prepare,wo
     expected_manifest=json.loads(Path(__file__).with_name('s03_manifest.json').read_text())
     assert len(expected_manifest['accepted'])==4 and len(expected_manifest['rejected'])==2
     accepted={};seen={};expected={};proof={}
+    baseline_credits=c.execute('SELECT user_id,credits_remaining FROM user_credits ORDER BY user_id').fetchall()
+    baseline_profiles=c.execute('SELECT id FROM profiles ORDER BY id').fetchall()
     def emit(step,data):
         proof[step]=data
         print('S03_PHASE_RESULT '+json.dumps({'step':step,**data}),flush=True)
@@ -57,7 +60,7 @@ def exercise(c,db_config,rows,fixtures,manifests,request,read,receive,prepare,wo
         assert actual[7]=='office:'+rows[label]['instance_id']+':'+f['data']['event_id']
         value=read(label,f).json()
         effects.append({'event':event,'source_event_id':f['data']['event_id'],'source_id':f['data']['source_id'],'source_sha256':actual[4],'matter_id':f['data']['matter_id'],'office_instance_id':rows[label]['instance_id'],'mandate_revision':actual[6],'document_id':seen[event]['document'],'state':seen[event]['state'],'result_fingerprint':hashlib.sha256(json.dumps(value,sort_keys=True).encode()).hexdigest()})
-    emit('02',{'outcome':'PASS','accepted':4,'business_results':3,'terminal_failures':1,'ordinary_user_read':True,'oracle_missing_duplicate_rejected':True,'effects':effects,'external_paid_calls':0})
+    emit('02',{'outcome':'PASS','accepted':len(accepted),'business_results':len(set(v['document'] for v in seen.values() if v['document'])),'terminal_failures':sum(v['state']=='failed' for v in seen.values()),'ordinary_user_read':True,'oracle_missing_duplicate_rejected':True,'effects':effects,'external_paid_calls':0})
     # Step03: response is genuinely withheld AFTER the upstream transaction.
     # Do not change program before preserving this unmodified-code outcome.
     f=receive('A','commit_lost');prepare('A',f)
@@ -114,7 +117,7 @@ def exercise(c,db_config,rows,fixtures,manifests,request,read,receive,prepare,wo
     assert sum(x['jobs_processed'] for x in outcomes)==1
     assert sum(x['job_failed'] for x in outcomes)==0
     value=success('A',waiting)
-    emit('06',{'outcome':'PASS','processes':2,'same_worker_role':True,'both_claims_barrier':True,'execution_winners':1,'documents':db(waiting)[6],'positive_control_result':bool(value['document'])})
+    emit('06',{'outcome':'PASS','processes':len(contenders),'same_worker_role':True,'both_claims_barrier':True,'execution_winners':sum(x['jobs_processed'] for x in outcomes),'documents':db(waiting)[6],'positive_control_result':bool(value['document'])})
     #07: kill only an owned process; fresh periodic recovery uses the same
     # DB and its recorded lease/backoff, never another prepare or manual claim.
     for name,action in [('crash_before_content',None),('partial','document'),('partial_edited','entities')]:
@@ -174,6 +177,14 @@ def exercise(c,db_config,rows,fixtures,manifests,request,read,receive,prepare,wo
         assert value['document']['id']==str(checkpoint[4]) and final[4:]==checkpoint[4:]
         assert len(received['A'])==calls_before
         emit('08/'+name,{'outcome':'PASS','killed_pid':first.pid,'fresh_pid':fresh.pid,'commit_db_time':checkpoint[3].isoformat(),'lease_generation':checkpoint[1],'same_result':True,'documents':final[6],'outcomes':final[7],'review_reasons':['classification_uncertain','ocr_failed'],'additional_local_processor_calls':len(received['A'])-calls_before,'external_paid_calls':0})
+    def business_snapshot(f):
+        sid=f['data']['source_id']
+        return {
+            'documents':c.execute('SELECT id,to_jsonb(d) FROM intake_documents d WHERE intake_job_id=%s ORDER BY id',(sid,)).fetchall(),
+            'outcomes':c.execute('SELECT id,to_jsonb(o) FROM intake_processing_outcomes o WHERE intake_job_id=%s ORDER BY id',(sid,)).fetchall(),
+            'reviews':c.execute('SELECT id,to_jsonb(r) FROM intake_review_queue r WHERE intake_job_id=%s ORDER BY id',(sid,)).fetchall(),
+            'entities':c.execute('SELECT e.id,to_jsonb(e) FROM extracted_entities e JOIN intake_documents d ON d.id=e.document_id WHERE d.intake_job_id=%s ORDER BY e.id',(sid,)).fetchall()}
+    def business_changes(before,after):return sum(row_changes(before[k],after[k]) for k in before)
     #09: same runtime role in separate processes is not lease ownership.
     def automatic_finish(f):
         fresh=worker('A',True);assert json.loads(readline(fresh,20))=={'tick_finished':False}
@@ -194,23 +205,27 @@ def exercise(c,db_config,rows,fixtures,manifests,request,read,receive,prepare,wo
         lease=db(f);assert lease[4] is None and lease[5] is None
         c.execute('SELECT pg_sleep_until(%s)',(lease[2],))
         if name=='late_before':
-            release_stale(old);assert db(f)[4] is None
+            before_effects=business_snapshot(f);release_stale(old)
+            stale_changes=business_changes(before_effects,business_snapshot(f));assert stale_changes==0 and db(f)[4] is None
             fresh=automatic_finish(f)
         else:
-            fresh=automatic_finish(f);before=db(f);calls=len(received['A'])
+            fresh=automatic_finish(f);before=db(f);calls=len(received['A']);before_effects=business_snapshot(f)
             audit=c.execute('SELECT count(*) FROM intake_audit_log WHERE intake_job_id=%s',(f['data']['source_id'],)).fetchone()[0]
             release_stale(old);after=db(f)
+            stale_changes=business_changes(before_effects,business_snapshot(f));assert stale_changes==0
             assert after[:3]==before[:3] and after[4:]==before[4:] and len(received['A'])==calls
             assert c.execute('SELECT count(*) FROM intake_audit_log WHERE intake_job_id=%s',(f['data']['source_id'],)).fetchone()[0]==audit
         final=db(f);assert final[6:]==(1,1)
-        emit('09/'+name,{'outcome':'PASS','old_pid':old.pid,'new_pid':fresh.pid,'same_worker_role':True,'old_generation':lease[1],'final_generation':final[1],'db_expiry_waited':True,'stale_publication_effects':0,'control_result':True,'external_paid_calls':0})
+        emit('09/'+name,{'outcome':'PASS','old_pid':old.pid,'new_pid':fresh.pid,'same_worker_role':True,'old_generation':lease[1],'final_generation':final[1],'db_expiry_waited':True,'stale_publication_effects':stale_changes,'control_result':True,'external_paid_calls':0})
     f=receive('A','revoke_inflight');prepare('A',f)
     old=worker('A',lease_seconds=30,barrier='pre_result');tick(old)
     assert json.loads(readline(old,60))=={'barrier':'pre_result'}
+    before_effects=business_snapshot(f)
     revoke=request('A','POST','/api/beni/office/mandates/'+f['request_id']+'/revoke',f['body'])
     assert revoke.status_code==200 and revoke.json()['revision']==2
     old.stdin.write('{"continue":true}\n');old.stdin.flush();done(old)
-    assert db(f)[0]=='failed' and db(f)[4] is None
+    revoke_changes=business_changes(before_effects,business_snapshot(f))
+    assert revoke_changes==0 and db(f)[0]=='failed' and db(f)[4] is None
     calls=len(received['A']);fresh=worker('A',True);assert json.loads(readline(fresh,20))=={'tick_finished':False};fresh.kill();fresh.wait(timeout=10)
     assert len(received['A'])==calls and not read('A',f).json()['ready_for_review']
     # Revoking processing is separate from current rights to a saved result.
@@ -219,7 +234,7 @@ def exercise(c,db_config,rows,fixtures,manifests,request,read,receive,prepare,wo
     c.execute("UPDATE kancelarija_clanovi SET status='odbijen' WHERE user_id=%s",(rows['A']['member_id'],))
     assert read('A',saved).status_code==404 and read('B',accepted['B/E1']).status_code==200
     c.execute("UPDATE kancelarija_clanovi SET status='aktivan' WHERE user_id=%s",(rows['A']['member_id'],))
-    emit('09/revoke',{'outcome':'PASS','ordinary_api_revoke_revision':2,'post_revoke_business_effects':0,'automatic_resends':0,'processing_revoke_saved_read':'allowed under current case rights','case_access_revoke_read':404,'independent_B_read':200,'external_paid_calls':0})
+    emit('09/revoke',{'outcome':'PASS','ordinary_api_revoke_revision':2,'post_revoke_business_effects':revoke_changes,'automatic_resends':len(received['A'])-calls,'processing_revoke_saved_read':'allowed under current case rights','case_access_revoke_read':404,'independent_B_read':200,'external_paid_calls':0})
     #10: unknown internal write response is resolved against actual DB state.
     # Here the transport independently proves no outcome write was forwarded.
     # Incomplete unpublished work may retry within the existing durable budget;
@@ -264,11 +279,16 @@ def exercise(c,db_config,rows,fixtures,manifests,request,read,receive,prepare,wo
     value=read('A',f).json()
     assert value['state']=='failed' and value['stop_reason']=='OFFICE_PROVIDER_OUTCOME_UNKNOWN' and not value['ready_for_review']
     assert len(received['A'])==calls and db(f)[6:]==(0,0)
-    emit('10/provider_unknown',{'outcome':'PASS','accepted_then_killed':True,'state':value['state'],'reason':value['stop_reason'],'repeated_restart_resends':len(received['A'])-calls,'business_results':0,'external_paid_calls':0})
+    emit('10/provider_unknown',{'outcome':'PASS','accepted_then_killed':True,'state':value['state'],'reason':value['stop_reason'],'repeated_restart_resends':len(received['A'])-calls,'business_results':db(f)[6],'external_paid_calls':0})
     from scripts.beni_office_lab.s03_ui_qualification import qualify as qualify_ui
-    ui=qualify_ui(c,rows,accepted,db,received,ui_context)
+    ui=qualify_ui(c,rows,fixtures['A/commit_crash'],db,received,ui_context)
     for event,f in accepted.items():
         value=read(event[0],f).json()
         assert hashlib.sha256(json.dumps(value,sort_keys=True).encode()).hexdigest()==next(e['result_fingerprint'] for e in effects if e['event']==event)
-    emit('11',{**ui,'core_effects_reconciled_again':len(effects)})
-    return {'criterion':'S03_BASELINE','outcome':'STEPS02_11_PASS','step02':'PASS','step03':'GREEN_AFTER_PRESERVED_RED','remaining_steps':'NOT_RUN','production_actions':0,'external_paid_calls':0}
+    credit_changes=row_changes(baseline_credits,c.execute('SELECT user_id,credits_remaining FROM user_credits ORDER BY user_id').fetchall())
+    profile_changes=row_changes(baseline_profiles,c.execute('SELECT id FROM profiles ORDER BY id').fetchall())
+    assert credit_changes==profile_changes==0
+    emit('11',{**ui,'core_effects_reconciled_again':len(effects),'whole_run_credit_changes':credit_changes,'whole_run_profile_changes':profile_changes})
+    required={'02','03','04','05','06','07/crash_before_content','07/partial','07/partial_edited','08/commit_crash','08/finish_lost','09/late_before','09/late_after','09/revoke','10/transient','10/exhausted','10/provider_unknown','11'}
+    assert set(proof)==required and all(proof[k]['outcome']=='PASS' for k in required),'S03_REQUIRED_SCENARIO_NOT_EXECUTED'
+    return {'criterion':'S03_RECOVERY','outcome':'VERIFIED_LAB','scenarios':len(required),'every_required_scenario_executed':True,'final_CI_review':'separate gate12','production_actions':0,'external_paid_calls':0}

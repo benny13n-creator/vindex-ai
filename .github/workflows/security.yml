@@ -71,7 +71,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, codex/beni-office-sprint-02]
   workflow_dispatch:
 
 jobs:

@@ -37,7 +37,7 @@ def run():
     # actual SQL list. No151/152/153 or historical acceptance is run here.
     sources=[(label,text) for label,text in baseline_statements()]
     lab.save('source.json',{'execution_sha':os.environ['GITHUB_SHA'],'head_sha':os.environ['R13_HEAD_SHA'],
-        'base_sha':os.environ['R13_BASE_SHA'],'suite':'S02 resources only',
+        'base_sha':os.environ['R13_BASE_SHA'],'suite':'S03 durable recovery' if os.environ.get('R13_S03')=='1' else 'S02 resources only',
         'bootstrap':[{'source':label,'sha256':hashlib.sha256(text.encode()).hexdigest()} for label,text in sources],
         'release_files':['156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql','160_beni_office_intake_queue.sql','161_beni_office_worker_reads.sql','162_beni_office_intake_results.sql','163_beni_office_transfer_outcomes.sql','164_beni_office_result_readback.sql','165_beni_office_delegation_provenance.sql'],
         'new_spend':0,'historical_13_4':'NOT_CLAIMED','cloud_configuration':'NOT_VERIFIED'})
@@ -76,7 +76,13 @@ def run():
         for name in ('156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql','160_beni_office_intake_queue.sql','161_beni_office_worker_reads.sql','162_beni_office_intake_results.sql','163_beni_office_transfer_outcomes.sql','164_beni_office_result_readback.sql','165_beni_office_delegation_provenance.sql'):
             data=(ROOT/'migrations'/name).read_bytes();schema_sql(s,name,data.decode())
             lab.save('s02-'+name+'.json',{'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)})
-        result=lab.compose(s,'run','--rm','--no-deps','app',*(['env','VINDEX_S03_QUALIFICATION=1'] if os.environ.get('R13_S03')=='1' else []),'python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=720)
+        if os.environ.get('R13_S03')=='1':
+            owner=(Path(s['folder'])/'control').stat()
+            assert owner.st_uid==os.getuid(),'S03_CONTROL_OWNER_MISMATCH'
+            lab.save('S03-producer-ownership.json',{'producer_uid':os.getuid(),'producer_gid':os.getgid(),
+                'control_owner_uid':owner.st_uid,'scope':'new one-shot producer and its future files only',
+                'existing_app_identity_changed':False,'database_role_changed':False,'old_denied_file_accessed':False})
+        result=lab.compose(s,'run','--rm','--no-deps',*(['--user',str(os.getuid())+':'+str(os.getgid())] if os.environ.get('R13_S03')=='1' else []),'app',*(['env','VINDEX_S03_QUALIFICATION=1'] if os.environ.get('R13_S03')=='1' else []),'python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=720)
         # Export only prefixed, content-free structured outcomes.
         for line in result.stdout.splitlines():
             if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ','S02_PHASE_RESULT ','S02_API_START_FAILURE ','S02_API_CONTROL_DIAGNOSTIC ','S03_PHASE_RESULT ')):print(line,flush=True)
@@ -85,7 +91,7 @@ def run():
             for name in ('result-desktop.png','result-390.png','failure.png','browser-proof.json'):
                 source=output/name
                 if source.exists():
-                    assert not source.is_symlink() and source.stat().st_size<10000000
+                    assert not source.is_symlink() and source.stat().st_size<10000000 and source.stat().st_uid==os.getuid()
                     (lab.RESULTS/('S03-'+name)).write_bytes(source.read_bytes())
         assert result.returncode==0,'S02_SERVICE_ACCEPTANCE_FAILED'
         # Inspect only owned synthetic services. Never publish raw service

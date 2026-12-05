@@ -8,7 +8,7 @@ from starlette.requests import Request
 from shared import office_read_proxy as proxy
 
 
-@pytest.mark.parametrize('value',['','http://external.example','https://user:pass@example.com','https://example.com/path','https://example.com?token=bad','//127.0.0.1'])
+@pytest.mark.parametrize('value',['','http://external.example','https://user:pass@example.com','https://example.com/path','https://example.com?token=bad','//127.0.0.1','https://example.com:bad','https://@example.com','https://example.com?','https://example.com#','https://example.com\n'])
 def test_origin_rejects_nonexact_or_insecure_configuration(monkeypatch,value):
     monkeypatch.setenv('VINDEX_BENI_OFFICE_READ_ORIGIN',value)
     with pytest.raises(RuntimeError):proxy.configured_origin()
@@ -27,7 +27,7 @@ def test_bridge_is_default_off_and_has_no_write_routes(monkeypatch):
 async def test_one_read_target_no_redirect_or_credential_upgrade(monkeypatch,status,expected):
     calls=[]
     class Client:
-        def __init__(self,**kw):assert kw=={'follow_redirects':False,'timeout':15}
+        def __init__(self,**kw):assert kw=={'follow_redirects':False,'timeout':15,'trust_env':False}
         async def __aenter__(self):return self
         async def __aexit__(self,*args):pass
         async def get(self,url,**kw):

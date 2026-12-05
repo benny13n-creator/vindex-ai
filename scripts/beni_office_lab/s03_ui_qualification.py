@@ -4,10 +4,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import httpx
 from scripts.beni_office_lab.ipc import readline
+from scripts.beni_office_lab.isolation_observer import row_changes
 
 
-def qualify(c,rows,accepted,db_snapshot,received,ctx):
-    row=rows['A'];saved=accepted['A/E1'];source=saved['data']['source_id']
+def qualify(c,rows,recovered,db_snapshot,received,ctx):
+    row=rows['A'];saved=recovered;source=saved['data']['source_id']
     before_jobs=c.execute('SELECT id,to_jsonb(j) FROM intake_jobs j ORDER BY id').fetchall()
     credits=c.execute('SELECT user_id,credits_remaining FROM user_credits ORDER BY user_id').fetchall()
     calls={k:len(v) for k,v in received.items()}
@@ -53,10 +54,11 @@ def qualify(c,rows,accepted,db_snapshot,received,ctx):
             browser.stdin.write('{"continue":true}\n');browser.stdin.flush()
             proof=json.loads(readline(browser,60));browser.wait(timeout=15)
             assert browser.returncode==0 and proof['outcome']=='PASS'
-            assert c.execute('SELECT id,to_jsonb(j) FROM intake_jobs j ORDER BY id').fetchall()==before_jobs
-            assert c.execute('SELECT user_id,credits_remaining FROM user_credits ORDER BY user_id').fetchall()==credits
-            assert {k:len(v) for k,v in received.items()}==calls
-            return {**proof,'job_changes':0,'credit_changes':0,'additional_processor_calls':0,'web_identity':'normal existing service-key web, NOT a worker identity','controller_worker':'separate single-office scoped identities; no broad key forwarded','discovery_scope':'existing configured synthetic references, DB-authoritative readback; not all-history index'}
+            job_changes=row_changes(before_jobs,c.execute('SELECT id,to_jsonb(j) FROM intake_jobs j ORDER BY id').fetchall())
+            credit_changes=row_changes(credits,c.execute('SELECT user_id,credits_remaining FROM user_credits ORDER BY user_id').fetchall())
+            call_changes=sum(len(v)-calls[k] for k,v in received.items())
+            assert job_changes==credit_changes==call_changes==0
+            return {**proof,'job_changes':job_changes,'credit_changes':credit_changes,'additional_processor_calls':call_changes,'actual_recovered_source_id':source,'actual_document_id':str(db_snapshot(saved)[4]),'web_identity':'normal existing service-key web, NOT a worker identity','controller_worker':'separate single-office scoped identities; no broad key forwarded','discovery_scope':'existing configured synthetic references, DB-authoritative readback; not all-history index'}
         finally:
             c.execute("UPDATE predmet_delegiranja SET status='aktivno' WHERE predmet_id=%s AND na_user_id=%s",(row['matter_id'],row['member_id']))
             for p in (browser,web):

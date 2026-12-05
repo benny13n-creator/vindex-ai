@@ -735,7 +735,7 @@
         $("pd-poslovi").parentNode.insertBefore(officePanel, $("pd-poslovi"));
       }
       officePanel.replaceChildren(el("h3", null, "Sačuvani interni poslovi"));
-      var refresh = el("button", "button button--secondary", "Osveži pregled"); refresh.type = "button";
+      var refresh = el("button", "text-btn text-btn--line", "Osveži pregled"); refresh.type = "button";
       refresh.addEventListener("click", ucitajOfficeRezultate); officePanel.append(refresh);
       var data = r.podaci;
       if (!r.ok || !data || !Array.isArray(data.results) || data.scope !== "configured_synthetic_sources") {
@@ -752,7 +752,7 @@
       var list = el("ul", "reviews"); officePanel.append(list);
       data.results.forEach(function (value) {
         if (!value || value.matter_id !== ctx.id || !ispravanId(value.source_id)) return;
-        var item = el("li", "card"); item.dataset.officeSource = value.source_id;
+        var item = el("li", "intake"); item.dataset.officeSource = value.source_id;
         var ready = value.ready_for_review === true && !!value.document;
         var status = ready ? "Spremno za interni pregled" : value.state === "failed" ? "Priprema je zaustavljena" : value.state === "received" ? "Prijem je sačuvan; obrada čeka dozvolu ili zakazani nastavak" : "Posao je preuzet; rezultat još nije potvrđen";
         item.append(el("h4", null, status), el("p", "field__help", "Referenca izvora: " + value.source_id.slice(0, 8)));
