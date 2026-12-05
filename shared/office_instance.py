@@ -72,6 +72,14 @@ class OfficeInstance:
     kind:str
     client:object=field(repr=False,compare=False)
 
+    @property
+    def resource_origin(self):
+        value=str(self.client.supabase_url).rstrip('/')
+        target=urlsplit(value)
+        if target.scheme not in ('http','https') or not target.hostname or target.username or target.password or target.query or target.fragment:
+            raise OfficeDenied('OFFICE_SERVICE_URL_INVALID')
+        return value
+
     @classmethod
     def bind(cls,client,instance_id,office_id,kind):
         UUID(instance_id);UUID(office_id)

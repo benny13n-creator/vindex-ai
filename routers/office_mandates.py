@@ -1,6 +1,8 @@
 """Opt-in controls for the one-office synthetic path. No processing trigger."""
 import json
 import os
+import logging
+import re
 from uuid import UUID,uuid5
 from fastapi import APIRouter,Depends,HTTPException,Request,Response
 from pydantic import BaseModel,ConfigDict,Field
@@ -12,6 +14,7 @@ from shared.office_mandates import OfficeMandates,policy_metadata
 
 router=APIRouter(prefix='/api/beni/office/mandates',tags=['beni-office'])
 permission=PermissionService.require('multi_agent')
+logger=logging.getLogger('vindex.office')
 
 
 class SourceRef(BaseModel):
@@ -26,6 +29,8 @@ class Revoke(SourceRef):expected_revision:int=Field(ge=1)
 
 def safe_failure(exc):
     code=getattr(exc,'code',None) or getattr(exc,'sqlstate',None)
+    safe_code=code if isinstance(code,str) and re.fullmatch(r'[A-Z0-9]{1,12}',code) else 'UNAVAILABLE'
+    logger.warning('OFFICE_CONTROL_FAILURE type=%s code=%s',type(exc).__name__,safe_code)
     if code=='40001':return HTTPException(409,detail='OFFICE_REVISION_CONFLICT')
     if code=='42501':return HTTPException(404,detail='OFFICE_SOURCE_UNAVAILABLE')
     return HTTPException(503,detail='OFFICE_CONTROL_UNAVAILABLE')

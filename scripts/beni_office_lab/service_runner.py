@@ -39,7 +39,7 @@ def run():
     lab.save('source.json',{'execution_sha':os.environ['GITHUB_SHA'],'head_sha':os.environ['R13_HEAD_SHA'],
         'base_sha':os.environ['R13_BASE_SHA'],'suite':'S02 resources only',
         'bootstrap':[{'source':label,'sha256':hashlib.sha256(text.encode()).hexdigest()} for label,text in sources],
-        'release_files':['156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql'],
+        'release_files':['156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql'],
         'new_spend':0,'historical_13_4':'NOT_CLAIMED','cloud_configuration':'NOT_VERIFIED'})
     upstream=lab.download()
     lab.run(['docker','pull','python:3.11-slim'],timeout=240)
@@ -65,13 +65,13 @@ def run():
             try:lab.sql(s,sql)
             except Exception:
                 lab.save('s02-bootstrap-source.json',{'source':label});raise
-        for name in ('156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql'):
+        for name in ('156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql'):
             data=(ROOT/'migrations'/name).read_bytes();schema_sql(s,name,data.decode())
             lab.save('s02-'+name+'.json',{'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)})
         result=lab.compose(s,'run','--rm','--no-deps','app','python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=180)
         # Export only prefixed, content-free structured outcomes.
         for line in result.stdout.splitlines():
-            if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ','S02_PHASE_RESULT ','S02_API_START_FAILURE ')):print(line,flush=True)
+            if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ','S02_PHASE_RESULT ','S02_API_START_FAILURE ','S02_API_CONTROL_DIAGNOSTIC ')):print(line,flush=True)
         assert result.returncode==0,'S02_SERVICE_ACCEPTANCE_FAILED'
     finally:
         assert lab.cleanup(s),'S02_OWNED_CLEANUP_FAILED'

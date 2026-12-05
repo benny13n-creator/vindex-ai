@@ -1,0 +1,40 @@
+"""Independent witness forwarding to REAL lab services; never canned data."""
+from collections import Counter
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from threading import Thread,Lock
+import httpx
+
+
+@contextmanager
+def witness(target='http://api-gw:8000'):
+    counts=Counter();lock=Lock()
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self,*args):pass
+        def forward(self):
+            if not self.path.startswith(('/rest/v1/','/storage/v1/object/intake-dokumenti/')):
+                self.send_error(403);return
+            size=int(self.headers.get('Content-Length','0'))
+            if size>65536:self.send_error(413);return
+            body=self.rfile.read(size) if size else None
+            headers={k:v for k,v in self.headers.items() if k.lower() not in ('host','content-length','connection','accept-encoding')}
+            r=httpx.request(self.command,target+self.path,headers=headers,content=body,timeout=15)
+            if r.status_code==200:
+                with lock:
+                    if self.path.startswith('/storage/v1/object/'):
+                        counts['object_reads']+=1;counts['content_bytes']+=len(r.content)
+                    elif self.path.startswith('/rest/v1/rpc/beni_office_operation'):
+                        value=r.json()
+                        if isinstance(value,dict) and value.get('original_filename'):
+                            counts['filename_reads']+=1;counts['filename_bytes']+=len(value['original_filename'].encode())
+            self.send_response(r.status_code)
+            self.send_header('Content-Type',r.headers.get('content-type','application/octet-stream'))
+            self.send_header('Content-Length',str(len(r.content)));self.end_headers();self.wfile.write(r.content)
+        do_POST=forward
+        do_GET=forward
+    server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+    thread=Thread(target=server.serve_forever,daemon=True);thread.start()
+    def snapshot():
+        with lock:return {key:counts[key] for key in ('object_reads','content_bytes','filename_reads','filename_bytes')}
+    try:yield 'http://127.0.0.1:'+str(server.server_port),snapshot
+    finally:server.shutdown();server.server_close();thread.join(timeout=5)

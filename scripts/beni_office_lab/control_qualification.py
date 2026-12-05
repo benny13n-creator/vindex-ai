@@ -142,6 +142,13 @@ def qualify(c,rows,sessions,anon,secret):
             if p.poll() is None:p.terminate()
             try:p.wait(timeout=15)
             except subprocess.TimeoutExpired:p.kill();p.wait(timeout=10)
+            log.seek(0)
+            import re
+            safe=[]
+            for line in log.read().splitlines():
+                match=re.search(r'OFFICE_CONTROL_FAILURE type=([A-Za-z_0-9]+) code=([A-Z0-9]{1,12})$',line)
+                if match:safe.append({'type':match[1],'code':match[2]})
+            if safe:print('S02_API_CONTROL_DIAGNOSTIC '+json.dumps(safe[-4:]),flush=True)
             log.close()
     return {'criterion':'S02-05','outcome':'PASS','auth':'actual GoTrue login; existing get_current_user and PermissionService',
             'api':'full api:app, scoped control identity, no broad credentials or global background loops',

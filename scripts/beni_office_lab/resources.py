@@ -32,7 +32,7 @@ def native_baseline(c):
     source=(ROOT/'supabase_setup.sql').read_text(encoding='utf-8')
     start=source.index('CREATE TABLE IF NOT EXISTS public.predmeti (')
     c.execute(source[start:source.index(';',start)+1])
-    for name in ['018_kancelarija.sql','054_predmet_delegiranja.sql','073_intake_foundations.sql','114_predmet_tombstone.sql']:
+    for name in ['018_kancelarija.sql','054_predmet_delegiranja.sql','073_intake_foundations.sql','074_intake_phase1a.sql','114_predmet_tombstone.sql']:
         c.execute((ROOT/'migrations'/name).read_text(encoding='utf-8'))
 
 

@@ -26,7 +26,7 @@ def qualify(runtime):
         for schema,table in [('public','intake_jobs'),('storage','objects'),('storage','buckets')]:
             admin.execute(sql.SQL('ALTER TABLE {}.{} OWNER TO s02_schema_operator').format(sql.Identifier(schema),sql.Identifier(table)))
         with psycopg.connect(**{**db,'user':'s02_schema_operator','password':password},autocommit=True) as operator:
-            for name in ['156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql']:
+            for name in ['156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql']:
                 operator.execute((ROOT/'migrations'/name).read_text(encoding='utf-8'))
             assert operator.execute("SELECT rolsuper FROM pg_roles WHERE rolname=current_user").fetchone()[0] is False
             # PG17 retains creator ADMIN OPTION independently of runtime
@@ -39,7 +39,13 @@ def qualify(runtime):
         rows=seed(admin,db,users)
         controls={o:PgRpc(r['control']['database']) for o,r in rows.items()}
         workers={o:PgRpc(r['worker']['database']) for o,r in rows.items()}
-        for o,r in rows.items():register_and_issue(controls[o],r,r.get('member_id'))
+        for o,r in rows.items():r['mandate']=register_and_issue(controls[o],r,r.get('member_id'))
+        for o,r in rows.items():
+            args={'source_id':r['job_id'],'mandate_id':r['mandate']['id'],'revision':1,'operation':'source_metadata','destination':'http://127.0.0.1:20001/source_metadata'}
+            assert workers[o].rpc('beni_office_operation',{'a':args}).execute().data['id']==r['job_id']
+            try:workers[o].rpc('beni_office_operation',{'a':{**args,'revision':2}}).execute()
+            except psycopg.errors.InsufficientPrivilege:pass
+            else:raise AssertionError('Unconfirmed revision reached source metadata')
         for o,r in rows.items():
             args=json.dumps({'id':r['job_id'],'matter_id':r['matter_id'],'actor_id':r.get('member_id',r['actor_id'])})
             with psycopg.connect(**r['control']['database']) as c:
