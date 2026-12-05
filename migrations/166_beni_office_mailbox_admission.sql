@@ -44,11 +44,12 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
 $$;
 REVOKE ALL ON FUNCTION public.beni_office_mailbox_connection_scope(uuid) FROM PUBLIC,anon,authenticated,service_role,beni_office_control,beni_office_worker;
 GRANT EXECUTE ON FUNCTION public.beni_office_mailbox_connection_scope(uuid) TO beni_office_store;
-GRANT SELECT,UPDATE(lease_owner,lease_until,version) ON public.beni_mailbox_connections TO beni_office_store;
+GRANT SELECT,UPDATE(lease_owner,lease_until,version),REFERENCES(id) ON public.beni_mailbox_connections TO beni_office_store;
 CREATE POLICY beni_office_mailbox_scoped_connections ON public.beni_mailbox_connections FOR SELECT TO beni_office_store
  USING(public.beni_office_mailbox_connection_scope(user_id));
 CREATE POLICY beni_office_mailbox_scoped_connection_lease ON public.beni_mailbox_connections FOR UPDATE TO beni_office_store
  USING(public.beni_office_mailbox_connection_scope(user_id)) WITH CHECK(public.beni_office_mailbox_connection_scope(user_id));
+SET LOCAL ROLE beni_office_store;
 CREATE TABLE public.beni_office_mailbox_grants(
  id uuid PRIMARY KEY REFERENCES public.beni_processing_sources(id),
  instance_id uuid NOT NULL REFERENCES public.beni_office_instances(id),
@@ -302,6 +303,7 @@ $$;
 ALTER FUNCTION public.beni_office_mailbox_path_allowed(text) OWNER TO beni_office_store;
 REVOKE ALL ON FUNCTION public.beni_office_mailbox_path_allowed(text) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.beni_office_mailbox_path_allowed(text) TO beni_office_control,beni_office_worker;
+RESET ROLE;
 CREATE POLICY beni_office_mailbox_storage_read ON storage.objects AS RESTRICTIVE FOR SELECT TO beni_office_control,beni_office_worker
  USING(public.beni_office_mailbox_path_allowed(name));
 CREATE POLICY beni_office_mailbox_storage_insert ON storage.objects AS RESTRICTIVE FOR INSERT TO beni_office_control
@@ -316,6 +318,7 @@ END $$;
 -- Existing queue owner/lease/reap/UNKNOWN semantics retained; only claim's
 -- explicit S04 opt-in and content-free source-kind result are additive.
 DO $$ BEGIN IF (SELECT md5(prosrc) FROM pg_proc WHERE oid='public.beni_office_queue(text,jsonb)'::regprocedure)<>'a0d158b6ae83f694526ab725e4b072d0' THEN RAISE EXCEPTION 'OFFICE_MAILBOX_QUEUE_PREDECESSOR'; END IF; END $$;
+SET LOCAL ROLE beni_office_store;
 CREATE OR REPLACE FUNCTION public.beni_office_queue(action text,a jsonb) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE inst uuid; kind text; source public.beni_processing_sources; m public.beni_processing_mandates;
  job public.intake_jobs; amount int=0; duration int; next_attempt int;
@@ -402,6 +405,7 @@ BEGIN
  RAISE EXCEPTION 'OFFICE_QUEUE_OPERATION_DENIED' USING ERRCODE='42501';
 END $$;
 
+RESET ROLE;
 REVOKE CREATE ON SCHEMA public FROM beni_office_store;
 DO $$ BEGIN
  IF NOT current_setting('vindex.s04_store_member_before')::boolean THEN REVOKE beni_office_store FROM postgres; END IF;
