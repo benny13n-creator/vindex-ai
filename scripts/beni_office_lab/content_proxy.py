@@ -8,7 +8,7 @@ from scripts.beni_office_lab.isolation_observer import content_observation
 
 
 @contextmanager
-def witness(target='http://api-gw:8000',drop_attempt_settle=False,claim_barrier=None,credential_override=None,foreign_markers=()):
+def witness(target='http://api-gw:8000',drop_attempt_settle=False,claim_barrier=None,credential_override=None,foreign_markers=(),response_gate=None):
     counts=Counter();lock=Lock()
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):pass
@@ -29,6 +29,18 @@ def witness(target='http://api-gw:8000',drop_attempt_settle=False,claim_barrier=
                 headers={k:v for k,v in headers.items() if k.lower()!='authorization'}
                 headers['Authorization']='Bearer '+credential_override['token']
             r=httpx.request(self.command,target+self.path,headers=headers,content=body,timeout=15)
+            # S03 test transport barrier: upstream has returned after a real
+            # committed RPC. Independent DB reads run before this response is
+            # released/dropped. No production/application implementation hook.
+            if response_gate and r.status_code == 200:
+                import json
+                request=json.loads(body or b'{}')
+                if self.path == response_gate.get('path') and request.get('action') == response_gate.get('action') and request.get('a',{}).get('source_id') == response_gate.get('source_id'):
+                    response_gate['entered'].set()
+                    if not response_gate['release'].wait(40):self.close_connection=True;return
+                    if response_gate.get('drop'):
+                        import socket
+                        self.close_connection=True;self.connection.shutdown(socket.SHUT_RDWR);return
             if credential_override and credential_override.get('active'):
                 credential_override.setdefault('observed_status',[]).append(r.status_code)
             if self.path.startswith('/rest/v1/rpc/beni_office_attempt') and r.status_code==200:

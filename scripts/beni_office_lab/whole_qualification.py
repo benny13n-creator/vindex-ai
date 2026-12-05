@@ -24,7 +24,7 @@ from scripts.beni_office_lab.ipc import readline
 from scripts.beni_office_lab.resource_service import jwt_key
 
 
-def qualify(c,db,rows,sessions,anon,secret,admin_key):
+def qualify(c,db,rows,sessions,anon,secret,admin_key,*,s03=False):
     children=[];keys={label:secrets.token_bytes(32) for label in rows};proof={};fixtures={};manifests={label:{} for label in rows}
     credits=c.execute('SELECT user_id,credits_remaining FROM user_credits ORDER BY user_id').fetchall()
     profiles=c.execute('SELECT id FROM profiles ORDER BY id').fetchall()
@@ -43,10 +43,13 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
         for name in ('positive','new_delivery'):fixture(label,name)
     for name in ('revoke','unavailable'):fixture('A',name)
     fixture('A','excluded',rows['A']['second_matter_id'])
+    if s03:
+        for name in ('commit_lost','finish_lost','partial','claim_crash','terminal'):fixture('A',name)
     assert fixtures['A/positive']['data']['content_sha256']==fixtures['A/new_delivery']['data']['content_sha256']
     assert fixtures['A/positive']['data']['event_id']!=fixtures['A/new_delivery']['data']['event_id']
     try:
         with TemporaryDirectory(prefix='s02-whole-',dir='/tmp') as temp,ExitStack() as stack:
+            gates={label:{} for label in rows}
             origins={};counters={};models={};received={};settings={};urls={};observed={label:{'foreign_job_changes':0,'api_foreign_bytes':0,'decrypt_foreign_bytes':0,'ocr_foreign_bytes':0,'receipt_replay_duplicates':0,'restart_resends':0} for label in rows};completed={label:set() for label in rows}
             def foreign_markers(label):
                 other='B' if label=='A' else 'A'
@@ -59,7 +62,7 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
                 changes=row_changes(before,job_state('B' if label=='A' else 'A'));observed[label]['foreign_job_changes']+=changes
                 assert changes==0,'FOREIGN_JOB_CHANGED'
             for label,row in rows.items():
-                origins[label],counters[label],_=stack.enter_context(witness(foreign_markers=foreign_markers(label)))
+                origins[label],counters[label],_=stack.enter_context(witness(foreign_markers=foreign_markers(label),response_gate=gates[label]))
                 models[label],received[label],settings[label]=stack.enter_context(model_witness())
                 urls[label]=stack.enter_context(api(temp,row,origins[label],anon,secret,keys[label],manifests[label],models[label]))
             def request(label,method,path,body=None,user=None,params=None):
@@ -89,13 +92,13 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
                 for _ in range(2):
                     r=request(label,'POST','/api/beni/office/mandates/'+f['request_id']+'/prepare',f['body'])
                     assert r.status_code==200 and r.json()['accepted'],'WHOLE_PREPARE_HTTP_'+str(r.status_code)
-            def worker(label,loop=False):
+            def worker(label,loop=False,**overrides):
                 row=rows[label];cfg={'url':origins[label],'anon':anon,'token':jwt_key(secret,row['worker']['role']),
                     'instance_id':row['instance_id'],'office_id':row['office_id'],'field_key':base64.urlsafe_b64encode(keys[label]).decode(),
                     'barrier':'positive','expected_excerpt':'P 1234/2026','complete':True,'model_base':models[label],
                     'foreign_markers':[base64.b64encode(m).decode() for m in foreign_markers(label)],
                     'foreign_text_marker':'271828' if label=='A' else '314159',
-                    **({'run_loop':True,'observe_ticks':True} if loop else {})}
+                    **({'run_loop':True,'observe_ticks':True} if loop else {}),**overrides}
                 path=Path(temp)/(str(uuid4())+'.json');path.write_text(json.dumps(cfg));path.chmod(0o600)
                 log=open(Path(temp)/(str(uuid4())+'.log'),'w+')
                 env={k:os.environ[k] for k in ('PATH','PYTHONPATH','PYTHONUNBUFFERED','TIKTOKEN_CACHE_DIR') if k in os.environ}
@@ -126,6 +129,9 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
                 assert c.execute('SELECT count(*) FROM intake_processing_outcomes WHERE intake_job_id=%s',(f['data']['source_id'],)).fetchone()[0]==1
                 completed[label].add(f['data']['source_id'])
                 return value
+            if s03:
+                from scripts.beni_office_lab.s03_qualification import exercise
+                return exercise(c,rows,fixtures,manifests,request,read,receive,prepare,worker,done,success,received,settings,gates)
             # No receipt, read or processor activity for the restricted member.
             excluded=fixtures['A/excluded'];before=counters['A']()
             r=request('A','POST','/api/beni/office/sources/'+excluded['ref']+'/receive')

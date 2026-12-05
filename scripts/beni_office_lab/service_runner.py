@@ -68,10 +68,10 @@ def run():
         for name in ('156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql','160_beni_office_intake_queue.sql','161_beni_office_worker_reads.sql','162_beni_office_intake_results.sql','163_beni_office_transfer_outcomes.sql','164_beni_office_result_readback.sql','165_beni_office_delegation_provenance.sql'):
             data=(ROOT/'migrations'/name).read_bytes();schema_sql(s,name,data.decode())
             lab.save('s02-'+name+'.json',{'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)})
-        result=lab.compose(s,'run','--rm','--no-deps','app','python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=720)
+        result=lab.compose(s,'run','--rm','--no-deps','app',*(['env','VINDEX_S03_QUALIFICATION=1'] if os.environ.get('R13_S03')=='1' else []),'python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=720)
         # Export only prefixed, content-free structured outcomes.
         for line in result.stdout.splitlines():
-            if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ','S02_PHASE_RESULT ','S02_API_START_FAILURE ','S02_API_CONTROL_DIAGNOSTIC ')):print(line,flush=True)
+            if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ','S02_PHASE_RESULT ','S02_API_START_FAILURE ','S02_API_CONTROL_DIAGNOSTIC ','S03_PHASE_RESULT ')):print(line,flush=True)
         assert result.returncode==0,'S02_SERVICE_ACCEPTANCE_FAILED'
         # Inspect only owned synthetic services. Never publish raw service
         # logs (they may contain setup metadata). A zero application log is

@@ -2,7 +2,7 @@
 
 Koordinator ažurira ovaj registar posle proverenog zadatka ili promene izdanja. [Plan svih sprintova](BENI_PLAN_IMPLEMENTACIJE_2026-12-04.md) · [Mandat osnivača](https://github.com/benny13n-creator/vindex-ai/pull/109) · [Izdanje S01](https://github.com/benny13n-creator/vindex-ai/pull/110) · [Nalog za S02](BENI_S02_CODEX.md)
 
-**Presek 5. decembra 2026.** Sprint 01 razvojno je završen, pregledan, spojen i objavljen. Bojanovo korisničko prihvatanje je otvoreno. Sprint 02 je razvojno verifikovan i predat u PR111 (12/12), a 03–16 čekaju. Produkcijski je izdat1 od16 sprintova; S02 još čeka review i zasebnu release odluku. Razvojna predaja nije produkciono zatvaranje ili pilot GO.
+**Presek 5. decembra 2026.** Sprint 01 razvojno je završen, pregledan, spojen i objavljen. Bojanovo korisničko prihvatanje je otvoreno. Sprint 02 je razvojno verifikovan i predat u PR111 (12/12 i 4/4 korekcije). Priprema Sprinta 03 počela je na odvojenoj lokalnoj grani; 04–16 čekaju. Produkcijski je izdat1 od16 sprintova; S02 još čeka review i zasebnu release odluku. Razvojna predaja nije produkciono zatvaranje ili pilot GO.
 
 **Odobrena odluka od 5. decembra.** Upravljani oblak sa zasebnom instancom i identitetom Benija za svaku kancelariju. Lokalna instalacija nije redovan proizvod. Izbor modela je potvrđen. Izolacija cloud infrastrukture i prihvatanje stvarnih podataka još čekaju dokaz. [Kanonska odluka](BENI_PLAN_IMPLEMENTACIJE_2026-12-04.md#odluka-osnivača-o-oblaku-od-5-decembra-2026) · [Draft PR za S02](https://github.com/benny13n-creator/vindex-ai/pull/111)
 
@@ -12,7 +12,7 @@ Koordinator ažurira ovaj registar posle proverenog zadatka ili promene izdanja.
 | --- | --- | --- | --- |
 | 01 | Izvor i odluka advokata | OBJAVLJEN | 12/12 zadataka, 12/12 primenljivih CI poslova, pregledan `f6055bd`. Produkcija služi `5a4c484`. Korisničko prihvatanje ostaje otvoreno. |
 | 02 | Dozvole i režim poverljivosti | VERIFIKOVAN KANDIDAT | Istorijskih 12/12 razvojnih zadataka; 4/4 korekcije i 12/12 primenljivih CI poslova na 8ce06ff. Produkcija NOT_VERIFIED; Draft PR111 čeka tačnu odluku. |
-| 03 | Trajni interni posao | ČEKA | Ponovljeni događaj i oporavak sa jednim ishodom |
+| 03 | Trajni interni posao | PRIPREMA ZAPOČETA | Lokalna grana `codex/beni-office-sprint-03` polazi od S02 `f4b5114`; zavisi od još nespojenog PR111. Cilj: ponovljeni događaj i oporavak sa jednim ishodom. Još nema prihvaćenog razvojnog zadatka S03. |
 | 04 | Dozvoljeni mejl i prilog | ČEKA | Posao, predmet ili razlog izdvajanja za svaki ulaz |
 | 05 | Obaveštavanje i prekid prijema | ČEKA | Isporuka i otvaranje pravog posla na zatvorenom telefonu |
 | 06 | Prvi celovit sintetički predmet | ČEKA | Od prijema do osporavanja i nove revizije |
@@ -26,6 +26,14 @@ Koordinator ažurira ovaj registar posle proverenog zadatka ili promene izdanja.
 | 14 | Druga kancelarija | ČEKA | Odvojeni predmeti, uređaji, podaci i rezultati |
 | 15 | Kvarovi, obnova i cena | ČEKA | Usklađivanje evidencija posle obnove pod opterećenjem |
 | 16 | Kvalifikovano izdanje | ČEKA | Obuka, prihvatanje, podrška i odluka za popisani obim |
+
+### Prelaz iz S02 u S03
+
+Osnivačev nalog od 5. decembra dopušta prelaz na S03 po završetku implementacije S02. Na završnom S02 HEAD-u `f4b5114fe732f0bdea232fe271391b3fcd4f3e0b` uspešni su Test Suite `47517951447`, Production Runtime Parity `47517951498`, S02 target backend `47517951481` i Security `47517951430`; preskočeni nepovezani workflow-i nisu PASS. Programska kvalifikacija i sačuvani nalazi ostaju uz S02, bez novih testova radi ovog dokumentacionog prelaza.
+
+S03 je zaseban lokalni worktree iz tog kandidata, uz main osnovicu `5a4c484c53e1ee1a30b50391161e32426ef4e26c`. Nije samostalno izdanje bez S02 zavisnosti. Novi trošak ostaje ograničen na **0 USD**; razvoj i eventualna kvalifikacija koriste sintetičke podatke i postojeće izolovano okruženje. Nema produkcionog SQL-a, aktivacije, merge-a ili deploy-a ovim prelazom.
+
+Početno čitanje potvrđuje postojeći trajni `OfficeQueue`, `OfficeAttempt`, ograđeni upis u `office_results` i zaseban `workers/office_intake.py`. To se ponovo koristi, bez drugog reda ili assistant engine-a. Konkretan slučaj za proveru: `task_continuation.handle` prvo sačuva PROCESSING pripremu, pa registruje procesni `BackgroundTasks` callback. Prekid između tih koraka ne sme biti proglašen pokrivenim samo zato što Office intake ima trajan red. Ovo je nalaz iz čitanja, **ne izvršen crash dokaz**. S03 prvo precizira vezu događaj–posao–rezultat i relevantne granice oporavka, a zatim dokazuje preostalu deltu. Nema prihvaćenih S03 implementacionih stavki na osnovu ove pripreme.
 
 ## Sprint 01 — izvor i odluka
 
@@ -419,3 +427,39 @@ Pre proizvodnog GO ostaje jedan objedinjeni skup odluka: (1) odobreni M12/prefix
 Sopstveni runtime/temp je ispražnjen i uklonjen; native PG i CI Docker cleanup su prošli. Evidence, WIP, tuđi worktree-ovi i S14 Temp su očuvani. Produkcioni upiti/promene, novi resursi/troškovi i stvarni provider pozivi: 0. Prihvaćeni Voice/avatar i N07/mailbox/PR100/billing ostaju van izmene.
 
 **S02_CORRECTIONS_VERIFIED_LAB — PR111 DRAFT / NOT_MERGED / NOT_DEPLOYED.** S03/Gmail, N07, R13.4, N12, S5, P i beta GO nisu zatvoreni ovim paketom.
+
+
+## Sprint 03 — trajni interni posao (razvoj, izolovani sintetički obim)
+
+Osnovica je S02 f4b5114 / tree 479db3701d15fda9214b212e527c2621a1e96e7f, main 5a4c484. Remote reference ponovo očitane preko GitHub konektora 5.12.2026: nema novijeg main/S02 ili udaljene S03 grane. Postojeći S03 worktree i njegova nekomitovana priprema registra su sačuvani. Mandat PR109/22f0a98 ostaje zasebna referenca, nije tiho mergeovan.
+
+### S03-01 — PASS, mapa odabrane putanje i granice
+
+Odabrani proizvod je interni Smart Intake dokument za pregled, ne C/E/K pravni nacrt. Efektivne definicije: office_mandates.receive → OfficeQueue.receive → SQL164 beni_office_receive (source/job atomski), issue → SQL156/158 mandat, prepare → SQL160 admit (jednokratna ljudska dozvola obrade), workers.office_intake → IntakeWorker._tick_office → SQL160 claim/reap → OfficeSource/SQL159 operation → OfficeAttempt/SQL163 → SQL162 document/entities/review/outcome → zasebni SQL160 finish → redovan autentifikovani GET result/SQL164. SQL165 čuva aktuelno poreklo delegacije. Jedini vlasnik izvršenja je OfficeQueue lease; BackgroundTasks, autonomy agenti i Event Bus ne učestvuju u ovom toku. Posle prepare nema korisničkog ponovnog pokretanja pri restartu.
+
+Granice: prijem/source/job je jedna transakcija; svaki document/entities/review/outcome RPC ima svoju; outcome/source-result link je atomski, ali finish je naredna transakcija. Reap koristi DB sat, trajne attempts/backoff i generation fencing. Provider IN_FLIGHT/UNKNOWN ostaje bez automatskog resenda. Korisnički ready zahteva završni status i sačuvan rezultat. Ručne korekcije/razrešen review sprečavaju delete_partial kroz SQL162.
+
+Otvorena C/E/K beleška prati shared/task_continuation.py → staging PROCESSING → procesni BackgroundTasks → routers/multi_agent.py i relevantne writer-e; to nije Office intake niti dokaz njegovog oporavka. C/E/K pravni rezultat, Case Actions jedini pisac i NS007/services/autonomy lifecycle nisu prošireni ovim S03 dokazom. Ne zatvaraju se implicitno. Beni ne postaje novi izvršilac.
+
+Komanda na neizmenjenom programu: python -m pytest -q tests/test_office_worker.py tests/test_office_attempt.py tests/test_intake_e2e_restart.py → 11 PASS (2.59s). Lokalni Docker nije raspoloživ; stvarni Auth/PG/Storage procesni dokaz ide kroz postojeći odobreni izolovani CI launcher, uz eksplicitnu S03 granu i nove čvorove. To nije trenutni BLOCKED cele implementacije niti tvrdnja da je LAB već izvršen.
+
+### S03-02 — očekivanja zamrznuta, pozitivni backend dokaz PENDING
+
+Nezavisan popis scripts/beni_office_lab/s03_manifest.json prethodi promeni programa: četiri prihvaćena događaja, tri različita rezultata i jedan terminalni neuspeh; konflikt starog A/E1 i nedozvoljeni A/TEST-02 nisu prihvaćeni poslovi. Test usaglašava identitete, ne samo zbirove. Pozitivni API tok i samoprovera namerno izostavljenog/dupliranog rezultata moraju biti izvršeni pre PASS.
+
+| Korak | Trenutni status | Dokaz / preostalo |
+|---|---|---|
+| 01 | PASS | Mapa efektivnog ugovora i 11 brzih regresija iznad. |
+| 02 | IN_PROGRESS | Zamrznut nezavisan popis; pozitivan stvarni API i oracle self-test slede. |
+| 03 | NOT_RUN | Neizmenjeni program: commit pre izgubljene potvrde, nezavisno čitanje i prekid. |
+| 04 | NOT_RUN | Prijem/prepare rollback i restart. |
+| 05 | NOT_RUN | Deduplikacija događaja/konflikt. |
+| 06 | NOT_RUN | Dva procesa iste instance. |
+| 07 | NOT_RUN | Prekid posle claim-a i delimični upis. |
+| 08 | NOT_RUN | Centralni poslovni commit i izgubljen finish odgovor. |
+| 09 | NOT_RUN | Istek/generacija i opoziv. |
+| 10 | NOT_RUN | Ograničen retry, terminalni i nepoznat ishod. |
+| 11 | NOT_RUN | Celovit redovni korisnički put i izolacija. |
+| 12 | NOT_RUN | Završna delta i CI. |
+
+S03 početni dokazni kandidat menja samo LAB/harness, nezavisan popis i registar. Runtime shared/intake_worker i migracije su neizmenjeni. Oracle self-test i brze regresije: 12 PASS (2.85s), git diff --check PASS. Prvi S03 CI izvodi redom pozitivni korak 02 pa transportnu commit probu 03; očekivani RED je eksplicitni zapis, ne zatvaranje S03. Draft PR se slaže na S02 granu da diff prikaže samo S03.

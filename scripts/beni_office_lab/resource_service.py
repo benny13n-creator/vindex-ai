@@ -119,6 +119,10 @@ def run():
     print('S02_PHASE_RESULT '+json.dumps(delegation),flush=True)
     from shared.office_mandates import OfficeMandates
     for row in rows.values():OfficeMandates(PgRpc(row['control']['database'])).revoke(row['initial_mandate']['id'],1)
+    if os.environ.get('VINDEX_S03_QUALIFICATION')=='1':
+        from scripts.beni_office_lab.whole_qualification import qualify as qualify_s03
+        with psycopg.connect(**db,autocommit=True) as c:
+            return qualify_s03(c,db,rows,sessions,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key,s03=True)
     from scripts.beni_office_lab.control_qualification import qualify
     with psycopg.connect(**db,autocommit=True) as c:controls=qualify(c,rows,sessions,anon,os.environ['SUPABASE_JWT_SECRET'])
     print('S02_PHASE_RESULT '+json.dumps(controls),flush=True)

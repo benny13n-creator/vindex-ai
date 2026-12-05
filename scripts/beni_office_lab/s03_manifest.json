@@ -1,0 +1,46 @@
+{
+  "base": "f4b5114fe732f0bdea232fe271391b3fcd4f3e0b",
+  "new_spend": 0,
+  "accepted": [
+    {
+      "event": "A/E1",
+      "matter": "A/TEST-01",
+      "content": "A/original-v1",
+      "expected": "review",
+      "result": "A/R1"
+    },
+    {
+      "event": "A/E2",
+      "matter": "A/TEST-01",
+      "content": "A/original-v1",
+      "expected": "review",
+      "result": "A/R2"
+    },
+    {
+      "event": "B/E1",
+      "matter": "B/TEST-01",
+      "content": "B/original-v1",
+      "expected": "review",
+      "result": "B/R1"
+    },
+    {
+      "event": "A/E3",
+      "matter": "A/TEST-01",
+      "content": "A/failure-v1",
+      "expected": "failed",
+      "result": null
+    }
+  ],
+  "rejected": [
+    {
+      "event": "A/E1",
+      "content": "changed-v1",
+      "expected": "conflict"
+    },
+    {
+      "event": "A/excluded",
+      "matter": "A/TEST-02",
+      "expected": "denied"
+    }
+  ]
+}
