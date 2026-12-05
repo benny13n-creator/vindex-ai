@@ -38,7 +38,7 @@ def qualify(runtime,evidence):
         baseline(c);details.append(catalog(c));profiles.append(fingerprint(details[-1]))
         for item in files:
             c.execute(item['sql']);details.append(catalog(c));profiles.append(fingerprint(details[-1]))
-        assert len(set(profiles))==10,'RELEASE_PROFILE_COLLISION'
+        assert len(set(profiles))==len(files)+1,'RELEASE_PROFILE_COLLISION'
         version=c.execute('SELECT version()').fetchone()[0]
     (evidence/'catalog-reference-private.json').write_text(json.dumps(details,default=str,indent=2),encoding='utf-8')
     applied=[];proof={};old_records=None
@@ -61,9 +61,9 @@ def qualify(runtime,evidence):
         with psycopg.connect(**db,autocommit=True) as fresh:
             assert position(fresh,profiles)==6
             proof['commit_response_lost']='NEW_SESSION_PREFIX_6_NO_REAPPLY'
-            for _ in range(3):applied.append(apply_next(fresh,profiles)['applied'])
+            for _ in range(len(files)-6):applied.append(apply_next(fresh,profiles)['applied'])
             assert apply_next(fresh,profiles)=={'state':'ALREADY_COMPLETE','applied':None}
-            assert position(fresh,profiles)==9
+            assert position(fresh,profiles)==len(files)
             assert fresh.execute('SELECT id,uploaded_by,predmet_id,status,attempts,content_sha256 FROM intake_jobs ORDER BY id').fetchall()==old_records
             proof['legacy_data']='UNCHANGED'
             # Existing ordinary queue still finds its ordinary job after all

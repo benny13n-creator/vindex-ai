@@ -105,6 +105,18 @@ def run():
             'worker_environment':'one role token + anon API key; no setup/service key/signing secret/other office key',
             'cloud_configuration':'NOT_VERIFIED','fixture':'synthetic','historical_R13_4':'NOT_CLAIMED'}
     print('S02_PHASE_RESULT '+json.dumps(resources),flush=True)
+    from scripts.beni_office_lab.delegation_qualification import qualify as qualify_delegation
+    from scripts.beni_office_lab.isolation_observer import content_observation,denied_observation
+    def delegation_storage(row,allowed):
+        response=httpx.get(base+'/storage/v1/object/intake-dokumenti/'+row['path'],headers={
+            'apikey':anon,'Authorization':'Bearer '+jwt_key(os.environ['SUPABASE_JWT_SECRET'],row['worker']['role'])},timeout=15)
+        if allowed:
+            assert response.status_code==200 and response.content==row['content'],'DELEGATE_STORAGE_POSITIVE'
+            measured=content_observation(response.content,[row['content']])
+        else:measured=denied_observation(response.status_code,response.content,[row['content']])
+        return {'storage_status':response.status_code,'http_response_bytes':measured['response_bytes'],'source_marker_bytes':measured['foreign_content_bytes']}
+    with psycopg.connect(**db,autocommit=True) as c:delegation=qualify_delegation(c,rows,delegation_storage)
+    print('S02_PHASE_RESULT '+json.dumps(delegation),flush=True)
     from shared.office_mandates import OfficeMandates
     for row in rows.values():OfficeMandates(PgRpc(row['control']['database'])).revoke(row['initial_mandate']['id'],1)
     from scripts.beni_office_lab.control_qualification import qualify
