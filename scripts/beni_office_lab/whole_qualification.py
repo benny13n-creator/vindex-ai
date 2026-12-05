@@ -131,7 +131,7 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key,*,s03=False):
                 return value
             if s03:
                 from scripts.beni_office_lab.s03_qualification import exercise
-                return exercise(c,rows,fixtures,manifests,request,read,receive,prepare,worker,done,success,received,settings,gates)
+                return exercise(c,db,rows,fixtures,manifests,request,read,receive,prepare,worker,done,success,received,settings,gates)
             # No receipt, read or processor activity for the restricted member.
             excluded=fixtures['A/excluded'];before=counters['A']()
             r=request('A','POST','/api/beni/office/sources/'+excluded['ref']+'/receive')

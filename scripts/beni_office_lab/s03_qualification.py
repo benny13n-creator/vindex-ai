@@ -14,7 +14,7 @@ def reconcile(expected, observed):
         assert observed[key]==want, 'S03_RESULT_IDENTITY_MISMATCH'
 
 
-def exercise(c,rows,fixtures,manifests,request,read,receive,prepare,worker,done,success,received,settings,gates):
+def exercise(c,db_config,rows,fixtures,manifests,request,read,receive,prepare,worker,done,success,received,settings,gates):
     expected_manifest=json.loads(Path(__file__).with_name('s03_manifest.json').read_text())
     assert len(expected_manifest['accepted'])==4 and len(expected_manifest['rejected'])==2
     accepted={};seen={};expected={};proof={}
@@ -24,7 +24,7 @@ def exercise(c,rows,fixtures,manifests,request,read,receive,prepare,worker,done,
     def tick(p):p.stdin.write('{"tick":true}\n');p.stdin.flush()
     def db(f):
         # This is a fresh independent connection, not the worker RPC session.
-        with psycopg.connect(c.info.dsn,autocommit=True) as observer:
+        with psycopg.connect(**db_config,autocommit=True) as observer:
             return observer.execute("SELECT j.status,s.lease_revision,s.lease_until,clock_timestamp(),s.result_document_id,s.result_outcome_id,(SELECT count(*) FROM intake_documents WHERE intake_job_id=j.id),(SELECT count(*) FROM intake_processing_outcomes WHERE intake_job_id=j.id) FROM intake_jobs j JOIN beni_processing_sources s ON s.id=j.id WHERE j.id=%s",(f['data']['source_id'],)).fetchone()
     # Step02: ordinary receive -> explicit mandate/prepare once -> actual
     # worker -> authenticated user GET, before testing crash boundaries.
