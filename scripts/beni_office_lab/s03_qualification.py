@@ -23,7 +23,21 @@ def exercise(c,db_config,rows,fixtures,manifests,request,read,receive,prepare,wo
     accepted={};seen={};expected={};proof={}
     baseline_credits=c.execute('SELECT user_id,credits_remaining FROM user_credits ORDER BY user_id').fetchall()
     baseline_profiles=c.execute('SELECT id FROM profiles ORDER BY id').fetchall()
+    physical_calls=lambda:sum(len(v) for v in received.values())
+    durable_attempts=lambda:c.execute('SELECT coalesce(sum(attempts),0) FROM intake_jobs WHERE beni_office_instance_id=ANY(%s::uuid[])',([r['instance_id'] for r in rows.values()],)).fetchone()[0]
+    previous_calls=physical_calls();previous_attempts=durable_attempts();started=0;previous_started=0
+    original_worker=worker
+    def worker(*args,**kwargs):
+        nonlocal started
+        process=original_worker(*args,**kwargs);started+=1;return process
     def emit(step,data):
+        nonlocal previous_calls,previous_attempts,previous_started
+        calls=physical_calls();attempts=durable_attempts()
+        data={**data,'measured_local_calls_since_previous_step':calls-previous_calls,
+            'measured_worker_processes_started':started-previous_started,
+            'durable_job_attempt_counter_change':attempts-previous_attempts,
+            'measurement_scope':'these Office instances, since previous phase; job counter is not a count of losing claim requests'}
+        previous_calls=calls;previous_attempts=attempts;previous_started=started
         proof[step]=data
         print('S03_PHASE_RESULT '+json.dumps({'step':step,**data}),flush=True)
     def tick(p):p.stdin.write('{"tick":true}\n');p.stdin.flush()
