@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import socket
+import secrets
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -44,13 +45,15 @@ def qualify(c,rows,sessions,anon,secret):
     for session in sessions.values():
         uid=session['user']['id']
         c.execute("INSERT INTO profiles(id,subscription_type) VALUES(%s,'enterprise') ON CONFLICT(id) DO UPDATE SET subscription_type='enterprise'",(uid,))
-    children=[];proof={}
+    children=[];proof={};field_keys=set()
     try:
         with TemporaryDirectory(prefix='s02-api-',dir='/tmp') as temp:
             for label,row in rows.items():
                 with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
                 env={k:os.environ[k] for k in ('PATH','PYTHONPATH','PYTHONUNBUFFERED','TIKTOKEN_CACHE_DIR') if k in os.environ}
+                field_key=secrets.token_hex(32);assert field_key not in field_keys;field_keys.add(field_key)
                 env.update(SUPABASE_URL=base,SUPABASE_ANON_KEY=anon,FOUNDER_EMAILS='not-a-test-user@example.invalid',
+                    FIELD_ENCRYPTION_KEY=field_key,
                     OPENAI_API_KEY='ci-disabled',PINECONE_API_KEY='ci-disabled',PINECONE_HOST='http://127.0.0.1:9',
                     VINDEX_BENI_OFFICE_ENABLED='1',VINDEX_BENI_OFFICE_KIND='control',
                     VINDEX_BENI_OFFICE_INSTANCE_ID=row['instance_id'],VINDEX_BENI_OFFICE_ID=row['office_id'],
@@ -142,4 +145,5 @@ def qualify(c,rows,sessions,anon,secret):
             log.close()
     return {'criterion':'S02-05','outcome':'PASS','auth':'actual GoTrue login; existing get_current_user and PermissionService',
             'api':'full api:app, scoped control identity, no broad credentials or global background loops',
-            'instances':proof,'cloud_configuration':'NOT_VERIFIED','cleanup':True}
+            'instances':proof,'distinct_instance_encryption_keys':len(field_keys),
+            'cloud_configuration':'NOT_VERIFIED','cleanup':True}
