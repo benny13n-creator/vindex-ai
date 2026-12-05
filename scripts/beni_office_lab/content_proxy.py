@@ -12,7 +12,7 @@ def witness(target='http://api-gw:8000',drop_attempt_settle=False):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):pass
         def forward(self):
-            if not self.path.startswith(('/rest/v1/','/storage/v1/object/intake-dokumenti/')):
+            if self.path!='/auth/v1/user' and not self.path.startswith(('/rest/v1/','/storage/v1/object/intake-dokumenti/')):
                 self.send_error(403);return
             size=int(self.headers.get('Content-Length','0'))
             if size>65536:self.send_error(413);return

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from fastapi import FastAPI
 
 
-@pytest.mark.parametrize('key',['text','classification','actor_id','office_id','destinations','endpoint','operations','expires_at'])
+@pytest.mark.parametrize('key',['text','classification','actor_id','office_id','destinations','endpoint','operations','expires_at','mime_type'])
 def test_client_cannot_supply_server_policy(key):
     base={k:str(uuid4()) for k in ('source_id','matter_id','request_id')}
     with pytest.raises(ValidationError):Issue(**base,**{key:'untrusted'})
@@ -48,3 +48,12 @@ def test_repository_failure_never_logs_error_payload(caplog,monkeypatch):
     assert response.status_code==503 and response.detail=='OFFICE_CONTROL_UNAVAILABLE'
     assert marker not in caplog.text
     assert 'type=RuntimeError code=UNAVAILABLE' in caplog.text
+
+
+def test_registered_mime_is_trusted_small_server_descriptor():
+    from routers.office_mandates import RegisteredSyntheticSource
+    data={k:str(uuid4()) for k in ('source_id','event_id','actor_id','matter_id')}
+    data.update(content_sha256='0'*64,storage_path='private/opaque',classification='SYNTHETIC')
+    assert RegisteredSyntheticSource(**data).mime_type=='text/plain'
+    assert RegisteredSyntheticSource(**data,mime_type='image/png').mime_type=='image/png'
+    with pytest.raises(ValidationError):RegisteredSyntheticSource(**data,mime_type='text/html')

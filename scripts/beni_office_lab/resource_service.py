@@ -130,7 +130,10 @@ def run():
     from scripts.beni_office_lab.transfer_boundary_qualification import qualify as qualify_transfer
     with psycopg.connect(**db,autocommit=True) as c:transfer=qualify_transfer(c,db,rows,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key)
     print('S02_PHASE_RESULT '+json.dumps(transfer),flush=True)
-    return {'criterion':'S02-04+05+06+07+08+09+10','outcome':'PASS','resources':resources,'controls':controls,'content':content,'queue':queue,'payload':payload,'model':model,'crash':crash,'transfer':transfer}
+    from scripts.beni_office_lab.whole_qualification import qualify as qualify_whole
+    with psycopg.connect(**db,autocommit=True) as c:whole=qualify_whole(c,db,rows,sessions,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key)
+    print('S02_PHASE_RESULT '+json.dumps(whole),flush=True)
+    return {'criterion':'S02-04+05+06+07+08+09+10+11','outcome':'PASS','resources':resources,'controls':controls,'content':content,'queue':queue,'payload':payload,'model':model,'crash':crash,'transfer':transfer,'whole':whole}
 
 
 if __name__=='__main__':

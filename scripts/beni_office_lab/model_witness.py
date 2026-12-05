@@ -31,6 +31,8 @@ def model_witness():
             if settings['mode']=='rejected':
                 data=json.dumps({'error':{'message':'LEAK_SENTINEL_PRIVATE_MODEL_OUTPUT','type':'rate_limit_error','code':'rate_limit'}}).encode()
                 self.send_response(429);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
+            if settings['mode']=='unavailable':
+                self.send_response(503);self.send_header('Content-Length','0');self.end_headers();return
             system=value['messages'][0]['content']
             if settings['mode']=='invalid':content={'document_type':'LEAK_SENTINEL_PRIVATE_MODEL_OUTPUT','confidence':.5}
             elif 'document_type' in system:content={'document_type':'other','confidence':.5}

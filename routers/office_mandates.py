@@ -39,6 +39,7 @@ class RegisteredSyntheticSource(BaseModel):
     content_sha256:str=Field(pattern=r'^[0-9a-f]{64}$')
     storage_path:str
     classification:Literal['SYNTHETIC']
+    mime_type:Literal['text/plain','image/png','application/pdf']='text/plain'
 
 
 def safe_failure(exc):
@@ -160,6 +161,18 @@ async def receive(reference_id:UUID,request:Request,response:Response,user=Depen
     await actor_context(request,user,instance,source.matter_id)
     try:return OfficeQueue(instance).receive(source.model_dump(mode='json'))
     except Exception as exc:raise safe_failure(exc) from None
+
+
+@sources_router.get('/{source_id}/result')
+async def result(source_id:UUID,matter_id:UUID,request:Request,response:Response,user=Depends(get_current_user)):
+    response.headers['Cache-Control']='no-store'
+    instance,_=await context(request,user,source_id,matter_id)
+    try:
+        row=instance.client.rpc('beni_office_user_result',{'a':{
+            'id':str(source_id),'actor_id':user['user_id'],'matter_id':str(matter_id)}}).execute().data
+    except Exception as exc:raise safe_failure(exc) from None
+    if not row:raise HTTPException(404,detail='OFFICE_SOURCE_UNAVAILABLE')
+    return row
 
 
 def install_routes(app):

@@ -23,8 +23,7 @@ from shared.office_instance import OfficeInstance
 from shared.office_queue import OfficeQueue
 
 
-def setup_source(c,row,label,key,origin,admin_key,extra_destinations=None,expiry_seconds=1800):
-    actor=row.get('member_id',row['actor_id']);jid=str(uuid4())
+def original(label,key):
     image=Image.new('RGB',(1600,450),'white');draw=ImageDraw.Draw(image)
     font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',48)
     excerpt='P 1234/2026'
@@ -32,6 +31,12 @@ def setup_source(c,row,label,key,origin,admin_key,extra_destinations=None,expiry
     draw.multiline_text((70,55),'SINTETICKI TEST '+label+' '+marker+'\n'+excerpt+'\nRok nije potvrdjen. Dokument nije poslat.',font=font,fill='black',spacing=30)
     memory=io.BytesIO();image.save(memory,format='PNG');plain=memory.getvalue()
     nonce=secrets.token_bytes(12);encrypted=base64.urlsafe_b64encode(nonce+AESGCM(key).encrypt(nonce,plain,None))
+    return plain,encrypted,excerpt
+
+
+def setup_source(c,row,label,key,origin,admin_key,extra_destinations=None,expiry_seconds=1800):
+    actor=row.get('member_id',row['actor_id']);jid=str(uuid4())
+    plain,encrypted,excerpt=original(label,key)
     path='beni-office/'+row['instance_id']+'/'+str(uuid4())
     c.execute("INSERT INTO intake_jobs(id,content_sha256,storage_path,uploaded_by,kancelarija_id,predmet_id,original_filename,mime_type) VALUES(%s,%s,%s,%s,%s,%s,%s,'image/png')",
         (jid,hashlib.sha256(plain).hexdigest(),path,actor,row['office_id'],row['matter_id'],'SYNTHETIC-'+label+'.png'))
