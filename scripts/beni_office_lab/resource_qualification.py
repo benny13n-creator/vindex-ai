@@ -26,7 +26,7 @@ def qualify(runtime):
         for schema,table in [('public','intake_jobs'),('storage','objects'),('storage','buckets')]:
             admin.execute(sql.SQL('ALTER TABLE {}.{} OWNER TO s02_schema_operator').format(sql.Identifier(schema),sql.Identifier(table)))
         with psycopg.connect(**{**db,'user':'s02_schema_operator','password':password},autocommit=True) as operator:
-            for name in ['156_beni_office_mandates.sql','157_beni_office_resources.sql']:
+            for name in ['156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql']:
                 operator.execute((ROOT/'migrations'/name).read_text(encoding='utf-8'))
             assert operator.execute("SELECT rolsuper FROM pg_roles WHERE rolname=current_user").fetchone()[0] is False
             # PG17 retains creator ADMIN OPTION independently of runtime
@@ -40,6 +40,15 @@ def qualify(runtime):
         controls={o:PgRpc(r['control']['database']) for o,r in rows.items()}
         workers={o:PgRpc(r['worker']['database']) for o,r in rows.items()}
         for o,r in rows.items():register_and_issue(controls[o],r,r.get('member_id'))
+        for o,r in rows.items():
+            args=json.dumps({'id':r['job_id'],'matter_id':r['matter_id'],'actor_id':r.get('member_id',r['actor_id'])})
+            with psycopg.connect(**r['control']['database']) as c:
+                summary=c.execute('SELECT beni_office_source_control(%s::jsonb)',(args,)).fetchone()[0]
+                assert summary['classification']=='SYNTHETIC' and set(summary)=={'id','matter_id','actor_id','classification','purpose'}
+            with psycopg.connect(**r['worker']['database']) as c:
+                try:c.execute('SELECT beni_office_source_control(%s::jsonb)',(args,))
+                except psycopg.errors.InsufficientPrivilege:c.rollback()
+                else:raise AssertionError('Worker reached the source control interface')
         actor_assertions(workers,rows)
         for r in rows.values():admin.execute("INSERT INTO storage.objects(bucket_id,name) VALUES('intake-dokumenti',%s)",(r['path'],))
         admin.execute("INSERT INTO storage.objects(bucket_id,name) VALUES('intake-dokumenti',%s)",(rows['A']['second_path'],))

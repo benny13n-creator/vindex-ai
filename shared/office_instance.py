@@ -2,9 +2,41 @@
 from dataclasses import dataclass,field
 from uuid import UUID
 from urllib.parse import urlsplit
+from contextlib import contextmanager
+from contextvars import ContextVar
+import os
+from threading import Lock
 
 
 class OfficeDenied(RuntimeError):pass
+
+_runtime=None
+_runtime_lock=Lock()
+_metadata_client=ContextVar('beni_office_user_metadata_client',default=None)
+
+
+def runtime_instance():
+    global _runtime
+    if os.environ.get('VINDEX_BENI_OFFICE_ENABLED')!='1':
+        if _runtime is not None:raise OfficeDenied('OFFICE_DISABLED')
+        return None
+    with _runtime_lock:
+        if _runtime is None:
+            _runtime=configured_instance(os.environ,os.environ.get('VINDEX_BENI_OFFICE_KIND'))
+    return _runtime
+
+
+def scoped_client():
+    instance=runtime_instance()
+    return (_metadata_client.get() or instance.client) if instance else None
+
+
+@contextmanager
+def user_metadata_client(client):
+    """Normal authenticated RLS metadata reads, never a service-role override."""
+    token=_metadata_client.set(client)
+    try:yield
+    finally:_metadata_client.reset(token)
 
 
 def configured_instance(environment,kind,client_factory=None):

@@ -34,14 +34,14 @@ def run():
     assert os.environ['R13_CI_LAB']=='1' and os.environ['SUPABASE_URL']=='http://api-gw:8000'
     base=os.environ['SUPABASE_URL'];anon=os.environ['SUPABASE_ANON_KEY'];admin_key=os.environ['SUPABASE_SERVICE_KEY']
     db={'host':'db','dbname':'postgres','user':'postgres','password':os.environ['R13_LAB_DB_PASSWORD'],'connect_timeout':5}
-    users={};login_count=0
+    users={};sessions={};login_count=0
     for label in ('A','B','member'):
         email=secrets.token_hex(12)+'@example.invalid';password=secrets.token_urlsafe(24)+'Aa1!'
         r=httpx.post(base+'/auth/v1/admin/users',headers={'apikey':admin_key,'Authorization':'Bearer '+admin_key},json={'email':email,'password':password,'email_confirm':True},timeout=15)
         assert r.status_code in (200,201),'AUTH_SETUP_STATUS_'+str(r.status_code)
         uid=r.json()['id'];r=httpx.post(base+'/auth/v1/token?grant_type=password',headers={'apikey':anon},json={'email':email,'password':password},timeout=15)
         assert r.status_code==200 and r.json()['user']['id']==uid,'AUTH_LOGIN_FAILED'
-        users[label]=uid;login_count+=1
+        users[label]=uid;sessions[label]=r.json();login_count+=1
     with psycopg.connect(**db,autocommit=True) as c:
         rows=seed(c,db,users)
         for row in rows.values():
@@ -52,7 +52,7 @@ def run():
                 # https://supabase.com/docs/guides/storage/schema/custom-roles
                 c.execute(sql.SQL('GRANT {} TO authenticator').format(sql.Identifier(role)))
         for label,row in rows.items():
-            register_and_issue(PgRpc(row['control']['database']),row,row.get('member_id'))
+            row['initial_mandate']=register_and_issue(PgRpc(row['control']['database']),row,row.get('member_id'))
             r=httpx.post(base+'/storage/v1/object/intake-dokumenti/'+row['path'],headers={'apikey':admin_key,'Authorization':'Bearer '+admin_key,'Content-Type':'application/octet-stream'},content=row['content'],timeout=15)
             assert r.status_code in (200,201),'STORAGE_SETUP_STATUS_'+str(r.status_code)
         r=httpx.post(base+'/storage/v1/object/intake-dokumenti/'+rows['A']['second_path'],headers={'apikey':admin_key,'Authorization':'Bearer '+admin_key,'Content-Type':'application/octet-stream'},content=b'EXCLUDED SYNTHETIC TEST-02',timeout=15)
@@ -76,7 +76,7 @@ def run():
             for label,row in rows.items():
                 other=rows['B' if label=='A' else 'A']
                 def safe(r):
-                    return {**{k:v for k,v in r.items() if k not in ('content','control','worker')},'content_sha256':hashlib.sha256(r['content']).hexdigest()}
+                    return {**{k:v for k,v in r.items() if k not in ('content','control','worker','initial_mandate')},'content_sha256':hashlib.sha256(r['content']).hexdigest()}
                 config={'url':base,'anon':anon,'token':jwt_key(os.environ['SUPABASE_JWT_SECRET'],row['worker']['role']),
                         'instance_id':row['instance_id'],'office_id':row['office_id'],'row':safe(row),'other':safe(other)}
                 path=Path(temp)/(label+'.json');path.write_text(json.dumps(config));path.chmod(0o600)
@@ -96,10 +96,17 @@ def run():
         for _,p in children:
             if p.poll() is None:p.terminate()
             p.wait(timeout=10)
-    return {'criterion':'S02-04','outcome':'PASS','real_auth_logins':login_count,'simultaneous_scoped_processes':2,
+    resources={'criterion':'S02-04','outcome':'PASS','real_auth_logins':login_count,'simultaneous_scoped_processes':2,
             'services':['GoTrue','PostgreSQL','PostgREST','Storage HTTP'],'instances':proof,
             'worker_environment':'one role token + anon API key; no setup/service key/signing secret/other office key',
             'cloud_configuration':'NOT_VERIFIED','fixture':'synthetic','historical_R13_4':'NOT_CLAIMED'}
+    print('S02_PHASE_RESULT '+json.dumps(resources),flush=True)
+    from shared.office_mandates import OfficeMandates
+    for row in rows.values():OfficeMandates(PgRpc(row['control']['database'])).revoke(row['initial_mandate']['id'],1)
+    from scripts.beni_office_lab.control_qualification import qualify
+    with psycopg.connect(**db,autocommit=True) as c:controls=qualify(c,rows,sessions,anon,os.environ['SUPABASE_JWT_SECRET'])
+    print('S02_PHASE_RESULT '+json.dumps(controls),flush=True)
+    return {'criterion':'S02-04+05','outcome':'PASS','resources':resources,'controls':controls}
 
 
 if __name__=='__main__':

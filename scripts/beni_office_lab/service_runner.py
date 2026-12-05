@@ -39,14 +39,18 @@ def run():
     lab.save('source.json',{'execution_sha':os.environ['GITHUB_SHA'],'head_sha':os.environ['R13_HEAD_SHA'],
         'base_sha':os.environ['R13_BASE_SHA'],'suite':'S02 resources only',
         'bootstrap':[{'source':label,'sha256':hashlib.sha256(text.encode()).hexdigest()} for label,text in sources],
-        'release_files':['156_beni_office_mandates.sql','157_beni_office_resources.sql'],
+        'release_files':['156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql'],
         'new_spend':0,'historical_13_4':'NOT_CLAIMED','cloud_configuration':'NOT_VERIFIED'})
     upstream=lab.download()
     lab.run(['docker','pull','python:3.11-slim'],timeout=240)
     ref=json.loads(lab.run(['docker','image','inspect','python:3.11-slim']).stdout)[0]['RepoDigests'][0]
     dockerfile=lab.BASE/'Dockerfile.s02';text=(ROOT/'Dockerfile').read_text()
     pin=next(p for p in (ROOT/'requirements-dev.txt').read_text().splitlines() if p.startswith('psycopg[binary]=='))
-    dockerfile.write_text(text.replace('FROM python:3.11-slim\n','FROM '+ref+'\n',1)+"\nRUN pip install --no-cache-dir '"+pin+"'\n")
+    dockerfile.write_text(text.replace('FROM python:3.11-slim\n','FROM '+ref+'\n',1)+"\nRUN pip install --no-cache-dir '"+pin+"'\n"+
+        'ENV TIKTOKEN_CACHE_DIR=/opt/vindex-r13-tokenizer\n'+
+        'RUN python -c "import json,tiktoken; from tiktoken.load import read_file_cached; '+
+        "s=json.load(open('scripts/r13_ci_lab/sources.json'))['tokenizer']; "+
+        "read_file_cached(s['url'],s['sha256']); tiktoken.get_encoding(s['name'])"+'"\n')
     lab.run(['docker','build','-f',str(dockerfile),'-t',lab.app_tag(),'--label','vindex.r13.run='+os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT'],'.'],timeout=1200)
     s=lab.prepare(1,upstream)
     try:
@@ -61,13 +65,13 @@ def run():
             try:lab.sql(s,sql)
             except Exception:
                 lab.save('s02-bootstrap-source.json',{'source':label});raise
-        for name in ('156_beni_office_mandates.sql','157_beni_office_resources.sql'):
+        for name in ('156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql'):
             data=(ROOT/'migrations'/name).read_bytes();schema_sql(s,name,data.decode())
             lab.save('s02-'+name+'.json',{'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)})
         result=lab.compose(s,'run','--rm','--no-deps','app','python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=180)
         # Export only prefixed, content-free structured outcomes.
         for line in result.stdout.splitlines():
-            if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ')):print(line,flush=True)
+            if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ','S02_PHASE_RESULT ','S02_API_START_FAILURE ')):print(line,flush=True)
         assert result.returncode==0,'S02_SERVICE_ACCEPTANCE_FAILED'
     finally:
         assert lab.cleanup(s),'S02_OWNED_CLEANUP_FAILED'
