@@ -117,7 +117,10 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
             # No receipt, read or processor activity for the restricted member.
             excluded=fixtures['A/excluded'];before=counters['A']()
             r=request('A','POST','/api/beni/office/sources/'+excluded['ref']+'/receive')
-            assert r.status_code==404 and counters['A']()==before
+            after=counters['A']()
+            assert r.status_code==404,'EXCLUDED_MEMBER_HTTP'
+            assert {k:v for k,v in after.items() if k!='response_bytes'}=={k:v for k,v in before.items() if k!='response_bytes'},'EXCLUDED_MEMBER_CONTENT_ACTIVITY'
+            assert after['response_bytes']>=before['response_bytes'],'HTTP_OBSERVER_REGRESSED'
             assert c.execute('SELECT count(*) FROM intake_jobs WHERE id=%s',(excluded['data']['source_id'],)).fetchone()[0]==0
             active={label:receive(label,'positive') for label in rows}
             for label,f in active.items():

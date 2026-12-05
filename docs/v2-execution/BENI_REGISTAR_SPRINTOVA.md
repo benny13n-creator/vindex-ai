@@ -328,3 +328,6 @@ Istorijski c84e44c i d36b646 CI12/12 ostaju sacuvani, ali **pogođeno konacno pr
 | 4 Istek/novo izdavanje preko API-ja | OPEN_SUSPICION |503nije potvrden; potreban stvarni obicni authAPI. |
 
 Korekcija1 menja samo LAB merenje: stvarni original/marker u Storage403, svi statusi forwarding HTTP-a, normalni API odgovori i bodies model witness-a; posmatrani decrypt/OCR pozitivni uzorci imaju posebne markere. Tuđi job changes racunaju se iz punih pre/posle redova u jasno serijalizovanim prozorima (odbijeni foreign read i A-only nova dostava), ne pripisuju se proizvoljno tokom legitimnog konkurentnog A/B rada. HTTP denial, prazni DBredovi, job-state i content-markeri ostaju odvojeni dokazi, bez obecanja opsteg egress nadzora. Voice/avatar/N07/PR100/billing151–155 i produkcija nisu menjani.
+
+
+Korekcija1 servisni RED na3e19d95/run47509139448: nova velicina svihHTTP odgovora pravilno raste i tokom dozvoljene auth/metadata provere odbijenog prijema; stari equality assert svihcounter-a zato pada pre E2E-a. Nije content leak. Minimalna korekcija zadrzava nepromenjenost svih ranijih content/filename/read counter-a i novih foreign-marker counter-a; ukupnaHTTP velicina meri se odvojeno i ne izjednacava sa nedozvoljenim citanjem. Dodata stvarna loopback403 forwarding samoprovera, ukupno6unitPASS. Assertions o404 i nedostatku prijema/posla nisu uklonjene.
