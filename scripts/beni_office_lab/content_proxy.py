@@ -19,6 +19,10 @@ def witness(target='http://api-gw:8000',drop_attempt_settle=False,claim_barrier=
             if size>65536:self.send_error(413);return
             body=self.rfile.read(size) if size else None
             headers={k:v for k,v in self.headers.items() if k.lower() not in ('host','content-length','connection','accept-encoding')}
+            if response_gate and response_gate.get('claim_barrier') and self.path == '/rest/v1/rpc/beni_office_queue':
+                import json
+                if json.loads(body or b'{}').get('action') == 'claim':
+                    response_gate['claim_barrier'].wait(timeout=30)
             if claim_barrier is not None and self.path == '/rest/v1/rpc/beni_office_queue':
                 import json
                 if json.loads(body or b'{}').get('action') == 'claim':

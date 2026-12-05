@@ -127,7 +127,7 @@ async def main():
         return
     assert json.loads(sys.stdin.readline())=={'tick':True}
     worked=await worker._tick()
-    assert worked is True
+    assert worked is True or config.get('allow_idle')
     print(json.dumps({'outcome':'STAGE_OBSERVED','seen':seen,'job_failed':worker.jobs_failed,
         'jobs_processed':worker.jobs_processed,'controlled_pre_model_stop':not config.get('complete')}),flush=True)
 

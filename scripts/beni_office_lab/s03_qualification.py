@@ -2,7 +2,8 @@
 import copy
 import json
 from pathlib import Path
-from threading import Event
+from threading import Event,Barrier
+from concurrent.futures import ThreadPoolExecutor
 import psycopg
 from scripts.beni_office_lab.ipc import readline
 
@@ -69,4 +70,32 @@ def exercise(c,db_config,rows,fixtures,manifests,request,read,receive,prepare,wo
     passed=result['ready_for_review'] and result['document']['id']==str(committed[4]) and unchanged_calls
     emit('03',{'outcome':'PASS' if passed else 'RED','boundary':'actual outcome commit before HTTP response','independent_commit_visible':True,'pre_finish_not_ready':True,'state_after_lost_response':after[0],'fresh_process':True,'same_delivery_replayed':True,'same_document_retained':db(f)[4]==committed[4],'additional_processor_calls':len(received['A'])-before_calls,'required_recovery_pass':passed,'external_paid_calls':0})
     assert not passed,'S03_BASELINE_ALREADY_PASSES_REVIEW_EXPECTATION'
+    #04: durable receipt precedes processing permission, with no browser wakeup.
+    waiting=receive('A','claim_crash');assert db(waiting)[0]=='received'
+    for _ in range(2):
+        idle=worker('A',True);assert json.loads(readline(idle,20))=={'tick_finished':False};idle.kill();idle.wait(timeout=10)
+    assert db(waiting)[0]=='received' and db(waiting)[4] is None
+    assert not read('A',waiting).json()['ready_for_review']
+    emit('04',{'outcome':'PASS','durable_receipt_before_prepare':True,'repeated_restart_without_permission':'waiting','implicit_processing':False,'receipt_source_job_atomic_rpc':'SQL164','external_paid_calls':0})
+    #05: independent physical attempts retain the same authoritative event.
+    first=accepted['A/E1'];before=db(first)
+    alias=fixtures['A/alias'];path='/api/beni/office/sources/'+alias['ref']+'/receive'
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        responses=list(pool.map(lambda _:request('A','POST',path),range(2)))
+    assert all(r.status_code==200 and r.json()['source_id']==first['data']['source_id'] for r in responses)
+    conflict=fixtures['A/conflict'];r=request('A','POST','/api/beni/office/sources/'+conflict['ref']+'/receive');assert r.status_code==409
+    assert db(first)[4:]==before[4:]
+    excluded=fixtures['A/excluded'];r=request('A','POST','/api/beni/office/sources/'+excluded['ref']+'/receive');assert r.status_code==404
+    assert c.execute('SELECT count(*) FROM intake_jobs WHERE id=%s',(excluded['data']['source_id'],)).fetchone()[0]==0
+    assert accepted['A/E2']['data']['content_sha256']==first['data']['content_sha256'] and db(accepted['A/E2'])[4]!=db(first)[4]
+    emit('05',{'outcome':'PASS','parallel_delivery_attempts':2,'same_event_same_job':True,'different_event_same_bytes_different_result':True,'immutable_conflict':409,'restricted_matter':404,'original_preserved':True})
+    #06: both distinct processes reach a transport barrier BEFORE claim RPC.
+    prepare('A',waiting);gates['A']['claim_barrier']=Barrier(2)
+    contenders=[worker('A',allow_idle=True) for _ in range(2)]
+    for p in contenders:tick(p)
+    outcomes=[done(p) for p in contenders];gates['A'].clear()
+    assert sum(x['jobs_processed'] for x in outcomes)==1
+    assert sum(x['job_failed'] for x in outcomes)==0
+    value=success('A',waiting)
+    emit('06',{'outcome':'PASS','processes':2,'same_worker_role':True,'both_claims_barrier':True,'execution_winners':1,'documents':db(waiting)[6],'positive_control_result':bool(value['document'])})
     return {'criterion':'S03_BASELINE','outcome':'RED_PRESERVED','step02':'PASS','step03':'RED','remaining_steps':'NOT_RUN','production_actions':0,'external_paid_calls':0}

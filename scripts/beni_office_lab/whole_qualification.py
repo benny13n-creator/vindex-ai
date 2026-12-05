@@ -45,6 +45,11 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key,*,s03=False):
     fixture('A','excluded',rows['A']['second_matter_id'])
     if s03:
         for name in ('commit_lost','finish_lost','partial','claim_crash','terminal'):fixture('A',name)
+    if s03:
+        for kind in ('alias','conflict'):
+            f=fixtures['A/positive'];ref=str(uuid4());data=dict(f['data'])
+            if kind=='conflict':data['content_sha256']='f'*64
+            manifests['A'][ref]=data;fixtures['A/'+kind]={**f,'ref':ref,'data':data}
     assert fixtures['A/positive']['data']['content_sha256']==fixtures['A/new_delivery']['data']['content_sha256']
     assert fixtures['A/positive']['data']['event_id']!=fixtures['A/new_delivery']['data']['event_id']
     try:

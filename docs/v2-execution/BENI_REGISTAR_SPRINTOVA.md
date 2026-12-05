@@ -450,8 +450,8 @@ Nezavisan popis scripts/beni_office_lab/s03_manifest.json prethodi promeni progr
 | Korak | Trenutni status | Dokaz / preostalo |
 |---|---|---|
 | 01 | PASS | Mapa efektivnog ugovora i 11 brzih regresija iznad. |
-| 02 | IN_PROGRESS | Zamrznut nezavisan popis; pozitivan stvarni API i oracle self-test slede. |
-| 03 | NOT_RUN | Neizmenjeni program: commit pre izgubljene potvrde, nezavisno čitanje i prekid. |
+| 02 | PASS | Run47532622971: 4 događaja / 3 rezultata / 1 neuspeh; oracle odbija izostavljen/dupli rezultat. |
+| 03 | PASS_DIAGNOSIS_RED | Run47532622971: pravi commit vidljiv; lost response ostavlja failed i bez automatskog usaglašavanja. |
 | 04 | NOT_RUN | Prijem/prepare rollback i restart. |
 | 05 | NOT_RUN | Deduplikacija događaja/konflikt. |
 | 06 | NOT_RUN | Dva procesa iste instance. |
@@ -467,3 +467,5 @@ S03 početni dokazni kandidat menja samo LAB/harness, nezavisan popis i registar
 S03 prvi CI 47531805801/job145710450170: FAIL u fixture-u pre pozitivnog prijema (WHOLE_RECEIVE_HTTP_503). Izdvojeni S03 preskočio je enterprise profile iz S02 control_qualification; vraća se ista sintetička priprema profila uz stvarni GoTrue i PermissionService, bez fake auth-a ili izmene aplikacije. Koraci 02/03 još nisu PASS/RED poslovnog ugovora. Owned Docker cleanup je izvršen.
 
 Drugi S03 run 47532199022/job145711666161: FAIL nezavisne observer konekcije (OperationalError) posle prvog normalnog rezultata. Psycopg connection.info.dsn ne čuva privatni pristup potreban za novu konekciju. Observer sada dobija izvornu setup db konfiguraciju u memoriji roditelja, kao postojeće kvalifikacije; ništa ne izvozi niti predaje radniku. Program je i dalje neizmenjen. Ovo nije crash RED niti PASS koraka 02.
+
+S03-02 PASS / S03-03 reprodukovan RED na 1889bbf, run47532622971/job145712969542. Četiri prihvaćena događaja, tri različita poslovna rezultata, jedan vidljiv terminalni neuspeh i oracle missing/duplicate negativne kontrole prolaze kroz pravi API/Auth/PG/Storage. Stvarni outcome RPC uspeva pre prekida odgovora; nezavisna DB konekcija vidi document+outcome i jedan red svakog. Dok finish nije upisan, korisnik nema lažni ready. Posle gubitka odgovora radnik označava posao failed; novi proces i ponovljena dostava ne vraćaju spreman rezultat, iako je isti dokument ostao u bazi. Dodatni processor pozivi 0. To je stvarni kvar oporavka, ne produkciona ranjivost. Zelen CI ovde znači izvršenu RED probu, ne S03 zatvaranje. Program i SQL još neizmenjeni; slede koraci 04–07 i minimalna korekcija potvrđene granice.
