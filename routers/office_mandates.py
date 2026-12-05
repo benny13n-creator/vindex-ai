@@ -42,11 +42,18 @@ class RegisteredSyntheticSource(BaseModel):
     mime_type:Literal['text/plain','image/png','application/pdf']='text/plain'
 
 
-def safe_failure(exc):
+def safe_failure(exc,*,issuing=False):
     code=getattr(exc,'code',None) or getattr(exc,'sqlstate',None)
     safe_code=code if isinstance(code,str) and re.fullmatch(r'[A-Z0-9]{1,12}',code) else 'UNAVAILABLE'
     logger.warning('OFFICE_CONTROL_FAILURE type=%s code=%s',type(exc).__name__,safe_code)
     if code in ('40001','PT409'):return HTTPException(409,detail='OFFICE_REVISION_CONFLICT')
+    # The existing partial unique index deliberately keeps one active flag.
+    # Expiry does not authorize silent renewal/revocation of that saved row.
+    message=getattr(exc,'message',None)
+    constraint=getattr(getattr(exc,'diag',None),'constraint_name',None)
+    active_conflict=constraint=='beni_processing_one_active' or (isinstance(message,str) and '"beni_processing_one_active"' in message)
+    if issuing and code=='23505' and active_conflict:
+        return HTTPException(409,detail='OFFICE_ACTIVE_MANDATE_REQUIRES_REVOKE')
     if code=='42501':return HTTPException(404,detail='OFFICE_SOURCE_UNAVAILABLE')
     return HTTPException(503,detail='OFFICE_CONTROL_UNAVAILABLE')
 
@@ -116,7 +123,7 @@ async def issue(body:Issue,request:Request,response:Response,user=Depends(get_cu
         row=OfficeMandates(instance.client).issue(id=identity(instance,user,body.source_id,body.request_id),
             actor_id=user['user_id'],matter_id=str(body.matter_id),source_id=str(body.source_id),
             classification=source['classification'],purpose=source['purpose'],policy=policy)
-    except Exception as exc:raise safe_failure(exc) from None
+    except Exception as exc:raise safe_failure(exc,issuing=True) from None
     return public(row,body.request_id)
 
 

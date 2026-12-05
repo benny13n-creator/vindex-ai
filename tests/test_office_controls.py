@@ -57,3 +57,27 @@ def test_registered_mime_is_trusted_small_server_descriptor():
     assert RegisteredSyntheticSource(**data).mime_type=='text/plain'
     assert RegisteredSyntheticSource(**data,mime_type='image/png').mime_type=='image/png'
     with pytest.raises(ValidationError):RegisteredSyntheticSource(**data,mime_type='text/html')
+
+
+def test_active_mandate_conflict_is_explicit_and_keeps_private_error_out(caplog,monkeypatch):
+    from routers.office_mandates import logger
+    monkeypatch.setattr(logger,'disabled',False);monkeypatch.setattr(logger,'propagate',True)
+    caplog.set_level('WARNING',logger=logger.name)
+    marker='PRIVATE_SYNTHETIC_DB_DETAIL'
+    error=RuntimeError(marker);error.code='23505';error.message='duplicate key violates unique constraint "beni_processing_one_active" '+marker
+    response=safe_failure(error,issuing=True)
+    assert response.status_code==409 and response.detail=='OFFICE_ACTIVE_MANDATE_REQUIRES_REVOKE'
+    assert marker not in str(response.detail) and marker not in caplog.text
+    assert 'code=23505' in caplog.text
+
+
+@pytest.mark.parametrize('code,message,issuing',[
+    ('23505','other_unique_constraint',True),
+    ('23505','"beni_processing_one_active"',False),
+    (None,'"beni_processing_one_active"',True),
+    ('23505',None,True),
+])
+def test_unknown_or_non_issue_unique_failure_is_not_reclassified(code,message,issuing):
+    error=RuntimeError('PRIVATE');error.code=code;error.message=message
+    response=safe_failure(error,issuing=issuing)
+    assert response.status_code==503 and response.detail=='OFFICE_CONTROL_UNAVAILABLE'

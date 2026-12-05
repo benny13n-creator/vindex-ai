@@ -46,7 +46,9 @@ def qualify(c,rows,sessions,anon,secret):
             blocked=post('',new_body)
             print('S02_PHASE_RESULT '+json.dumps({'criterion':'S02_EXPIRY_API_OBSERVATION','phase':'new_issue_after_expiry','http':blocked.status_code,
                 'old_revision':before['revision'],'old_active_flag':before['active'],'expired_in_db':True,'provider_calls':len(received)}),flush=True)
-            assert blocked.status_code==409,'EXPIRED_ACTIVE_MANDATE_NOT_CONTROLLED_CONFLICT'
+            assert blocked.status_code==409 and blocked.json().get('detail')=='OFFICE_ACTIVE_MANDATE_REQUIRES_REVOKE','EXPIRED_ACTIVE_MANDATE_NOT_CONTROLLED_CONFLICT'
+            assert status(new_request).status_code==404,'EXPIRY_CONFLICT_CREATED_ROW'
+            assert c.execute('SELECT count(*) FROM beni_processing_mandates WHERE instance_id=%s AND source_id=%s',(row['instance_id'],source)).fetchone()[0]==1
             assert status(first_request).json()==before,'EXPIRY_CONFLICT_CHANGED_OLD_ROW'
             assert c.execute('SELECT revision,operation FROM beni_processing_events WHERE mandate_id=%s ORDER BY revision',(old['id'],)).fetchall()==[(1,'issue')]
             replay=post('',body);assert replay.status_code==409 and status(first_request).json()==before,'EXPIRED_REPLAY_RENEWED_MANDATE'
@@ -60,9 +62,9 @@ def qualify(c,rows,sessions,anon,secret):
                 else:raise AssertionError('EXPIRY_RESPONSE_NOT_LOST')
                 assert committed.wait(2),'EXPIRY_NEW_ISSUE_NOT_COMMITTED'
             current=status(new_request);assert current.status_code==200 and current.json()['revision']==1 and current.json()['active']
-            assert post('',new_body).json()==current.json(),'EXPIRY_NEW_REPLAY_CHANGED_ROW'
+            new_replay=post('',new_body);assert new_replay.status_code==200 and new_replay.json()==current.json(),'EXPIRY_NEW_REPLAY_CHANGED_ROW'
             revoked_replay=post('',body);assert revoked_replay.status_code==409
-            old_status=status(first_request);assert old_status.status_code==200 and old_status.json()['active'] is False and old_status.json()['revision']==2
+            old_status=status(first_request);assert old_status.status_code==200 and old_status.json()['active'] is False and old_status.json()['revision']==2 and old_status.json()['expires_at']==before['expires_at']
             assert c.execute('SELECT count(*) FROM beni_processing_mandates WHERE instance_id=%s AND source_id=%s',(row['instance_id'],source)).fetchone()[0]==2
             assert c.execute('SELECT revision,operation FROM beni_processing_events WHERE mandate_id=%s ORDER BY revision',(old['id'],)).fetchall()==[(1,'issue'),(2,'revoke')]
             assert c.execute('SELECT revision,operation FROM beni_processing_events WHERE mandate_id=%s ORDER BY revision',(current.json()['id'],)).fetchall()==[(1,'issue')]

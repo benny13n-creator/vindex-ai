@@ -4,6 +4,7 @@ from datetime import datetime,timedelta,timezone
 import base64
 import json
 import os
+import re
 from pathlib import Path
 import socket
 import subprocess
@@ -49,4 +50,6 @@ def api(temp,row,origin,anon,secret,key,sources,model,expires_at=None):
         try:p.wait(timeout=15)
         except subprocess.TimeoutExpired:p.kill();p.wait(timeout=10)
         log.seek(0);text=log.read();log.close()
+        safe=[{'type':kind,'code':code} for kind,code in re.findall(r'OFFICE_CONTROL_FAILURE type=([A-Za-z_0-9]+) code=([A-Z0-9]{1,12})$',text,re.M)]
+        if safe:print('S02_API_CONTROL_DIAGNOSTIC '+json.dumps(safe[-4:]),flush=True)
         assert not any(marker in text for marker in ('SINTETICKI TEST','314159','271828','P 1234/2026','LEAK_SENTINEL_PRIVATE_MODEL_OUTPUT')),'OFFICE_API_LOG_CONTENT'
