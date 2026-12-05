@@ -59,7 +59,14 @@
       poruka(x.ready_for_review?'Spremno za interni pregled':x.state==='failed'?'Priprema je zaustavljena':'Prijem je sačuvan; rezultat još nije potvrđen.');
       var p=d.createElement('p');p.className='notice';p.textContent='Spremno za pregled nije pravno odobreno. Ništa nije poslato klijentu.';$('result').append(p);
       var ref=d.createElement('p');ref.className='field__help';ref.textContent='Referenca izvora: '+x.source_id.slice(0,8);$('result').append(ref);
-      (Array.isArray(x.entities)?x.entities:[]).slice(0,100).forEach(function(e){var item=d.createElement('p');item.textContent=root.VxNazivi.poljePodatka(e.entity_type)+': '+String(e.corrected_value==null?e.value||'':e.corrected_value);$('result').append(item);});
+      (Array.isArray(x.entities)?x.entities:[]).slice(0,100).forEach(function(e){
+        var value=e.corrected_value==null?e.value:e.corrected_value;
+        if(value==null||String(value).trim()==='')return;
+        var item=d.createElement('p');item.textContent=root.VxNazivi.poljePodatka(e.entity_type)+': '+String(value);$('result').append(item);
+      });
+      if(Array.isArray(x.reviews)&&x.reviews.some(function(review){return review.resolved!==true;})){
+        var review=d.createElement('p');review.className='notice';review.textContent='Sačuvani posao ima otvorene stavke za proveru. Pregledajte ih u prijemu predmeta.';$('result').append(review);
+      }
       var deliveryText={ready:'Obaveštenje čeka dostavu.',claimed:'Dostava se priprema.',in_flight:'Dostava je započeta; potvrda još nije sačuvana.',
         accepted:'Servis je prihvatio obaveštenje. Prijem na uređaju nije potvrđen.',unknown:'Ishod dostave nije poznat. Slanje se ne ponavlja automatski.',
         gone:'Pretplata uređaja više nije važeća.',blocked:'Dostava je zaustavljena zbog dozvole ili dostupnosti izvora.',failed:'Pokušaji dostave su zaustavljeni. Posao ostaje dostupan.'};

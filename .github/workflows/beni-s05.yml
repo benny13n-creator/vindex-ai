@@ -44,6 +44,12 @@ jobs:
           python -m scripts.beni_office_lab.release_qualification
           --runtime "${{ runner.temp }}/s02-release-runtime"
           --evidence "${{ runner.temp }}/s02-release-evidence"
+      - name: Exact observed claim CRLF compatibility without ACL or behavior drift
+        if: ${{ !cancelled() }}
+        run: >-
+          python -m scripts.beni_office_lab.s05_claim_crlf_qualification
+          --runtime "${{ runner.temp }}/s05-claim-compat-runtime"
+          --evidence "${{ runner.temp }}/s05-claim-compat-proof.json"
       - name: S04 scoped SQL revocation expiry and bounded attempts
         if: ${{ !cancelled() }}
         run: >-
