@@ -170,6 +170,39 @@ async def receive(reference_id:UUID,request:Request,response:Response,user=Depen
     except Exception as exc:raise safe_failure(exc) from None
 
 
+@sources_router.get('')
+async def configured_results(matter_id:UUID,request:Request,response:Response,user=Depends(get_current_user)):
+    """Discovery only in the existing explicitly configured synthetic scope.
+
+    Config supplies references, never authoritative job/result status or text.
+    Each row is independently read through the existing rights-checked RPC.
+    This is not an all-history/mailbox index or a processing trigger.
+    """
+    response.headers['Cache-Control']='no-store'
+    instance=controller()
+    await actor_context(request,user,instance,matter_id)
+    try:
+        raw=os.environ.get('VINDEX_BENI_OFFICE_SYNTHETIC_SOURCES')
+        if not raw:raise ValueError('SOURCE_SCOPE_UNCONFIRMED')
+        manifest=json.loads(raw)
+        if not isinstance(manifest,dict):raise ValueError('SOURCE_SCOPE_UNCONFIRMED')
+        ids=[]
+        for entry in manifest.values():
+            ref=RegisteredSyntheticSource.model_validate(entry)
+            if str(ref.actor_id)==user['user_id'] and ref.matter_id==matter_id and str(ref.source_id) not in ids:ids.append(str(ref.source_id))
+        results=[]
+        for source_id in ids[:50]:
+            args={'id':source_id,'actor_id':user['user_id'],'matter_id':str(matter_id)}
+            summary=instance.client.rpc('beni_office_source_control',{'a':args}).execute().data
+            if summary is None:continue
+            if summary.get('classification')!='SYNTHETIC' or summary.get('purpose')!='document_preparation':
+                raise OfficeDenied('OFFICE_SOURCE_SCOPE_CHANGED')
+            row=instance.client.rpc('beni_office_user_result',{'a':args}).execute().data
+            if row is not None:results.append(row)
+        return {'results':results,'scope':'configured_synthetic_sources','truncated':len(ids)>50}
+    except Exception as exc:raise safe_failure(exc) from None
+
+
 @sources_router.get('/{source_id}/result')
 async def result(source_id:UUID,matter_id:UUID,request:Request,response:Response,user=Depends(get_current_user)):
     response.headers['Cache-Control']='no-store'
@@ -187,3 +220,7 @@ def install_routes(app):
         runtime_instance()  # fail startup on missing/broad/mismatched identity
         app.include_router(router)
         app.include_router(sources_router)
+    elif os.environ.get('VINDEX_BENI_OFFICE_READ_ORIGIN'):
+        from shared.office_read_proxy import router as read_router, configured_origin
+        configured_origin()  # reject invalid private configuration at startup
+        app.include_router(read_router)

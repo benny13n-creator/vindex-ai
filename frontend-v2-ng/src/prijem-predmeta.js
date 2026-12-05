@@ -63,6 +63,7 @@
     var d = root.document, $ = function (id) { return d.getElementById(P === "pd" ? id : P + id.slice(2)); };
     var sesija = o.sesija, api = o.api, osvezi = o.osvezi || function () {}, naOtvoren = o.naOtvoren || function () {};
     var trenutni = null, gen = 0, poslovi = [], saljem = false, originalUrls = [];
+    var officePanel = null, officeRequest = null;
     var NASTAVAK_PREFIX = "vindex:smart-intake:resume:v1:";
 
     function kljucNastavka(korisnik, predmet) {
@@ -206,6 +207,8 @@
 
     function ocisti() {
       gen++;
+      if (officeRequest) { officeRequest.abort(); officeRequest = null; }
+      if (officePanel) { officePanel.remove(); officePanel = null; }
       poslovi.forEach(zaustaviPracenje);
       originalUrls.forEach(function (x) { clearTimeout(x.tajmer); try { root.URL.revokeObjectURL(x.url); } catch (_) {} });
       originalUrls = [];
@@ -716,6 +719,61 @@
       prati(p);
     }
 
+    async function ucitajOfficeRezultate() {
+      if (P !== "pd" || !trenutni || trenutni.nov) return;
+      var ctx = trenutni, g = gen, token = sesija.token();
+      if (officeRequest) officeRequest.abort();
+      var controller = officeRequest = new AbortController();
+      var r = await api.get("/api/beni/office/sources", { token: token, signal: controller.signal,
+        parametri: { matter_id: ctx.id } });
+      if (g !== gen || trenutni !== ctx || sesija.stanje().korisnik !== ctx.korisnik || controller !== officeRequest) return;
+      if (!r.ok && (r.status === 404 || r.greska && r.greska.kod === "ABORTED")) {
+        if (officePanel) { officePanel.remove(); officePanel = null; } return;
+      }
+      if (!officePanel) {
+        officePanel = el("section", "card"); officePanel.id = "pd-office-results";
+        $("pd-poslovi").parentNode.insertBefore(officePanel, $("pd-poslovi"));
+      }
+      officePanel.replaceChildren(el("h3", null, "Sačuvani interni poslovi"));
+      var refresh = el("button", "button button--secondary", "Osveži pregled"); refresh.type = "button";
+      refresh.addEventListener("click", ucitajOfficeRezultate); officePanel.append(refresh);
+      var data = r.podaci;
+      if (!r.ok || !data || !Array.isArray(data.results) || data.scope !== "configured_synthetic_sources") {
+        officePanel.append(el("p", "field__help", "Pregled trenutno nije dostupan. Sačuvani poslovi nisu promenjeni.")); return;
+      }
+      var observedIds = {};
+      if (data.results.some(function (value) {
+        if (!value || value.matter_id !== ctx.id || !ispravanId(value.source_id) || observedIds[value.source_id]) return true;
+        observedIds[value.source_id] = true; return false;
+      })) { officePanel.append(el("p", "field__help", "Pregled nije usaglašen sa predmetom. Podaci nisu prikazani.")); return; }
+      officePanel.append(el("p", "field__help", "Prikaz odobrenih sintetičkih prijema. Spremno za pregled nije pravno odobreno."));
+      if (data.truncated) officePanel.append(el("p", "field__help", "Prikaz je ograničen na prvih 50 odobrenih referenci."));
+      if (!data.results.length) officePanel.append(el("p", "field__help", "Nema sačuvanih poslova u ovom dozvoljenom prikazu."));
+      var list = el("ul", "reviews"); officePanel.append(list);
+      data.results.forEach(function (value) {
+        if (!value || value.matter_id !== ctx.id || !ispravanId(value.source_id)) return;
+        var item = el("li", "card"); item.dataset.officeSource = value.source_id;
+        var ready = value.ready_for_review === true && !!value.document;
+        var status = ready ? "Spremno za interni pregled" : value.state === "failed" ? "Priprema je zaustavljena" : value.state === "received" ? "Prijem je sačuvan; obrada čeka dozvolu ili zakazani nastavak" : "Posao je preuzet; rezultat još nije potvrđen";
+        item.append(el("h4", null, status), el("p", "field__help", "Referenca izvora: " + value.source_id.slice(0, 8)));
+        if (value.stop_reason === "OFFICE_PROVIDER_OUTCOME_UNKNOWN") item.append(el("p", null, "Ishod prethodne obrade nije poznat. Zahtev se neće automatski slati ponovo."));
+        else if (value.state === "failed") item.append(el("p", null, "Potpun rezultat nije potvrđen. Potreban je pregled pre nastavka."));
+        if (ready) {
+          item.dataset.officeDocument = value.document.id;
+          item.append(el("p", null, "Sačuvan rezultat: " + nazivVrste(value.document.document_type)));
+          (value.entities || []).forEach(function (e) {
+            var text = e.corrected_value != null ? e.corrected_value : e.value;
+            if (text != null) item.append(el("p", null, nazivPolja(e.entity_type) + ": " + tekst(text)));
+          });
+          (value.reviews || []).forEach(function (review) {
+            var reason = review.reason === "ocr_failed" ? "Tekst dobijen OCR-om zahteva proveru." : (RAZLOZI[review.reason] || "Potrebna je stručna provera.");
+            item.append(el("p", "field__help", reason + (review.resolved ? " Pregled je evidentiran." : "")));
+          });
+        }
+        list.append(item);
+      });
+    }
+
     function postavi(predmet) {
       var s = sesija.stanje(), id = tekst(predmet && predmet.id);
       if (!predmet || !ispravanId(id) || s.stanje !== sesija.STANJA.PRIJAVLJEN || !ispravanId(s.korisnik)) { ocisti(); return; }
@@ -724,6 +782,7 @@
       trenutni = { id: id, korisnik: s.korisnik };
       ucitajReceiptEvidenciju(trenutni.korisnik);
       obnoviNastavak();
+      ucitajOfficeRezultate();
     }
     /** „Nov predmet → Iz dokumenta“: prijem bez predmeta (prvi finalize ga otvara). */
     function pocniNov() {
@@ -764,7 +823,7 @@
     });
 
     return { postavi: postavi, pocniNov: pocniNov, pripremiIzabraneFajlove: pripremiIzabraneFajlove,
-      aktiviraj: function () {}, ocisti: ocisti, zaustavi: function () { odjavi(); ocisti(); } };
+      aktiviraj: ucitajOfficeRezultate, ocisti: ocisti, zaustavi: function () { odjavi(); ocisti(); } };
   }
 
   root.VxPrijemPredmeta = Object.freeze({ napravi: napravi });

@@ -56,3 +56,13 @@ jobs:
           node tests/live-prijem.mjs
           node tests/beni-s02-manual-intake.mjs
           node tests/live-mailbox-settings.mjs
+      - name: Synthetic S03 UI proof only (no session/config/log export)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s03-synthetic-ui
+          path: |
+            ${{ runner.temp }}/vindex-r13-ci/results/S03-*.png
+            ${{ runner.temp }}/vindex-r13-ci/results/S03-browser-proof.json
+          if-no-files-found: warn
+          retention-days: 7

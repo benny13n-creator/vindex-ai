@@ -1,5 +1,5 @@
 """S03 actual API/process/DB proof; expected events predate application changes."""
-import copy
+import hashlib
 import json
 from pathlib import Path
 from threading import Event,Barrier
@@ -16,7 +16,7 @@ def reconcile(expected, observed):
         assert observed[key]==want, 'S03_RESULT_IDENTITY_MISMATCH'
 
 
-def exercise(c,db_config,rows,fixtures,manifests,request,read,receive,prepare,worker,done,success,received,settings,gates):
+def exercise(c,db_config,rows,fixtures,manifests,request,read,receive,prepare,worker,done,success,received,settings,gates,ui_context):
     expected_manifest=json.loads(Path(__file__).with_name('s03_manifest.json').read_text())
     assert len(expected_manifest['accepted'])==4 and len(expected_manifest['rejected'])==2
     accepted={};seen={};expected={};proof={}
@@ -48,7 +48,16 @@ def exercise(c,db_config,rows,fixtures,manifests,request,read,receive,prepare,wo
         try:reconcile(expected,mutated)
         except AssertionError:pass
         else:raise AssertionError('S03_ORACLE_FALSE_GREEN')
-    emit('02',{'outcome':'PASS','accepted':4,'business_results':3,'terminal_failures':1,'ordinary_user_read':True,'oracle_missing_duplicate_rejected':True,'external_paid_calls':0})
+    effects=[]
+    for event,f in accepted.items():
+        actual=c.execute('SELECT s.id,s.instance_id,s.actor_id,s.matter_id,s.content_sha256,s.purpose,s.admitted_revision,j.idempotency_key FROM beni_processing_sources s JOIN intake_jobs j ON j.id=s.id WHERE s.id=%s',(f['data']['source_id'],)).fetchone()
+        label=event[0]
+        assert actual and str(actual[0])==f['data']['source_id'] and str(actual[1])==rows[label]['instance_id'] and str(actual[2])==f['data']['actor_id'] and str(actual[3])==f['data']['matter_id']
+        assert actual[4]==f['data']['content_sha256'] and actual[5]=='document_preparation' and actual[6]==1
+        assert actual[7]=='office:'+rows[label]['instance_id']+':'+f['data']['event_id']
+        value=read(label,f).json()
+        effects.append({'event':event,'source_event_id':f['data']['event_id'],'source_id':f['data']['source_id'],'source_sha256':actual[4],'matter_id':f['data']['matter_id'],'office_instance_id':rows[label]['instance_id'],'mandate_revision':actual[6],'document_id':seen[event]['document'],'state':seen[event]['state'],'result_fingerprint':hashlib.sha256(json.dumps(value,sort_keys=True).encode()).hexdigest()})
+    emit('02',{'outcome':'PASS','accepted':4,'business_results':3,'terminal_failures':1,'ordinary_user_read':True,'oracle_missing_duplicate_rejected':True,'effects':effects,'external_paid_calls':0})
     # Step03: response is genuinely withheld AFTER the upstream transaction.
     # Do not change program before preserving this unmodified-code outcome.
     f=receive('A','commit_lost');prepare('A',f)
@@ -77,7 +86,14 @@ def exercise(c,db_config,rows,fixtures,manifests,request,read,receive,prepare,wo
         idle=worker('A',True);assert json.loads(readline(idle,20))=={'tick_finished':False};idle.kill();idle.wait(timeout=10)
     assert db(waiting)[0]=='received' and db(waiting)[4] is None
     assert not read('A',waiting).json()['ready_for_review']
-    emit('04',{'outcome':'PASS','durable_receipt_before_prepare':True,'repeated_restart_without_permission':'waiting','implicit_processing':False,'receipt_source_job_atomic_rpc':'SQL164','external_paid_calls':0})
+    rollback=fixtures['A/rollback']
+    with psycopg.connect(**rows['A']['control']['database']) as tx:
+        tx.execute('SELECT public.beni_office_receive(%s::jsonb)',(json.dumps(rollback['data']),)).fetchone()
+        assert c.execute('SELECT count(*) FROM intake_jobs WHERE id=%s',(rollback['data']['source_id'],)).fetchone()[0]==0
+        tx.rollback()
+    assert c.execute('SELECT count(*) FROM intake_jobs WHERE id=%s',(rollback['data']['source_id'],)).fetchone()[0]==0
+    receive('A','rollback');assert db(rollback)[0]=='received' and db(rollback)[6:]==(0,0)
+    emit('04',{'outcome':'PASS','durable_receipt_before_prepare':True,'repeated_restart_without_permission':'waiting','implicit_processing':False,'receipt_source_job_atomic_rpc':'SQL164','actual_rollback_then_same_API_delivery':True,'external_paid_calls':0})
     #05: independent physical attempts retain the same authoritative event.
     first=accepted['A/E1'];before=db(first)
     alias=fixtures['A/alias'];path='/api/beni/office/sources/'+alias['ref']+'/receive'
@@ -249,4 +265,10 @@ def exercise(c,db_config,rows,fixtures,manifests,request,read,receive,prepare,wo
     assert value['state']=='failed' and value['stop_reason']=='OFFICE_PROVIDER_OUTCOME_UNKNOWN' and not value['ready_for_review']
     assert len(received['A'])==calls and db(f)[6:]==(0,0)
     emit('10/provider_unknown',{'outcome':'PASS','accepted_then_killed':True,'state':value['state'],'reason':value['stop_reason'],'repeated_restart_resends':len(received['A'])-calls,'business_results':0,'external_paid_calls':0})
-    return {'criterion':'S03_BASELINE','outcome':'STEPS02_10_PASS','step02':'PASS','step03':'GREEN_AFTER_PRESERVED_RED','remaining_steps':'NOT_RUN','production_actions':0,'external_paid_calls':0}
+    from scripts.beni_office_lab.s03_ui_qualification import qualify as qualify_ui
+    ui=qualify_ui(c,rows,accepted,db,received,ui_context)
+    for event,f in accepted.items():
+        value=read(event[0],f).json()
+        assert hashlib.sha256(json.dumps(value,sort_keys=True).encode()).hexdigest()==next(e['result_fingerprint'] for e in effects if e['event']==event)
+    emit('11',{**ui,'core_effects_reconciled_again':len(effects)})
+    return {'criterion':'S03_BASELINE','outcome':'STEPS02_11_PASS','step02':'PASS','step03':'GREEN_AFTER_PRESERVED_RED','remaining_steps':'NOT_RUN','production_actions':0,'external_paid_calls':0}

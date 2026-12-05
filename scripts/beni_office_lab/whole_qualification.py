@@ -44,7 +44,9 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key,*,s03=False):
     for name in ('revoke','unavailable'):fixture('A',name)
     fixture('A','excluded',rows['A']['second_matter_id'])
     if s03:
-        for name in ('commit_lost','finish_lost','partial','claim_crash','terminal','transient','exhausted','provider_unknown','late_before','late_after','revoke_inflight','commit_crash','crash_before_content','partial_edited'):fixture('A',name)
+        for row in rows.values():c.execute("UPDATE predmeti SET naziv='TEST-01' WHERE id=%s",(row['matter_id'],))
+        c.execute("UPDATE predmeti SET naziv='TEST-02' WHERE id=%s",(rows['A']['second_matter_id'],))
+        for name in ('commit_lost','finish_lost','partial','claim_crash','terminal','rollback','transient','exhausted','provider_unknown','late_before','late_after','revoke_inflight','commit_crash','crash_before_content','partial_edited'):fixture('A',name)
     if s03:
         for kind in ('alias','conflict'):
             f=fixtures['A/positive'];ref=str(uuid4());data=dict(f['data'])
@@ -136,7 +138,7 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key,*,s03=False):
                 return value
             if s03:
                 from scripts.beni_office_lab.s03_qualification import exercise
-                return exercise(c,db,rows,fixtures,manifests,request,read,receive,prepare,worker,done,success,received,settings,gates)
+                return exercise(c,db,rows,fixtures,manifests,request,read,receive,prepare,worker,done,success,received,settings,gates,ui_context={'sessions':sessions,'anon':anon,'admin_key':admin_key,'urls':urls})
             # No receipt, read or processor activity for the restricted member.
             excluded=fixtures['A/excluded'];before=counters['A']()
             r=request('A','POST','/api/beni/office/sources/'+excluded['ref']+'/receive')
