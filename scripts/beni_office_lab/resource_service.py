@@ -1,0 +1,99 @@
+"""Real GoTrue identities + PostgREST roles + Storage HTTP in existing lab.
+
+Setup operator is explicitly privileged. Neither office child inherits it.
+Only safe aggregate evidence is exported, never private config/log/body.
+"""
+import hashlib
+import base64
+import hmac
+import json
+import os
+from pathlib import Path
+import secrets
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import time
+import httpx
+import psycopg
+from psycopg import sql
+from supabase import create_client,ClientOptions
+from scripts.beni_office_lab.resources import ROOT,seed,register_and_issue,actor_assertions
+from scripts.beni_office_lab.pg_rpc import PgRpc
+
+
+def run():
+    assert os.environ['R13_CI_LAB']=='1' and os.environ['SUPABASE_URL']=='http://api-gw:8000'
+    base=os.environ['SUPABASE_URL'];anon=os.environ['SUPABASE_ANON_KEY'];admin_key=os.environ['SUPABASE_SERVICE_KEY']
+    db={'host':'db','dbname':'postgres','user':'postgres','password':os.environ['R13_LAB_DB_PASSWORD'],'connect_timeout':5}
+    users={};login_count=0
+    for label in ('A','B','member'):
+        email=secrets.token_hex(12)+'@example.invalid';password=secrets.token_urlsafe(24)+'Aa1!'
+        r=httpx.post(base+'/auth/v1/admin/users',headers={'apikey':admin_key,'Authorization':'Bearer '+admin_key},json={'email':email,'password':password,'email_confirm':True},timeout=15)
+        assert r.status_code in (200,201),'AUTH_SETUP_STATUS_'+str(r.status_code)
+        uid=r.json()['id'];r=httpx.post(base+'/auth/v1/token?grant_type=password',headers={'apikey':anon},json={'email':email,'password':password},timeout=15)
+        assert r.status_code==200 and r.json()['user']['id']==uid,'AUTH_LOGIN_FAILED'
+        users[label]=uid;login_count+=1
+    with psycopg.connect(**db,autocommit=True) as c:
+        rows=seed(c,db,users)
+        for row in rows.values():
+            for kind in ('control','worker'):
+                role=row[kind]['role']
+                c.execute(sql.SQL('GRANT {} TO authenticator,supabase_storage_admin').format(sql.Identifier(role)))
+        for label,row in rows.items():
+            register_and_issue(PgRpc(row['control']['database']),row,row.get('member_id'))
+            r=httpx.post(base+'/storage/v1/object/intake-dokumenti/'+row['path'],headers={'apikey':admin_key,'Authorization':'Bearer '+admin_key,'Content-Type':'application/octet-stream'},content=row['content'],timeout=15)
+            assert r.status_code in (200,201),'STORAGE_SETUP_STATUS_'+str(r.status_code)
+        c.execute("NOTIFY pgrst,'reload schema'")
+        # Readiness retries only: schema cache reload, never the acceptance calls.
+        end=time.monotonic()+20
+        while True:
+            r=httpx.get(base+'/rest/v1/',headers={'apikey':admin_key,'Authorization':'Bearer '+admin_key},timeout=5)
+            if r.status_code==200 and 'beni_office_resource' in r.text:break
+            assert time.monotonic()<end,'REST_SCHEMA_NOT_READY'
+            time.sleep(.2)
+    # Issuing infrastructure role JWTs is LAB SETUP, not a fake user login.
+    # The signing secret is deliberately unavailable in both child environments.
+    def jwt_key(secret,role):
+        enc=lambda x:base64.urlsafe_b64encode(json.dumps(x,separators=(',',':')).encode()).rstrip(b'=')
+        raw=enc({'alg':'HS256','typ':'JWT'})+b'.'+enc({'role':role,'iss':'supabase','exp':int(time.time())+3600})
+        return (raw+b'.'+base64.urlsafe_b64encode(hmac.new(secret.encode(),raw,hashlib.sha256).digest()).rstrip(b'=')).decode()
+    children=[];proof={}
+    try:
+        with TemporaryDirectory(prefix='s02-scope-',dir='/tmp') as temp:
+            for label,row in rows.items():
+                other=rows['B' if label=='A' else 'A']
+                def safe(r):
+                    return {**{k:v for k,v in r.items() if k not in ('content','control','worker')},'content_sha256':hashlib.sha256(r['content']).hexdigest()}
+                config={'url':base,'anon':anon,'token':jwt_key(os.environ['SUPABASE_JWT_SECRET'],row['worker']['role']),
+                        'instance_id':row['instance_id'],'office_id':row['office_id'],'row':safe(row),'other':safe(other)}
+                path=Path(temp)/(label+'.json');path.write_text(json.dumps(config));path.chmod(0o600)
+                env={k:os.environ[k] for k in ('PATH','PYTHONPATH','PYTHONUNBUFFERED') if k in os.environ}
+                p=subprocess.Popen([sys.executable,'-u','-m','scripts.beni_office_lab.resource_probe',str(path)],env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+                children.append((label,p));assert json.loads(p.stdout.readline())=={'ready':True},'SCOPED_PROCESS_START'
+            assert all(p.poll() is None for _,p in children) and len({p.pid for _,p in children})==2
+            for _,p in children:p.stdin.write('go\n');p.stdin.flush()
+            for label,p in children:
+                stdout,stderr=p.communicate(timeout=40)
+                if p.returncode:
+                    for line in stderr.splitlines():
+                        if line.startswith('S02_PROBE_FAILURE '):print(line,flush=True)
+                    raise RuntimeError('SCOPED_RESOURCE_PROBE_FAILED_'+label)
+                result=json.loads(stdout);assert result['outcome']=='PASS';proof[label]=result
+    finally:
+        for _,p in children:
+            if p.poll() is None:p.terminate()
+            p.wait(timeout=10)
+    return {'criterion':'S02-04','outcome':'PASS','real_auth_logins':login_count,'simultaneous_scoped_processes':2,
+            'services':['GoTrue','PostgreSQL','PostgREST','Storage HTTP'],'instances':proof,
+            'worker_environment':'one role token + anon API key; no setup/service key/signing secret/other office key',
+            'cloud_configuration':'NOT_VERIFIED','fixture':'synthetic','historical_R13_4':'NOT_CLAIMED'}
+
+
+if __name__=='__main__':
+    try:print('S02_SERVICE_RESULT '+json.dumps(run()),flush=True)
+    except Exception as exc:
+        import traceback
+        frames=[{'file':Path(f.filename).name,'line':f.lineno,'function':f.name} for f in traceback.extract_tb(exc.__traceback__) if 'beni_office_lab' in f.filename]
+        print('S02_SERVICE_FAILURE '+json.dumps({'type':type(exc).__name__,'sqlstate':getattr(exc,'sqlstate',None),'frames':frames}),flush=True)
+        raise SystemExit(1)

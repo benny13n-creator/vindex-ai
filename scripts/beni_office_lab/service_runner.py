@@ -1,0 +1,59 @@
+"""Narrow S02 service test, reusing the existing owned Supabase launcher.
+
+No production settings, paid services, public artifacts, historical suite or
+provider transports. One disposable cycle; exact resources cleaned on failure.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+
+ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(ROOT/'scripts/r13_ci_lab'))
+from scripts.r13_ci_lab import runner as lab
+from scripts.r13_ci_lab.schema import baseline_statements
+
+
+def run():
+    lab.preflight();upstream=lab.download()
+    lab.run(['docker','pull','python:3.11-slim'],timeout=240)
+    ref=json.loads(lab.run(['docker','image','inspect','python:3.11-slim']).stdout)[0]['RepoDigests'][0]
+    dockerfile=lab.BASE/'Dockerfile.s02';text=(ROOT/'Dockerfile').read_text()
+    pin=next(p for p in (ROOT/'requirements-dev.txt').read_text().splitlines() if p.startswith('psycopg[binary]=='))
+    dockerfile.write_text(text.replace('FROM python:3.11-slim\n','FROM '+ref+'\n',1)+"\nRUN pip install --no-cache-dir '"+pin+"'\n")
+    lab.run(['docker','build','-f',str(dockerfile),'-t',lab.app_tag(),'--label','vindex.r13.run='+os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT'],'.'],timeout=1200)
+    s=lab.prepare(1,upstream)
+    try:
+        lab.compose(s,'pull','--quiet','db','auth','rest','storage','api-gw',timeout=600)
+        conf=json.loads(Path(s['compose']).read_text())
+        for svc in conf['services'].values():
+            svc['image']=json.loads(lab.run(['docker','image','inspect',svc['image']]).stdout)[0]['Id']
+        Path(s['compose']).write_text(json.dumps(conf))
+        lab.compose(s,'up','-d','--pull','never','db','auth','rest','storage','api-gw',timeout=300)
+        lab.verify(s);lab.ready(s)
+        for label,sql in baseline_statements():
+            try:lab.sql(s,sql)
+            except Exception:
+                lab.save('s02-bootstrap-source.json',{'source':label});raise
+        for name in ('156_beni_office_mandates.sql','157_beni_office_resources.sql'):
+            data=(ROOT/'migrations'/name).read_bytes();lab.sql(s,data.decode())
+            lab.save('s02-'+name+'.json',{'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)})
+        result=lab.compose(s,'run','--rm','--no-deps','app','python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=180)
+        # Export only prefixed, content-free structured outcomes.
+        for line in result.stdout.splitlines():
+            if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ')):print(line,flush=True)
+        assert result.returncode==0,'S02_SERVICE_ACCEPTANCE_FAILED'
+    finally:
+        assert lab.cleanup(s),'S02_OWNED_CLEANUP_FAILED'
+
+
+if __name__=='__main__':
+    try:run()
+    except Exception as exc:
+        print('S02_RUNNER_FAILURE '+json.dumps({'type':type(exc).__name__}),flush=True)
+        code=1
+    else:code=0
+    for p in sorted(lab.RESULTS.glob('*.json')):
+        print('S02_LAB_EVIDENCE '+json.dumps({'file':p.name,'data':json.loads(p.read_text())}),flush=True)
+    raise SystemExit(code)
