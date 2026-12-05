@@ -132,6 +132,8 @@ REVOKE ALL ON TABLE public.beni_office_instances,public.beni_office_credentials,
 REVOKE ALL ON FUNCTION public.beni_office_caller(),public.beni_office_instance(),public.beni_office_mandate(text,jsonb) FROM PUBLIC,anon,authenticated,service_role;
 GRANT USAGE ON SCHEMA public TO beni_office_store,beni_office_control,beni_office_worker;
 GRANT EXECUTE ON FUNCTION public.beni_office_mandate(text,jsonb) TO beni_office_control,beni_office_worker;
+-- Only the schema/configuration operator provisions immutable role bindings.
+GRANT SELECT,INSERT,UPDATE ON public.beni_office_instances,public.beni_office_credentials TO CURRENT_USER;
 REVOKE CREATE ON SCHEMA public FROM beni_office_store;
 REVOKE beni_office_store FROM CURRENT_USER;
 COMMIT;

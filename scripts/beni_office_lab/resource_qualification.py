@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 from uuid import uuid4
 import psycopg
+from psycopg import sql
+import secrets
 from scripts.beni_office_lab.cluster import cluster
 from scripts.beni_office_lab.resources import ROOT,native_baseline,seed,register_and_issue,actor_assertions
 from scripts.beni_office_lab.pg_rpc import PgRpc
@@ -14,8 +16,24 @@ def qualify(runtime):
     proof={'criterion':'S02-04_NATIVE_PG_PARTIAL','http_storage':'NOT_RUN','cloud_configuration':'NOT_VERIFIED'}
     with cluster(runtime) as (admin,db,temp):
         native_baseline(admin)
-        for name in ['156_beni_office_mandates.sql','157_beni_office_resources.sql']:
-            admin.execute((ROOT/'migrations'/name).read_text(encoding='utf-8'))
+        # Match the relevant hosted operator constraint: CREATEROLE and
+        # BYPASSRLS, but NOT SUPERUSER. Superuser bootstrap is setup only.
+        password=secrets.token_urlsafe(24)
+        admin.execute(sql.SQL('CREATE ROLE s02_schema_operator LOGIN CREATEROLE BYPASSRLS PASSWORD {}').format(sql.Literal(password)))
+        admin.execute('GRANT USAGE,CREATE ON SCHEMA public,storage TO s02_schema_operator; GRANT USAGE ON SCHEMA auth TO s02_schema_operator; GRANT SELECT ON ALL TABLES IN SCHEMA public TO s02_schema_operator')
+        admin.execute('ALTER SCHEMA public OWNER TO s02_schema_operator')
+        admin.execute('ALTER SCHEMA storage OWNER TO s02_schema_operator')
+        for schema,table in [('public','intake_jobs'),('storage','objects'),('storage','buckets')]:
+            admin.execute(sql.SQL('ALTER TABLE {}.{} OWNER TO s02_schema_operator').format(sql.Identifier(schema),sql.Identifier(table)))
+        with psycopg.connect(**{**db,'user':'s02_schema_operator','password':password},autocommit=True) as operator:
+            for name in ['156_beni_office_mandates.sql','157_beni_office_resources.sql']:
+                operator.execute((ROOT/'migrations'/name).read_text(encoding='utf-8'))
+            assert operator.execute("SELECT rolsuper FROM pg_roles WHERE rolname=current_user").fetchone()[0] is False
+            # PG17 retains creator ADMIN OPTION independently of runtime
+            # inheritance/SET ROLE. Assert the effective temporary powers
+            # were removed, not that a CREATEROLE operator lost administration.
+            assert operator.execute("SELECT pg_has_role(current_user,'beni_office_store','USAGE'),pg_has_role(current_user,'beni_office_store','SET')").fetchone()==(False,False)
+        proof['schema_operator_superuser']=False
         users={key:str(uuid4()) for key in ('A','B','member')}
         for uid in users.values():admin.execute('INSERT INTO auth.users VALUES(%s)',(uid,))
         rows=seed(admin,db,users)
