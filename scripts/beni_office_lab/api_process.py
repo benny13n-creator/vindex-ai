@@ -15,7 +15,7 @@ from scripts.beni_office_lab.resource_service import jwt_key
 
 
 @contextmanager
-def api(temp,row,origin,anon,secret,key,sources,model):
+def api(temp,row,origin,anon,secret,key,sources,model,expires_at=None):
     with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
     env={k:os.environ[k] for k in ('PATH','PYTHONPATH','PYTHONUNBUFFERED','TIKTOKEN_CACHE_DIR') if k in os.environ}
     destinations={op:origin for op in ('source_metadata','source_bytes','result_read','result_write')}
@@ -27,7 +27,7 @@ def api(temp,row,origin,anon,secret,key,sources,model):
         VINDEX_BENI_OFFICE_INSTANCE_ID=row['instance_id'],VINDEX_BENI_OFFICE_ID=row['office_id'],
         VINDEX_BENI_OFFICE_TOKEN=jwt_key(secret,row['control']['role']),
         VINDEX_BENI_OFFICE_POLICY_JSON=json.dumps({'operations':list(destinations),'destinations':destinations,
-            'expires_at':(datetime.now(timezone.utc)+timedelta(minutes=30)).isoformat()}),
+            'expires_at':expires_at or (datetime.now(timezone.utc)+timedelta(minutes=30)).isoformat()}),
         VINDEX_BENI_OFFICE_SYNTHETIC_SOURCES=json.dumps(sources),
         VINDEX_MAILBOX_ENABLED='0',VINDEX_MAILBOX_POLL_ENABLED='0')
     log=open(Path(temp)/(str(uuid4())+'.log'),'w+')
