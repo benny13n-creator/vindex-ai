@@ -85,6 +85,10 @@ def run():
             data=(ROOT/'migrations'/name).read_bytes();schema_sql(s,name,data.decode())
             lab.save('s02-'+name+'.json',{'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)})
         if os.environ.get('R13_S04')=='1':
+            # Owned LAB metadata only, before any users/tokens/content fixture.
+            diagnostic=lab.compose(s,'exec','-T','db','psql','-U','postgres','-d','postgres','-At','-c',
+                "SELECT jsonb_build_object('operator_is_postgres',current_user='postgres', 'explicit_store_member',EXISTS(SELECT FROM pg_auth_members WHERE roleid='beni_office_store'::regrole AND member=current_user::regrole), 'mailbox_schema_present',to_regclass('public.beni_mailbox_connections') IS NOT NULL,'s04_absent',to_regclass('public.beni_office_mailbox_grants') IS NULL,'predecessors',(SELECT jsonb_object_agg(proname,md5(prosrc)) FROM pg_proc WHERE oid IN(to_regprocedure('public.beni_office_allowed(uuid,text,text)'),to_regprocedure('public.beni_office_operation(jsonb)'),to_regprocedure('public.beni_office_actor(uuid,uuid)'))))")
+            lab.save('S04-before166.json',json.loads(diagnostic.stdout.strip()))
             schema_sql(s,'166_beni_office_mailbox_admission.sql',(ROOT/'migrations/166_beni_office_mailbox_admission.sql').read_text())
         if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1'):
             owner=(Path(s['folder'])/'control').stat()

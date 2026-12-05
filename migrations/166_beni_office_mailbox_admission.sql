@@ -233,9 +233,11 @@ BEGIN
    FROM public.intake_jobs j WHERE j.id=g.id;
   RETURN result;
  END IF;
- IF action='lease' AND g.ingested_at IS NOT NULL THEN RETURN jsonb_build_object('ingested',true,'source_id',g.id); END IF;
+ IF action IN ('lease','note') AND g.ingested_at IS NOT NULL THEN RETURN jsonb_build_object('ingested',true,'source_id',g.id); END IF;
  SELECT * INTO conn FROM public.beni_mailbox_connections WHERE id=g.connection_id FOR UPDATE;
  IF action='note' THEN
+  IF g.revision IS DISTINCT FROM (a->>'revision')::bigint OR NOT g.active
+   THEN RAISE EXCEPTION 'OFFICE_MAILBOX_REVISION_CHANGED' USING ERRCODE='PT409'; END IF;
   IF conn.lease_owner IS DISTINCT FROM (a->>'lease_owner')::uuid OR conn.version IS DISTINCT FROM (a->>'connection_version')::bigint
    THEN RAISE EXCEPTION 'OFFICE_MAILBOX_LEASE_LOST' USING ERRCODE='PT409'; END IF;
   IF a->>'issue' NOT IN ('waiting_event','reauth_required','source_unavailable','rate_limited','temporary','history_expired','input_invalid','revision_conflict','attempt_limit')
@@ -253,7 +255,7 @@ BEGIN
   IF conn.token_expires_at IS NULL OR conn.token_expires_at<=clock_timestamp() THEN
    UPDATE public.beni_office_mailbox_grants SET last_issue='reauth_required' WHERE id=g.id;
    RETURN jsonb_build_object('stopped',true,'issue','reauth_required'); END IF;
-  IF g.ingress_attempts>=3 OR g.last_issue IN ('input_invalid','revision_conflict','history_expired') THEN
+  IF g.ingress_attempts>=3 OR g.last_issue IN ('input_invalid','revision_conflict','history_expired','reauth_required','source_unavailable') THEN
    UPDATE public.beni_office_mailbox_grants SET last_issue=CASE WHEN ingress_attempts>=3 THEN 'attempt_limit' ELSE last_issue END WHERE id=g.id;
    RETURN jsonb_build_object('stopped',true,'issue',CASE WHEN g.ingress_attempts>=3 THEN 'attempt_limit' ELSE g.last_issue END); END IF;
   IF conn.lease_until>clock_timestamp() THEN RETURN jsonb_build_object('busy',true); END IF;

@@ -30,11 +30,12 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
             assert time.monotonic()<deadline, name
             time.sleep(.05)  # observe a named asynchronous barrier, never retry a business operation
     with TemporaryDirectory(prefix='s04-', dir='/tmp') as temp, ExitStack() as stack:
-        temp = Path(temp); keys = {}; data = {}; urls = {}; configs = {}; witnesses = {}; controllers = {}
+        temp = Path(temp); keys = {}; data = {}; urls = {}; configs = {}; witnesses = {}; controllers = {}; connection_ids = {}
         for label, row in rows.items():
             key = secrets.token_bytes(32); keys[label] = key
             token_key = secrets.token_bytes(32); cipher = TokenCipher({'s04': token_key}, 's04')
             cid = str(uuid4()); second = str(uuid4()); actor = row['actor_id']
+            connection_ids[label]={cid,second}
             for index,connection in enumerate((cid, second),1):
                 envelope = cipher.encrypt(json.dumps({'access_token':'synthetic-local-only','refresh_token':'synthetic-refresh'}), TokenContext(actor,connection,'gmail','credentials'))
                 c.execute("INSERT INTO beni_mailbox_connections(id,user_id,provider,account_id,mailbox,granted_scopes,selection,credential_envelope,token_expires_at,state,cursor) VALUES(%s,%s,'gmail',%s,%s,ARRAY['https://www.googleapis.com/auth/gmail.readonly'],%s::jsonb,%s,clock_timestamp()+interval '1 hour','ACTIVE',%s::jsonb)",
@@ -70,7 +71,7 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
             data[label][name]['id']=r.json()['id'];return r.json()
         for label,row in rows.items():
             r=request(label,'GET','/api/beni/office/mailboxes',params={'matter_id':row['matter_id']})
-            assert r.status_code==200 and len(r.json()['connections'])==2,'S04_OWNER_CONNECTIONS'
+            assert r.status_code==200 and {v['id'] for v in r.json()['connections']}==connection_ids[label],'S04_OWNER_CONNECTIONS'
             assert all(not v['content_processing_allowed'] for v in r.json()['connections'])
         before=c.execute('SELECT count(*) FROM intake_jobs').fetchone()[0]
         denied=request('A','POST','/api/beni/office/mailboxes/references/'+data['A']['restricted']['ref']+'/authorize',actor='member')

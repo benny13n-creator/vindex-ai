@@ -65,7 +65,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: s03-synthetic-ui
+          name: s04-synthetic-ui
           path: |
             ${{ runner.temp }}/vindex-r13-ci/results/S04-*.png
             ${{ runner.temp }}/vindex-r13-ci/results/S04-browser-proof.json

@@ -34,6 +34,7 @@ def fixture(monkeypatch):
     instance=SimpleNamespace(kind='control',client=client)
     def transport(request):
         state['calls'].append(request.url.path)
+        if state.get('timeout'):raise httpx.ReadTimeout('synthetic timeout')
         if request.url.path.endswith('/history'):
             if state['history_status']!=200:return httpx.Response(state['history_status'])
             labels=['Label-S04'] if not state.get('unselected') else ['OTHER']
@@ -115,3 +116,24 @@ def test_source_identity_is_event_not_content():
     office,cid=str(uuid4()),str(uuid4())
     assert source_id(office,cid,'event1')==source_id(office,cid,'event1')
     assert source_id(office,cid,'event1')!=source_id(office,cid,'event2')
+
+
+def test_timeout_is_visible_no_admission(fixture):
+    _,_,state=fixture;state['timeout']=True
+    assert run(fixture)=={'stopped':True,'issue':'temporary'}
+    assert len(state['calls'])==1 and not state['ingested'] and not state['uploads']
+
+
+def test_competing_legacy_poller_disables_new_path(monkeypatch):
+    monkeypatch.setenv('VINDEX_BENI_OFFICE_ENABLED','1')
+    monkeypatch.setenv('VINDEX_BENI_OFFICE_MAILBOX_ENABLED','1')
+    monkeypatch.setenv('VINDEX_MAILBOX_POLL_ENABLED','1')
+    assert not enabled()
+
+
+def test_private_envelope_rebind_rejected_without_transport(fixture,caplog):
+    _,row,state=fixture;row['connection_id']=str(uuid4())
+    assert run(fixture)=={'stopped':True,'issue':'reauth_required'}
+    assert state['calls']==[] and not state['uploads']
+    text=caplog.text
+    assert row['credential_envelope'] not in text and 'synthetic-only' not in text

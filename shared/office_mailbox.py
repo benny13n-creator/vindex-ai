@@ -78,6 +78,11 @@ class OfficeMailboxIngress:
         if not isinstance(field_key, bytes) or len(field_key) != 32:
             raise OfficeDenied('OFFICE_MAILBOX_FIELD_KEY_UNCONFIRMED')
         self.key = field_key
+        # Scoped controller only: HTTPX INFO includes Gmail cursor/message URLs;
+        # HTTPCore DEBUG can include authorization headers. Keep our own fixed
+        # outcome codes, never transport payload/credential diagnostics.
+        for name in ('httpx', 'httpcore'):
+            logging.getLogger(name).setLevel(logging.WARNING)
 
     async def tick(self, grant_id, revision):
         grant_id = str(UUID(grant_id))
@@ -159,7 +164,7 @@ class OfficeMailboxIngress:
                 issue = {'auth_revoked': 'reauth_required', 'checkpoint_expired': 'history_expired',
                          'rate_limited': 'rate_limited', 'invalid_response': 'input_invalid'}.get(exc.code, 'temporary')
             elif isinstance(exc, MailboxSecurityError):
-                issue = 'input_invalid'
+                issue = 'reauth_required' if exc.code == 'MAILBOX_TOKEN_UNAVAILABLE' else 'input_invalid'
             elif isinstance(exc, OfficeDenied):
                 issue = 'revision_conflict'
             try:
