@@ -26,17 +26,20 @@ def qualify(runtime, *, preexisting_membership=True, source_sql=None):
         c.execute((ROOT / 'migrations/154_beni_mailbox_connections.sql').read_text(encoding='utf-8'))
         for item in package():
             c.execute(item['sql'])
-        before = c.execute('SELECT md5(prosrc) FROM pg_proc WHERE oid=\'public.beni_office_operation(jsonb)\'::regprocedure').fetchone()[0]
-        c.execute('BEGIN; GRANT EXECUTE ON FUNCTION public.beni_office_operation(jsonb) TO PUBLIC')
-        try:
-            c.execute(candidate)
-        except psycopg.errors.RaiseException:
-            c.execute('ROLLBACK')
-        else:
-            raise AssertionError('S04_DEFAULT_PUBLIC_ACL_ACCEPTED')
-        assert c.execute("SELECT to_regclass('public.beni_office_mailbox_grants') IS NULL").fetchone()[0]
-        assert before == c.execute("SELECT md5(prosrc) FROM pg_proc WHERE oid='public.beni_office_operation(jsonb)'::regprocedure").fetchone()[0]
-        proof['unknown_predecessor_acl'] = 'REFUSED_WITHOUT_DDL'
+        for signature in ('beni_office_operation(jsonb)', 'beni_office_queue(text,jsonb)'):
+            before = c.execute("SELECT md5(prosrc) FROM pg_proc WHERE oid=%s::regprocedure", (signature,)).fetchone()[0]
+            c.execute('BEGIN')
+            c.execute(sql.SQL('GRANT EXECUTE ON FUNCTION public.{} TO PUBLIC').format(sql.SQL(signature)))
+            try:
+                c.execute(candidate)
+            except psycopg.errors.RaiseException as exc:
+                assert 'OFFICE_MAILBOX_PREDECESSOR_ACL' in str(exc)
+                c.execute('ROLLBACK')
+            else:
+                raise AssertionError('S04_DEFAULT_PUBLIC_ACL_ACCEPTED')
+            assert c.execute("SELECT to_regclass('public.beni_office_mailbox_grants') IS NULL").fetchone()[0]
+            assert before == c.execute("SELECT md5(prosrc) FROM pg_proc WHERE oid=%s::regprocedure", (signature,)).fetchone()[0]
+        proof['unknown_predecessor_acl'] = 'OPERATION_AND_QUEUE_REFUSED_WITHOUT_DDL'
         if preexisting_membership:c.execute('GRANT beni_office_store TO postgres')
         c.execute(candidate)
         assert c.execute("SELECT EXISTS(SELECT FROM pg_auth_members WHERE roleid='beni_office_store'::regrole AND member='postgres'::regrole)").fetchone()[0] is preexisting_membership

@@ -13,19 +13,22 @@ DO $$ BEGIN
  OR (SELECT md5(prosrc) FROM pg_proc WHERE oid=to_regprocedure('public.beni_office_allowed(uuid,text,text)')) IS DISTINCT FROM 'e82c7751334e96e452911491b0ec54af'
  OR (SELECT md5(prosrc) FROM pg_proc WHERE oid=to_regprocedure('public.beni_office_operation(jsonb)')) IS DISTINCT FROM '1982a51c8f6e34a51015e35eb7876169'
  OR (SELECT md5(prosrc) FROM pg_proc WHERE oid=to_regprocedure('public.beni_office_actor(uuid,uuid)')) IS DISTINCT FROM '12afb49dc49ff2eaed9cd131b32ef15c'
+ OR (SELECT md5(prosrc) FROM pg_proc WHERE oid=to_regprocedure('public.beni_office_queue(text,jsonb)')) IS DISTINCT FROM 'a0d158b6ae83f694526ab725e4b072d0'
  OR to_regprocedure('public.beni_office_user_result(jsonb)') IS NULL
  THEN RAISE EXCEPTION 'OFFICE_MAILBOX_PREFLIGHT'; END IF;
  IF EXISTS(SELECT FROM pg_proc p WHERE p.oid IN (to_regprocedure('public.beni_office_allowed(uuid,text,text)'),
-  to_regprocedure('public.beni_office_operation(jsonb)')) AND (p.proowner<>'beni_office_store'::regrole
+  to_regprocedure('public.beni_office_operation(jsonb)'),to_regprocedure('public.beni_office_queue(text,jsonb)')) AND (p.proowner<>'beni_office_store'::regrole
   OR NOT p.prosecdef OR p.proconfig IS DISTINCT FROM ARRAY['search_path=""']::text[]))
  OR EXISTS(SELECT FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
-  WHERE p.oid IN (to_regprocedure('public.beni_office_allowed(uuid,text,text)'),to_regprocedure('public.beni_office_operation(jsonb)'))
+  WHERE p.oid IN (to_regprocedure('public.beni_office_allowed(uuid,text,text)'),to_regprocedure('public.beni_office_operation(jsonb)'),to_regprocedure('public.beni_office_queue(text,jsonb)'))
   AND (a.grantee NOT IN ('beni_office_store'::regrole,'beni_office_control'::regrole,'beni_office_worker'::regrole)
    OR a.privilege_type<>'EXECUTE' OR a.is_grantable))
  OR (SELECT count(*) FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
   WHERE p.oid=to_regprocedure('public.beni_office_allowed(uuid,text,text)'))<>3
  OR (SELECT count(*) FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
   WHERE p.oid=to_regprocedure('public.beni_office_operation(jsonb)'))<>2
+ OR (SELECT count(*) FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+  WHERE p.oid=to_regprocedure('public.beni_office_queue(text,jsonb)'))<>3
  THEN RAISE EXCEPTION 'OFFICE_MAILBOX_PREDECESSOR_ACL'; END IF;
 END $$;
 -- An existing authorized DDL owner is required. No role escalation, SET ROLE,
@@ -418,5 +421,9 @@ BEGIN
  RAISE EXCEPTION 'OFFICE_QUEUE_OPERATION_DENIED' USING ERRCODE='42501';
 END $$;
 
+-- Repeat the reviewed closed ACL explicitly; preflight rejects unknown ACLs.
+REVOKE ALL ON FUNCTION public.beni_office_allowed(uuid,text,text) FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION public.beni_office_operation(jsonb) FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON FUNCTION public.beni_office_queue(text,jsonb) FROM PUBLIC,anon,authenticated,service_role;
 REVOKE CREATE ON SCHEMA public FROM beni_office_store;
 COMMIT;
