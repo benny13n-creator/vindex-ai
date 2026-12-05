@@ -5,6 +5,7 @@ from pathlib import Path
 from threading import Event,Barrier
 from concurrent.futures import ThreadPoolExecutor
 import psycopg
+from scripts.beni_office_lab.transfer_crash_qualification import until
 from scripts.beni_office_lab.ipc import readline
 
 
@@ -98,4 +99,38 @@ def exercise(c,db_config,rows,fixtures,manifests,request,read,receive,prepare,wo
     assert sum(x['job_failed'] for x in outcomes)==0
     value=success('A',waiting)
     emit('06',{'outcome':'PASS','processes':2,'same_worker_role':True,'both_claims_barrier':True,'execution_winners':1,'documents':db(waiting)[6],'positive_control_result':bool(value['document'])})
+    #07: kill only an owned process; fresh periodic recovery uses the same
+    # DB and its recorded lease/backoff, never another prepare or manual claim.
+    for name,action in [('crash_before_content',None),('partial','document'),('partial_edited','entities')]:
+        f=receive('A',name);prepare('A',f)
+        gate=gates['A']
+        if action:gate.update(path='/rest/v1/rpc/beni_office_result',action=action,source_id=f['data']['source_id'],entered=Event(),release=Event(),drop=True)
+        first=worker('A',lease_seconds=5,barrier='pre_download' if action is None else 'positive');tick(first)
+        if action:assert gate['entered'].wait(60),'S03_PARTIAL_BARRIER_NOT_REACHED'
+        else:assert json.loads(readline(first,30))=={'barrier':'pre_download'}
+        checkpoint=db(f);calls_before=len(received['A'])
+        assert not read('A',f).json()['ready_for_review']
+        if action:assert checkpoint[4] and checkpoint[5] is None
+        if name=='partial_edited':
+            c.execute("UPDATE extracted_entities SET corrected_value='S03 human correction',reviewed=true WHERE id=(SELECT id FROM extracted_entities WHERE document_id=%s ORDER BY id LIMIT 1)",(checkpoint[4],))
+            manual=c.execute('SELECT id,corrected_value,reviewed FROM extracted_entities WHERE document_id=%s ORDER BY id',(checkpoint[4],)).fetchall()
+        first.kill();first.wait(timeout=10)
+        if action:gate['release'].set();gate.clear()
+        c.execute('SELECT pg_sleep_until(%s)',(checkpoint[2],))
+        fresh=worker('A',True)
+        assert json.loads(readline(fresh,20))=={'tick_finished':False}
+        retry=until(lambda:c.execute('SELECT next_retry_at FROM intake_jobs WHERE id=%s',(f['data']['source_id'],)).fetchone()[0],10,'S03_RETRY_TIME_MISSING')
+        c.execute('SELECT pg_sleep_until(%s)',(retry,))
+        while True:
+            event=json.loads(readline(fresh,15))
+            if event=={'tick_finished':True}:break
+        fresh.kill();fresh.wait(timeout=10)
+        final=db(f);value=read('A',f).json()
+        if name=='partial_edited':
+            assert final[0]=='failed' and final[4]==checkpoint[4] and final[5] is None and not value['ready_for_review']
+            assert c.execute('SELECT id,corrected_value,reviewed FROM extracted_entities WHERE document_id=%s ORDER BY id',(checkpoint[4],)).fetchall()==manual
+            assert len(received['A'])==calls_before
+        else:
+            success('A',f);assert final[6:]==(1,1)
+        emit('07/'+name,{'outcome':'PASS','killed_pid':first.pid,'fresh_pid':fresh.pid,'db_time':checkpoint[3].isoformat(),'lease_generation':checkpoint[1],'lease_until':checkpoint[2].isoformat(),'recorded_backoff_waited':True,'state':final[0],'partial_ready':False,'manual_changes_preserved':name=='partial_edited','additional_local_processor_calls':len(received['A'])-calls_before,'external_paid_calls':0})
     return {'criterion':'S03_BASELINE','outcome':'RED_PRESERVED','step02':'PASS','step03':'RED','remaining_steps':'NOT_RUN','production_actions':0,'external_paid_calls':0}
