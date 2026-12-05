@@ -552,3 +552,20 @@ Interni self/code pregled završen je nad stvarnom razlikom. Novi hunk Bandit na
 Čišćenje konačnog run-a: PASS za sopstvene Docker kontejnere/mreže/volumene, host kontrolni folder i test sliku/browser resurse; producer vlasništvo UID/GID 1001 potvrđeno pre izvoza. Lokalni manifestovani runtime bio je prazan i uklonjen posle provere pune putanje. Dokazi i tuđi worktree-ovi su sačuvani, S14 Temp nije pristupan. Istorijski 29a9217 host folder cleanup FAIL_PERMISSION ostaje u evidenciji; odbijeni stari fajl nije čitan niti mu je menjan ACL/vlasnik, a njegovo kasnije uklanjanje sa završenog hosted runner-a nije nezavisno potvrđeno. f17 browser-start FAIL je sačuvan; posle privatnog HOME-a oba naredna stvarna browser prolaza uspevaju.
 
 Granice predaje: ovo je sačuvan Smart Intake interni pregled klasifikacije/entiteta i razloga za proveru, ne kvalifikovan C/E/K pravni nacrt. Discovery obuhvata samo postojeće konfigurisane sintetičke reference, do 50, ne svu istoriju. Model kvalitet i pravnikovo prihvatanje nisu mereni lokalnim double-om. Ljudska jednokratna dozvola prepare je eksplicitna; restart je ne traži ponovo. Produkciona šema/konfiguracija/aktivacija/smoke su NOT_RUN i čekaju zasebno tačno odobrenje, pregled i S02 zavisnost. Prihvaćeni glas/avatar, editor, billing, PR100/Gmail, N07, R13.4, N12, S5, P i beta GO nisu zatvoreni ili menjani. S04 nije započet.
+
+
+## Sprint 04 — dozvoljeni mejl i prilog, razvoj u toku
+
+Osnivačev nalog od 5. decembra: nastaviti sa aktuelnog main-a bez novih troškova i bez aktivacije S02/S03. [Razrada kapija S04](BENI_S04_CODEX.md). Osnovica5f2c81f/tree1d919570 je proverena preko aktuelne udaljene reference i preuzeta u zaseban worktree/granu codex/beni-office-sprint-04. Prethodni WIP i dokazi su sačuvani.
+
+Dopuna prethodnog preseka izdanja: PR111 i PR112 su regularno mergeovani i kod je LIVE na5f2c81f od5.decembra;11/11 post-merge CI SUCCESS. Office režim0 i read proxy prazan, bez SQL156–165, novih servisa i dodatnog troška. Ovo je DEPLOYED_CODE_OFF / ACTIVATION_DEFERRED_BY_EXPLICIT_OWNER_DECISION. Istorijski NOT_MERGED/NOT_DEPLOYED zapisi iznad ostaju istorijski, ne važeća tvrdnja o sadašnjem kodu.
+
+| S04 kapija | Status | Stvarni dokaz i ograničenje |
+|---|---|---|
+|01|PASS — pregled koda|Main5f2c81f; mapa u S04 nalogu. Gmail Inbox monitor, sintetički mailbox bridge i scoped Office prijem su odvojene putanje. Nije izvršen novi Gmail poziv.|
+|02|PASS — uska lokalna MIME granica|89 baseline testova PASS. Dve nove probe na neizmenjenom normalize: korumpirani simbol i nedostajući base64 padding pogrešno prihvaćeni (2 FAIL/3 PASS). Po korekciji94/94 ciljanih testova PASS, uključujući dozvoljeni MIME razmak. Nema Auth/DB/Gmail tvrdnje iz ovog testa.|
+|03|IN_PROGRESS|Kancelarijska konekcija i mandat još nisu kvalifikovani preko stvarnog scoped API/DB toka. Opšti service-role mailbox repository nije prihvatljiv shortcut.|
+|04–11|NOT_RUN — S04 integracija|Raniji pojedinačni mailbox/S03 dokazi nisu automatski dokaz novog spojenog toka ili drugog naloga.|
+|12|IN_PROGRESS|Nije zatvoren S04, nije odobren njegov produkcioni release.|
+
+Komanda lokalne MIME kapije: python -m pytest -q tests/test_mailbox_s04_mime.py tests/test_mailbox_ingress.py tests/test_mailbox_readers.py tests/test_office_worker.py tests/test_office_s03_readback.py -p no:cacheprovider —94PASS (4.14s), Python3.13. git diff --check PASS. Programski diff: strogo dekodiranje MIME base64 uz uklanjanje isključivo dozvoljenog whitespace-a i proveru naknadnih parser defects. Prva proba koja je svaki whitespace tretirala kao kvar korigovana je pre runtime ispravke; pozitivna whitespace kontrola je sačuvana. Prva preširoka post-decode provera napravila je1FAIL/93PASS; zamenjena je strogim base64 dekoderom koji čuva legalni whitespace. To nije uklanjanje required assertion-a.
