@@ -472,6 +472,8 @@
     if(bn)return {pogled:"officeNotice",id:bn[1]?null:bn[2],matter:bn[1]?bn[2]:null};
     var mp = /^#\/pripremljeno\/([0-9a-fA-F-]{36})\/?$/.exec(location.hash);
     if (mp) return { pogled: "pripremljeno", id: mp[1] };
+    var directDraft=/^#\/predmeti\/([^\/?#]+)\/nacrt\/([0-9a-fA-F-]{36})\/?$/.exec(location.hash);
+    if(directDraft){try{return {id:decodeURIComponent(directDraft[1]),odeljak:'nacrt',staging_id:directDraft[2]};}catch(e){return null;}}
     var m = /^#\/predmeti\/([^\/?#]*)(\/dokumenti|\/rad|\/pitanje|\/nacrt|\/naplata|\/prijem|\/analiza)?\/?$/.exec(location.hash);
     if (!m) return null;
     var id;
@@ -590,6 +592,9 @@
     /* NS006: „Izvor" iz Analize otvara Dokumente sa izabranim dokumentom (isti predmet, već učitan). */
     if (o === "dokumenti" && cekaDokument) { var _dok = cekaDokument; cekaDokument = null; izaberiDokument(_dok); }
     if (o === "nacrt" && nacrtPredmeta) nacrtPredmeta.aktiviraj();
+    if(o==='nacrt'&&ruta.staging_id&&!ruta.stagingOpened&&nacrtPredmeta&&detaljPodaci.predmet.id===ruta.id){
+      ruta.stagingOpened=true;nacrtPredmeta.beniOtvori(ruta.id,ruta.staging_id);
+    }
     if (o === "pitanje" && agentiPredmeta) agentiPredmeta.aktiviraj();
     if (o === "naplata" && naplataPredmeta) naplataPredmeta.aktiviraj();
     ["pregled", "analiza", "rad", "pitanje", "nacrt", "naplata", "dokumenti", "prijem"].forEach(function (x) {

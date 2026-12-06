@@ -773,6 +773,17 @@
             item.append(el("p", "field__help", reason + (review.resolved ? " Pregled je evidentiran." : "")));
           });
         }
+        if(value.reply){
+          var reply=value.reply;
+          if(reply.state==='DONE'&&ispravanId(reply.staging_id)){
+            var draftLink=el('a','text-btn text-btn--line','Pregledaj sačuvani nacrt');
+            draftLink.href='#/predmeti/'+encodeURIComponent(ctx.id)+'/nacrt/'+encodeURIComponent(reply.staging_id);item.append(draftLink);
+            item.append(el('p','field__help','Nacrt je sačuvan za pregled. Nije odobren niti poslat.'));
+          }else{
+            var messages={REQUESTED:'Priprema nacrta je primljena.',IN_FLIGHT:'Ishod pripreme nacrta još nije potvrđen.',UNKNOWN:'Ishod pripreme nacrta nije poznat. Nema automatskog ponavljanja.',WAITING_INPUT:'Izvor zahteva pregled pre pripreme nacrta.',FAILED:'Priprema nacrta je zaustavljena; potreban je pregled.'};
+            item.append(el('p','field__help',messages[reply.state]||'Stanje pripreme nacrta nije potvrđeno.'));
+          }
+        }
         list.append(item);
       });
     }

@@ -245,6 +245,9 @@ class IntakeWorker:
                  'beni_office_instance_id':instance.instance_id,'attempts':lease['attempts']}
             with execution(source),scoped_request_context(user_id=lease['actor_id']):
                 needs_review=await self._process(job)
+                from shared.office_reply import continue_reply
+                reply=await continue_reply(source,self)
+                needs_review=needs_review or bool(reply and reply.get('state')=='WAITING_INPUT')
             await asyncio.to_thread(queue.finish,lease,needs_review)
             self.jobs_processed+=1
         except Exception as exc:

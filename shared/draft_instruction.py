@@ -28,11 +28,24 @@ class InstructionRequest(BaseModel):
         if len(value.strip())<3:raise ValueError('Unesite konkretnu instrukciju.')
         return value.strip()
 
-def allowed(sid):
+def allowed(sid,supa=None,user=None):
     if os.environ.get('VINDEX_BENI_DRAFT_INSTRUCTIONS_ENABLED')!='1':return False
     try:ids=json.loads(os.environ.get('VINDEX_BENI_DRAFT_INSTRUCTION_SYNTHETIC_IDS','[]'))
     except ValueError:return False
-    return isinstance(ids,list) and all(isinstance(x,str) for x in ids) and sid in ids
+    if isinstance(ids,list) and all(isinstance(x,str) for x in ids) and sid in ids:return True
+    if supa is None or not user:return False
+    try:
+        sources=json.loads(os.environ.get('VINDEX_BENI_DRAFT_INSTRUCTION_OFFICE_SOURCE_IDS','[]'))
+        if not isinstance(sources,list) or len(sources)>50:return False
+        ref=supa.table('staging_memory').select('id,predmet_id').eq('id',sid).eq('user_id',user['user_id']).maybe_single().execute().data
+        if not ref:return False
+        from shared.office_reply import readback
+        for source in sources:
+            UUID(source)
+            proof=readback(supa,user['user_id'],ref['predmet_id'],source,sid)
+            if isinstance(proof,dict) and proof.get('state')=='DONE' and proof.get('fresh') is True:return True
+    except Exception:return False
+    return False
 
 
 def sha(text):return hashlib.sha256(text.encode('utf-8')).hexdigest()
@@ -173,7 +186,13 @@ async def execute(sid,body,request,user,supa):
             try:
                 own=supa.table('predmeti').select('id').eq('id',row['predmet_id']).eq('user_id',uid).execute().data
                 base=supa.table('staging_memory').select('id').eq('id',sid).eq('user_id',uid).eq('status','pending').eq('quality_detail->>n06_rev',str(body.base_rev)).eq('quality_detail->>instruction_request',rid).execute().data
-                return bool(own and base)
+                if not own or not base:return False
+                office_source=(meta.get('izvori') or {}).get('office_source_id')
+                if office_source:
+                    from shared.office_reply import readback
+                    proof=readback(supa,uid,row['predmet_id'],office_source,sid)
+                    return isinstance(proof,dict) and proof.get('fresh') is True and proof.get('model_destination')==endpoint
+                return True
             except Exception:return False
         # This is the existing personal N06 draft scope, not an Office worker
         # identity or a grant for automatic preparation. Only loopback model
