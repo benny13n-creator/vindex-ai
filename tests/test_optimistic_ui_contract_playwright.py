@@ -28,6 +28,7 @@ import re
 import socket
 import socketserver
 import threading
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -80,6 +81,8 @@ def _stranica(browser, server, ruta, ishod):
     """`ishod`: 'ok' | '500' | 'mreza'."""
     st = browser.new_page(viewport={"width": 1280, "height": 900})
     st.on("pageerror", lambda e: st.__dict__.setdefault("greske", []).append(str(e)))
+    st.route("**/*", lambda route: route.continue_() if urlsplit(route.request.url).hostname in
+             ('127.0.0.1', 'localhost') else route.abort())
 
     def _rukuj(r):
         if ishod == "mreza":
@@ -89,7 +92,8 @@ def _stranica(browser, server, ruta, ishod):
                       body=json.dumps({"detail": "Serverska greška."}))
         else:
             r.fulfill(status=200, content_type="application/json",
-                      body=json.dumps({"ok": True}))
+                      body=json.dumps({"ok": True, "accepted": True, "current_version": "2026-07-05"}
+                                      if '/api/tos/accept' in r.request.url else {"ok": True}))
 
     st.route(re.compile(ruta), _rukuj)
     st.route(re.compile(r".*/rest/v1/.*"), lambda r: r.fulfill(
@@ -145,7 +149,7 @@ def test_auth_jedno_slanje_dok_se_klijent_ucitava(browser, server):
 def _tos(browser, server, ishod):
     st = _stranica(browser, server, r".*/api/tos/accept", ishod)
     st.evaluate("""() => {
-        document.getElementById('tos-overlay').showModal();
+        _tosShow();
         document.getElementById('tos-confirm-chk').checked = true;
     }""")
     st.evaluate("async () => { await tosAccept(); }")
@@ -176,7 +180,7 @@ def test_v2_preusmeravanje_ceka_proveru_i_prihvatanje_uslova(browser, server):
     st.clock.run_for(450)
     assert st.url.endswith("?posle=app")
     st.evaluate("""() => {
-        document.getElementById('tos-overlay').showModal();
+        _tosShow();
         document.getElementById('auth-login-form').removeAttribute('aria-busy');
         document.getElementById('tos-confirm-chk').checked = true;
     }""")
@@ -201,7 +205,7 @@ def test_tos_500_NE_zatvara_overlay(browser, server):
     assert s["overlay"] is True, "overlay zatvoren iako server nije potvrdio"
     assert s["dugme"] == "FAILED"
     assert s["onemogucen"] is False, "korisnik ne može ni da pokuša ponovo"
-    assert "NIJE zabeleženo" in s["greska"]
+    assert "NIJE potvrđeno" in s["greska"]
 
 
 def test_tos_pad_mreze_NE_zatvara_overlay(browser, server):
