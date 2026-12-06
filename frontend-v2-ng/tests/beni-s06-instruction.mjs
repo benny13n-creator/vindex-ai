@@ -8,6 +8,7 @@ import {pokreniFixture,json} from './fixtures/api-fixture.mjs';
 import {napraviPredmete,predmetiRuta,predmetDetaljRuta,kombinuj} from './fixtures/predmeti-api.mjs';
 import {nacrtRuta,citajTelo} from './fixtures/pisanje-api.mjs';
 const uid=randomUUID(),sid=randomUUID(),token='S06_SYNTHETIC_SESSION',matters=napraviPredmete(uid,1),matter=matters[0].id;
+const source=randomUUID(),document=randomUUID();
 const users={[token]:{id:uid,predmeti:matters,staging:[]}},sha=x=>createHash('sha256').update(x).digest('hex');
 const original='Iznos je 18.000 dinara.\nAdvokatska napomena ostaje.',changed=original.replace('18.000','20.000');
 let rev=1,text=original,posts=0,mode='known',commands=[],checks=0;
@@ -16,6 +17,11 @@ const row=()=>({id:sid,predmet_id:matter,naziv:'Sintetički odgovor',tip:'odgovo
 revisions:[{rev:1,tekst:original,sha256:sha(original)},...(rev===2?[{rev:2,tekst:changed,sha256:sha(changed)}]:[])],
 client_reply:{stanje_izvora:'AKTUELNI_SNAPSHOT',approval_available:false,evidencija_izvora:{ukljuceni:[],bez_teksta:[],izostavljeni:[]}},instruction:mode==='unknown'?{state:'UNKNOWN'}:null});
 async function api(req,url,res){
+ if(url.pathname==='/api/beni/office/sources'){
+  assert.equal(req.headers.authorization,'Bearer '+token);
+  json(res,200,{scope:'configured_synthetic_sources',truncated:false,results:[{source_id:source,matter_id:matter,state:'completed',ready_for_review:true,
+   document:{id:document,document_type:'other'},entities:[],reviews:[],reply:{state:'DONE',staging_id:sid}}]});return true;
+ }
  if(!url.pathname.startsWith('/api/staging'))return false;
  if(req.headers.authorization!=='Bearer '+token){json(res,401,{});return true;}
  if(url.pathname==='/api/staging/predmet/'+matter){json(res,200,{stavke:[row()]});return true;}
@@ -35,7 +41,10 @@ try{
  await context.route('**/*',r=>{if(new URL(r.request().url()).hostname==='127.0.0.1')return r.continue();outside.push(true);return r.abort();});
  await context.addInitScript(({uid,token})=>{localStorage.setItem('sb-czsxymueizfqrbbgqqob-auth-token',JSON.stringify({access_token:token,expires_at:Math.floor(Date.now()/1000)+3600,user:{id:uid}}));},{uid,token});
  const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));
- await p.goto(`http://127.0.0.1:${f.port}/?rezim=live#/predmeti/${matter}/nacrt`);
+ await p.goto(`http://127.0.0.1:${f.port}/?rezim=live#/predmeti/${matter}/prijem`);
+ const link=p.getByRole('link',{name:'Pregledaj sačuvani nacrt',exact:true});await link.waitFor({timeout:5000});
+ expect('saved receipt points to its exact current matter',await link.getAttribute('href')===`#/predmeti/${matter}/nacrt`);
+ await link.click();
  await p.locator('#nc-overa-lista button').filter({hasText:'Otvori'}).first().click();await p.locator('#nc-instruction-text').waitFor();expect('opening never sends instruction',posts===0);
  await p.fill('#nc-tekst',original+' Nesačuvana izmena.');await p.fill('#nc-instruction-text','Ispravi iznos na 20.000 dinara.');await p.getByRole('button',{name:'Pripremi izmenu po instrukciji',exact:true}).click();
  expect('unsaved lawyer text preserved and blocks request',posts===0&&await p.locator('#nc-tekst').inputValue()===original+' Nesačuvana izmena.');

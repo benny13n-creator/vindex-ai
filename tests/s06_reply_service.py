@@ -93,8 +93,12 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
             browser_env={k:os.environ[k] for k in ('PATH','PYTHONPATH','PYTHONUNBUFFERED') if k in os.environ}
             browser_env['PLAYWRIGHT_BROWSERS_PATH']='/opt/vindex-s17-browser-binaries'
             browser=subprocess.Popen(['/opt/vindex-s17-browser/bin/python','-m','tests.s06_reply_browser',str(config)],env=browser_env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True);children.append(browser)
-            stdout,stderr=browser.communicate(timeout=90);assert browser.returncode==0,'S06_BROWSER_FAILED'
-            browser_proof=json.loads(stdout);assert browser_proof['outcome']=='PASS'
+            stdout,stderr=browser.communicate(timeout=90)
+            try:browser_proof=json.loads(stdout)
+            except ValueError:browser_proof={'outcome':'FAIL','phase':'browser_start','type':'NO_STRUCTURED_PROOF'}
+            if browser.returncode:
+                print('S06_PHASE_RESULT '+json.dumps({'criterion':'S06_BROWSER_DIAGNOSTIC',**browser_proof}),flush=True)
+            assert browser.returncode==0 and browser_proof['outcome']=='PASS','S06_BROWSER_FAILED'
             assert json.loads((temp/'witness.json').read_text())['calls']==after
             assert c.execute('SELECT user_id,credits_remaining FROM user_credits ORDER BY user_id').fetchall()==credits
             result={'criterion':'S06_REAL_AUTH_CHAIN','outcome':'PASS','real_auth':'GoTrue normal login','services':['PostgreSQL','PostgREST','Storage','Vindex HTTP'],
