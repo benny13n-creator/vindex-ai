@@ -29,3 +29,8 @@ Ova prva S06 razlika dodaje instrukciju nad postojećim sintetičkim N06 nacrtom
 CI `.github/workflows/beni-s06.yml` izvršava te tačne čvorove i postojeći drafting DOM; opšti test/runtime/security workflow-i prihvataju stacked PR base S05. Preskočeni drugi sprintovi nisu PASS. Finalni SHA/tree i CI ishodi upisuju se u isti registar. S06 se ne proglašava završenim dok nema dokaza za prvi automatizovani nacrt i celovit autentifikovani tok.
 
 Dopuna: 54/54 postojećih drafting DOM provera PASS. Sačuvana istorija instrukcija podržava i replay ranijeg zahteva posle sledeće revizije; DONE se proverava prema stvarnom tekstu/otisku istorije. Profil lokalnog Bandit pregleda ima jedan LOW B110 u best-effort readback-u, nakon kojeg sledi sanitizovani neuspeh bez ponavljanja, ne zero-findings.
+
+
+### S06 CI — skener javnog fixture-a
+
+Prvi S06 target47588800796 SUCCESS. Security47588800718 FAIL samo na secret-scan: generic-api-key, beni-s06.yml:29, commit dc5566c. Vrednost je isti javni ponovljeni sintetički FIELD_ENCRYPTION_KEY kao u postojećem Test Suite fixture-u; nije privatni ključ, servisni credential ili produkciona konfiguracija. Ne dodaje se .gitleaksignore: njegov ugovor zahteva ljudski pregled. Menja se samo novi dummy na postojeći a×64 obrazac lokalnog test servera, bez promene skenera, istorije, controls ili produkcionih ključeva. Istorijski RED ostaje; sledeći HEAD i CI moraju imati zaseban stvarni ishod. Ovo nije tvrdnja da je čovek pregledao ili prihvatio nalaz.

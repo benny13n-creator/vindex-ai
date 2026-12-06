@@ -26,7 +26,7 @@ jobs:
       OPENAI_API_KEY: sk-fake
       PINECONE_API_KEY: fake-pinecone
       PINECONE_HOST: https://fake.pinecone.io
-      FIELD_ENCRYPTION_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+      FIELD_ENCRYPTION_KEY: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:

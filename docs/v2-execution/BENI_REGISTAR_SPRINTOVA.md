@@ -730,3 +730,8 @@ Osnovica S05 b02c4c3/main ae28c657. Jedini novi writer ostaje postojeći N06 sta
 32 ciljana Python PASS uključuju N06 regresije. Native PG i lokalni SDK witness su razdvojeni od modelskog kvaliteta. Nema novog produkcionog DDL-a, modelskog troška ili promene prihvaćenog glasa/avatara. Detaljni ugovor: BENI_S06_CODEX.md.
 
 Dopuna: 54/54 postojećih drafting DOM provera PASS. Sačuvana istorija instrukcija podržava i replay ranijeg zahteva posle sledeće revizije; DONE se proverava prema stvarnom tekstu/otisku istorije. Profil lokalnog Bandit pregleda ima jedan LOW B110 u best-effort readback-u, nakon kojeg sledi sanitizovani neuspeh bez ponavljanja, ne zero-findings.
+
+
+### S06 CI — skener javnog fixture-a
+
+Prvi S06 target47588800796 SUCCESS. Security47588800718 FAIL samo na secret-scan: generic-api-key, beni-s06.yml:29, commit dc5566c. Vrednost je isti javni ponovljeni sintetički FIELD_ENCRYPTION_KEY kao u postojećem Test Suite fixture-u; nije privatni ključ, servisni credential ili produkciona konfiguracija. Ne dodaje se .gitleaksignore: njegov ugovor zahteva ljudski pregled. Menja se samo novi dummy na postojeći a×64 obrazac lokalnog test servera, bez promene skenera, istorije, controls ili produkcionih ključeva. Istorijski RED ostaje; sledeći HEAD i CI moraju imati zaseban stvarni ishod. Ovo nije tvrdnja da je čovek pregledao ili prihvatio nalaz.
