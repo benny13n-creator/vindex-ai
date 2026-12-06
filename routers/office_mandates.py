@@ -149,7 +149,12 @@ async def revoke(request_id:UUID,body:Revoke,request:Request,response:Response,u
 async def prepare(request_id:UUID,body:Revoke,request:Request,response:Response,user=Depends(get_current_user)):
     response.headers['Cache-Control']='no-store'
     instance,_=await context(request,user,body.source_id,body.matter_id)
-    try:return OfficeQueue(instance).admit(str(body.source_id),identity(instance,user,body.source_id,request_id),body.expected_revision,user['user_id'])
+    try:
+        from shared.office_reply import configured,admit
+        recipe=configured(body.source_id)
+        if recipe is not None:
+            return admit(instance,str(body.source_id),identity(instance,user,body.source_id,request_id),body.expected_revision,user['user_id'],recipe)
+        return OfficeQueue(instance).admit(str(body.source_id),identity(instance,user,body.source_id,request_id),body.expected_revision,user['user_id'])
     except Exception as exc:raise safe_failure(exc) from None
 
 
@@ -207,6 +212,9 @@ async def configured_results(matter_id:UUID,request:Request,response:Response,us
                 raise OfficeDenied('OFFICE_SOURCE_SCOPE_CHANGED')
             row=instance.client.rpc('beni_office_user_result',{'a':args}).execute().data
             if row is not None:
+                from shared.office_reply import public_status
+                reply=public_status(instance,user['user_id'],source_id)
+                if reply is not None:row['reply']=reply
                 if source_id in mail_issues:row['mailbox_issue']=mail_issues[source_id]
                 results.append(row)
         return {'results':results,'scope':'configured_synthetic_sources','truncated':len(ids)>50}
@@ -222,6 +230,11 @@ async def result(source_id:UUID,matter_id:UUID,request:Request,response:Response
             'id':str(source_id),'actor_id':user['user_id'],'matter_id':str(matter_id)}}).execute().data
     except Exception as exc:raise safe_failure(exc) from None
     if not row:raise HTTPException(404,detail='OFFICE_SOURCE_UNAVAILABLE')
+    from shared.office_reply import public_status
+    try:
+        reply=public_status(instance,user['user_id'],str(source_id))
+        if reply is not None:row['reply']=reply
+    except Exception as exc:raise safe_failure(exc) from None
     return row
 
 

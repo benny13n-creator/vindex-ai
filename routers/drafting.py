@@ -1518,6 +1518,12 @@ async def _n06_izvori_svezi(supa, red: dict, n06: dict) -> bool:
     if not poruka or not zadatak or not red.get("predmet_id"):
         return False
     try:
+        office=(n06.get('izvori') or {}).get('office_source_id')
+        if office:
+            from shared.office_reply import readback,json_sha
+            proof=await asyncio.to_thread(readback,supa,str(red.get('user_id') or ''),str(red['predmet_id']),office,str(red['id']))
+            return bool(isinstance(proof,dict) and proof.get('fresh') is True
+                        and json_sha(n06['izvori'])==n06.get('izvori_sha256'))
         from routers.multi_agent import _kontekst_predmeta
         _, verifikovan, izvori = await _kontekst_predmeta(
             supa, str(red.get("user_id") or ""), str(red.get("predmet_id")),
@@ -1595,6 +1601,17 @@ class N06OdobriReq(BaseModel):
 async def staging_jedan(staging_id: str, request: Request, user: dict = Depends(get_current_user)):
     """Ceo nacrt (sa tekstom) — samo vlasnik; tuđ ili nepostojeći → 404 (bez razlike)."""
     supa = _get_supa()
+    reference = await asyncio.to_thread(lambda: supa.table('staging_memory').select('id,tip,predmet_id')
+        .eq('id',staging_id).eq('user_id',user['user_id']).maybe_single().execute())
+    reference = getattr(reference,'data',None)
+    if not reference:
+        raise HTTPException(404,'Nacrt nije pronađen.')
+    if reference.get('tip') == _TIP_N06_ODGOVOR_KLIJENTU:
+        from routers.multi_agent import _zahtevaj_predmet
+        await _zahtevaj_predmet(supa,user['user_id'],str(reference.get('predmet_id') or ''))
+        current = await asyncio.to_thread(lambda: supa.table('predmeti').select('id')
+            .eq('id',reference['predmet_id']).eq('user_id',user['user_id']).is_('brisanje_zapoceto','null').execute())
+        if not current.data:raise HTTPException(404,'Predmet nije pronađen.')
     r = await asyncio.to_thread(
         lambda: supa.table("staging_memory")
             .select("id,predmet_id,tip,naziv,tekst,confidence_score,quality_detail,status,pinecone_indexed,created_at")
@@ -1603,6 +1620,8 @@ async def staging_jedan(staging_id: str, request: Request, user: dict = Depends(
     red = getattr(r, "data", None)
     if not red:
         raise HTTPException(status_code=404, detail="Nacrt nije pronađen.")
+    if red.get('predmet_id') != reference.get('predmet_id'):
+        raise HTTPException(409,'Pripadnost nacrta je promenjena.')
     qd = red.pop("quality_detail", None) or {}
     red['preparation_rule']=qd.get('preparation_rule')
     if red.get('tip') == 'priprema_zadatka':
@@ -1619,7 +1638,7 @@ async def staging_jedan(staging_id: str, request: Request, user: dict = Depends(
         meta=qd.get("expert_review") or {}
         red.update(rev=meta.get("rev"),sha256=meta.get("sha256"),expert_review={**meta,"stanje_izvora":"AKTUELNI_SNAPSHOT" if await fresh(supa,user['user_id'],red['predmet_id'],meta) else "PROMENJEN_ILI_NEDOSTUPAN"})
     from shared.draft_instruction import allowed as instruction_allowed
-    red['instruction_available']=instruction_allowed(staging_id)
+    red['instruction_available']=instruction_allowed(staging_id,supa,user)
     red['revision_diff_available']=os.environ.get('VINDEX_BENI_DRAFT_REVISIONS_ENABLED')=='1'
     instruction=qd.get('draft_instruction')
     if isinstance(instruction,dict):
@@ -1704,9 +1723,10 @@ async def staging_instruction(staging_id: str, body: DraftInstructionRequest, re
     if os.environ.get("VINDEX_BENI_DRAFT_INSTRUCTIONS_ENABLED") != "1":
         raise HTTPException(404, "Instrukcijska izmena nije uključena.")
     from shared.draft_instruction import allowed, execute
-    if not allowed(staging_id):
+    client=_get_supa()
+    if not allowed(staging_id,client,user):
         raise HTTPException(404, "Nacrt nije u kvalifikovanom sintetičkom opsegu.")
-    result=await execute(staging_id,body,request,user,_get_supa())
+    result=await execute(staging_id,body,request,user,client)
     return JSONResponse(result,headers={"Cache-Control":"no-store","Referrer-Policy":"no-referrer"})
 
 

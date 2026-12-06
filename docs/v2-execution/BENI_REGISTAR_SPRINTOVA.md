@@ -735,3 +735,24 @@ Dopuna: 54/54 postojećih drafting DOM provera PASS. Sačuvana istorija instrukc
 ### S06 CI — skener javnog fixture-a
 
 Prvi S06 target47588800796 SUCCESS. Security47588800718 FAIL samo na secret-scan: generic-api-key, beni-s06.yml:29, commit dc5566c. Vrednost je isti javni ponovljeni sintetički FIELD_ENCRYPTION_KEY kao u postojećem Test Suite fixture-u; nije privatni ključ, servisni credential ili produkciona konfiguracija. Ne dodaje se .gitleaksignore: njegov ugovor zahteva ljudski pregled. Menja se samo novi dummy na postojeći a×64 obrazac lokalnog test servera, bez promene skenera, istorije, controls ili produkcionih ključeva. Istorijski RED ostaje; sledeći HEAD i CI moraju imati zaseban stvarni ishod. Ovo nije tvrdnja da je čovek pregledao ili prihvatio nalaz.
+
+### S06 — dopuna prvog nacrta i izvornog porekla, 6. decembar
+
+Istorijski presek iznad se ne prepisuje. Osnovica ove korekcije je `9078b67e5ab6a694499fcbbadd6935f088fac713`, S05 `b02c4c3`, aktuelni main ponovo potvrđen `ae28c6577164eb5fbfc9ae421f7a1ece7d2511a2`. PR115 ostaje Draft. Sve radnje su razvojne, sintetičke i bez novog troška.
+
+| Red | Novi dokaz / kriterijum | Stvarno stanje pri pripremi kandidata | Granica |
+|---|---|---|---|
+| 01 | Izvorna Office putanja | PASS pregled; isti intake red/lease i originalni N06 SQL writer | Nema novog engine-a ili ručnog prepisivanja |
+| 02 | Prvi automatizovani nacrt | PASS prethodne native probe: prijem/admit → scoped worker → N06 + trajna veza | Novi završni RLS/crash run i service CI posebno se potvrđuju |
+| 03 | Tačan izvor, pravilo i revizija | Implementirano; zamrznut rule instruction i source hash, prikazan izvor | Generički prilog nije poruka klijenta; nije Gmail dokaz |
+| 04 | Instrukcija istog nacrta | PASS lokalni HTTP/PG: prvo advokatska napomena, zatim instrukcija, isti ID, revizije 1/2/3 | Native Auth je eksplicitan double |
+| 05 | Sačuvani diff/istorija | PASS HTTP/PG readback i postojeći editor; raniji tekst očuvan | Samo sintetički N06 odgovor |
+| 06 | Pad posle N06 commita, pre potvrde | PASS centralna proba: nezavisan commit → kill → novi proces → isti rezultat; jedan lokalni prvi poziv | Novi finalni tree zahteva svoj CI |
+| 07 | Prava i promenjena osnova | PASS prethodni native: foreign caller/read, stale lease, pause/rule drift/source revision/revoke odbijeni na DB UPDATE granici | Vlasnik bridge-a se dodatno proverava bez SUPERUSER/BYPASSRLS |
+| 08 | Pad pre/posle modela | PASS ranija crash matrica: pre modela bezbedan nastavak; poznat model bez rezultata → UNKNOWN bez ponovnog poziva | Nema automatskog regenerisanja nepoznatog ishoda |
+| 09 | V2 editor | 8 instruction DOM + 54 postojeće drafting DOM PASS; sintetički desktop/390px snimci | Real-session V2 receipt→editor/diff čvor dodat u service CI, rezultat se tek potvrđuje |
+| 10 | Stvarni model i stručni kvalitet | NOT_RUN | Nula novih spoljašnjih/naplativih poziva; lokalni witness nije stručna ocena |
+| 11 | Ceo autentifikovani tok | IMPLEMENTED, service CI se priprema | Stvarni GoTrue/PostgREST/Storage/Vindex i worker entrypoint moraju zaista proći |
+| 12 | Regresije, review, CI, izdanje | 55 ciljanih Python PASS; git diff --check PASS. Novo CI izvršenje sledi | Security istorijski fake-key nalaz i ljudska potvrda ostaju otvoreni; NOT_MERGED / NOT_DEPLOYED |
+
+Završna korekcija koristi nenumerisan `S06_OFFICE_REPLY_PROPOSAL.sql`: atomski prijem i publikacija, zatvoreni RPC-jevi, eksplicitne metadata privilegije postojećeg DB operatora i dva DB guard-a. Stari worker ne može lažno završiti novi S06 posao. Odložene migracije 156–166 i ova nova del-ta nisu primenjene u produkciji. Safe-stop isključuje nove prijeme, worker i instrukcijske zastavice, čuva podatke; starija verzija bez S06 zaštita nije kvalifikovan recovery za primljene S06 poslove. Ne zatvara se S05 telefon, Gmail autonomija, N07, R13.4, N12, P ili beta.

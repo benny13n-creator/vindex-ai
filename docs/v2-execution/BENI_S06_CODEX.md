@@ -8,7 +8,29 @@ Office prijem preko SQL164 i IntakeWorker čuva dokument, entitete i rezultat za
 
 Ova prva S06 razlika dodaje instrukciju nad postojećim sintetičkim N06 nacrtom, bez drugog writer-a ili workflow engine-a. **Ne zatvara ceo S06 tok od Office/Gmail prijema do prvog nacrta.** Ta veza i stvarno kvalifikovan model ostaju imenovani nedostaci, ne prećutno ručno prepisivanje ili zamena modelskim dublom.
 
-## Implementiran ugovor
+## Nastavak S06 — prvi nacrt bez ručnog mosta
+
+Prethodni opis i dokazi pripadaju prvom kandidatu `9078b67` i ostaju očuvani. Ova dopuna zatvara nedostajuću razvojnu vezu sa Office prijemom; ne aktivira produkciju, Gmail, push ili stvarni model.
+
+- Isti `IntakeWorker._tick_office` i isti red/lease završavaju postojeću intake obradu, pa nastavljaju N06 pripremu pre `queue.finish`. Nema drugog izvršioca ili callback-a u memoriji.
+- Samo serverom registrovan sintetički dokument sa eksplicitnom ulogom poruke klijenta, aktuelnim mandatom i potvrđenim kancelarijskim pravilom ulazi u ovaj tok. Generički prilog ne postaje poruka klijenta. Jednokratni postojeći `prepare` je granica dozvole; oporavak je automatski.
+- `VINDEX_BENI_OFFICE_REPLY_ENABLED` je default OFF. `VINDEX_BENI_OFFICE_REPLY_RECIPES` je serverska mapa source UUID → source_role/rule_id/rule_version/rule_sha256, najviše 50 stavki. Klijent šalje samo reference. Nema nove javne putanje za proizvoljan tekst/endpoint.
+- Prijem pripreme i metadata link su atomski sa postojećim enqueue. N06 publikacija poziva postojeći SQL152 publisher i u istoj transakciji čuva vezu sa sačuvanim staging rezultatom. Novi SQL je **neprimenjen, nenumerisan LAB predlog** `S06_OFFICE_REPLY_PROPOSAL.sql`; stara istorija 151–166 se ne prepisuje.
+- Bridge funkcije imaju zatvoren EXECUTE ACL i tačnu proveru vrste/instance/aktera/mandata/revizije/zakupa/pravila. Vlasnik je postojeći `postgres`, sa eksplicitnim metadata grantovima i RLS politikama, bez zahteva za SUPERUSER/BYPASSRLS. Privremeno DDL članstvo u beni_office_store uklanja se u istoj transakciji. Njegova lozinka/membership ne ulazi u radnika. Native proverava vlasnika bez obe privilegije; raspoloživost i tačan ACL produkcionog operatora ostaju release preduslov. Worker nema service_role, opšti INSERT/UPDATE staging-a ili novi engine.
+- Pravilo se zamrzava sa celim instruction sadržajem; ista verzija/hash sa promenjenim sadržajem se odbija. Izvori, task i pravilo ostaju u postojećem N06 metadata/history ugovoru. UI pošteno prikazuje registrovan dokument i ne tvrdi ručni ili verifikovani email prijem.
+- Pre naredne revizije DB trigger zaključava relevantni izvor, mandat, predmet i pravilo. Promena potvrđena tokom modelskog/quality koraka sprečava sam UPDATE. Ova atomskost važi za nove povezane Office N06 redove; ne kvalifikuje sve legacy C/E/K ili S07 granice.
+- Normalni postojeći web čita nacrt i poziva jedini postojeći revision writer; worker/kontroler ostaju odvojene scoped uloge. `VINDEX_BENI_DRAFT_INSTRUCTION_OFFICE_SOURCE_IDS` dozvoljava tačno popisane sintetičke izvore, bez ručnog dodavanja nasumičnog staging ID-a posle svakog prvog nacrta.
+- Rezervacija pre modela, poznat odgovor bez sačuvanog rezultata i izgubljena DB potvrda imaju različite ishode. DONE se čita bez novog generisanja; nepoznat prihvaćen zahtev se ne šalje automatski ponovo. Tehnički IN_FLIGHT se ne predstavlja kao dokaz živog procesa.
+
+### Ponovljive provere ove dopune
+
+`python -m pytest -q tests/test_office_reply.py tests/test_s06_instruction.py tests/test_s06_revision_route.py tests/test_draft_revision_diff.py tests/test_n06_client_reply.py tests/test_office_worker.py tests/test_office_attempt.py tests/test_intake_e2e_restart.py`: 55 PASS na lokalnom Python 3.13. `node tests/beni-s06-instruction.mjs`: 8 PASS. Rezultat dodatnih native/CI proba i tačan SHA upisuju se u isti registar.
+
+`python -m tests.s06_reply_native --runtime <owned> --evidence <owned>` izvršava tačan izvorni `_tick_office` iz `9078b67` (sa eksplicitnim intake transport dublom), čuva kriterijumski RED: intake completed / 0 N06 rezultata. Novi kod zatim dokazuje nezavisan N06+link commit, nasilni prekid pre odgovora, novi proces, postojeći lease/backoff i isti rezultat bez ponovnog modela. HTTP čitanje/ručni tekst/instrukcija/diff koriste stvarne rute i DB; Auth u ovoj native probi je eksplicitan double. Poseban service CI dokazuje stvarni GoTrue/Vindex/PostgREST/Storage tok i postojeći `workers.office_intake` entrypoint, sa lokalnim modelskim dublom. Nisu ista dva nivoa dokaza.
+
+Release ostaje zatvoren: S05 aktivacija/telefon, odložene šeme, target/operator, procesorska dozvola/kvalitet i javni Security nalaz imaju zasebne otvorene uslove. Nema novog troška, merge-a, deploy-a, produkcionog SQL-a ili zatvaranja N07/P/beta.
+
+## Implementiran ugovor prvog kandidata
 
 - Staging ID i tačna base rev/hash, UUID zahteva i konkretna instrukcija. Server učitava tekst; korisnik ne šalje proizvoljan SSML/provider URL/model. Dodatna polja su odbijena.
 - Trajan CAS prijem instrukcije prethodi transportu. Jedan identitet ne sme opisivati drugu instrukciju. Konkurentna rezerva nad istom osnovicom ima jednog pobednika.

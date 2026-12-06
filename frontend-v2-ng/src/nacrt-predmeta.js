@@ -303,7 +303,9 @@
         lista.append(li);
       });
       if (!lista.childElementCount) stavka({ oznaka: "" }, "nema teksta dokumenta dostavljenog za ovaj nacrt");
-      if (p.stanje_izvora === "AKTUELNI_SNAPSHOT") poruka("nc-n06-poreklo", "nepoznato", "Poruka je ručno uneta, nije verifikovan email. Lista pokazuje šta je server dostavio modelu; ne potvrđuje da izvor podržava svaku tvrdnju.");
+      if (p.stanje_izvora === "AKTUELNI_SNAPSHOT") poruka("nc-n06-poreklo", "nepoznato", (p.poruka_klijenta && p.poruka_klijenta.poreklo === 'REGISTERED_SYNTHETIC_DOCUMENT'
+        ? 'Poruka potiče iz registrovanog sintetičkog dokumenta, nije verifikovan email.' : 'Poruka je ručno uneta, nije verifikovan email.')
+        + ' Lista pokazuje šta je server dostavio modelu; ne potvrđuje da izvor podržava svaku tvrdnju.');
       else poruka("nc-n06-poreklo", "greska", "Izvorni podaci su promenjeni ili nedostupni u odnosu na snimak nacrta.");
       var refs = Array.isArray(p.reference_koje_nisu_dostavljene) ? p.reference_koje_nisu_dostavljene : [];
       if (refs.length) poruka("nc-n06-reference", "greska", "Nacrt pominje oznake koje nisu dostavljene modelu: " + refs.map(function (x) { return x.oznaka + (x.status === "NIJE_DOSTAVLJEN" ? " (postoji u spisku, ali nije pročitana)" : " (nije u spisku izvora)"); }).join(", ") + ". Proverite i ispravite nacrt pre odobrenja.");
