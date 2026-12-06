@@ -762,3 +762,11 @@ Osnovica `9078b67`, main `ae28c657`. Detaljan ugovor i ograničenja: [BENI_S07_C
 | 12 | Review/CI/release | IN_PROGRESS: pregledan uski diff, novi branch-gated S07 workflow | Nema merge/deploy/aktivacije ili produkcionog smoke-a |
 
 Trošak novih servisa i plaćenih poziva: 0. N07/R13.4/N12/P/beta, Gmail aktivacija i prihvaćeni glas/avatar ne menjaju status. S07 se ne proglašava završenim zbog ovog ograničenog kandidata.
+
+### Preciziranje nasleđenih granica i aktuelni CI
+
+Programski kandidat `6076e3e48e6c5e92e3d31ccb3f9c4757d8329193`, tree `ad74caaefc88ff9b685beb9f826927f8bc64d0da`, predat je kroz Draft PR116 nad S06. S07 target47591120665 SUCCESS: 303 PASS, 7 SKIP, 2 XFAIL, stvarni native PG čvor, 17 Node API i 7 browser provera zaista izvršeni. Security47591120658 SUCCESS nije tvrdnja o nula informativnih nalaza. Lokalni postojeći S01 browser sa novim režimom OFF: 3 PASS, sopstveni server ugašen. Test Suite47591120594 i Production Runtime47591120668 su još IN_PROGRESS na ovom datiranom preseku.
+
+Red04 iznad važi za dokazani BA01/BA05 identitet vezanog izvora i završno odbijanje tačnog reda. Nije univerzalan identitet svake slobodno preformulisane tvrdnje. Dva istorijska N03 XFAIL ostaju: FD2 bez autoritativnog identiteta tvrdnje i FD6 kod legacy izvora bez pouzdane dokument-veze. S07 ne pretvara modelom pretpostavljen dokument_id u dokaz stvarnog porekla. Ročišta su zaseban ručno vođen domenski objekat: postojeći ICS kod ih eksplicitno odvaja od centralnog rok gate-a. Njihov potpuni source/revision ugovor i granice svih kanala su OPEN, pa ceo S07 nije prihvaćen.
+
+Nema produkcionog safe-stop-a preko prostog vraćanja starog worker-a ili isključivanja samo novog source gate-a posle aktivacije: prvo se moraju zaustaviti relevantne izlazne radnje u kvalifikovanom runtime-u. Podaci i audit ostaju sačuvani. Ova granica nije produkciona operacija izvršena u ovom zadatku.
