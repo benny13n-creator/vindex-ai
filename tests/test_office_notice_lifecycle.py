@@ -1,5 +1,6 @@
 """Real async lifecycle, transport/DB doubles; no provider or DB claim."""
 import asyncio
+import logging
 from types import SimpleNamespace
 import pytest
 from fastapi import FastAPI
@@ -9,6 +10,9 @@ from shared import office_notice_reconciler as runtime
 
 @pytest.mark.asyncio
 async def test_unsafe_commit_halts_sender_while_read_reconciliation_continues(monkeypatch,caplog):
+    # Other legacy fixture modules globally disable logging during collection.
+    # caplog restores the previous disable threshold at teardown.
+    caplog.set_level(logging.WARNING, logger='vindex.office_notices')
     for name in ('VINDEX_BENI_OFFICE_ENABLED','VINDEX_BENI_OFFICE_NOTICES_ENABLED','VINDEX_BENI_OFFICE_NOTICE_PUSH_ENABLED'):
         monkeypatch.setenv(name,'1')
     monkeypatch.setenv('VINDEX_BENI_OFFICE_NOTICE_SCAN_SECONDS','5')
