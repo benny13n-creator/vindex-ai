@@ -101,10 +101,9 @@ def run():
                 original[original.index('CREATE FUNCTION public.n06_publish_client_reply_if_current('):original.index('-- R6 native RED:')],
                 original[original.index('CREATE FUNCTION public.n06_guard_pending_workpack_row()'):]]
             for index,text in enumerate(fragments):
-                schema_sql(s,'S06-existing-N06-fragment-'+str(index),text,operator='supabase_admin')
+                schema_sql(s,'S06-existing-N06-fragment-'+str(index),text)
             raw=(ROOT/'docs/v2-execution/S06_OFFICE_REPLY_PROPOSAL.sql').read_bytes()
             schema_sql(s,'S06_OFFICE_REPLY_PROPOSAL.sql',raw.decode())
-            schema_sql(s,'S06-private-LAB-observer-only','GRANT SELECT ON public.beni_office_replies TO postgres;',operator='supabase_admin')
             lab.save('S06-schema.json',{'path':'docs/v2-execution/S06_OFFICE_REPLY_PROPOSAL.sql','sha256':hashlib.sha256(raw).hexdigest(),
                 'bytes':len(raw),'owner':'postgres closed bridge; explicit metadata rights, no application membership/key',
                 'production_applied':False,'production_operator':'NOT_QUALIFIED','full152_parity':False})
