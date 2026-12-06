@@ -1399,13 +1399,16 @@ async def staging_docx(staging_id: str, request: Request, user: dict = Depends(g
     from shared.nacrt_za_sud import GRANICA, za_izvoz
     from shared import usvajanje_nacrta as UN
     supa = _get_supa()
+    reference = await _n06_current_reference(supa, staging_id, user['user_id'])
     r = await asyncio.to_thread(
-        lambda: supa.table("staging_memory").select("id,tip,naziv,tekst,status,quality_detail")
+        lambda: supa.table("staging_memory").select("id,tip,predmet_id,naziv,tekst,status,quality_detail")
             .eq("id", staging_id).eq("user_id", user["user_id"]).maybe_single().execute()
     )
     red = getattr(r, "data", None)
     if not red:
         raise HTTPException(status_code=404, detail="Nacrt nije pronađen.")
+    if red.get('tip') != reference.get('tip') or red.get('predmet_id') != reference.get('predmet_id'):
+        raise HTTPException(409, 'Pripadnost nacrta je promenjena.')
     tekst = red.get("tekst") or ""
     if red.get('tip') == 'priprema_zadatka':
         raise HTTPException(409,'Dopuna/priprema nije nacrt za izvoz.')
@@ -1459,6 +1462,28 @@ async def staging_docx(staging_id: str, request: Request, user: dict = Depends(g
 
 _TIP_NACRTA_IZ_SPISA_STAGING = "nacrt_iz_spisa"      # = routers/multi_agent.py::_TIP_NACRTA_IZ_SPISA
 _TIP_N06_ODGOVOR_KLIJENTU = "odgovor_klijentu"
+
+
+async def _n06_current_matter(supa, uid: str, matter_id: str) -> None:
+    """Recheck current ownership/tombstone before N06 content or list metadata."""
+    try:
+        current = await asyncio.to_thread(lambda: supa.table('predmeti').select('id')
+            .eq('id', matter_id).eq('user_id', uid).is_('brisanje_zapoceto', 'null').execute())
+    except Exception as exc:
+        raise HTTPException(503, 'Provera predmeta trenutno nije dostupna.') from exc
+    if not current.data:
+        raise HTTPException(404, 'Predmet nije pronađen.')
+
+
+async def _n06_current_reference(supa, staging_id: str, uid: str) -> dict:
+    reference = await asyncio.to_thread(lambda: supa.table('staging_memory').select('id,tip,predmet_id')
+        .eq('id', staging_id).eq('user_id', uid).maybe_single().execute())
+    reference = getattr(reference, 'data', None)
+    if not reference:
+        raise HTTPException(404, 'Nacrt nije pronađen.')
+    if reference.get('tip') == _TIP_N06_ODGOVOR_KLIJENTU:
+        await _n06_current_matter(supa, uid, str(reference.get('predmet_id') or ''))
+    return reference
 
 
 def _n07_client_reply_approval_available() -> bool:
@@ -1518,6 +1543,12 @@ async def _n06_izvori_svezi(supa, red: dict, n06: dict) -> bool:
     if not poruka or not zadatak or not red.get("predmet_id"):
         return False
     try:
+        office=(n06.get('izvori') or {}).get('office_source_id')
+        if office:
+            from shared.office_reply import readback,json_sha
+            proof=await asyncio.to_thread(readback,supa,str(red.get('user_id') or ''),str(red['predmet_id']),office,str(red['id']))
+            return bool(isinstance(proof,dict) and proof.get('fresh') is True
+                        and json_sha(n06['izvori'])==n06.get('izvori_sha256'))
         from routers.multi_agent import _kontekst_predmeta
         _, verifikovan, izvori = await _kontekst_predmeta(
             supa, str(red.get("user_id") or ""), str(red.get("predmet_id")),
@@ -1537,6 +1568,10 @@ async def _n06_izvori_svezi(supa, red: dict, n06: dict) -> bool:
 async def staging_list_za_predmet(predmet_id: str, request: Request, user: dict = Depends(get_current_user)):
     """Lista nacrta koji čekaju (ili su prošli) advokatsku overu za dati predmet."""
     supa = _get_supa()
+    references = await asyncio.to_thread(lambda: supa.table('staging_memory').select('id,tip')
+        .eq('predmet_id', predmet_id).eq('user_id', user['user_id']).execute())
+    if any(x.get('tip') == _TIP_N06_ODGOVOR_KLIJENTU for x in references.data or []):
+        await _n06_current_matter(supa, user['user_id'], predmet_id)
     r = await asyncio.to_thread(
         lambda: supa.table("staging_memory")
             .select("id,tip,naziv,confidence_score,is_lawyer_approved,status,pinecone_indexed,created_at,quality_detail")
@@ -1595,6 +1630,7 @@ class N06OdobriReq(BaseModel):
 async def staging_jedan(staging_id: str, request: Request, user: dict = Depends(get_current_user)):
     """Ceo nacrt (sa tekstom) — samo vlasnik; tuđ ili nepostojeći → 404 (bez razlike)."""
     supa = _get_supa()
+    reference = await _n06_current_reference(supa, staging_id, user['user_id'])
     r = await asyncio.to_thread(
         lambda: supa.table("staging_memory")
             .select("id,predmet_id,tip,naziv,tekst,confidence_score,quality_detail,status,pinecone_indexed,created_at")
@@ -1603,6 +1639,8 @@ async def staging_jedan(staging_id: str, request: Request, user: dict = Depends(
     red = getattr(r, "data", None)
     if not red:
         raise HTTPException(status_code=404, detail="Nacrt nije pronađen.")
+    if red.get('predmet_id') != reference.get('predmet_id'):
+        raise HTTPException(409,'Pripadnost nacrta je promenjena.')
     qd = red.pop("quality_detail", None) or {}
     red['preparation_rule']=qd.get('preparation_rule')
     if red.get('tip') == 'priprema_zadatka':
@@ -1618,6 +1656,12 @@ async def staging_jedan(staging_id: str, request: Request, user: dict = Depends(
         from shared.expert_review import fresh
         meta=qd.get("expert_review") or {}
         red.update(rev=meta.get("rev"),sha256=meta.get("sha256"),expert_review={**meta,"stanje_izvora":"AKTUELNI_SNAPSHOT" if await fresh(supa,user['user_id'],red['predmet_id'],meta) else "PROMENJEN_ILI_NEDOSTUPAN"})
+    from shared.draft_instruction import allowed as instruction_allowed
+    red['instruction_available']=instruction_allowed(staging_id,supa,user)
+    red['revision_diff_available']=os.environ.get('VINDEX_BENI_DRAFT_REVISIONS_ENABLED')=='1'
+    instruction=qd.get('draft_instruction')
+    if isinstance(instruction,dict):
+        red['instruction']={k:instruction.get(k) for k in ('id','state','base_rev','target_rev','target_sha256','instruction')}
     red["izmenio_advokat"] = bool(qd.get("izmenio_advokat"))
     if red.get('rev'):
         from shared.draft_revisions import history
@@ -1667,6 +1711,44 @@ async def staging_jedan(staging_id: str, request: Request, user: dict = Depends(
     return red
 
 
+@router.get("/api/staging/{staging_id}/revisions/diff")
+@limiter.limit("30/minute")
+async def staging_revision_diff(staging_id: str, base_rev: int, target_rev: int, request: Request,
+                                user: dict = Depends(get_current_user)):
+    """Read-only exact stored revisions, under current owner and matter access."""
+    if os.environ.get("VINDEX_BENI_DRAFT_REVISIONS_ENABLED") != "1":
+        raise HTTPException(404, "Poređenje revizija nije uključeno.")
+    supa = _get_supa()
+    row = await asyncio.to_thread(lambda: supa.table("staging_memory").select("id,predmet_id")
+        .eq("id", staging_id).eq("user_id", user["user_id"]).maybe_single().execute())
+    if not row.data or not row.data.get("predmet_id"):
+        raise HTTPException(404, "Nacrt nije pronađen.")
+    from routers.multi_agent import _zahtevaj_predmet
+    await _zahtevaj_predmet(supa, user["user_id"], str(row.data["predmet_id"]))
+    saved = await staging_jedan(staging_id, request, user)
+    from shared.draft_revisions import compare
+    try: difference = compare(saved.get("revisions"), base_rev, target_rev)
+    except ValueError:
+        raise HTTPException(409, "Sačuvane revizije nisu pouzdano potvrđene.") from None
+    return JSONResponse(difference, headers={"Cache-Control":"no-store", "Referrer-Policy":"no-referrer"})
+
+
+from shared.draft_instruction import InstructionRequest as DraftInstructionRequest
+
+@router.post("/api/staging/{staging_id}/instruction")
+@limiter.limit("5/minute")
+async def staging_instruction(staging_id: str, body: DraftInstructionRequest, request: Request,
+                              user: dict = Depends(get_current_user)):
+    if os.environ.get("VINDEX_BENI_DRAFT_INSTRUCTIONS_ENABLED") != "1":
+        raise HTTPException(404, "Instrukcijska izmena nije uključena.")
+    from shared.draft_instruction import allowed, execute
+    client=_get_supa()
+    if not allowed(staging_id,client,user):
+        raise HTTPException(404, "Nacrt nije u kvalifikovanom sintetičkom opsegu.")
+    result=await execute(staging_id,body,request,user,client)
+    return JSONResponse(result,headers={"Cache-Control":"no-store","Referrer-Policy":"no-referrer"})
+
+
 @router.patch("/api/staging/{staging_id}/tekst")
 @limiter.limit("30/minute")
 async def staging_sacuvaj_tekst(staging_id: str, req: StagingTekstReq, request: Request,
@@ -1676,6 +1758,7 @@ async def staging_sacuvaj_tekst(staging_id: str, req: StagingTekstReq, request: 
     Quality Gate se ponovo računa nad IZMENJENIM tekstom (deterministički, bez modela), pa prag za bazu znanja
     važi za ono što advokat zaista odobrava — uključujući član koji je sam dopisao."""
     supa = _get_supa()
+    reference = await _n06_current_reference(supa, staging_id, user['user_id'])
     r = await asyncio.to_thread(
         lambda: supa.table("staging_memory").select("id,tip,status,predmet_id,tekst,quality_detail")
             .eq("id", staging_id).eq("user_id", user["user_id"]).maybe_single().execute()
@@ -1683,6 +1766,8 @@ async def staging_sacuvaj_tekst(staging_id: str, req: StagingTekstReq, request: 
     red = getattr(r, "data", None)
     if not red:
         raise HTTPException(status_code=404, detail="Nacrt nije pronađen.")
+    if red.get('predmet_id') != reference.get('predmet_id') or red.get('tip') != reference.get('tip'):
+        raise HTTPException(409, 'Pripadnost nacrta je promenjena.')
     if red.get("status") != "pending":
         raise HTTPException(status_code=409, detail="Nacrt je već odobren ili odbijen — izmena više nije moguća.")
     if red.get('tip') == 'priprema_zadatka':
@@ -1719,6 +1804,8 @@ async def staging_sacuvaj_tekst(staging_id: str, req: StagingTekstReq, request: 
                   "n06_text_sha256": novo, "izmenio_advokat": True, "izmenjeno_at": now_iso()}
         from shared.draft_revisions import history
         detalj['revision_history']=history(qd_stari,red.get('tekst') or '',stari_rev,stari_sha)
+        from shared.draft_instruction import publication_detail
+        detalj=publication_detail(detalj,qd_stari,req.tekst)
         upd = await asyncio.to_thread(
             lambda: supa.table("staging_memory")
                 .update({"tekst": req.tekst, "confidence_score": kvalitet["confidence_score"], "quality_detail": detalj})

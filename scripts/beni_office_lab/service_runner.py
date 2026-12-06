@@ -34,6 +34,11 @@ def schema_sql(s,name,text,*,operator="postgres"):
 def run():
     lab.preflight()
     s05=os.environ.get('R13_S05')=='1'
+    s06=os.environ.get('R13_S06')=='1'
+    browser_lab=s06 or os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1'
+    if s06:
+        assert os.environ.get('GITHUB_HEAD_REF')=='codex/beni-office-sprint-06','S06_APPROVED_SOURCE_REQUIRED'
+        assert not s05 and os.environ.get('R13_S04')!='1','S06_NO_MAILBOX_OR_PUSH_ACTIVATION'
     if s05:
         assert os.environ.get('GITHUB_HEAD_REF')=='codex/beni-office-sprint-05','S05_APPROVED_SOURCE_REQUIRED'
         assert os.environ.get('R13_S04')=='1','S05_REQUIRES_S04_BASELINE'
@@ -41,7 +46,7 @@ def run():
     # actual SQL list. No151/152/153 or historical acceptance is run here.
     sources=[(label,text) for label,text in baseline_statements()]
     lab.save('source.json',{'execution_sha':os.environ['GITHUB_SHA'],'head_sha':os.environ['R13_HEAD_SHA'],
-        'base_sha':os.environ['R13_BASE_SHA'],'suite':('S04 scoped mailbox admission' if os.environ.get('R13_S04')=='1' else 'S03 durable recovery') if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else 'S02 resources only',
+        'base_sha':os.environ['R13_BASE_SHA'],'suite':'S06 Office first draft and instruction' if s06 else (('S04 scoped mailbox admission' if os.environ.get('R13_S04')=='1' else 'S03 durable recovery') if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else 'S02 resources only'),
         'bootstrap':[{'source':label,'sha256':hashlib.sha256(text.encode()).hexdigest()} for label,text in sources],
         'release_files':['156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql','160_beni_office_intake_queue.sql','161_beni_office_worker_reads.sql','162_beni_office_intake_results.sql','163_beni_office_transfer_outcomes.sql','164_beni_office_result_readback.sql','165_beni_office_delegation_provenance.sql'],
         'new_spend':0,'historical_13_4':'NOT_CLAIMED','cloud_configuration':'NOT_VERIFIED'})
@@ -61,7 +66,7 @@ def run():
         'RUN python -c "import json,tiktoken; from tiktoken.load import read_file_cached; '+
         "s=json.load(open('scripts/r13_ci_lab/sources.json'))['tokenizer']; "+
         "read_file_cached(s['url'],s['sha256']); tiktoken.get_encoding(s['name'])"+'"\n')
-    if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1'):
+    if browser_lab:
         # Reuse the existing pinned browser in a separate TEST-image venv.
         # Production Dockerfile/dependencies and host installs stay unchanged.
         with dockerfile.open('a') as file:
@@ -88,6 +93,23 @@ def run():
         for name in ('156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql','160_beni_office_intake_queue.sql','161_beni_office_worker_reads.sql','162_beni_office_intake_results.sql','163_beni_office_transfer_outcomes.sql','164_beni_office_result_readback.sql','165_beni_office_delegation_provenance.sql'):
             data=(ROOT/'migrations'/name).read_bytes();schema_sql(s,name,data.decode())
             lab.save('s02-'+name+'.json',{'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)})
+        if s06:
+            original=(ROOT/'migrations/152_n06_pending_publication.sql').read_text()
+            # Exact existing N06 publisher/guard, explicitly projected LAB
+            # dependency. No claim to full152/source-trigger parity.
+            fragments=["ALTER TABLE public.predmeti ADD COLUMN n06_source_revision bigint NOT NULL DEFAULT 0;",
+                original[original.index('CREATE FUNCTION public.n06_publish_client_reply_if_current('):original.index('-- R6 native RED:')],
+                original[original.index('CREATE FUNCTION public.n06_guard_pending_workpack_row()'):]]
+            for index,text in enumerate(fragments):
+                schema_sql(s,'S06-existing-N06-fragment-'+str(index),text)
+            preflight=lab.compose(s,'exec','-T','db','psql','-U','postgres','-d','postgres','-At','-c',
+                "SELECT jsonb_build_object('operator_is_postgres',current_user='postgres','membership_rows',(SELECT count(*) FROM pg_auth_members WHERE roleid='beni_office_store'::regrole AND member=current_user::regrole),'membership_is_admin_only',NOT EXISTS(SELECT FROM pg_auth_members m WHERE roleid='beni_office_store'::regrole AND member=current_user::regrole AND (m.admin_option AND m.grantor<>current_user::regrole AND to_jsonb(m)->>'inherit_option'='false' AND to_jsonb(m)->>'set_option'='false') IS NOT TRUE),'new_table_absent',to_regclass('public.beni_office_replies') IS NULL,'publisher_present',to_regprocedure('public.n06_publish_client_reply_if_current(uuid,uuid,bigint,jsonb)') IS NOT NULL,'operation_present',to_regprocedure('public.beni_office_operation(jsonb)') IS NOT NULL,'revision_column',EXISTS(SELECT FROM pg_attribute WHERE attrelid='public.predmeti'::regclass AND attname='n06_source_revision' AND NOT attisdropped),'settings_column',EXISTS(SELECT FROM pg_attribute WHERE attrelid='public.kancelarije'::regclass AND attname='settings' AND NOT attisdropped))")
+            lab.save('S06-before-proposal.json',json.loads(preflight.stdout.strip()))
+            raw=(ROOT/'docs/v2-execution/S06_OFFICE_REPLY_PROPOSAL.sql').read_bytes()
+            schema_sql(s,'S06_OFFICE_REPLY_PROPOSAL.sql',raw.decode())
+            lab.save('S06-schema.json',{'path':'docs/v2-execution/S06_OFFICE_REPLY_PROPOSAL.sql','sha256':hashlib.sha256(raw).hexdigest(),
+                'bytes':len(raw),'owner':'postgres closed bridge; explicit metadata rights, no application membership/key',
+                'production_applied':False,'production_operator':'NOT_QUALIFIED','full152_parity':False})
         if os.environ.get('R13_S04')=='1':
             # Owned LAB metadata only, before any users/tokens/content fixture.
             diagnostic=lab.compose(s,'exec','-T','db','psql','-U','postgres','-d','postgres','-At','-c',
@@ -108,16 +130,16 @@ def run():
                 raw=(ROOT/'scripts/beni_office_lab'/name).read_bytes()
                 schema_sql(s,name,raw.decode())
                 lab.save('S05-'+name+'.json',{'sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw),'production_applied':False})
-        if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1'):
+        if browser_lab:
             owner=(Path(s['folder'])/'control').stat()
             assert owner.st_uid==os.getuid(),'S03_CONTROL_OWNER_MISMATCH'
             lab.save('S03-producer-ownership.json',{'producer_uid':os.getuid(),'producer_gid':os.getgid(),
                 'control_owner_uid':owner.st_uid,'scope':'new one-shot producer and its future files only',
                 'existing_app_identity_changed':False,'database_role_changed':False,'old_denied_file_accessed':False})
-        result=lab.compose(s,'run','--rm','--no-deps',*(['--user',str(os.getuid())+':'+str(os.getgid())] if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else []),'app',*(['env','VINDEX_S04_QUALIFICATION=1' if os.environ.get('R13_S04')=='1' else 'VINDEX_S03_QUALIFICATION=1'] if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else []),*(['VINDEX_S05_QUALIFICATION=1'] if s05 else []),'python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=1000 if s05 else 720)
+        result=lab.compose(s,'run','--rm','--no-deps',*(['--user',str(os.getuid())+':'+str(os.getgid())] if browser_lab else []),'app',*(['env','VINDEX_S04_QUALIFICATION=1' if os.environ.get('R13_S04')=='1' else 'VINDEX_S03_QUALIFICATION=1'] if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else []),*(['env','VINDEX_S06_QUALIFICATION=1'] if s06 else []),*(['VINDEX_S05_QUALIFICATION=1'] if s05 else []),'python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=1000 if s05 else 720)
         # Export only prefixed, content-free structured outcomes.
         for line in result.stdout.splitlines():
-            if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ','S02_PHASE_RESULT ','S02_API_START_FAILURE ','S02_API_CONTROL_DIAGNOSTIC ','S03_PHASE_RESULT ','S04_LAB_RPC_DIAGNOSTIC ','S05_PHASE_RESULT ')):print(line,flush=True)
+            if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ','S02_PHASE_RESULT ','S02_API_START_FAILURE ','S02_API_CONTROL_DIAGNOSTIC ','S03_PHASE_RESULT ','S04_LAB_RPC_DIAGNOSTIC ','S05_PHASE_RESULT ','S06_PHASE_RESULT ')):print(line,flush=True)
         if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1'):
             prefix='S04' if os.environ.get('R13_S04')=='1' else 'S03'
             output=Path(s['folder'])/'control'/(prefix.lower()+'-output')
@@ -133,6 +155,13 @@ def run():
                 if source.exists():
                     assert not source.is_symlink() and source.stat().st_size<10000000 and source.stat().st_uid==os.getuid()
                     (lab.RESULTS/('S05-'+name)).write_bytes(source.read_bytes())
+        if s06:
+            output=Path(s['folder'])/'control'/'s06-output'
+            for name in ('result-desktop.png','result-390.png','failure.png','browser-proof.json'):
+                source=output/name
+                if source.exists():
+                    assert not source.is_symlink() and source.stat().st_size<10000000 and source.stat().st_uid==os.getuid()
+                    (lab.RESULTS/('S06-'+name)).write_bytes(source.read_bytes())
         assert result.returncode==0,'S02_SERVICE_ACCEPTANCE_FAILED'
         # Inspect only owned synthetic services. Never publish raw service
         # logs (they may contain setup metadata). A zero application log is

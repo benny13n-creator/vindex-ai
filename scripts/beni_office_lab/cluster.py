@@ -11,7 +11,8 @@ import psycopg
 
 
 @contextmanager
-def cluster(parent):
+def cluster(parent,*,bootstrap_user='postgres'):
+    if bootstrap_user not in ('postgres','s06_lab_bootstrap'):raise ValueError('Unknown owned LAB bootstrap identity')
     parent = Path(parent).resolve()
     parent.mkdir(parents=True, exist_ok=True)
     bindir = os.environ.get('PG_BINDIR')
@@ -40,14 +41,14 @@ def cluster(parent):
                 (parent/'pg-start-failure.txt').write_text((temp/(name+'.log')).read_text(encoding='utf-8',errors='replace').replace(password,'[REDACTED]')[-2000:],encoding='utf-8')
                 raise RuntimeError('Owned PostgreSQL '+name+' failed; see sanitized pg-start-failure.txt')
             return result
-        run('initdb',['-D',str(data),'-U','postgres','--auth-host=scram-sha-256','--auth-local=reject',
+        run('initdb',['-D',str(data),'-U',bootstrap_user,'--auth-host=scram-sha-256','--auth-local=reject',
                       '--pwfile',str(pwfile),'--no-locale','--encoding=UTF8'])
         started=False
         try:
             run('pg_ctl',['-D',str(data),'-w','-l',str(temp/'postgres.log'),'-o',
                           f'-c listen_addresses=127.0.0.1 -c unix_socket_directories= -p {port}','start'])
             started=True
-            config={'host':'127.0.0.1','port':port,'dbname':'postgres','user':'postgres','password':password,'connect_timeout':5}
+            config={'host':'127.0.0.1','port':port,'dbname':'postgres','user':bootstrap_user,'password':password,'connect_timeout':5}
             with psycopg.connect(**config,autocommit=True) as conn:
                 actual=conn.execute("select current_setting('data_directory')").fetchone()[0]
                 assert Path(actual).resolve()==data.resolve()
