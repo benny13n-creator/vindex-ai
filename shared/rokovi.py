@@ -528,8 +528,9 @@ def sme_pristupiti(red: dict, odluke_mapa: Optional[dict] = None,
                    *, potrosac: str = POTROSAC_AKCIJA) -> bool:
     """Kanonska odluka: sme li OVAJ potrosac da dobije OVAJ rok?
 
-    Ulaz je stanje odluke nad tacnim `red["id"]` — nista drugo. `izvor`,
-    `akter` i `vaznost` se ne citaju ni ovde ni bilo gde nizvodno.
+    Ulaz je stanje odluke nad tacnim `red["id"]`. U opt-in S07 opsegu
+    spoljni potrosac dodatno proverava aktuelnu vezu odluke i izvora.
+    Poreklo, akter i vaznost nikada sami ne daju ovlascenje.
 
     Politika po potrosacu:
 
@@ -556,7 +557,9 @@ def sme_pristupiti(red: dict, odluke_mapa: Optional[dict] = None,
     if potrosac == POTROSAC_INTERNI:
         return True
     if potrosac in (POTROSAC_KLIJENT, POTROSAC_IZVOZ_SPOLJA, POTROSAC_AKCIJA):
-        return stanje == STANJE_POTVRDJEN
+        if stanje != STANJE_POTVRDJEN:return False
+        from shared.rok_source_approval import execution_current
+        return execution_current(red)
     return False        # nepoznat potrosac -> nista
 
 

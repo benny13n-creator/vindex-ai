@@ -537,6 +537,7 @@
 
   function ocistiPredmet() {
     detaljPodaci = null;
+    if ($("predmet-izvori-upozorenje")) $("predmet-izvori-upozorenje").remove();
     if ($("iz-poruka")) izvestajPoruka(null);
     $("predmet-naslov").textContent = "";
     $("predmet-ref").replaceChildren();
@@ -625,6 +626,11 @@
     ocistiPredmet();
     detaljPodaci = { predmet: v.predmet, dokumenti: v.dokumenti };
     var p = v.predmet;
+    if (v.dokumentiDostupni === false) {
+      var warning = el("p", "notice", "Dokumenti i aktuelnost izvora trenutno nisu dostupni. Sačuvani nacrti ostaju dostupni za pregled. Ovo nije potvrda da predmet nema dokumenata.");
+      warning.id = "predmet-izvori-upozorenje"; warning.setAttribute("role", "status");
+      $("predmet-ref").after(warning);
+    }
     $("predmet-naslov").textContent = p.naziv || "Predmet bez naziva";
     var ref = $("predmet-ref");
     if (p.broj) ref.append(el("span", "ref__no", p.broj));
@@ -652,7 +658,7 @@
     $("predmet-klijenti-prazno").hidden = v.klijenti.length !== 0;
     $("predmet-klijenti-blok").hidden = false;
     if (klijentiPredmeta) klijentiPredmeta.postavi(v.predmet);
-    $("dok-broj").textContent = String(v.dokumenti.length);
+    $("dok-broj").textContent = v.dokumentiDostupni === false ? "?" : String(v.dokumenti.length);
     var lista = $("dok-lista");
     v.dokumenti.forEach(function (d) {
       var li = el("li");
@@ -663,6 +669,8 @@
       if (meta) b.append(el("span", "docs__meta", meta));
       li.append(b); lista.append(li);
     });
+    $("dok-prazno").querySelector("h2").textContent = v.dokumentiDostupni === false ? "Dokumenti trenutno nisu dostupni" : "Predmet nema dokumenata";
+    $("dok-prazno").querySelector("p").textContent = v.dokumentiDostupni === false ? "Lista nije učitana. Sačuvane nacrte možete pregledati u odeljku Nacrt podneska." : "Dokumenti dodati u predmet pojaviće se ovde.";
     $("dok-prazno").hidden = v.dokumenti.length !== 0;
     $("predmet-odeljci").hidden = false;
     if (radPredmeta) radPredmeta.postavi(v);
