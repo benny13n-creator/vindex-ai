@@ -81,8 +81,8 @@ def run(base, evidence, baseline=False):
                 assert page.locator('#tos-overlay').evaluate('(d)=>d.contains(document.activeElement)')
 
             def fault(action, enabled):
-                r = context.request.post(base + '/__ns2/kvar', data={
-                    'tabela':'tos_acceptances','radnja':action,'ukljucen':enabled})
+                r = context.request.post(base + '/__tos/fault', data={
+                    'action':action,'enabled':enabled})
                 assert r.ok
 
             # Ordinary restored synthetic session must not skip acceptance.

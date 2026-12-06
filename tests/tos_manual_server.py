@@ -5,23 +5,59 @@ double and CSP apply only in this test process, never in application startup.
 """
 import asyncio
 import json
+import os
 import sys
-from unittest.mock import patch
+import uvicorn
 
-with patch('uvicorn.run', lambda *a, **kw: None):
-    from tests import s067_manual_server as fixture
-
+# Standalone fixture: it must work on main without unpublished S06/S07 code.
+_allowed = ('PATH','SYSTEMROOT','WINDIR','TEMP','TMP','TIKTOKEN_CACHE_DIR','PYTHONPATH','COMSPEC','PATHEXT')
+_environment = {key:os.environ[key] for key in _allowed if key in os.environ}
+os.environ.clear()
+os.environ.update(_environment)
+os.environ.update({
+    'PYTHON_DOTENV_DISABLED':'1','PYTHONUTF8':'1',
+    'OPENAI_API_KEY':'SYNTHETIC_LOCAL_ONLY','SUPABASE_URL':'https://fake.supabase.co',
+    'SUPABASE_SERVICE_KEY':'SYNTHETIC_NOT_A_REAL_KEY','SUPABASE_ANON_KEY':'SYNTHETIC_NOT_A_REAL_KEY',
+    'FOUNDER_EMAILS':'ci@example.test','SUPABASE_JWT_SECRET':'synthetic-test-signing-material-never-used',
+    'PINECONE_API_KEY':'SYNTHETIC_NOT_A_REAL_KEY','PINECONE_HOST':'https://fake.pinecone.io',
+    'FIELD_ENCRYPTION_KEY':'a'*64,'VINDEX_V2_NG_PRIMARY_ENABLED':'1',
+    'VINDEX_BENI_OFFICE_ENABLED':'0','VINDEX_MAILBOX_ENABLED':'0','VINDEX_BENI_ELEVEN_TTS_ENABLED':'0',
+})
+import pytest
 from fastapi.responses import HTMLResponse, Response
-from routers import tos
+from fastapi import HTTPException
+from shared import deps
 from tests import ns005_harness as harness
+_mp = pytest.MonkeyPatch()
+_client, db = harness.pripremi(_mp, {'tos_acceptances':[]})
+import api
+from routers import tos
 
-app = fixture.s07.base.api.app
-db = fixture.s07.base.BAZA
+app = api.app
+app.dependency_overrides[deps.get_current_user] = app.dependency_overrides[api.get_current_user]
 BASE_VERSION = tos.CURRENT_VERSION
 _hold_response = False
 _response_ready = False
 _release = None
+_fault_action = None
 db.jedinstveno['tos_acceptances'] = ('user_id', 'version')
+_table = db.table
+
+
+def _controlled_table(name):
+    q = _table(name)
+    execute = q.execute
+
+    def controlled_execute():
+        if name == 'tos_acceptances' and _fault_action == q.radnja[0]:
+            raise RuntimeError('SYNTHETIC_REPOSITORY_UNAVAILABLE')
+        return execute()
+
+    q.execute = controlled_execute
+    return q
+
+
+_mp.setattr(db, 'table', _controlled_table)
 
 # No credentials travel to any external Auth service, including SDK refresh.
 SDK = r"""
@@ -97,9 +133,18 @@ async def state():
         'external_attempts':len(harness.SPOLJNI_POKUSAJI)}
 
 
+@app.post('/__tos/fault', include_in_schema=False)
+async def fault(body: dict):
+    global _fault_action
+    if body.get('action') not in ('select','insert') or not isinstance(body.get('enabled'), bool):
+        raise HTTPException(400, 'Unknown synthetic fault')
+    _fault_action = body['action'] if body['enabled'] else None
+    return {'ok':True}
+
+
 @app.post('/__tos/control', include_in_schema=False)
 async def control(body: dict):
-    global _hold_response, _response_ready, _release
+    global _hold_response, _response_ready, _release, _fault_action
     # Test controls are not installed by production startup.
     mode = body['mode']
     if mode == 'reset':
@@ -107,6 +152,7 @@ async def control(body: dict):
         db.greske.pop('tos_acceptances', None)
         tos.CURRENT_VERSION = BASE_VERSION
         _hold_response = _response_ready = False
+        _fault_action = None
     elif mode == 'next-version':
         tos.CURRENT_VERSION = BASE_VERSION + '-SYNTHETIC-NEXT'
     elif mode == 'hold-response':
@@ -117,12 +163,11 @@ async def control(body: dict):
         _hold_response = False
         _release.set()
     else:
-        raise fixture.HTTPException(400, 'Unknown synthetic control')
+        raise HTTPException(400, 'Unknown synthetic control')
     return {'ok':True}
 
 
 if __name__ == '__main__':
-    asyncio.run(fixture.reset())
     port = int(sys.argv[1])
     assert 1024 <= port <= 65535
-    fixture.uvicorn.run(app, host='127.0.0.1', port=port, lifespan='off', access_log=False, log_level='warning')
+    uvicorn.run(app, host='127.0.0.1', port=port, lifespan='off', access_log=False, log_level='warning')
