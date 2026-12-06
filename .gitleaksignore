@@ -158,3 +158,8 @@ d90995dea85175a475aabae05aff65a803a0258e:tests/n10_profile_browser_server.py:gen
 # assertion unchanged; accept only this immutable commit/file/rule/line.
 # No path, regex, future-commit or rule-wide exclusion is added.
 79df874cd584ce342b0298fca9a7eb945a5ac1a3:tests/test_eleven_speech_tts.py:generic-api-key:88
+
+# S06 synthetic qualification: deterministic repeated encryption test fixture.
+# Same literal as an already accepted CI fixture; fake service endpoints and dotenv disabled.
+# Exact historical fingerprint only: no rule, path, or value-wide suppression.
+dc5566cd89e7bb13a0fcbe901bc0d7a47514860c:.github/workflows/beni-s06.yml:generic-api-key:29
