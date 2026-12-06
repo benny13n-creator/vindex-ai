@@ -32,7 +32,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from shared.rok_source_approval import filter_hearings,delivery_scope,require_delivery_current
+from shared.rok_source_approval import filter_hearings,delivery_scope,require_delivery_current,enabled as source_approval_enabled
 from shared.deps import _get_supa, get_current_user
 from shared.llm_retry import llm_retry
 from shared.permissions import PermissionService
@@ -106,6 +106,11 @@ async def _generiši_briefing(uid: str, supa) -> dict:
     # having existed. Bounded to 90 days back (not unbounded) so a genuinely ancient,
     # long-resolved rociste doesn't clutter every future briefing forever.
     pre_90 = danas - timedelta(days=90)
+    # Preserve the legacy verified projection when source qualification is OFF.
+    # The opted-in path must carry the canonical revision for the last gate.
+    hearing_columns="id, sud, datum, vreme, predmet_id, status"
+    if source_approval_enabled():hearing_columns+=", updated_at"
+
 
     # B-U-001 (2026-08-21): `return_exceptions=True` je OBAVEZAN deo ugovora ovog
     # `gather`-a, ne kozmetika. Bez njega pad JEDNOG izvora rusi ceo brifing u
@@ -135,7 +140,7 @@ async def _generiši_briefing(uid: str, supa) -> dict:
         _rokovi_domen.rokovi_za_korisnika(supa, uid, od=danas, do=za_7, limit=100),
         asyncio.to_thread(
             lambda: supa.table("rocista")
-                .select("id, sud, datum, vreme, predmet_id, status, updated_at")
+                .select(hearing_columns)
                 .eq("user_id", uid)
                 .gte("datum", danas.isoformat())
                 .lte("datum", za_7.isoformat())
@@ -147,7 +152,7 @@ async def _generiši_briefing(uid: str, supa) -> dict:
             supa, uid, od=pre_90, do=danas - timedelta(days=1), limit=20),
         asyncio.to_thread(
             lambda: supa.table("rocista")
-                .select("id, sud, datum, vreme, predmet_id, status, updated_at")
+                .select(hearing_columns)
                 .eq("user_id", uid)
                 .eq("status", "zakazano")
                 .gte("datum", pre_90.isoformat())
@@ -652,7 +657,7 @@ def _smtp_send(msg: MIMEMultipart, to_email: str) -> None:
         smtp.sendmail(_FROM_ADDR, [to_email], msg.as_bytes())
 
 
-async def _pošalji_briefing_email(to_email: str, briefing: dict, ime: str = "", uid=None) -> bool:
+async def _pošalji_briefing_email(to_email: str, briefing: dict, ime: str = "") -> bool:
     if not _SMTP_HOST or not to_email:
         return False
 
@@ -665,7 +670,8 @@ async def _pošalji_briefing_email(to_email: str, briefing: dict, ime: str = "",
         msg["From"]    = f"Vindex AI <{_FROM_ADDR}>"
         msg["To"]      = to_email
         msg.attach(MIMEText(html, "html", "utf-8"))
-        require_delivery_current(uid)
+        # Each sender / concurrent cron child owns a fresh delivery scope.
+        require_delivery_current()
         await asyncio.to_thread(_smtp_send, msg, to_email)
         return True
     except Exception as e:
@@ -720,7 +726,7 @@ async def send_briefing_email(
 
     supa     = _get_supa()
     briefing = await _generiši_briefing(uid, supa)
-    sent     = await _pošalji_briefing_email(user_email, briefing,uid=uid)
+    sent     = await _pošalji_briefing_email(user_email, briefing)
 
     await UsageService.consume(uid, user_email, "morning_briefing")
 
@@ -786,7 +792,7 @@ async def briefing_cron(request: Request):
         async with _briefing_sem:
             try:
                 briefing = await _generiši_briefing(uid, supa)
-                sent     = await _pošalji_briefing_email(email, briefing, ime,uid=uid)
+                sent     = await _pošalji_briefing_email(email, briefing, ime)
                 if sent:
                     _counts["poslato"] += 1
                 else:

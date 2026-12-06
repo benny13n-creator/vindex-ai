@@ -87,3 +87,43 @@ def test_each_actual_caller_has_positive_and_last_boundary_negative(lanac,monkey
     except HTTPException as exc:assert change and exc.status_code==503
     assert gates,'actual caller never reached last gate'
     assert len(calls)==(0 if change else 1),(module,name,len(calls))
+
+
+
+def test_concurrent_briefing_scopes_preserve_healthy_user_when_other_source_changes(lanac,monkeypatch):
+    import json
+    from uuid import uuid4
+    import routers.morning_briefing as mod
+    from shared import rok_source_approval as source_gate
+    c,db,row,doc=source(lanac,monkeypatch);second=str(uuid4())
+    db.tabele['predmeti'].append({'id':second,'user_id':'uid-B','status':'aktivan'})
+    monkeypatch.setenv('VINDEX_BENI_SOURCE_APPROVAL_MATTERS',json.dumps([row['predmet_id'],second]))
+    hearings=[{'id':str(uuid4()),'user_id':actor,'predmet_id':matter,'datum':date.today().isoformat(),
+        'vreme':'09:30:00','sud':'SYNTHETIC COURT','status':'zakazano','updated_at':'2026-12-01T00:00:00Z'}
+        for actor,matter in [('uid-A',row['predmet_id']),('uid-B',second)]]
+    db.tabele['rocista']=hearings;db.tabele['profiles']=[{'id':uid,'email':uid+'@example.invalid'} for uid in ('uid-A','uid-B')]
+    monkeypatch.setattr(mod,'_get_supa',lambda:db)
+    monkeypatch.setattr(mod,'_SMTP_HOST','LOCAL_ONLY');monkeypatch.setenv('BRIEFING_CRON_SECRET','LOCAL_ONLY')
+    calls=[];scopes=[];original=mod.require_delivery_current
+    monkeypatch.setattr(mod,'_smtp_send',lambda msg,email:calls.append(email))
+    def gate(*args,**kwargs):
+        actors={key[1] for key in source_gate._delivery.get()['items']};scopes.append(actors)
+        if actors=={'uid-A'}:hearings[0]['updated_at']='2026-12-02T00:00:00Z'
+        return original(*args,**kwargs)
+    monkeypatch.setattr(mod,'require_delivery_current',gate)
+    async def exercise():
+        ready=asyncio.Event();captured=[]
+        async def generate(uid,supa):
+            owned=[copy.deepcopy(h) for h in hearings if h['user_id']==uid]
+            assert len(source_gate.filter_hearings(supa,uid,owned))==1
+            captured.append(uid)
+            if len(captured)==2:ready.set()
+            await ready.wait()
+            return {'datum':date.today().isoformat(),'ai_briefing':'SYNTHETIC','statistike':{}}
+        monkeypatch.setattr(mod,'_generiši_briefing',generate)
+        req=_request();req.scope['headers']=[(b'x-cron-secret',b'LOCAL_ONLY')]
+        return await mod.briefing_cron(req)
+    result=asyncio.run(exercise())
+    assert result['poslato']==1 and result['greske']==1
+    assert calls==['uid-B@example.invalid'] and len(scopes)==2
+    assert {'uid-A'} in scopes and {'uid-B'} in scopes

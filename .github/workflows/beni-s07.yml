@@ -52,6 +52,7 @@ jobs:
           tests/test_s067_ics_delivery.py tests/test_s067_last_handoff.py
           tests/test_s067_channel_callers.py tests/test_s067_hearing_origin.py
           tests/test_s067_saved_draft_source_outage.py
+          tests/test_bu001_briefing_schema_contract.py tests/test_lambda008_certification.py
       - name: Real PostgreSQL canonical audit writer and LOGIN RLS
         env:
           FOUNDER_EMAILS: synthetic-founder@example.invalid
