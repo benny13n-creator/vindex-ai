@@ -54,7 +54,9 @@ def qualify(runtime):
         operator.execute('INSERT INTO predmeti(id,user_id) VALUES(%s,%s),(%s,%s)',(matter,uid,'00000000-0000-4000-8000-000000000012',foreign))
         operator.execute('INSERT INTO predmet_dokumenti VALUES(%s,%s,%s,%s,%s)',(doc,uid,matter,'a'*64,'Sintetički izvor: 10. decembar.'))
         operator.execute('INSERT INTO predmet_hronologija VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s)',(rid,uid,matter,'2026-12-10','Sintetička obaveza','rok','dokument',doc,'synthetic-key'))
-        for table in ('predmeti','predmet_dokumenti','predmet_hronologija','audit_immutable'):
+        operator.execute('CREATE TABLE rocista(id uuid primary key,user_id uuid,predmet_id uuid,datum date,vreme time,sud text,status text,updated_at timestamptz)')
+        operator.execute("INSERT INTO rocista VALUES(%s,%s,%s,'2026-12-10','09:30','SYNTHETIC COURT','zakazano',clock_timestamp())",(rid,uid,matter))
+        for table in ('predmeti','predmet_dokumenti','predmet_hronologija','audit_immutable','rocista'):
             operator.execute(sql.SQL('ALTER TABLE {} ENABLE ROW LEVEL SECURITY; ALTER TABLE {} FORCE ROW LEVEL SECURITY').format(sql.Identifier(table),sql.Identifier(table)))
             operator.execute(sql.SQL("CREATE POLICY owned ON {} USING(user_id=CASE current_user WHEN 's07_a' THEN {}::uuid WHEN 's07_b' THEN {}::uuid END) WITH CHECK(user_id=CASE current_user WHEN 's07_a' THEN {}::uuid WHEN 's07_b' THEN {}::uuid END)").format(sql.Identifier(table),*[sql.Literal(x) for x in (uid,foreign,uid,foreign)]))
             operator.execute(sql.SQL('GRANT SELECT ON {} TO s07_a,s07_b').format(sql.Identifier(table)))
@@ -68,6 +70,11 @@ def qualify(runtime):
                 if isinstance(address,tuple) and address[0] not in ('127.0.0.1','localhost','::1'):raise RuntimeError('S07_EXTERNAL_DENIED')
                 return connect(sock,address)
             with patch.dict(os.environ,{'VINDEX_BENI_SOURCE_APPROVAL_ENABLED':'1','VINDEX_BENI_SOURCE_APPROVAL_MATTERS':json.dumps([matter])}),patch.object(deps,'_get_supa',lambda:client),patch.object(api,'_get_supa',lambda:client),patch.object(socket.socket,'connect',loopback):
+                hearing=client.table('rocista').select('*').eq('id',rid).maybe_single().execute().data
+                assert source.hearing_current(client,uid,hearing)
+                operator.execute("UPDATE rocista SET status='otkazano' WHERE id=%s",(rid,))
+                assert not source.hearing_current(client,uid,hearing)
+                assert b.execute('SELECT count(*) FROM rocista').fetchone()[0]==0
                 current=source.capture(client,uid,rid);assert current is not None
                 assert asyncio.run(decisions.potvrdi_rok(rid,uid,**source.confirmation_kwargs(current)))
                 assert source.binding_matches(current) and source.execution_current({'id':rid})
@@ -93,7 +100,7 @@ def qualify(runtime):
                 try:a.execute('DELETE FROM audit_immutable')
                 except psycopg.errors.InsufficientPrivilege:pass
                 else:raise AssertionError('Decision deletion accepted')
-        return {'outcome':'PASS','canonical_audit_writer_json_text':'PASS','confirmed_current_source_positive':'PASS','changed_source_blocks_with_history_preserved':'PASS','explicit_new_review':'PASS','rejection_absorbing':'PASS','foreign_login_rls_and_forgery_denied':'PASS','delete_denied':'PASS','independent_commit_observed_at':committed_at,'provider_calls':0,'real_auth':False,'postgrest':False,'production_schema_parity':False,'scope':'minimal native PG actual LOGIN/RLS and canonical application writer/readers'}
+        return {'outcome':'PASS','hearing_current_cancelled_and_foreign_rls':'PASS','canonical_audit_writer_json_text':'PASS','confirmed_current_source_positive':'PASS','changed_source_blocks_with_history_preserved':'PASS','explicit_new_review':'PASS','rejection_absorbing':'PASS','foreign_login_rls_and_forgery_denied':'PASS','delete_denied':'PASS','independent_commit_observed_at':committed_at,'provider_calls':0,'real_auth':False,'postgrest':False,'production_schema_parity':False,'scope':'minimal native PG actual LOGIN/RLS and canonical application writer/readers'}
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--runtime',required=True);p.add_argument('--evidence',required=True);args=p.parse_args()

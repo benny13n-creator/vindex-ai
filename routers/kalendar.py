@@ -277,10 +277,15 @@ async def kalendar_ics_export(
             logger.error("[KALENDAR] ics: citanje odluka o rokovima palo: %s", exc)
             raise HTTPException(status_code=503, detail="Stanje odluka o rokovima trenutno nije dostupno.")
     from shared import rokovi as _rokovi_domen
-    events = [e for e in events
-              if e["tip"] == "rociste"
-              or _rokovi_domen.sme_pristupiti({"id": (e.get("detalji") or {}).get("id")}, _odl,
-                                              potrosac=_rokovi_domen.POTROSAC_IZVOZ_SPOLJA)]
+    from shared.rok_source_approval import hearing_current,SourceUnconfirmed
+    def qualified(e):
+        if e['tip']=='rociste':
+            return hearing_current(_get_supa(),user['user_id'],{**(e.get('detalji') or {}),
+                'predmet_id':e.get('predmet_id'),'datum':e.get('datum'),'vreme':e.get('vreme')},strict=True)
+        return _rokovi_domen.sme_pristupiti({'id':(e.get('detalji') or {}).get('id')},_odl,
+            potrosac=_rokovi_domen.POTROSAC_IZVOZ_SPOLJA)
+    try:events=await asyncio.to_thread(lambda:[e for e in events if qualified(e)])
+    except SourceUnconfirmed:raise HTTPException(503,'Aktuelna revizija ročišta nije potvrđena; izvoz je zaustavljen.') from None
 
     ics_eventi = []
     for e in events:

@@ -55,6 +55,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 
+from shared.rok_source_approval import filter_hearings
 from shared.deps import FOUNDER_EMAILS, _get_supa, get_current_user, _verify_token
 from shared.rate import limiter
 from shared import rokovi as _rokovi_domen
@@ -418,7 +419,7 @@ async def dnevni_brifing_wa(
                 do=date.fromisoformat(za_7_iso), limit=5),
             asyncio.to_thread(
                 lambda u=uid: supa.table("rocista")
-                    .select("naziv, datum, vreme, sud")
+                    .select("id,predmet_id,status,updated_at,naziv,datum,vreme,sud")
                     .eq("user_id", u)
                     .eq("datum", danas_iso)
                     .limit(5)
@@ -433,7 +434,7 @@ async def dnevni_brifing_wa(
         rokovi        = [r.kao_dict() for r in (rokovi_r.rokovi if rokovi_dostupni else [])]
         # INV: brifing na telefonu je izvrsiv izlaz -- nepotvrdjen rok ne ulazi.
         rokovi        = _filtriraj_izvrsive(rokovi, _potvrdjeni_ids([r.get("id") for r in rokovi]))
-        rocista_danas = rocista_r.data or []
+        rocista_danas = filter_hearings(supa,uid,rocista_r.data)
 
         # Gradimo poruku (max 4000 znakova — WhatsApp limit)
         linije = [

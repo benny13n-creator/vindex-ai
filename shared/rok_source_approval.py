@@ -113,3 +113,35 @@ def visibility(supa,uid,row):
         case=supa.table('predmeti').select('id,user_id,brisanje_zapoceto').eq('id',row['predmet_id']).eq('user_id',uid).maybe_single().execute().data
         return bool(case and not case.get('brisanje_zapoceto')),True
     except Exception:return False,False
+
+
+def hearing_current(supa,uid,row,*,strict=False):
+    """Fresh canonical hearing state, NOT a document-derived legal approval.
+
+    Existing hearing writer remains authoritative. This adds no confirmation or
+    permission: it only rejects stale/cancelled/inaccessible outbound snapshots.
+    """
+    if not enabled():return True
+    try:
+        scope=matters()
+        if not row.get('predmet_id') or not row.get('id'):return False
+        if row['predmet_id'] not in scope:return True
+        case=supa.table('predmeti').select('id,user_id,brisanje_zapoceto').eq('id',row['predmet_id']).eq('user_id',uid).maybe_single().execute().data
+        if not case or case.get('brisanje_zapoceto'):return False
+        current=supa.table('rocista').select('*').eq('id',row['id']).eq('user_id',uid).eq('predmet_id',row['predmet_id']).maybe_single().execute().data
+        if not current or current.get('status')!='zakazano':return False
+        def normalized(key,value):
+            if key=='vreme':return str(value or '')[:5]
+            if key=='datum':return str(value or '')[:10]
+            return value
+        keys=('predmet_id','datum','vreme','sud','sudnica','status','broj_predmeta_suda','napomena','updated_at')
+        matches=all(normalized(k,current.get(k))==normalized(k,row.get(k)) for k in keys if k in row)
+        if strict and not matches:raise SourceUnconfirmed('HEARING_SNAPSHOT_CHANGED')
+        return matches
+    except Exception:
+        if strict:raise SourceUnconfirmed('HEARING_SOURCE_UNCONFIRMED') from None
+        return False
+
+
+def filter_hearings(supa,uid,rows):
+    return [r for r in rows or [] if hearing_current(supa,uid,r,strict=True)]

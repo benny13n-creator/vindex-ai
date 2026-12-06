@@ -30,6 +30,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from shared.rok_source_approval import filter_hearings
 from shared.deps import _get_supa, get_current_user
 from shared.rate import limiter
 # FAZA 6.2 (INV-2): SMS je izvrsiva posledica isto kao email -- nepotvrdjen
@@ -413,13 +414,13 @@ async def posalji_briefing_whatsapp(request: Request, user: dict = Depends(get_c
     predmeti_r, rokovi_r, rocista_r = await asyncio.gather(
         asyncio.to_thread(lambda: supa.table("predmeti").select("id").eq("user_id", uid).eq("status", "aktivan").execute()),
         asyncio.to_thread(lambda: supa.table("predmet_hronologija").select("id,izvor,dogadjaj,datum_iso").eq("user_id", uid).gte("datum_iso", today_s).lte("datum_iso", in_7d).eq("vaznost", "kritičan").order("datum_iso").limit(3).execute()),
-        asyncio.to_thread(lambda: supa.table("rocista").select("sud,datum,napomena").eq("user_id", uid).gte("datum", today_s).lte("datum", today_s).limit(5).execute()),
+        asyncio.to_thread(lambda: supa.table("rocista").select("id,predmet_id,status,updated_at,vreme,sud,datum,napomena").eq("user_id", uid).gte("datum", today_s).lte("datum", today_s).limit(5).execute()),
     )
 
     n_predmeta = len(predmeti_r.data or [])
     _sirovi = rokovi_r.data or []
     hitni_rokovi = _filtriraj_izvrsive(_sirovi, _potvrdjeni_ids([r.get("id") for r in _sirovi]))
-    rocista_danas = rocista_r.data or []
+    rocista_danas = filter_hearings(supa,uid,rocista_r.data)
 
     linije = [f"*Vindex AI — Jutarnji izveštaj {today_s}*"]
     linije.append(f"Aktivni predmeti: {n_predmeta}")

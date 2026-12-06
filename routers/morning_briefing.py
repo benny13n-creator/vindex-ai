@@ -32,6 +32,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
+from shared.rok_source_approval import filter_hearings
 from shared.deps import _get_supa, get_current_user
 from shared.llm_retry import llm_retry
 from shared.permissions import PermissionService
@@ -185,6 +186,13 @@ async def _generiši_briefing(uid: str, supa) -> dict:
     predmeti, predmeti_dostupni = _izvor(predmeti_r, "predmeti")
     rocista, _rocista_ok = _izvor(rocista_r, "rocista")
     rocista_propustena, _rocista_prop_ok = _izvor(rocista_propustena_r, "rocista_propustena")
+    from shared.rok_source_approval import SourceUnconfirmed
+    _hearing_current_ok=True
+    try:
+        rocista=filter_hearings(supa,uid,rocista)
+        rocista_propustena=filter_hearings(supa,uid,rocista_propustena)
+    except SourceUnconfirmed:
+        rocista=[];rocista_propustena=[];_hearing_current_ok=False
 
     # Neuspeh citanja rokova NE postaje prazan brifing. `_generisi_briefing`
     # nema try oko `gather`-a, pa bi ranije 500 srusio ceo brifing; sada se
@@ -194,7 +202,7 @@ async def _generiši_briefing(uid: str, supa) -> dict:
     rokovi_dostupni = _rokovi_ok and _rokovi_prop_ok
     # Ista logika kao kod rokova: brifing cita rocista DVAPUT (predstojeca +
     # propustena). Pad bilo kog citanja znaci da odsustvo rocista nije dokazano.
-    rocista_dostupna = _rocista_ok and _rocista_prop_ok
+    rocista_dostupna = _rocista_ok and _rocista_prop_ok and _hearing_current_ok
 
     def _dani_do(datum_str: str) -> int:
         try:

@@ -38,6 +38,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, ConfigDict, field_validator
 
+from shared.rok_source_approval import filter_hearings
 from shared.deps import FOUNDER_EMAILS, _get_supa, get_current_user, _verify_token
 from shared.rate import limiter
 from routers.gdpr import make_unsub_url
@@ -551,7 +552,7 @@ def _dogadjaji(supa, uid: str, aktivni: set, od: date, do: date):
         d = _kao_datum(r.get("datum_iso"))
         if d:
             out.append({"tip": "rok", "id": str(r.get("id")), "predmet_id": r.get("predmet_id"), "datum": d, "red": r})
-    for r in (rocista_r.data or []):
+    for r in filter_hearings(supa,uid,rocista_r.data):
         # N4: samo ZAKAZANO ročište; otkazano/odloženo/održano ne šalje.
         if r.get("predmet_id") not in aktivni or r.get("predmet_id") in nesigurni \
                 or (r.get("status") or "zakazano") != "zakazano":
@@ -1210,7 +1211,7 @@ async def posalji_nedeljni_sazetak(request: Request, user: dict = Depends(_requi
                                  .limit(20)
                                  .execute())
                 rocista_r = (supa.table("rocista")
-                                 .select("sud,datum,vreme,status")
+                                 .select("id,predmet_id,updated_at,sud,datum,vreme,status")
                                  .eq("user_id", uid)
                                  .in_("predmet_id", _aktivni_ids)
                                  .gte("datum", today_iso)
@@ -1248,7 +1249,7 @@ async def posalji_nedeljni_sazetak(request: Request, user: dict = Depends(_requi
                 _potvrdjeni = set()      # nepromenjeno ponašanje pregleda: nepročitana potvrda = nijedan rok
             rokovi     = _filtriraj_izvrsive(rokovi_r.data or [], _potvrdjeni)
             # N4: otkazano / odloženo / održano ročište ne ide u nedeljni pregled kao predstojeće.
-            rocista    = [{"datum_iso": r.get("datum", ""), "dogadjaj": r.get("sud", "Sud"), "tip": "rociste"} for r in (rocista_r.data or [])
+            rocista    = [{"datum_iso": r.get("datum", ""), "dogadjaj": r.get("sud", "Sud"), "tip": "rociste"} for r in filter_hearings(supa,uid,rocista_r.data)
                           if (r.get("status") or "zakazano") == "zakazano"]
             neplaceno  = sum(float(r.get("iznos_rsd", 0) or 0) for r in (billing_r.data or []))
             hitnih     = len(set(r.get("predmet_id")
