@@ -32,6 +32,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
+from shared.rok_source_approval import filter_hearings,delivery_scope,require_delivery_current,enabled as source_approval_enabled
 from shared.deps import _get_supa, get_current_user
 from shared.llm_retry import llm_retry
 from shared.permissions import PermissionService
@@ -105,6 +106,11 @@ async def _generiši_briefing(uid: str, supa) -> dict:
     # having existed. Bounded to 90 days back (not unbounded) so a genuinely ancient,
     # long-resolved rociste doesn't clutter every future briefing forever.
     pre_90 = danas - timedelta(days=90)
+    # Preserve the legacy verified projection when source qualification is OFF.
+    # The opted-in path must carry the canonical revision for the last gate.
+    hearing_columns="id, sud, datum, vreme, predmet_id, status"
+    if source_approval_enabled():hearing_columns+=", updated_at"
+
 
     # B-U-001 (2026-08-21): `return_exceptions=True` je OBAVEZAN deo ugovora ovog
     # `gather`-a, ne kozmetika. Bez njega pad JEDNOG izvora rusi ceo brifing u
@@ -134,7 +140,7 @@ async def _generiši_briefing(uid: str, supa) -> dict:
         _rokovi_domen.rokovi_za_korisnika(supa, uid, od=danas, do=za_7, limit=100),
         asyncio.to_thread(
             lambda: supa.table("rocista")
-                .select("id, sud, datum, vreme, predmet_id, status")
+                .select(hearing_columns)
                 .eq("user_id", uid)
                 .gte("datum", danas.isoformat())
                 .lte("datum", za_7.isoformat())
@@ -146,7 +152,7 @@ async def _generiši_briefing(uid: str, supa) -> dict:
             supa, uid, od=pre_90, do=danas - timedelta(days=1), limit=20),
         asyncio.to_thread(
             lambda: supa.table("rocista")
-                .select("id, sud, datum, vreme, predmet_id, status")
+                .select(hearing_columns)
                 .eq("user_id", uid)
                 .eq("status", "zakazano")
                 .gte("datum", pre_90.isoformat())
@@ -185,6 +191,13 @@ async def _generiši_briefing(uid: str, supa) -> dict:
     predmeti, predmeti_dostupni = _izvor(predmeti_r, "predmeti")
     rocista, _rocista_ok = _izvor(rocista_r, "rocista")
     rocista_propustena, _rocista_prop_ok = _izvor(rocista_propustena_r, "rocista_propustena")
+    from shared.rok_source_approval import SourceUnconfirmed
+    _hearing_current_ok=True
+    try:
+        rocista=filter_hearings(supa,uid,rocista)
+        rocista_propustena=filter_hearings(supa,uid,rocista_propustena)
+    except SourceUnconfirmed:
+        rocista=[];rocista_propustena=[];_hearing_current_ok=False
 
     # Neuspeh citanja rokova NE postaje prazan brifing. `_generisi_briefing`
     # nema try oko `gather`-a, pa bi ranije 500 srusio ceo brifing; sada se
@@ -194,7 +207,7 @@ async def _generiši_briefing(uid: str, supa) -> dict:
     rokovi_dostupni = _rokovi_ok and _rokovi_prop_ok
     # Ista logika kao kod rokova: brifing cita rocista DVAPUT (predstojeca +
     # propustena). Pad bilo kog citanja znaci da odsustvo rocista nije dokazano.
-    rocista_dostupna = _rocista_ok and _rocista_prop_ok
+    rocista_dostupna = _rocista_ok and _rocista_prop_ok and _hearing_current_ok
 
     def _dani_do(datum_str: str) -> int:
         try:
@@ -657,6 +670,8 @@ async def _pošalji_briefing_email(to_email: str, briefing: dict, ime: str = "")
         msg["From"]    = f"Vindex AI <{_FROM_ADDR}>"
         msg["To"]      = to_email
         msg.attach(MIMEText(html, "html", "utf-8"))
+        # Each sender / concurrent cron child owns a fresh delivery scope.
+        require_delivery_current()
         await asyncio.to_thread(_smtp_send, msg, to_email)
         return True
     except Exception as e:
@@ -697,6 +712,7 @@ async def get_daily_briefing(
 
 @router.post("/api/briefing/send-email")
 @limiter.limit("3/hour")
+@delivery_scope
 async def send_briefing_email(
     request: Request,
     user: dict = Depends(PermissionService.require("morning_briefing")),
@@ -718,6 +734,7 @@ async def send_briefing_email(
 
 
 @router.post("/api/briefing/cron")
+@delivery_scope
 async def briefing_cron(request: Request):
     """
     Poziva se iz eksternog cron servisa svako jutro u 8:00 (Beograd = 06:00 UTC).
@@ -765,6 +782,7 @@ async def briefing_cron(request: Request):
     _briefing_sem = asyncio.Semaphore(int(os.getenv("BRIEFING_CRON_CONCURRENCY", "5")))
     _counts = {"poslato": 0, "greske": 0}
 
+    @delivery_scope
     async def _process_one(k: dict) -> None:
         uid   = k.get("id")
         email = k.get("email", "")
@@ -854,13 +872,13 @@ async def _generiši_alerts_za_korisnika(uid: str, supa) -> list[dict]:
     try:
         rok_r = await asyncio.to_thread(
             lambda: supa.table("rocista")
-                .select("id, sud, datum, predmet_id")
+                .select("*")
                 .in_("predmet_id", pred_ids[:30])
                 .gte("datum", danas.isoformat())
                 .lte("datum", za_3)
                 .execute()
         )
-        for r in (rok_r.data or []):
+        for r in filter_hearings(supa,uid,rok_r.data):
             p = predmeti_map.get(r.get("predmet_id", ""), {})
             alerts.append({
                 "tip":        "rok_kritican",
@@ -876,13 +894,13 @@ async def _generiši_alerts_za_korisnika(uid: str, supa) -> list[dict]:
     try:
         rok_r2 = await asyncio.to_thread(
             lambda: supa.table("rocista")
-                .select("id, sud, datum, predmet_id")
+                .select("*")
                 .in_("predmet_id", pred_ids[:30])
                 .gt("datum", za_3)
                 .lte("datum", za_7)
                 .execute()
         )
-        for r in (rok_r2.data or []):
+        for r in filter_hearings(supa,uid,rok_r2.data):
             p = predmeti_map.get(r.get("predmet_id", ""), {})
             alerts.append({
                 "tip":        "rok_uskoro",
@@ -898,13 +916,13 @@ async def _generiši_alerts_za_korisnika(uid: str, supa) -> list[dict]:
     try:
         roc_r = await asyncio.to_thread(
             lambda: supa.table("rocista")
-                .select("id, datum, sud, predmet_id")
+                .select("*")
                 .eq("user_id", uid)
                 .gte("datum", danas.isoformat())
                 .lte("datum", za_48h[:10])
                 .execute()
         )
-        for r in (roc_r.data or []):
+        for r in filter_hearings(supa,uid,roc_r.data):
             p = predmeti_map.get(r.get("predmet_id", ""), {})
             alerts.append({
                 "tip":        "rociste_sutra",
@@ -1000,6 +1018,7 @@ def _nightly_email_html(alerts: list[dict], ai_tekst: str, ime: str) -> str:
 
 
 @router.post("/api/briefing/nightly-intelligence")
+@delivery_scope
 async def nightly_intelligence_run(request: Request):
     """
     Nightly Intelligence Run — 02:00 Beograd (00:00 UTC).
@@ -1056,6 +1075,7 @@ async def nightly_intelligence_run(request: Request):
             # itself (Program Alpha, 2026-08-04) -- every proactive_alerts
             # call site gets it, not just this one.
             from shared.proactive_alerts import create_proactive_alert
+            require_delivery_current(uid)
             for a in alerts:
                 if await create_proactive_alert(
                     supa,
@@ -1078,6 +1098,7 @@ async def nightly_intelligence_run(request: Request):
                     msg["From"]    = f"Vindex AI <{_FROM_ADDR}>"
                     msg["To"]      = email
                     msg.attach(MIMEText(html, "html", "utf-8"))
+                    require_delivery_current(uid)
                     await asyncio.to_thread(_smtp_send, msg, email)
                     emailova += 1
                 except Exception as e:

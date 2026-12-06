@@ -38,6 +38,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, ConfigDict, field_validator
 
+from shared.rok_source_approval import filter_hearings
 from shared.deps import FOUNDER_EMAILS, _get_supa, get_current_user, _verify_token
 from shared.rate import limiter
 from routers.gdpr import make_unsub_url
@@ -551,7 +552,7 @@ def _dogadjaji(supa, uid: str, aktivni: set, od: date, do: date):
         d = _kao_datum(r.get("datum_iso"))
         if d:
             out.append({"tip": "rok", "id": str(r.get("id")), "predmet_id": r.get("predmet_id"), "datum": d, "red": r})
-    for r in (rocista_r.data or []):
+    for r in filter_hearings(supa,uid,rocista_r.data):
         # N4: samo ZAKAZANO ročište; otkazano/odloženo/održano ne šalje.
         if r.get("predmet_id") not in aktivni or r.get("predmet_id") in nesigurni \
                 or (r.get("status") or "zakazano") != "zakazano":
@@ -850,6 +851,28 @@ def _obradi_korisnika(supa, profil: dict, to_addr: str, danas: date, sada_bg: da
             rocista = [e["red"] for e in rezervisani if e["tip"] == "rociste"]
             subject = _naslov_podsetnika(dana_pre, bool(rokovi), bool(rocista))
             telo = _email_html(rokovi, dana_pre, user_id=uid, email=to_addr, rocista=rocista, nepotpun=bool(nesigurni))
+        from shared.rok_source_approval import enabled,event_delivery_current
+        if enabled():
+            pairs=list(zip(rezervisani,ids));valid=[]
+            for event,receipt in pairs:
+                if event_delivery_current(supa,uid,event):valid.append((event,receipt))
+                else:
+                    _zabelezi_ishod(supa,[receipt],'neuspeh','SOURCE_CHANGED_BEFORE_HANDOFF')
+                    n['greske']+=1
+            if not valid:continue
+            if len(valid)!=len(pairs):
+                rezervisani=[x[0] for x in valid];ids=[x[1] for x in valid]
+                if svrha=='kasni':
+                    subject=_naslov_kasnog(rezervisani)
+                    telo=_email_html_kasni(rezervisani,danas,user_id=uid,email=to_addr,nepotpun=True)
+                else:
+                    rokovi=[e['red'] for e in rezervisani if e['tip']=='rok']
+                    rocista=[e['red'] for e in rezervisani if e['tip']=='rociste']
+                    subject=_naslov_podsetnika(dana_pre,bool(rokovi),bool(rocista))
+                    telo=_email_html(rokovi,dana_pre,user_id=uid,email=to_addr,rocista=rocista,nepotpun=True)
+            if not all(event_delivery_current(supa,uid,event) for event in rezervisani):
+                _zabelezi_ishod(supa,ids,'neuspeh','SOURCE_CHANGED_DURING_COMPOSITION')
+                n['greske']+=1;continue
         try:
             _smtp_send(to_addr, subject, telo)
         except _NijePredato as exc:
@@ -1210,7 +1233,7 @@ async def posalji_nedeljni_sazetak(request: Request, user: dict = Depends(_requi
                                  .limit(20)
                                  .execute())
                 rocista_r = (supa.table("rocista")
-                                 .select("sud,datum,vreme,status")
+                                 .select("id,predmet_id,updated_at,sud,datum,vreme,status")
                                  .eq("user_id", uid)
                                  .in_("predmet_id", _aktivni_ids)
                                  .gte("datum", today_iso)
@@ -1248,7 +1271,7 @@ async def posalji_nedeljni_sazetak(request: Request, user: dict = Depends(_requi
                 _potvrdjeni = set()      # nepromenjeno ponašanje pregleda: nepročitana potvrda = nijedan rok
             rokovi     = _filtriraj_izvrsive(rokovi_r.data or [], _potvrdjeni)
             # N4: otkazano / odloženo / održano ročište ne ide u nedeljni pregled kao predstojeće.
-            rocista    = [{"datum_iso": r.get("datum", ""), "dogadjaj": r.get("sud", "Sud"), "tip": "rociste"} for r in (rocista_r.data or [])
+            rocista    = [{"datum_iso": r.get("datum", ""), "dogadjaj": r.get("sud", "Sud"), "tip": "rociste"} for r in filter_hearings(supa,uid,rocista_r.data)
                           if (r.get("status") or "zakazano") == "zakazano"]
             neplaceno  = sum(float(r.get("iznos_rsd", 0) or 0) for r in (billing_r.data or []))
             hitnih     = len(set(r.get("predmet_id")

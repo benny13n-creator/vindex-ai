@@ -63,10 +63,10 @@ AKCIJA_ODBIJANJE = "rok_odbijen"
 RESURS = "rok"
 
 
-async def potvrdi_rok(rok_id: str, user_id: str, *, napomena: Optional[str] = None) -> bool:
+async def potvrdi_rok(rok_id: str, user_id: str, *, napomena: Optional[str] = None, source_binding: Optional[dict] = None) -> bool:
     """Advokat preuzima odgovornost za AI opažen rok. Tek posle ovoga rok sme
     da pokrene podsetnik/notifikaciju."""
-    return await _zapisi(AKCIJA_POTVRDA, rok_id, user_id, napomena)
+    return await _zapisi(AKCIJA_POTVRDA, rok_id, user_id, napomena, source_binding=source_binding)
 
 
 async def odbij_rok(rok_id: str, user_id: str, *, napomena: Optional[str] = None) -> bool:
@@ -74,11 +74,14 @@ async def odbij_rok(rok_id: str, user_id: str, *, napomena: Optional[str] = None
     return await _zapisi(AKCIJA_ODBIJANJE, rok_id, user_id, napomena)
 
 
-async def _zapisi(akcija: str, rok_id: str, user_id: str, napomena: Optional[str]) -> bool:
+async def _zapisi(akcija: str, rok_id: str, user_id: str, napomena: Optional[str], *, source_binding: Optional[dict] = None) -> bool:
     from shared.audit_immutable import log_action
+    # Caller supplies server-verified source evidence; this writer never reads documents.
+    metadata={"napomena":napomena} if napomena else {}
+    if source_binding is not None:metadata['source_binding_v1']=source_binding
     zapis = await log_action(
         akcija, user_id=user_id, resource_type=RESURS, resource_id=str(rok_id),
-        metadata={"napomena": napomena} if napomena else None,
+        metadata=metadata or None,
     )
     if zapis is None:
         # `log_action` vraća None i kada akcija nije u `AUDITABLE_ACTIONS`.

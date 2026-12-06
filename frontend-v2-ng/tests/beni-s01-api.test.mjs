@@ -39,3 +39,12 @@ test('idempotency unknown has priority over a source header',async()=>{
   const r=await run({reason:'SOURCE_WITHDRAWN',body:{kod:'IDEMPOTENCY_IN_PROGRESS'}});
   assert.equal(r.greska.kod,'OUTCOME_UNKNOWN');assert.equal(r.greska.ishodNepoznat,true);
 });
+
+for(const action of ['potvrdi','ispravi'])test(`S07 exact changed revision ${action}`,async()=>{
+  const r=await run({status:409,reason:'SOURCE_CHANGED',path:`/api/rokovi/r-1/${action}`});
+  assert.equal(r.greska.kod,'SOURCE_CHANGED');assert.equal(r.greska.ishodNepoznat,false);
+});
+test('S07 source reason cannot be applied to rejection',async()=>{
+  const r=await run({status:409,reason:'SOURCE_CHANGED',path:'/api/rokovi/r-1/odbij'});
+  assert.equal(r.greska.kod,'CONFLICT');
+});

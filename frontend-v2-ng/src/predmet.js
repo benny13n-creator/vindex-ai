@@ -104,7 +104,7 @@
       dokumenti.push(mapirajDokument(x));
     }
     var klijenti = d.klijenti_linked.filter(function (k) { return k && typeof k === "object"; }).map(mapirajKlijenta).filter(function (k) { return k.naziv; });
-    return { ok: true, predmet: mapirajPredmet(d.predmet), dokumenti: dokumenti, klijenti: klijenti,
+    return { ok: true, predmet: mapirajPredmet(d.predmet), dokumenti: dokumenti, dokumentiDostupni: d.dokumenti_dostupni !== false, klijenti: klijenti,
              beleske: mapirajBeleske(d.beleske), hronologija: mapirajHronologiju(d.hronologija),
              procesni: mapirajProcesne(d.procesni_dogadjaji) };
   }
