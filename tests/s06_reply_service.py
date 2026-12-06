@@ -88,7 +88,7 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
                     'VINDEX_V2_NG_PRIMARY_ENABLED':'1','VINDEX_BENI_OFFICE_READ_ORIGIN':controller},entry='tests.s06_reply_web_entry:app'))
             with httpx.Client(base_url=web,timeout=30) as http:proof=scenario(http,sid,{**row,'job_id':source},c,headers,foreign)
             after=json.loads((temp/'witness.json').read_text())['calls'];assert after==before+1
-            cfg={'base':web,'session':sessions['A'],'matter_id':row['matter_id'],'source_id':source,'output':'/lab/control/s06-output','temp':str(temp)}
+            cfg={'base':web,'session':sessions['A'],'matter_id':row['matter_id'],'source_id':source,'staging_id':sid,'output':'/lab/control/s06-output','temp':str(temp)}
             config=temp/'browser.json';config.write_text(json.dumps(cfg));config.chmod(0o600)
             browser_env={k:os.environ[k] for k in ('PATH','PYTHONPATH','PYTHONUNBUFFERED') if k in os.environ}
             browser_env['PLAYWRIGHT_BROWSERS_PATH']='/opt/vindex-s17-browser-binaries'

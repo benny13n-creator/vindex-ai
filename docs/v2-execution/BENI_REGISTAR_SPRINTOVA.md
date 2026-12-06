@@ -779,3 +779,12 @@ CI na programskom da6de7b: [S06 target](https://github.com/benny13n-creator/vind
 Preostale zavisnosti: ljudski review tačnog dummy nalaza; kvalifikovan stvarni model/procesorski opseg i stručni prihvat; S05 aktivacija i fizički iPhone; imenovani scoped hosting/operator/recovery i aktuelni schema/config approval. Nema novog plaćenog servisa, model/Voice poziva, kupovine, merge/deploy-a ili produkcione mutacije. N07, R13.4, N12, P, Gmail autonomija i beta GO se ne zatvaraju. Postojeći jedan privatni approval paket ažurira se u istoj S06 sekciji, bez paralelnog autoriteta.
 
 Dokumentaciona predaja posle programskog da6de7b menja samo ovaj registar i BENI_S06_CODEX.md. Program, SQL, testovi i workflow-i ostaju isti kao na dokazanom tree-u; automatski CI nove docs revizije vodi se posebno i ne proglašava se unapred uspešnim. Ukupni programski presek je 12/13 CI poslova SUCCESS, 1 FAIL, uz 10/12 gore navedenih kriterijuma u dokazanom LAB obimu.
+
+
+### S06 — izdvojene lokalne ispravke za postojeći PR115, 6. decembar
+
+Osnivač je odobrio review push i relevantni CI za PR115/116, bez merge-a, deploy-a, aktivacije ili troška. S06 osnovica `f45dceb9ce57152e87c401c74308134cb9ae2eb5` ostaje očuvana. Iz lokalnog kombinovanog kandidata `2534c19d47633ab166386fe0a51eddb67b77bc5c` preneta je samo nezavisna S06 delta: receipt vodi na tačan staging ID; reload zadržava izabrani nacrt; editor proverava isti ID/predmet; nepoznat izvor onemogućava instrukciju bez skrivanja postojećeg UNKNOWN/DONE ishoda. Opšta lista ostaje dostupna. S07 source/ICS/hearing/sender/case-read promene nisu deo ovog S06 izdvajanja.
+
+DOM scenario ima dva prijema i dva nacrta A/B, B prvi, tačan A/B/reload, bez mutacije pri otvaranju, jednu eksplicitnu instrukciju i negativne kontrole. Broj kontrola je sada 14. Servisni browser test proverava direktan ID koji vrati postojeći receipt, umesto prvog dugmeta Otvori. Postojeći GoTrue/Storage/worker CI posao ostaje uključen i nije zamenjen HTTP dublom. Nasleđeni i novi CI identiteti se vode odvojeno; prethodni uspeh nije dokaz ovog HEAD-a.
+
+Lokalni kombinovani dokazi i ručno izvršavanje su sačuvani u prethodnoj privatnoj predaji. Novi S06 lokalni i CI ishodi beleže se po izvršenju. Istorijski Gitleaks nalaz `dc5566cd89e7bb13a0fcbe901bc0d7a47514860c:.github/workflows/beni-s06.yml:generic-api-key:29` i dalje čeka čoveka prema .gitleaksignore; skener i istorija nisu menjani. S06 realni model/stručni kvalitet i produkciona kvalifikacija ostaju zasebni. Default OFF i postojeće granice ostaju.
