@@ -13,6 +13,10 @@ DO $$ BEGIN
  OR NOT EXISTS(SELECT FROM pg_attribute WHERE attrelid='public.predmeti'::regclass AND attname='n06_source_revision' AND NOT attisdropped)
  OR NOT EXISTS(SELECT FROM pg_attribute WHERE attrelid='public.kancelarije'::regclass AND attname='settings' AND NOT attisdropped)
  THEN RAISE EXCEPTION 'S06_REPLY_PREREQUISITE_REVIEW_REQUIRED'; END IF;
+ IF EXISTS(SELECT FROM pg_default_acl d CROSS JOIN LATERAL aclexplode(d.defaclacl) a
+   WHERE d.defaclrole=current_user::regrole AND d.defaclnamespace IN (0,'public'::regnamespace)
+   AND d.defaclobjtype IN ('r','f') AND a.grantee NOT IN (0,current_user::regrole,'anon'::regrole,'authenticated'::regrole,'service_role'::regrole))
+ THEN RAISE EXCEPTION 'S06_REPLY_DEFAULT_ACL_REVIEW_REQUIRED'; END IF;
 END $$;
 -- Temporary ownership-transfer membership follows the156-165 convention.
 -- It is revoked before COMMIT, never assigned to a control/worker LOGIN.

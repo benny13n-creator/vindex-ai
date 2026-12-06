@@ -37,7 +37,17 @@ def schema(c):
     original=(ROOT/'migrations/152_n06_pending_publication.sql').read_text(encoding='utf-8')
     c.execute(original[original.index('CREATE FUNCTION public.n06_publish_client_reply_if_current('):original.index('-- R6 native RED:')])
     c.execute(original[original.index('CREATE FUNCTION public.n06_guard_pending_workpack_row()'):])
-    c.execute((ROOT/'docs/v2-execution/S06_OFFICE_REPLY_PROPOSAL.sql').read_text(encoding='utf-8'))
+    proposal=(ROOT/'docs/v2-execution/S06_OFFICE_REPLY_PROPOSAL.sql').read_text(encoding='utf-8')
+    c.execute('CREATE ROLE s06_unreviewed_default NOLOGIN')
+    c.execute('ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO s06_unreviewed_default')
+    try:c.execute(proposal)
+    except psycopg.Error as exc:
+        assert exc.diag.message_primary=='S06_REPLY_DEFAULT_ACL_REVIEW_REQUIRED'
+        c.execute('ROLLBACK')
+    else:raise AssertionError('UNREVIEWED_DEFAULT_ACL_ACCEPTED')
+    assert c.execute("SELECT to_regclass('public.beni_office_replies') IS NULL").fetchone()[0]
+    c.execute('ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM s06_unreviewed_default')
+    c.execute(proposal)
 
 class Client(PgRpc):
     supabase_url='http://127.0.0.1:20001'
