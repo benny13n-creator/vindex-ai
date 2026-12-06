@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 
 from shared.deps import _get_supa, get_current_user
 from shared.rate import limiter
+from shared.rok_source_approval import deadline_signature
 
 logger = logging.getLogger("vindex.kalendar")
 router = APIRouter(tags=["kalendar"])
@@ -74,7 +75,7 @@ async def _aggr_events(uid: str, od_iso: str, do_iso: str) -> tuple[list[dict], 
             .limit(200)
             .execute()),
         asyncio.to_thread(lambda: supa.table("predmet_hronologija")
-            .select("id, predmet_id, dogadjaj, datum_iso, vaznost")
+            .select("*")
             .eq("user_id", uid)
             .gte("datum_iso", od_iso)
             .lte("datum_iso", do_iso)
@@ -140,6 +141,7 @@ async def _aggr_events(uid: str, od_iso: str, do_iso: str) -> tuple[list[dict], 
                     "broj_predmeta_suda":  r.get("broj_predmeta_suda"),
                     "status":              r.get("status", "zakazano"),
                     "napomena":            r.get("napomena"),
+                    "updated_at":          r.get("updated_at"),
                 },
             })
 
@@ -167,6 +169,7 @@ async def _aggr_events(uid: str, od_iso: str, do_iso: str) -> tuple[list[dict], 
                     "id":        h.get("id"),
                     "vaznost":   h.get("vaznost"),
                     "dogadjaj":  h.get("dogadjaj"),
+                    "source_row_sha256": deadline_signature(h),
                 },
             })
 
@@ -258,6 +261,9 @@ async def kalendar_ics_export(
         raise HTTPException(status_code=422, detail="Raspon ne može biti veći od 365 dana")
 
     events, _meta = await _aggr_events(user["user_id"], od_date.isoformat(), do_date.isoformat())
+    from shared.rok_source_approval import enabled,execution_current
+    if enabled() and (_meta['degraded_sources'] or _meta['truncated']):
+        raise HTTPException(503,'Potpun skup izvora nije potvrđen; izvoz je zaustavljen.')
 
     # N03-FD5: `.ics` je upis u advokatov SPOLJNI kalendar (isti efekat kao
     # Google sinhronizacija). O tome odlucuje JEDINO kanonska politika
@@ -282,8 +288,9 @@ async def kalendar_ics_export(
         if e['tip']=='rociste':
             return hearing_current(_get_supa(),user['user_id'],{**(e.get('detalji') or {}),
                 'predmet_id':e.get('predmet_id'),'datum':e.get('datum'),'vreme':e.get('vreme')},strict=True)
-        return _rokovi_domen.sme_pristupiti({'id':(e.get('detalji') or {}).get('id')},_odl,
-            potrosac=_rokovi_domen.POTROSAC_IZVOZ_SPOLJA)
+        ref={'id':(e.get('detalji') or {}).get('id'),'source_row_sha256':(e.get('detalji') or {}).get('source_row_sha256')}
+        if _odl.get(ref['id'])=='CONFIRMED' and not execution_current(ref,strict=True):return False
+        return _rokovi_domen.sme_pristupiti(ref,_odl,potrosac=_rokovi_domen.POTROSAC_IZVOZ_SPOLJA)
     try:events=await asyncio.to_thread(lambda:[e for e in events if qualified(e)])
     except SourceUnconfirmed:raise HTTPException(503,'Aktuelna revizija ročišta nije potvrđena; izvoz je zaustavljen.') from None
 
@@ -315,6 +322,10 @@ async def kalendar_ics_export(
                                                     "Nepotvrđeni rokovi se ne izvoze u spoljni kalendar.")
 
     ics_str = generiši_ics_multi(ics_eventi)
+    if enabled():
+        try:
+            if not all(qualified(e) for e in events):raise SourceUnconfirmed()
+        except SourceUnconfirmed:raise HTTPException(503,'Izvor se promenio tokom pripreme; kalendar nije predat.') from None
     filename = f"vindex-kalendar-{od_date.isoformat()}-{do_date.isoformat()}.ics"
     return Response(
         content=ics_str,

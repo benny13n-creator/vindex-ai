@@ -9,6 +9,7 @@ PATCH  /notifications/read-group    — označi SVE stavke grupisane notifikacij
 PATCH  /notifications/read-all      — označi sva kao pročitana
 """
 from __future__ import annotations
+from shared.rok_source_approval import delivery_scope,require_delivery_current
 
 import asyncio
 import logging
@@ -155,6 +156,7 @@ async def trigger_notifikacija(
         logger.warning("[NOTIF] trigger_notifikacija greška: %s", e)
 
 
+@delivery_scope
 async def _generate_notifications(uid: str) -> int:
     """
     Generiše nova obaveštenja:
@@ -346,6 +348,7 @@ async def _generate_notifications(uid: str) -> int:
     # reconciled seconds earlier -- silently discarding a dedupe-tracked deadline
     # alert. Scoped now to only ever delete THIS function's own rows (which never
     # set dedupe_key), never case_evolution.py's.
+    require_delivery_current(uid)
     tipovi = list({n["tip"] for n in new_notifs})
     try:
         await asyncio.to_thread(
@@ -360,6 +363,7 @@ async def _generate_notifications(uid: str) -> int:
     except Exception as e:
         logger.warning("[NOTIF-GEN] brisanje starih greška: %s", e)
 
+    require_delivery_current(uid)
     # ── Upiši nova ────────────────────────────────────────────────────────────
     try:
         await asyncio.to_thread(

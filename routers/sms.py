@@ -30,7 +30,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from shared.rok_source_approval import filter_hearings
+from shared.rok_source_approval import filter_hearings,delivery_scope,require_delivery_current
 from shared.deps import _get_supa, get_current_user
 from shared.rate import limiter
 # FAZA 6.2 (INV-2): SMS je izvrsiva posledica isto kao email -- nepotvrdjen
@@ -221,6 +221,7 @@ async def posalji_test_sms(request: Request, user: dict = Depends(get_current_us
 
 @router.post("/sms/send-reminders")
 @limiter.limit("5/minute")
+@delivery_scope
 async def posalji_podsetnike(request: Request, user: dict = Depends(get_current_user)):
     """
     Interni cron trigger — šalje SMS podsetnike za rokove u narednih 48h.
@@ -358,6 +359,7 @@ async def posalji_podsetnike(request: Request, user: dict = Depends(get_current_
                     await log_notification(uid, channel, log_tip, "deferred_quiet_hours", ref_id=predmet_id, message_text=poruka)
                     continue
                 try:
+                    require_delivery_current(uid,{str(rok.get("id"))})
                     ok = await asyncio.to_thread(_send_sms, to_num, poruka)
                     await log_notification(uid, channel, log_tip, "sent" if ok else "failed",
                                             ref_id=predmet_id, error_message=None if ok else "SMS slanje nije uspelo",
@@ -380,6 +382,7 @@ async def posalji_podsetnike(request: Request, user: dict = Depends(get_current_
 
 @router.post("/sms/briefing-whatsapp")
 @limiter.limit("5/minute")
+@delivery_scope
 async def posalji_briefing_whatsapp(request: Request, user: dict = Depends(get_current_user)):
     """
     Šalje jutarnji briefing (sažetak) korisniku via WhatsApp.
@@ -442,6 +445,7 @@ async def posalji_briefing_whatsapp(request: Request, user: dict = Depends(get_c
 
     poruka = "\n".join(linije)
     to_num = f"whatsapp:{profil['telefon']}"
+    require_delivery_current(uid)
     ok = await asyncio.to_thread(_send_sms, to_num, poruka)
 
     if not ok:

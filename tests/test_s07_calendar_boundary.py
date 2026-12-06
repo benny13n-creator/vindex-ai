@@ -31,7 +31,7 @@ def test_actual_ics_unknown_source_cannot_export_confirmed_date(lanac,monkeypatc
     assert export(client,row).status_code==200
     db.greske['predmet_dokumenti']=RuntimeError('SYNTHETIC_SOURCE_UNAVAILABLE')
     response=export(client,row)
-    assert response.status_code in (404,503) and 'BEGIN:VEVENT' not in response.text
+    assert response.status_code==503 and 'BEGIN:VEVENT' not in response.text
 
 
 def test_actual_notification_refresh_rechecks_source_before_new_deadline_rows(lanac,monkeypatch):

@@ -23,7 +23,7 @@ def matters():
 def fingerprint(value):return hashlib.sha256(json.dumps(value,sort_keys=True,ensure_ascii=False,separators=(',',':'),default=str).encode()).hexdigest()
 
 def load_row(supa,rid,uid=None):
-    q=supa.table('predmet_hronologija').select('id,user_id,predmet_id,datum_iso,dogadjaj,vrsta,izvor,dokument_id,obaveza_kljuc').eq('id',str(rid))
+    q=supa.table('predmet_hronologija').select('*').eq('id',str(rid))
     if uid is not None:q=q.eq('user_id',uid)
     row=q.maybe_single().execute().data
     if not isinstance(row,dict):raise SourceUnconfirmed('SOURCE_APPROVAL_ROW_UNCONFIRMED')
@@ -76,15 +76,25 @@ def binding_matches(current):
     binding=_metadata(last).get('source_binding_v1')
     return last.get('user_id')==current['owner_id'] and binding==current['binding']
 
-def execution_current(red):
+def deadline_signature(row):
+    return fingerprint({k:row.get(k) for k in ('id','user_id','predmet_id','datum_iso','dogadjaj','vrsta','izvor','dokument_id','obaveza_kljuc','updated_at')})
+
+
+def execution_current(red,*,strict=False):
     if not enabled():return True
     try:
         from shared.deps import _get_supa
         supa=_get_supa();row=load_row(supa,red.get('id'))
         if row.get('predmet_id') not in matters():return True
+        if red.get('source_row_sha256') and red['source_row_sha256']!=deadline_signature(row):return False
         current=capture(supa,row['user_id'],row['id'])
-        return current is not None and binding_matches(current)
-    except Exception:return False
+        matches=all(str(red[k] or '')==str(row.get(k) or '') for k in ('predmet_id','datum_iso','dogadjaj','dokument_id','izvor','updated_at') if k in red)
+        ok=current is not None and matches and binding_matches(current)
+        if ok:_remember_delivery('deadline',supa,row['user_id'],row)
+        return ok
+    except Exception:
+        if strict:raise SourceUnconfirmed('DEADLINE_SOURCE_UNCONFIRMED') from None
+        return False
 
 def view(supa,uid,rid,decision):
     if not enabled():return {}
@@ -130,6 +140,10 @@ def hearing_current(supa,uid,row,*,strict=False):
         if not case or case.get('brisanje_zapoceto'):return False
         current=supa.table('rocista').select('*').eq('id',row['id']).eq('user_id',uid).eq('predmet_id',row['predmet_id']).maybe_single().execute().data
         if not current or current.get('status')!='zakazano':return False
+        from shared.hearing_source_binding import current as origin_current
+        if not origin_current(supa,uid,current):return False
+        if current.get('updated_at') is not None and 'updated_at' not in row:
+            raise SourceUnconfirmed('HEARING_REVISION_MISSING')
         def normalized(key,value):
             if key=='vreme':return str(value or '')[:5]
             if key=='datum':return str(value or '')[:10]
@@ -144,4 +158,70 @@ def hearing_current(supa,uid,row,*,strict=False):
 
 
 def filter_hearings(supa,uid,rows):
-    return [r for r in rows or [] if hearing_current(supa,uid,r,strict=True)]
+    result=[r for r in rows or [] if hearing_current(supa,uid,r,strict=True)]
+    for row in result:_remember_delivery('hearing',supa,uid,row)
+    return result
+
+
+# Request-local proof only. Never persisted, serialized, or shared by users.
+from contextvars import ContextVar
+from functools import wraps
+import inspect
+_delivery=ContextVar('s07_delivery_snapshot',default=None)
+
+def delivery_scope(fn):
+    @wraps(fn)
+    async def asynchronous(*args,**kwargs):
+        if not enabled():return await fn(*args,**kwargs)
+        token=_delivery.set({'items':{},'checking':False})
+        try:return await fn(*args,**kwargs)
+        finally:_delivery.reset(token)
+    @wraps(fn)
+    def synchronous(*args,**kwargs):
+        if not enabled():return fn(*args,**kwargs)
+        token=_delivery.set({'items':{},'checking':False})
+        try:return fn(*args,**kwargs)
+        finally:_delivery.reset(token)
+    return asynchronous if inspect.iscoroutinefunction(fn) else synchronous
+
+def _hearing_signature(row):
+    return fingerprint({k:row.get(k) for k in ('id','predmet_id','datum','vreme','sud','sudnica','status','broj_predmeta_suda','napomena','updated_at')})
+
+def _remember_delivery(kind,supa,uid,row):
+    scope=_delivery.get()
+    if scope is None or scope['checking'] or row.get('predmet_id') not in matters():return
+    if kind=='hearing':
+        # Briefings intentionally project fewer columns. Record the canonical
+        # row after validating that projection, not a hash with missing fields.
+        canonical=supa.table('rocista').select('*').eq('id',row['id']).eq('user_id',uid).eq('predmet_id',row['predmet_id']).maybe_single().execute().data
+        if not canonical or not hearing_current(supa,uid,row,strict=True):raise SourceUnconfirmed('HEARING_PROJECTION_CHANGED')
+        digest=_hearing_signature(canonical)
+    else:digest=deadline_signature(row)
+    scope['items'][(kind,uid,str(row['id']))]=(supa,digest)
+
+def require_delivery_current(uid=None,ids=None):
+    """Last application handoff, after composition; no provider/DB mutation."""
+    scope=_delivery.get()
+    if not enabled() or scope is None:return
+    scope['checking']=True
+    try:
+        for (kind,actor,rid),(supa,digest) in tuple(scope['items'].items()):
+            if uid is not None and actor!=uid:continue
+            if ids is not None and rid not in ids:continue
+            if kind=='deadline':
+                row=load_row(supa,rid,actor)
+                ok=deadline_signature(row)==digest and execution_current({'id':rid},strict=True)
+            else:
+                row=supa.table('rocista').select('*').eq('id',rid).eq('user_id',actor).maybe_single().execute().data
+                ok=bool(row and _hearing_signature(row)==digest and hearing_current(supa,actor,row,strict=True))
+            if not ok:raise SourceUnconfirmed()
+    except Exception:raise HTTPException(503,'Aktuelni izvori nisu potvrđeni; sadržaj nije predat.') from None
+    finally:scope['checking']=False
+
+def event_delivery_current(supa,uid,event):
+    """Compare the actual email payload snapshot, not just its logical ID."""
+    if not enabled():return True
+    try:
+        if event['tip']=='rociste':return hearing_current(supa,uid,event['red'],strict=True)
+        return execution_current(event['red'],strict=True)
+    except Exception:return False

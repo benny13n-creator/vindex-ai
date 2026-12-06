@@ -55,7 +55,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 
-from shared.rok_source_approval import filter_hearings
+from shared.rok_source_approval import filter_hearings,delivery_scope,require_delivery_current
 from shared.deps import FOUNDER_EMAILS, _get_supa, get_current_user, _verify_token
 from shared.rate import limiter
 from shared import rokovi as _rokovi_domen
@@ -262,6 +262,7 @@ async def registruj_pretplatu(
 
 @router.post("/api/whatsapp/posalji-rok")
 @limiter.limit("10/minute")
+@delivery_scope
 async def posalji_rok(
     request: Request,
     req: PošaljiRokReq,
@@ -339,6 +340,7 @@ async def posalji_rok(
         f"Prijavite se na app.vindex.rs"
     )
 
+    require_delivery_current(uid)
     ok = await asyncio.to_thread(_posalji_whatsapp, telefon, poruka)
     if ok:
         await asyncio.to_thread(_zabeleži_slanje, supa, uid)
@@ -350,6 +352,7 @@ async def posalji_rok(
 
 @router.post("/api/whatsapp/dnevni-brifing-wa")
 @limiter.limit("10/minute")
+@delivery_scope
 async def dnevni_brifing_wa(
     request: Request,
     user: dict = Depends(_require_cron_or_founder),
@@ -472,6 +475,7 @@ async def dnevni_brifing_wa(
         if len(poruka) > 4000:
             poruka = poruka[:3997] + "..."
 
+        require_delivery_current(uid)
         ok = await asyncio.to_thread(_posalji_whatsapp, telefon, poruka)
         if ok:
             await asyncio.to_thread(_zabeleži_slanje, supa, uid)

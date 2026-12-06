@@ -54,13 +54,13 @@ def qualify(runtime):
         operator.execute('INSERT INTO predmeti(id,user_id) VALUES(%s,%s),(%s,%s)',(matter,uid,'00000000-0000-4000-8000-000000000012',foreign))
         operator.execute('INSERT INTO predmet_dokumenti VALUES(%s,%s,%s,%s,%s)',(doc,uid,matter,'a'*64,'Sintetički izvor: 10. decembar.'))
         operator.execute('INSERT INTO predmet_hronologija VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s)',(rid,uid,matter,'2026-12-10','Sintetička obaveza','rok','dokument',doc,'synthetic-key'))
-        operator.execute('CREATE TABLE rocista(id uuid primary key,user_id uuid,predmet_id uuid,datum date,vreme time,sud text,status text,updated_at timestamptz)')
-        operator.execute("INSERT INTO rocista VALUES(%s,%s,%s,'2026-12-10','09:30','SYNTHETIC COURT','zakazano',clock_timestamp())",(rid,uid,matter))
+        operator.execute('CREATE TABLE rocista(id uuid primary key,user_id uuid,predmet_id uuid,datum date,vreme time,sud text,status text,updated_at timestamptz,sudnica text,broj_predmeta_suda text)')
+        operator.execute("INSERT INTO rocista(id,user_id,predmet_id,datum,vreme,sud,status,updated_at) VALUES(%s,%s,%s,'2026-12-10','09:30','SYNTHETIC COURT','zakazano',clock_timestamp())",(rid,uid,matter))
         for table in ('predmeti','predmet_dokumenti','predmet_hronologija','audit_immutable','rocista'):
             operator.execute(sql.SQL('ALTER TABLE {} ENABLE ROW LEVEL SECURITY; ALTER TABLE {} FORCE ROW LEVEL SECURITY').format(sql.Identifier(table),sql.Identifier(table)))
             operator.execute(sql.SQL("CREATE POLICY owned ON {} USING(user_id=CASE current_user WHEN 's07_a' THEN {}::uuid WHEN 's07_b' THEN {}::uuid END) WITH CHECK(user_id=CASE current_user WHEN 's07_a' THEN {}::uuid WHEN 's07_b' THEN {}::uuid END)").format(sql.Identifier(table),*[sql.Literal(x) for x in (uid,foreign,uid,foreign)]))
             operator.execute(sql.SQL('GRANT SELECT ON {} TO s07_a,s07_b').format(sql.Identifier(table)))
-        operator.execute('GRANT USAGE ON SCHEMA public TO s07_a,s07_b; GRANT INSERT ON audit_immutable TO s07_a,s07_b; GRANT USAGE ON SEQUENCE audit_immutable_seq_seq TO s07_a,s07_b')
+        operator.execute('GRANT USAGE ON SCHEMA public TO s07_a,s07_b; GRANT INSERT ON audit_immutable,rocista TO s07_a,s07_b; GRANT USAGE ON SEQUENCE audit_immutable_seq_seq TO s07_a,s07_b')
         with psycopg.connect(**{**config,'user':'s07_a'},autocommit=True) as a,psycopg.connect(**{**config,'user':'s07_b'},autocommit=True) as b:
             from shared import rok_source_approval as source,rok_potvrda as decisions,rokovi,deps
             import api
@@ -91,6 +91,37 @@ def qualify(runtime):
                 assert asyncio.run(decisions.odbij_rok(rid,uid))
                 assert not source.execution_current({'id':rid})
                 assert operator.execute('SELECT count(*) FROM audit_immutable').fetchone()[0]==3
+                # New document-bound decision uses the same actual audit writer
+                # and runtime LOGIN role, not a service-role or mocked DB.
+                from shared import hearing_source_binding as origin
+                from shared.audit_immutable import log_action
+                text='Osnovni sud u Beogradu. Ročište će se održati dana 10.12.2099. u 10:00 časova u sudnici 1.'
+                second_doc='00000000-0000-4000-8000-000000000022'
+                operator.execute('UPDATE predmet_dokumenti SET tekst_sadrzaj=%s WHERE id=%s',(text,doc))
+                operator.execute('INSERT INTO predmet_dokumenti VALUES(%s,%s,%s,%s,%s)',(second_doc,uid,matter,'b'*64,text))
+                docs=client.table('predmet_dokumenti').select('*').eq('predmet_id',matter).execute().data
+                proposals=origin.proposals(uid,matter,docs,date(2026,12,6));assert len(proposals)==2
+                targets=[]
+                for item in proposals:
+                    target=item['target_id'];targets.append(target)
+                    assert asyncio.run(log_action(origin.ACTION,user_id=uid,resource_type='rociste',resource_id=target,
+                        metadata={'hearing_source_binding_v1':item['_binding'],'state':'HUMAN_APPROVED_PROPOSAL'}))
+                    payload={**item['_binding']['event'],'id':target,'user_id':uid,'predmet_id':matter,'status':'zakazano'}
+                    client.table('rocista').insert(payload).execute()
+                    assert operator.execute('SELECT count(*) FROM rocista WHERE id=%s',(target,)).fetchone()[0]==1
+                    saved=client.table('rocista').select('*').eq('id',target).maybe_single().execute().data
+                    assert origin.current(client,uid,saved) and source.hearing_current(client,uid,saved)
+                    assert origin.decisions(client,uid,target)==[item['_binding']]
+                assert len(set(targets))==2
+                assert b.execute('SELECT count(*) FROM rocista').fetchone()[0]==0
+                bound_history=operator.execute("SELECT id,metadata,entry_hash FROM audit_immutable WHERE action=%s ORDER BY seq",(origin.ACTION,)).fetchall()
+                assert len(bound_history)==2
+                operator.execute('UPDATE predmet_dokumenti SET tekst_sadrzaj=%s WHERE id IN (%s,%s)',(text+' Izmenjen izvor.',doc,second_doc))
+                for target in targets:
+                    saved=client.table('rocista').select('*').eq('id',target).maybe_single().execute().data
+                    assert not origin.current(client,uid,saved) and not source.hearing_current(client,uid,saved)
+                assert operator.execute("SELECT id,metadata,entry_hash FROM audit_immutable WHERE action=%s ORDER BY seq",(origin.ACTION,)).fetchall()==bound_history
+
                 assert b.execute('SELECT count(*) FROM predmeti').fetchone()[0]==1
                 assert b.execute('SELECT count(*) FROM predmet_dokumenti').fetchone()[0]==0
                 assert b.execute('SELECT count(*) FROM audit_immutable').fetchone()[0]==0
@@ -100,7 +131,7 @@ def qualify(runtime):
                 try:a.execute('DELETE FROM audit_immutable')
                 except psycopg.errors.InsufficientPrivilege:pass
                 else:raise AssertionError('Decision deletion accepted')
-        return {'outcome':'PASS','hearing_current_cancelled_and_foreign_rls':'PASS','canonical_audit_writer_json_text':'PASS','confirmed_current_source_positive':'PASS','changed_source_blocks_with_history_preserved':'PASS','explicit_new_review':'PASS','rejection_absorbing':'PASS','foreign_login_rls_and_forgery_denied':'PASS','delete_denied':'PASS','independent_commit_observed_at':committed_at,'provider_calls':0,'real_auth':False,'postgrest':False,'production_schema_parity':False,'scope':'minimal native PG actual LOGIN/RLS and canonical application writer/readers'}
+        return {'outcome':'PASS','hearing_current_cancelled_and_foreign_rls':'PASS','canonical_audit_writer_json_text':'PASS','confirmed_current_source_positive':'PASS','changed_source_blocks_with_history_preserved':'PASS','explicit_new_review':'PASS','rejection_absorbing':'PASS','foreign_login_rls_and_forgery_denied':'PASS','delete_denied':'PASS','independent_commit_observed_at':committed_at,'provider_calls':0,'real_auth':False,'postgrest':False,'production_schema_parity':False,'document_bound_hearings':'PASS: two same-time documents, two stable targets and actual audit writes, independent commit, source change blocks, history intact, foreign RLS empty','scope':'minimal native PG actual LOGIN/RLS and canonical application writer/readers; not HTTP/Auth/PostgREST service parity'}
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--runtime',required=True);p.add_argument('--evidence',required=True);args=p.parse_args()
