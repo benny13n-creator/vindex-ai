@@ -2,6 +2,18 @@
 
 Ovo je lokalni razvojni kandidat, bez push-a, PR izmena, migracija ili produkcije. Novi trošak i stvarni spoljni pozivi: 0.
 
+## Dopuna — ispravljena dostupnost sačuvanih nacrta
+
+Aktuelna ispravljena proba radi na **http://127.0.0.1:61740/__s067**. Port 61739 čuva prethodno ručno stanje i nije restartovan. Za novu probu iste komande ispod dobijaju `-Port 61740`, npr. `./scripts/s067_manual.ps1 status -Port 61740` ili `stop -Port 61740`. Manifesti su odvojeni po portu; komanda za jedan port ne zaustavlja drugi.
+
+Na portu 61740 namerno je ostavljen nedostupan sintetički izvor. A je sačuvan na reviziji 3 sa 20.000 i napomenom, B na reviziji 1. Oba se otvaraju i posle reload-a, sa upozorenjem i zaključanom izmenom/instrukcijom. Broj dokumenata je `?`, ne lažno 0. Vraćanje izvora bez brisanja nacrta moguće je isključivo postojećom testnom kontrolom:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:61740/__ns2/kvar' -ContentType 'application/json' -Body '{"tabela":"predmet_dokumenti","ukljucen":false}'
+```
+
+Zatim osvežiti stranicu. `reset -Port 61740` i stop/start vraćaju ovaj memorijski skup na početak; završiti pregled pre te radnje. Nijedan produkcioni endpoint ne instalira ove testne kontrole. Ispravka backend čitanja je ograničena na već uključen zaštićeni sintetički S07 opseg; pravo na predmet i nacrt se proverava kao ranije. Nema nove šeme ili aktivacije.
+
 ## Otvaranje
 
 Na Bennyjevom računaru otvoriti **http://127.0.0.1:61739/__s067** i kliknuti **Uđi u sintetičku sesiju**. Ne unositi produkcionu lozinku ili klijentske podatke. Sesija traje jedan sat; po potrebi ponovo kliknuti isto dugme. Predmet je **S06/S07 — TEST-01, sintetička proba**.

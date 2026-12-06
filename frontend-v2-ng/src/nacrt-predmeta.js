@@ -210,7 +210,7 @@
           : n06 ? "Ručno uneta poruka nije potvrđen email. Nacrt nije poslat. "
           : naCekanju ? "Čeka vašu overu." : "Nacrt je " + (STATUS_OVERE[nacrt.status] || nacrt.status) + ".")
         + (nacrt.izmenjeno ? " Tekst je izmenio advokat" + (nacrt.izmenjenoAt ? " (" + datum(nacrt.izmenjenoAt) + ")" : "") + "." : " Tekst je onakav kakav je Vindex izradio.")
-        + (n06 && naCekanju && !odobrenjeDostupno() ? " Odobravanje nije dostupno u ovom izdanju. Nacrt možete pregledati, ispraviti i izvesti; ništa nije poslato." : ""));
+        + (n06 && izvoriAktuelni && naCekanju && !odobrenjeDostupno() ? " Odobravanje nije dostupno u ovom izdanju. Nacrt možete pregledati, ispraviti i izvesti; ništa nije poslato." : ""));
       var poredjenje = $("nc-n06-poredjenje");
       if (n06 || expert) {
         if (!poredjenje) {
@@ -250,6 +250,10 @@
       if(nacrt.instruction&&nacrt.instruction.state==='DONE')status.textContent='Sačuvana instrukcijska revizija '+nacrt.instruction.target_rev+'. Instrukcija: '+(nacrt.instruction.instruction||'');
       var pending=nacrt.instruction&&['IN_FLIGHT','UNKNOWN'].includes(nacrt.instruction.state);
       if(pending){button.disabled=true;status.textContent='Ishod prethodne instrukcije nije potvrđen. Nema automatskog ponavljanja; proverite sačuvani nacrt.';}
+      if(!nacrt.clientReply || nacrt.clientReply.stanje_izvora!=='AKTUELNI_SNAPSHOT'){
+        button.disabled=true;input.disabled=true;
+        status.textContent+=(status.textContent?' ':'')+'Izvor trenutno nije potvrđen. Sačuvani nacrt je dostupan za pregled; nova obrada je zaustavljena.';
+      }
       button.onclick=async function(){
         if(!nacrt||radiOvera||button.disabled)return;
         if($('nc-tekst').value!==nacrt.sacuvan){status.textContent='Prvo sačuvajte svoje izmene teksta. Instrukcija nije poslata.';return;}

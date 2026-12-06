@@ -17,7 +17,7 @@ let rev=1,text=original,posts=0,mode='known',commands=[],checks=0;
 const expect=(name,ok)=>{assert.ok(ok,name);checks++;console.log('PASS '+name);};
 const row=()=>({id:sid,predmet_id:matter,naziv:'Sintetički odgovor',tip:'odgovor_klijentu',status:'pending',tekst:text,rev,sha256:sha(text),instruction_available:true,revision_diff_available:true,
 revisions:[{rev:1,tekst:original,sha256:sha(original)},...(rev===2?[{rev:2,tekst:changed,sha256:sha(changed)}]:[])],
-client_reply:{stanje_izvora:'AKTUELNI_SNAPSHOT',approval_available:false,evidencija_izvora:{ukljuceni:[],bez_teksta:[],izostavljeni:[]}},instruction:mode==='unknown'?{state:'UNKNOWN'}:null});
+client_reply:{stanje_izvora:mode==='staleUnknown'?'PROMENJEN_ILI_NEDOSTUPAN':'AKTUELNI_SNAPSHOT',approval_available:false,evidencija_izvora:{ukljuceni:[],bez_teksta:[],izostavljeni:[]}},instruction:['unknown','staleUnknown'].includes(mode)?{state:'UNKNOWN'}:null});
 async function api(req,url,res){
  if(url.pathname==='/api/beni/office/sources'){
   assert.equal(req.headers.authorization,'Bearer '+token);
@@ -65,6 +65,10 @@ try{
  expect('stored revision diff visible',await p.locator('#nc-n06-poredjenje pre').textContent().then(x=>x.includes('-Iznos je 18.000')));
  await p.locator('#nc-instruction').scrollIntoViewIfNeeded();await p.screenshot({path:join(evidence,'instruction-desktop.png')});await p.setViewportSize({width:390,height:844});await p.locator('#nc-instruction').scrollIntoViewIfNeeded();await p.screenshot({path:join(evidence,'instruction-390.png')});
  mode='unknown';await p.reload();await p.locator('#nc-instruction-text').waitFor();
- expect('unknown receipt blocks blind resend',await p.getByRole('button',{name:'Pripremi izmenu po instrukciji',exact:true}).isDisabled()&&posts===1);expect('no outside traffic or JS errors',outside.length===0&&errors.length===0);
+ expect('unknown receipt blocks blind resend',await p.getByRole('button',{name:'Pripremi izmenu po instrukciji',exact:true}).isDisabled()&&posts===1);mode='staleUnknown';await p.reload();await p.locator('#nc-instruction-text').waitFor();
+ expect('unavailable source retains UNKNOWN warning and disables processing',
+   await p.getByRole('button',{name:'Pripremi izmenu po instrukciji',exact:true}).isDisabled()&&posts===1
+   &&await p.locator('#nc-instruction').innerText().then(t=>t.includes('Ishod prethodne instrukcije nije potvrđen')&&t.includes('Izvor trenutno nije potvrđen')));
+ expect('no outside traffic or JS errors',outside.length===0&&errors.length===0);
  await writeFile(join(evidence,'browser-proof.json'),JSON.stringify({outcome:'PASS',checks,posts,real_auth:false,real_db:false,real_model:false,provider_calls:0},null,2));
 }finally{await context?.close();await browser?.close();await f.zatvori();}

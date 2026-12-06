@@ -1,7 +1,8 @@
 param([ValidateSet('start','stop','status','text','unavailable','reset')][string]$Action='start',[int]$Port=61739)
 $ErrorActionPreference='Stop'
 $repoRoot=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$runtimeRoot=Join-Path (Split-Path $repoRoot) 's06-s07-runtime/manual'
+$runtimeFolder=if($Port -eq 61739){'manual'}else{'manual-'+$Port}
+$runtimeRoot=Join-Path (Split-Path $repoRoot) ('s06-s07-runtime/'+$runtimeFolder)
 $manifestPath=Join-Path $runtimeRoot 'server.json'
 $baseUrl='http://127.0.0.1:'+$Port
 if($Port -lt 1024 -or $Port -gt 65535){throw 'Invalid loopback port'}
@@ -26,7 +27,7 @@ if($Action -eq 'start'){
 if($Action -eq 'stop'){
   if(!(Test-Path -LiteralPath $manifestPath)){throw 'No owned server manifest'}
   $record=Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-  if($record.repo -ne $repoRoot -or $record.module -ne 'tests.s067_manual_server'){throw 'Unexpected manifest scope'}
+  if($record.repo -ne $repoRoot -or $record.module -ne 'tests.s067_manual_server' -or $record.port -ne $Port){throw 'Unexpected manifest scope'}
   $ownedProcess=Get-Process -Id $record.pid -ErrorAction SilentlyContinue
   if($ownedProcess){
     if($ownedProcess.StartTime.ToUniversalTime().Ticks -ne $record.start_ticks){throw 'PID reused; refusing stop'}

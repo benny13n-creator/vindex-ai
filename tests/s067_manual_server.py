@@ -33,7 +33,11 @@ os.environ['VINDEX_BENI_DRAFT_INSTRUCTION_SYNTHETIC_IDS']=json.dumps([SID_A,SID_
 
 async def fresh(supa,row,meta):
     case=next((p for p in s07.base.BAZA.tabele['predmeti'] if p['id']==row['predmet_id'] and p['user_id']=='uid-A'),None)
-    return bool(case and not case.get('brisanje_zapoceto'))
+    if not case or case.get('brisanje_zapoceto'):return False
+    try:
+        supa.table('predmet_dokumenti').select('id').eq('predmet_id',row['predmet_id']).eq('user_id','uid-A').execute()
+    except Exception:return False
+    return True
 
 async def generate(text,command,context):
     if '20.000' not in command or text.count('18.000')!=1:
