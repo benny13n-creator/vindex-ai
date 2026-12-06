@@ -38,6 +38,19 @@ def schema(c):
     c.execute(original[original.index('CREATE FUNCTION public.n06_publish_client_reply_if_current('):original.index('-- R6 native RED:')])
     c.execute(original[original.index('CREATE FUNCTION public.n06_guard_pending_workpack_row()'):])
     proposal=(ROOT/'docs/v2-execution/S06_OFFICE_REPLY_PROPOSAL.sql').read_text(encoding='utf-8')
+    # Real PG16+ CREATEROLE leaves an ADMIN-only creator record. It grants
+    # neither SET nor INHERIT; temporary grant/revoke must preserve it exactly.
+    c.execute('RESET ROLE')
+    c.execute('GRANT beni_office_store TO postgres WITH ADMIN TRUE, INHERIT FALSE, SET FALSE')
+    c.execute('SET ROLE postgres')
+    membership="SELECT admin_option,inherit_option,set_option,grantor FROM pg_auth_members WHERE roleid='beni_office_store'::regrole AND member='postgres'::regrole ORDER BY grantor"
+    before_membership=c.execute(membership).fetchall()
+    import subprocess
+    original_proposal=subprocess.check_output(['git','-c','safe.directory='+str(ROOT),'show','e729a53d9099875d093ab0546221238d37ac7d1f:docs/v2-execution/S06_OFFICE_REPLY_PROPOSAL.sql'],cwd=ROOT).decode()
+    try:c.execute(original_proposal)
+    except psycopg.Error as exc:
+        assert exc.diag.message_primary=='S06_REPLY_PREREQUISITE_REVIEW_REQUIRED';c.execute('ROLLBACK')
+    else:raise AssertionError('BASELINE_MEMBERSHIP_REJECTION_NOT_REPRODUCED')
     c.execute('CREATE ROLE s06_unreviewed_default NOLOGIN')
     c.execute('ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO s06_unreviewed_default')
     try:c.execute(proposal)
@@ -48,6 +61,7 @@ def schema(c):
     assert c.execute("SELECT to_regclass('public.beni_office_replies') IS NULL").fetchone()[0]
     c.execute('ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM s06_unreviewed_default')
     c.execute(proposal)
+    assert c.execute(membership).fetchall()==before_membership
 
 class Client(PgRpc):
     supabase_url='http://127.0.0.1:20001'

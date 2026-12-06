@@ -102,6 +102,9 @@ def run():
                 original[original.index('CREATE FUNCTION public.n06_guard_pending_workpack_row()'):]]
             for index,text in enumerate(fragments):
                 schema_sql(s,'S06-existing-N06-fragment-'+str(index),text)
+            preflight=lab.compose(s,'exec','-T','db','psql','-U','postgres','-d','postgres','-At','-c',
+                "SELECT jsonb_build_object('operator_is_postgres',current_user='postgres','membership_rows',(SELECT count(*) FROM pg_auth_members WHERE roleid='beni_office_store'::regrole AND member=current_user::regrole),'membership_is_admin_only',NOT EXISTS(SELECT FROM pg_auth_members m WHERE roleid='beni_office_store'::regrole AND member=current_user::regrole AND (m.admin_option AND m.grantor<>current_user::regrole AND to_jsonb(m)->>'inherit_option'='false' AND to_jsonb(m)->>'set_option'='false') IS NOT TRUE),'new_table_absent',to_regclass('public.beni_office_replies') IS NULL,'publisher_present',to_regprocedure('public.n06_publish_client_reply_if_current(uuid,uuid,bigint,jsonb)') IS NOT NULL,'operation_present',to_regprocedure('public.beni_office_operation(jsonb)') IS NOT NULL,'revision_column',EXISTS(SELECT FROM pg_attribute WHERE attrelid='public.predmeti'::regclass AND attname='n06_source_revision' AND NOT attisdropped),'settings_column',EXISTS(SELECT FROM pg_attribute WHERE attrelid='public.kancelarije'::regclass AND attname='settings' AND NOT attisdropped))")
+            lab.save('S06-before-proposal.json',json.loads(preflight.stdout.strip()))
             raw=(ROOT/'docs/v2-execution/S06_OFFICE_REPLY_PROPOSAL.sql').read_bytes()
             schema_sql(s,'S06_OFFICE_REPLY_PROPOSAL.sql',raw.decode())
             lab.save('S06-schema.json',{'path':'docs/v2-execution/S06_OFFICE_REPLY_PROPOSAL.sql','sha256':hashlib.sha256(raw).hexdigest(),

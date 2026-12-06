@@ -113,3 +113,15 @@ jobs:
       - name: Exact owned cleanup even on failure
         if: always()
         run: python scripts/r13_ci_lab/runner.py cleanup
+      - name: Synthetic V2 screenshots and aggregate S06 proof only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s06-real-auth-ui
+          path: |
+            ${{ runner.temp }}/vindex-r13-ci/results/S06-result-desktop.png
+            ${{ runner.temp }}/vindex-r13-ci/results/S06-result-390.png
+            ${{ runner.temp }}/vindex-r13-ci/results/S06-failure.png
+            ${{ runner.temp }}/vindex-r13-ci/results/S06-browser-proof.json
+          if-no-files-found: warn
+          retention-days: 7

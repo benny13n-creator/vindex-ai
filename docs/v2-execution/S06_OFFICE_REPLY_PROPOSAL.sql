@@ -6,7 +6,8 @@ DO $$ BEGIN
  -- Existing schema operator, not an application LOGIN. No SUPERUSER or
  -- BYPASSRLS prerequisite: the exact metadata/insert rights are below.
  IF current_user<>'postgres'
- OR EXISTS(SELECT FROM pg_auth_members WHERE roleid='beni_office_store'::regrole AND member=current_user::regrole)
+ OR EXISTS(SELECT FROM pg_auth_members m WHERE roleid='beni_office_store'::regrole AND member=current_user::regrole
+   AND (m.admin_option AND m.grantor<>current_user::regrole AND to_jsonb(m)->>'inherit_option'='false' AND to_jsonb(m)->>'set_option'='false') IS NOT TRUE)
  OR to_regclass('public.beni_office_replies') IS NOT NULL
  OR to_regprocedure('public.n06_publish_client_reply_if_current(uuid,uuid,bigint,jsonb)') IS NULL
  OR to_regprocedure('public.beni_office_operation(jsonb)') IS NULL
@@ -20,7 +21,7 @@ DO $$ BEGIN
 END $$;
 -- Temporary ownership-transfer membership follows the156-165 convention.
 -- It is revoked before COMMIT, never assigned to a control/worker LOGIN.
-GRANT beni_office_store TO postgres;
+GRANT beni_office_store TO postgres GRANTED BY postgres;
 GRANT SELECT ON public.beni_processing_sources,public.beni_processing_mandates,
  public.beni_office_credentials,public.beni_office_instances,public.intake_jobs,
  public.intake_review_queue,public.predmeti,public.kancelarije,public.kancelarija_clanovi TO postgres;
@@ -248,5 +249,10 @@ END $$;
 REVOKE ALL ON FUNCTION public.beni_office_reply_finish_guard() FROM PUBLIC,anon,authenticated,service_role,beni_office_control,beni_office_worker;
 CREATE TRIGGER s06_office_reply_finish_guard BEFORE UPDATE ON public.intake_jobs
 FOR EACH ROW EXECUTE FUNCTION public.beni_office_reply_finish_guard();
-REVOKE beni_office_store FROM postgres;
+REVOKE beni_office_store FROM postgres GRANTED BY postgres;
+DO $$ BEGIN
+ IF EXISTS(SELECT FROM pg_auth_members m WHERE roleid='beni_office_store'::regrole AND member=current_user::regrole
+  AND (m.admin_option AND m.grantor<>current_user::regrole AND to_jsonb(m)->>'inherit_option'='false' AND to_jsonb(m)->>'set_option'='false') IS NOT TRUE)
+ THEN RAISE EXCEPTION 'S06_REPLY_OPERATOR_MEMBERSHIP_NOT_RESTORED'; END IF;
+END $$;
 COMMIT;
