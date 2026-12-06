@@ -318,6 +318,7 @@ async function initAuth() {
   if (res.data && res.data.session) {
     currentSession = res.data.session;
     currentUser    = res.data.session.user;
+    await tosCheck();
     await loadCredits();
     updateAuthUI();
     loadChatHistory();
@@ -326,6 +327,7 @@ async function initAuth() {
     currentSession = session;
     currentUser    = session ? session.user : null;
     if (currentUser) {
+      await tosCheck();
       await loadCredits();
       loadChatHistory();
       pred_load();
@@ -337,6 +339,7 @@ async function initAuth() {
         // Onboarding — jedini flow je onboardingCheck (stari onboard_show je deaktiviran)
       }
     } else {
+      _tosVerifiedSession = null;
       userCredits = 0; _creditsLoaded = false; _creditsLoadedAt = 0; _chatHistoryRows = [];
       var ch=document.getElementById('chat-hist'); if(ch){ch.innerHTML='';ch.style.display='none';}
       var alatiTab = document.getElementById('tab-btn-aiws');
@@ -817,27 +820,70 @@ async function doRegister() {
 // ═══════════════════════════════════════════════════════════════
 // TOS + DATA RESIDENCY
 // ═══════════════════════════════════════════════════════════════
+var _tosVerifiedSession = null;
+var _tosShownSession = null;
+function tosSessionVerified() {
+  return !!currentSession && _tosVerifiedSession === currentSession &&
+    (!currentSession.expires_at || currentSession.expires_at * 1000 > Date.now());
+}
+
+function _tosShow() {
+  var ov = document.getElementById('tos-overlay');
+  if (ov && (!ov.open || _tosShownSession !== currentSession)) {
+    _tosShownSession = currentSession;
+    document.getElementById('tos-confirm-chk').checked = false;
+    document.getElementById('tos-greska').textContent = '';
+    var btn = document.getElementById('tos-accept-btn');
+    delete btn.dataset.stanje;
+    btn.textContent = 'Prihvatam';
+    tosChkChange();
+    tosTab('tos');
+    if (!ov.open) ov.showModal();
+  }
+}
+
+function _tosFailure(auth, stale) {
+  _tosVerifiedSession = null;
+  _tosShow();
+  var btn = document.getElementById('tos-accept-btn');
+  btn.dataset.stanje = auth ? 'AUTH_REQUIRED' : stale ? 'VERSION_STALE' : 'FAILED';
+  btn.textContent = 'Prihvatam';
+  tosChkChange();
+  var err = document.getElementById('tos-greska');
+  err.textContent = auth ? 'Sesija nije važeća. Izaberite „Odjavi se”, pa se ponovo prijavite.' :
+    stale ? 'Verzija uslova je promenjena. Osvežite stranicu i pregledajte važeće uslove.' :
+    'Prihvatanje NIJE potvrđeno. Pokušajte ponovo.';
+  err.scrollIntoView({ block: 'nearest' });
+}
+
 async function tosCheck() {
-  if (!currentSession) return;
+  _tosVerifiedSession = null;
+  if (!currentSession) return false;
+  var session = currentSession;
+  // Return to V2 remains blocked by tosSessionVerified until this read succeeds.
+  // Do not ask an already accepted user to accept again while status is loading.
+  if (session.expires_at && session.expires_at * 1000 <= Date.now()) {
+    _tosFailure(true, false); return false;
+  }
   try {
     var r = await fetch(BASE_URL + '/api/tos/status', {
-      headers: { 'Authorization': 'Bearer ' + currentSession.access_token }
+      headers: { 'Authorization': 'Bearer ' + session.access_token }, cache: 'no-store'
     });
+    if (currentSession !== session) return false;
+    if (!r.ok) { _tosFailure(r.status === 401 || r.status === 403, false); return false; }
     var d = await r.json();
-    if (!d.accepted) {
-      var ov = document.getElementById('tos-overlay');
-      if (ov && !ov.open) {
-        document.getElementById('tos-confirm-chk').checked = false;
-        document.getElementById('tos-greska').textContent = '';
-        var btn = document.getElementById('tos-accept-btn');
-        delete btn.dataset.stanje;
-        btn.textContent = 'Prihvatam';
-        tosChkChange();
-        tosTab('tos');
-        ov.showModal();
-      }
+    if (currentSession !== session) return false;
+    var ov = document.getElementById('tos-overlay');
+    if (d.current_version !== ov.dataset.version) { _tosFailure(false, true); return false; }
+    if (d.accepted === true) {
+      _tosVerifiedSession = session;
+      ov.close();
+      return true;
     }
-  } catch(e) { /* ne blokiraj na greški */ }
+    if (d.accepted !== false) { _tosFailure(false, false); return false; }
+    _tosShow();
+    return false;
+  } catch(e) { if (currentSession === session) _tosFailure(false, false); return false; }
 }
 
 function tosTab(tab) {
@@ -852,38 +898,46 @@ function tosTab(tab) {
 function tosChkChange() {
   var chk = document.getElementById('tos-confirm-chk');
   var btn = document.getElementById('tos-accept-btn');
-  btn.disabled = !chk.checked || btn.dataset.stanje === 'SUBMITTING' || btn.dataset.stanje === 'DECLINING';
+  btn.disabled = !chk.checked || ['SUBMITTING','DECLINING','AUTH_REQUIRED','VERSION_STALE'].indexOf(btn.dataset.stanje) !== -1;
 }
 
 async function tosAccept() {
   var chk = document.getElementById('tos-confirm-chk');
   if (chk && !chk.checked) return;
-  if (!currentSession) return;
+  if (!currentSession || (currentSession.expires_at && currentSession.expires_at * 1000 <= Date.now())) {
+    _tosFailure(true, false); return;
+  }
+  var session = currentSession;
+  var version = document.getElementById('tos-overlay').dataset.version;
 
   // FS-P1-30. Overlay se zatvarao BEZUSLOVNO, a `catch` je bio prazan. Server
   // je mogao ostati bez zapisa o prihvatanju Uslova koriscenja -- pravno
   // obavezujuceg cina. Sada se overlay zatvara tek kad server potvrdi.
   var btn = document.getElementById('tos-accept-btn');
-  var err = document.getElementById('tos-greska');
-  if (btn.dataset.stanje === 'SUBMITTING' || btn.dataset.stanje === 'DECLINING') return;
+  if (['SUBMITTING','DECLINING','AUTH_REQUIRED','VERSION_STALE'].indexOf(btn.dataset.stanje) !== -1) return;
   btn.dataset.stanje = 'SUBMITTING';
   btn.textContent = 'Beleženje…';
   tosChkChange();
-  err.textContent = '';
+  document.getElementById('tos-greska').textContent = '';
   try {
     var r = await fetch(BASE_URL + '/api/tos/accept', {
       method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + currentSession.access_token }
+      headers: { 'Authorization': 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({version: version}), cache: 'no-store'
     });
+    if (currentSession !== session) return;
+    if (r && (r.status === 401 || r.status === 403 || r.status === 409)) {
+      _tosFailure(r.status !== 409, r.status === 409); return;
+    }
     if (!r || !r.ok) throw new Error('server nije potvrdio prihvatanje');
+    var d = await r.json();
+    if (currentSession !== session) return;
+    if (d.ok !== true || d.accepted !== true || d.current_version !== version) throw new Error('nepotvrđen zapis');
   } catch(e) {
-    btn.dataset.stanje = 'FAILED';
-    btn.textContent = 'Prihvatam';
-    tosChkChange();
-    err.textContent = 'Prihvatanje NIJE zabeleženo. Pokušajte ponovo.';
-    err.scrollIntoView({ block: 'nearest' });
+    if (currentSession === session) _tosFailure(false, false);
     return;
   }
+  _tosVerifiedSession = session;
   btn.dataset.stanje = 'CONFIRMED';
   document.getElementById('tos-overlay').close();
 }
@@ -982,6 +1036,7 @@ async function obrisiNalogSelfService() {
 }
 
 async function doLogout() {
+  _tosVerifiedSession = null;
   _sesijaStopHeartbeat();
   await _sesijaOdjavi();
   var sb = getSupabase();
