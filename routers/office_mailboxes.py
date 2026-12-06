@@ -148,6 +148,9 @@ def install(app):
                     except Exception as exc:
                         from shared.office_mailbox import LOG
                         LOG.info('OFFICE_MAILBOX_PENDING type=%s', type(exc).__name__)
+                if not stop.is_set() and enabled():
+                    from shared.office_notice_watch import pulse
+                    await asyncio.to_thread(pulse,instance)
                 try:
                     await asyncio.wait_for(wake.wait(), 60)
                 except asyncio.TimeoutError:

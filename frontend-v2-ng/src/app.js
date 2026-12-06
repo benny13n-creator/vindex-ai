@@ -468,6 +468,8 @@
     var mpn = /^#\/podesavanja(?:\/([a-z]{1,20}))?\/?$/.exec(location.hash);
     if (mpn) return { pogled: "podesavanja", sekcija: mpn[1] || null };
     if (/^#\/danas\/?$/.test(location.hash)) return { pogled: "danas" };
+    var bn=/^#\/obavestenja\/(uredjaj\/)?([0-9a-f-]{36})\/?$/.exec(location.hash);
+    if(bn)return {pogled:"officeNotice",id:bn[1]?null:bn[2],matter:bn[1]?bn[2]:null};
     var mp = /^#\/pripremljeno\/([0-9a-fA-F-]{36})\/?$/.exec(location.hash);
     if (mp) return { pogled: "pripremljeno", id: mp[1] };
     var m = /^#\/predmeti\/([^\/?#]*)(\/dokumenti|\/rad|\/pitanje|\/nacrt|\/naplata|\/prijem|\/analiza)?\/?$/.exec(location.hash);
@@ -781,9 +783,9 @@
     }
   }
 
-  var novPredmet = null, pretraga = null, znanje = null, kancelarija = null, podesavanja = null, danas = null, pogledRada = null, pripremljeno = null, pripremljenoPogled = null;
+  var novPredmet = null, pretraga = null, znanje = null, kancelarija = null, podesavanja = null, danas = null, pogledRada = null, pripremljeno = null, pripremljenoPogled = null, officeNotice=null, officeNoticePogled=null;
   /* Radni pogledi bez predmeta: id sekcije + kontroler (otvori/zatvori). */
-  function pogledi() { return { nov: ["nov-predmet", novPredmet], pretraga: ["pretraga-pogled", pretraga], znanje: ["znanje-pogled", znanje], kancelarija: ["kancelarija-pogled", kancelarija], podesavanja: ["podesavanja-pogled", podesavanja], danas: ["danas-pogled", danas], pripremljeno: ["pripremljeno-pogled", pripremljenoPogled] }; }
+  function pogledi() { return { nov: ["nov-predmet", novPredmet], pretraga: ["pretraga-pogled", pretraga], znanje: ["znanje-pogled", znanje], kancelarija: ["kancelarija-pogled", kancelarija], podesavanja: ["podesavanja-pogled", podesavanja], danas: ["danas-pogled", danas], pripremljeno: ["pripremljeno-pogled", pripremljenoPogled],officeNotice:["office-notice-pogled",officeNoticePogled] }; }
   /* Aktivna stavka navigacije prati pogled (Znanje ili Predmeti). */
   function uskladiNavigaciju() {
     var stavke = { znanje: '.sidenav__item[href="#/znanje"]', kancelarija: '.sidenav__item[href="#/kancelarija"]', podesavanja: '.sidenav__item[href="#/podesavanja"]', danas: '.sidenav__item[href="#/danas"]' };
@@ -805,6 +807,7 @@
     var r = rutaIzAdrese();
     if (r && r.pogled) {
       if (ruta) { ruta = null; detalj.zatvori(); $("predmet").hidden = true; }
+      if (pogledRada === "officeNotice" && r.pogled === "officeNotice") { officeNoticePogled.otvori();return; }
       if (pogledRada === r.pogled && r.pogled !== "pripremljeno") {
         if (r.pogled === "podesavanja") podesavanja.sekcija(r.sekcija);
         return;
@@ -1106,6 +1109,8 @@
       otvori: function () { var r = rutaIzAdrese(); pripremljeno.otvori(r && r.id); $("vpr-naslov").focus(); },
       zatvori: function () { pripremljeno.zatvori(); },
     };
+    officeNotice=window.VxOfficeNotice.napravi({sesija:window.VxSesija,api:window.VxApi});
+    officeNoticePogled={otvori:function(){var r=rutaIzAdrese();officeNotice.otvori(r&&r.id,r&&r.matter);$("bn-title").focus();},zatvori:function(){officeNotice.zatvori();}};
     var radnaLista = window.VxRadnaLista.napravi({ sesija: window.VxSesija, api: window.VxApi, adresaPredmeta: adresaPredmeta,
       naPodatke: function (x, st) { pripremljeno.prikaziListu("dp-blok", "dp-lista", "dp-stanje", x ? x.vindex_je_pripremio : null, st,
         "Vindex trenutno nema pripremljenog rada za pregled."); } });
@@ -1123,6 +1128,12 @@
     inicijalizujA1Predaju();
     window.VxSesija.naPromenu(uskladiNovLink);
     window.addEventListener("hashchange", primeniRutu);
+    if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',function(event){
+      var data=event.data;
+      if(!event.source||event.source!==navigator.serviceWorker.controller||!data||data.kind!=='beni-office-notice-open-v1'||typeof data.id!=='string'||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/).test(data.id))return;
+      if(nacrtPredmeta&&!nacrtPredmeta.beniOdlazak())return;
+      location.hash='#/obavestenja/'+data.id;
+    });
     window.addEventListener('vx:beni-ready',function(){window.VxBeni.napravi({sesija:window.VxSesija,api:window.VxApi,onClear:function(){beniTarget=null;},navigate:function(a){
       if(nacrtPredmeta&&!nacrtPredmeta.beniOdlazak())return false;
       if(ruta&&ruta.id===a.predmet_id){location.hash=adresaPredmeta(a.predmet_id,a.kind==='source'?'dokumenti':'nacrt');if(a.kind==='source'){cekaDokument=a.document_id;prikaziOdeljak();}else nacrtPredmeta.beniOtvori(a.predmet_id,a.target_id);}

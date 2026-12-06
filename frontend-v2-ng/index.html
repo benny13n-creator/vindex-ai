@@ -354,6 +354,29 @@
           </div>
         </div>
       </section>
+      <section class="matter" id="office-notice-pogled" hidden aria-labelledby="bn-title">
+        <div class="matter__head">
+          <p class="matter__ref"><a class="text-btn" href="#/danas">← Danas</a></p>
+          <h1 class="sheet__title matter__title" id="bn-title" tabindex="-1">Beni — obaveštenje</h1>
+        </div>
+        <div class="matter__body">
+          <p class="notice" id="bn-state" role="status" aria-live="polite"></p>
+          <div id="bn-result"></div>
+          <div class="form__actions">
+            <a class="text-btn text-btn--primary" id="bn-link" hidden>Pregledaj prijem u predmetu</a>
+            <button class="text-btn" id="bn-refresh" type="button">Osveži pregled</button>
+          </div>
+          <section class="matter__section" id="bn-device" hidden aria-labelledby="bn-device-title">
+            <h2 class="matter__h2" id="bn-device-title">Obaveštenja na ovom uređaju</h2>
+            <p class="field__help">Signal je diskretan, bez naziva predmeta ili sadržaja dokumenta. Pri otvaranju se ponovo proverava pristup.</p>
+            <p class="field__help" id="bn-device-state" role="status" aria-live="polite"></p>
+            <div class="form__actions">
+              <button class="text-btn text-btn--primary" id="bn-enable" disabled type="button">Uključi obaveštenja na ovom uređaju</button>
+              <button class="text-btn" id="bn-disable" hidden type="button">Isključi ova obaveštenja</button>
+            </div>
+          </section>
+        </div>
+      </section>
       <section class="matter" id="kancelarija-pogled" hidden aria-labelledby="ka-naslov">
         <div class="matter__head">
           <h1 class="sheet__title matter__title" id="ka-naslov" tabindex="-1">Kancelarija</h1>
@@ -1384,6 +1407,7 @@
   <script src="src/zivi-pregled.js"></script>
   <script src="src/radna-lista.js"></script>
   <script src="src/pripremljeno.js"></script>
+  <script src="src/office-notice.js"></script>
   <script src="src/kancelarija.js"></script>
   <script src="src/podesavanja-nalog.js"></script>
   <script src="src/podesavanja-izgled.js"></script>

@@ -166,8 +166,27 @@ self.addEventListener("message", event => {
 });
 
 // ── Push notifikacije ─────────────────────────────────────────────────────────
+// S05 protocol carries an opaque reference, never a document title/body/URL.
+// Opening the reference still requires the app's current authenticated rights.
+const BENI_NOTICE_PROTOCOL = "beni-office-notice-v1";
+function beniNoticeReference(value) {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
+}
 self.addEventListener("push", event => {
-  const data = event.data ? event.data.json() : {};
+  let data;
+  try { data = event.data ? event.data.json() : {}; } catch (_) { return; }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return;
+  if (data.kind === BENI_NOTICE_PROTOCOL) {
+    if (!beniNoticeReference(data.id)) return;
+    event.waitUntil(self.registration.showNotification("Vindex", {
+      body: "Imate novu stavku za pregled.",
+      icon: "/static/icon-192-v6.png", badge: "/static/favicon-vindex-v6-64.png",
+      tag: "beni-office:" + data.id, renotify: false,
+      data: { protocol: BENI_NOTICE_PROTOCOL, id: data.id },
+      actions: [{action: "otvori", title: "Otvori"}, {action: "zatvori", title: "Zatvori"}],
+    }));
+    return;
+  }
   event.waitUntil(
     self.registration.showNotification(data.title || "Vindex AI", {
       body:    data.body || "Imate novi podsetnik",
@@ -184,6 +203,24 @@ self.addEventListener("push", event => {
 
 self.addEventListener("notificationclick", event => {
   event.notification.close();
+  const reference = event.notification.data;
+  if (reference && reference.protocol === BENI_NOTICE_PROTOCOL) {
+    if (event.action !== "zatvori" && beniNoticeReference(reference.id)) {
+      event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(windows => {
+        const existing=windows.find(client => {
+          try {const u=new URL(client.url);return u.origin===self.location.origin && (u.pathname==="/app"||u.pathname==="/app/");} catch(_){return false;}
+        });
+        if(existing){
+          // The app guards unsaved lawyer edits before changing its hash.
+          // Never reload/navigate a living editor from the service worker.
+          existing.postMessage({kind:"beni-office-notice-open-v1",id:reference.id});
+          return existing.focus();
+        }
+        return clients.openWindow("/app#/obavestenja/" + reference.id);
+      }));
+    }
+    return;
+  }
   if (event.action !== "zatvori") {
     event.waitUntil(clients.openWindow(event.notification.data.url || "/app"));
   }

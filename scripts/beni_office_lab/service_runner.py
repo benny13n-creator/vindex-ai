@@ -33,6 +33,10 @@ def schema_sql(s,name,text,*,operator="postgres"):
 
 def run():
     lab.preflight()
+    s05=os.environ.get('R13_S05')=='1'
+    if s05:
+        assert os.environ.get('GITHUB_HEAD_REF')=='codex/beni-office-sprint-05','S05_APPROVED_SOURCE_REQUIRED'
+        assert os.environ.get('R13_S04')=='1','S05_REQUIRES_S04_BASELINE'
     # Replace inherited historical-suite inventory with this execution's
     # actual SQL list. No151/152/153 or historical acceptance is run here.
     sources=[(label,text) for label,text in baseline_statements()]
@@ -95,16 +99,25 @@ def run():
             # This grant is outside the proposed production SQL166.
             schema_sql(s,'S04-owned-observer','GRANT SELECT ON public.beni_office_mailbox_grants TO postgres;',operator='supabase_admin')
             lab.save('S04-DDL-operator.json',{'operator':'existing owned LAB supabase_admin, DDL only','runtime_operator_changed':False,'new_login_or_role':False,'production_operator':'NOT_QUALIFIED','lab_observer':'postgres: SELECT synthetic grant metadata only; outside SQL166'})
+        if s05:
+            dependency=(ROOT/'migrations/057_active_orphaned_tables.sql').read_text()
+            start=dependency.index('CREATE TABLE IF NOT EXISTS public.push_subscriptions (')
+            fragment=dependency[start:dependency.index('CREATE TABLE IF NOT EXISTS public.uploaded_documents (',start)]
+            schema_sql(s,'S05-existing-push-dependency',fragment)
+            for name in ('s05_notice_proposal.sql','s05_delivery_proposal.sql','s05_watchdog_proposal.sql'):
+                raw=(ROOT/'scripts/beni_office_lab'/name).read_bytes()
+                schema_sql(s,name,raw.decode())
+                lab.save('S05-'+name+'.json',{'sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw),'production_applied':False})
         if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1'):
             owner=(Path(s['folder'])/'control').stat()
             assert owner.st_uid==os.getuid(),'S03_CONTROL_OWNER_MISMATCH'
             lab.save('S03-producer-ownership.json',{'producer_uid':os.getuid(),'producer_gid':os.getgid(),
                 'control_owner_uid':owner.st_uid,'scope':'new one-shot producer and its future files only',
                 'existing_app_identity_changed':False,'database_role_changed':False,'old_denied_file_accessed':False})
-        result=lab.compose(s,'run','--rm','--no-deps',*(['--user',str(os.getuid())+':'+str(os.getgid())] if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else []),'app',*(['env','VINDEX_S04_QUALIFICATION=1' if os.environ.get('R13_S04')=='1' else 'VINDEX_S03_QUALIFICATION=1'] if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else []),'python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=720)
+        result=lab.compose(s,'run','--rm','--no-deps',*(['--user',str(os.getuid())+':'+str(os.getgid())] if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else []),'app',*(['env','VINDEX_S04_QUALIFICATION=1' if os.environ.get('R13_S04')=='1' else 'VINDEX_S03_QUALIFICATION=1'] if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else []),*(['VINDEX_S05_QUALIFICATION=1'] if s05 else []),'python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=1000 if s05 else 720)
         # Export only prefixed, content-free structured outcomes.
         for line in result.stdout.splitlines():
-            if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ','S02_PHASE_RESULT ','S02_API_START_FAILURE ','S02_API_CONTROL_DIAGNOSTIC ','S03_PHASE_RESULT ','S04_LAB_RPC_DIAGNOSTIC ')):print(line,flush=True)
+            if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ','S02_PHASE_RESULT ','S02_API_START_FAILURE ','S02_API_CONTROL_DIAGNOSTIC ','S03_PHASE_RESULT ','S04_LAB_RPC_DIAGNOSTIC ','S05_PHASE_RESULT ')):print(line,flush=True)
         if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1'):
             prefix='S04' if os.environ.get('R13_S04')=='1' else 'S03'
             output=Path(s['folder'])/'control'/(prefix.lower()+'-output')
@@ -113,6 +126,13 @@ def run():
                 if source.exists():
                     assert not source.is_symlink() and source.stat().st_size<10000000 and source.stat().st_uid==os.getuid()
                     (lab.RESULTS/(prefix+'-'+name)).write_bytes(source.read_bytes())
+        if s05:
+            output=Path(s['folder'])/'control'/'s05-output'
+            for name in ('result-desktop.png','result-390.png','failure.png','browser-proof.json'):
+                source=output/name
+                if source.exists():
+                    assert not source.is_symlink() and source.stat().st_size<10000000 and source.stat().st_uid==os.getuid()
+                    (lab.RESULTS/('S05-'+name)).write_bytes(source.read_bytes())
         assert result.returncode==0,'S02_SERVICE_ACCEPTANCE_FAILED'
         # Inspect only owned synthetic services. Never publish raw service
         # logs (they may contain setup metadata). A zero application log is

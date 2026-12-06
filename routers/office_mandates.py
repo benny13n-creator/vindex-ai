@@ -232,7 +232,11 @@ def install_routes(app):
         app.include_router(sources_router)
         from routers.office_mailboxes import install as install_mailboxes
         install_mailboxes(app)
+        from routers.office_notices import install as install_notices
+        install_notices(app)
     elif os.environ.get('VINDEX_BENI_OFFICE_READ_ORIGIN'):
         from shared.office_read_proxy import router as read_router, configured_origin
         configured_origin()  # reject invalid private configuration at startup
         app.include_router(read_router)
+        from shared.office_notice_proxy import install as install_notice_proxy
+        install_notice_proxy(app)

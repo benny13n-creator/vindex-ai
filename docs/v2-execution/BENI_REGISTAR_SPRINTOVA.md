@@ -2,7 +2,7 @@
 
 Koordinator ažurira ovaj registar posle proverenog zadatka ili promene izdanja. [Plan svih sprintova](BENI_PLAN_IMPLEMENTACIJE_2026-12-04.md) · [Mandat osnivača](https://github.com/benny13n-creator/vindex-ai/pull/109) · [Izdanje S01](https://github.com/benny13n-creator/vindex-ai/pull/110) · [Nalog za S02](BENI_S02_CODEX.md)
 
-**Aktuelni presek 5. decembra 2026.** S01 je objavljen; Bojanovo korisničko prihvatanje je otvoreno. S02 (12/12 i4/4 korekcije) i S03 (12/12) regularno su spojeni i kod je LIVE na `5f2c81f`, uz izričito isključen Office režim, bez SQL156–165 i bez njegove aktivacije. S04 ima završen scoped laboratorijski kandidat u Draft PR113; konačna CI kapija čita se na poslednjem HEAD-u tog PR-a. Merge/deploy S04 čeka osnivačev pregled. Ovo nije produkciono zatvaranje aktivnog Office toka ili pilot GO. Istorijski preseci ispod ostaju sačuvani.
+**Aktuelni presek 5. decembra 2026.** S01 je objavljen; Bojanovo korisničko prihvatanje je otvoreno. S02 (12/12 i4/4 korekcije) i S03 (12/12) regularno su spojeni i kod je LIVE na `5f2c81f`, uz izričito isključen Office režim, bez SQL156–165 i bez njegove aktivacije. S04 je regularno spojen kroz PR113 i kod je LIVE na ae28c657, sa isključenim novim režimom; 11/11 post-merge CI poslova SUCCESS. S05 je u pripremi; aktivacija čeka konkretan paket i saglasnost osnivača. Ovo nije produkciono zatvaranje aktivnog Office toka ili pilot GO. Istorijski preseci ispod ostaju sačuvani.
 
 **Odobrena odluka od 5. decembra.** Upravljani oblak sa zasebnom instancom i identitetom Benija za svaku kancelariju. Lokalna instalacija nije redovan proizvod. Izbor modela je potvrđen. Izolacija cloud infrastrukture i prihvatanje stvarnih podataka još čekaju dokaz. [Kanonska odluka](BENI_PLAN_IMPLEMENTACIJE_2026-12-04.md#odluka-osnivača-o-oblaku-od-5-decembra-2026) · [Draft PR za S02](https://github.com/benny13n-creator/vindex-ai/pull/111)
 
@@ -13,8 +13,8 @@ Koordinator ažurira ovaj registar posle proverenog zadatka ili promene izdanja.
 | 01 | Izvor i odluka advokata | OBJAVLJEN | 12/12 zadataka, 12/12 primenljivih CI poslova, pregledan `f6055bd`. Produkcija služi `5a4c484`. Korisničko prihvatanje ostaje otvoreno. |
 | 02 | Dozvole i režim poverljivosti | DEPLOYED_CODE_OFF | Razvojni i korektivni dokazi sačuvani. PR111 spojen; LIVE kod5f2c81f, aktivacija odložena izričitom odlukom. Bez SQL156–165. |
 | 03 | Trajni interni posao | DEPLOYED_CODE_OFF | 12/12 i17 LAB scenarija sačuvani. PR112 spojen; LIVE kod5f2c81f, Office režim OFF; nije aktivan produkcioni oporavak. |
-| 04 | Dozvoljeni mejl i prilog | LAB_VERIFIED_SCOPED | Završnih12 kapija i ograničenja su ispod. Draft PR113; CI kapija na poslednjem HEAD-u. Stvarni Gmail/OAuth/drugi nalog NOT_RUN; NOT_MERGED / NOT_DEPLOYED. |
-| 05 | Obaveštavanje i prekid prijema | ČEKA | Isporuka i otvaranje pravog posla na zatvorenom telefonu |
+| 04 | Dozvoljeni mejl i prilog | DEPLOYED_CODE_OFF | PR113 merge ae28c657; LIVE dep-dca8bbh7lnhs73alnc2g, isti testirani tree; 11/11 post-merge CI SUCCESS. Bez SQL-a/aktivacije/troška. Stvarni Gmail/drugi nalog NOT_RUN. |
+| 05 | Obaveštavanje i prekid prijema | IN_PROGRESS / ACTIVATION_DECISION_PENDING | S05-01 pregled; S05-02 neutralan SW protokol 8 VM provera PASS. Backend, nezavisni watchdog, stvarni Auth/PG/telefon i izdanje nisu završeni. |
 | 06 | Prvi celovit sintetički predmet | ČEKA | Od prijema do osporavanja i nove revizije |
 | 07 | Rok i verzija dokaza | ČEKA | Identitet obaveze i važenje odluke u svim kanalima |
 | 08 | Dokumenti i arhiva | ČEKA | Provera strane, originala i nejasne veze |
@@ -645,3 +645,64 @@ SQL166 je aditivni, **neprimenjen produkcioni predlog**:36.410 raw Git bajtova /
 Cleanup: CI exact-owned Docker/Storage/Auth/DB testni resursi i slika očišćeni; lokalni native klasteri ugašeni, provereno prazne sopstvene direktorijume uklonio je nerekurzivni cleanup. Raniji pg-start-failure i ostali RED/GREEN dokazi sačuvani; tuđi worktree-ovi i S14 Temp netaknuti. UI snimci su stvarno pregledani na c2b667b, a UI/browser fajlovi dokazano identični na programskom c6eb598; novi servisni browser tok takođe izvršen. Nula novih kupovina, cloud resursa, stvarnih provider ili produkcionih poziva;6 fizičkih lokalnih model-double zahteva (A4/B2), ne kvalitet stvarnog modela.
 
 **Razvojni status: LAB_VERIFIED_SCOPED; konačni CI je zasebna kapija predaje na poslednjem PR HEAD-u.** Merge/deploy/produkcioni smoke: NOT_RUN; PR113 ostaje Draft za osnivačev pregled. Stvarni Gmail i drugi stvarni nalog, njihova lična saglasnost, ciljna produkciona šema/operator/scoped infrastruktura/politika i aktivacija ostaju zasebne kapije. S02/S03 produkcioni režim je OFF; S05 nije započet. N07/R13.4/N12/S5/P/beta GO i prihvaćeni glas/avatar nisu zatvoreni ili menjani ovim paketom.
+
+
+## S05 — noćni nalog i priprema aktivnih funkcija (5. decembar 2026.)
+
+Osnivač traži S05→S06→S07, svaki zasebno kvalifikovan/mergeovan/deployovan pre sledećeg. Naknadno je izabrao pripremu tačnog paketa za aktivne funkcije i čekanje konkretne saglasnosti. Prethodnih0 novih troškova/OFF ograničenja nisu ukinuta tim izborom. [S05 nalog i svih12 kapija](BENI_S05_CODEX.md). S06/S07 NOT_STARTED.
+
+S04 je sada MERGED / DEPLOYED_CODE_OFF / RUNTIME_VERIFIED_SCOPED: main ae28c657/tree ec80153b; Render dep-dca8bbh7lnhs73alnc2g LIVE. Post-merge11/11 SUCCESS (47572806309,47572806329,47572806324). Puna produkcijska baterija14.843 PASS/87 SKIP/2 XFAIL; dodatni postojeći sublinear scale SKIP zavisi od redosleda, sve tri parametrizovane probe PASS; najmanji lokalni deterministički sled4 PASS bez izmene koda/assertion-a. Javni version/health/app200, Office rute404; javni frontend exact Git bytes PASS. Regularna sesija/Beni/sintetički predmet proveren u ograničenom obimu. Automatska kontrola odbila dodatnu intake navigaciju zbog HR sadržaja; nije zaobiđena i nije PASS. Dokazi/ograničenja su u postojećem privatnom Truth Report-u.
+
+| S05 kapija | Status | Dokaz / ograničenje |
+|---|---|---|
+|01|PASS — pregled koda|Main ae28c657/tree ec80153b, zaseban sačuvan S05 worktree. Postojeći push, SW i events outbox mapirani; nisu automatski scoped Office dispatcher.|
+|02|PASS — samo VM protokol|Na neizmenjenom SW:6 FAIL/2 PASS; posle korekcije8 PASS. Jači tag assertion ispravljen pre korekcije. node scripts/beni_office_lab/s05_sw_contract.mjs;0 provider poziva. Nije telefon/HTTP/Auth/PG dokaz.|
+|03–10|NOT_RUN — integracija|Trajna dostava, resolver i nezavisan watchdog nisu završeni. Postojeći legacy push/test endpoint nije zamena.|
+|11|NOT_RUN — fizički telefon|Nema potvrđenog uređaja, dozvole i stvarne dostave. Browser viewport i provider ACK nisu zamena.|
+|12|NOT_READY|Nema završnog S05 kandidata, novog odobrenog produkcionog SQL-a/resursa/konfiguracije ili CI/merge/deploy dokaza.|
+
+Resursni metadata pregled: glavni vindex-ai je postojeći starter/1; vindex-job-agent i velocity-sentinel su Free web aplikacije iz drugih repozitorijuma, vindex-next-prototype je static site. Nema kvalifikovanog Office background worker-a. Ništa nije promenjeno. Raniji predlog kontroler+worker je14 USD mesečno dodatnog compute-a pre poreza/dodatne potrošnje; trenutna granica0 nije dovoljna za njegovo izvršenje. Render compute bi po tom predlogu bio21 USD ukupno, ne ukupan račun Vindexa; Pinecone nije otkazan. Postojeći privatni approval paket se dopunjuje konkretnom odlukom o preduslovima, uz razlikovanje poznatih hash-eva i UNKNOWN operatora/target profila. Nema produkcionih DB upita, tajni, novih resursa ili stvarnih slanja u ovoj pripremi.
+
+
+### S05 razvojni checkpoint — 6. decembar 2026.
+
+Ovaj presek dopunjuje, ne briše raniji WIP. Main potvrđen ae28c657/tree ec80153b. Nastavak je na istoj S05 grani. Osnivač je potvrdio iPhone PWA. Aktivno izdanje i dalje čeka konkretan approval paket; 16 odobrenih metadata SELECT upita iz prethodnog koraka je završeno bez mutacije, ali nisu odobrene migracije ili resursi.
+
+| Kapija | Trenutni nivo dokaza | Komanda / ishod / ograničenje |
+|---|---|---|
+| 01 | PASS — pregled | Aktuelni main bez promene. Jedan intake owner, izveden notice ledger; stari glas/avatar netaknuti. |
+| 02 | PASS — VM | `node scripts/beni_office_lab/s05_sw_contract.mjs`: 9 PASS; kind/id payload, neutralan tekst, interni link, zatvaranje, stari payload, aktivan prozor bez reload-a. |
+| 03 | PASS — native ugovor / servisni CI PENDING | `python -m scripts.beni_office_lab.s05_notice_qualification --runtime <own> --evidence <private>`: 12 provera, isti ID posle sveže konekcije i dva nova procesa; nezavisan commit pre prinudnog prekida aplikacione RPC potvrde. Automatski API lifecycle još čeka servisni CI. |
+| 04 | PASS — native / stvarni Auth PENDING | Stvarna scoped PG LOGIN uloga, tuđi akter/kancelarija, izvor/tombstone i vlasnik pretplate. Auth double u lokalnom HTTP testu nije realan Auth dokaz. |
+| 05 | PASS — native / API integracija PENDING | `python -m scripts.beni_office_lab.s05_delivery_qualification ...`: dva procesa pokušaju claim; jedan dobije zakup, istekao/stari pokušaj odbijen. |
+| 06 | PASS — native i protokol / stvarni push NOT_RUN | Gubitak complete odgovora razrešen readback-om; 429 do 3 pokušaja pa failed; in-flight crash unknown bez replay-a; opoziv uređaja pre begin blokira. 4 lokalna double poziva, 0 provider poziva. |
+| 07 | IMPLEMENTED / lokalni HTTP i DOM PASS / servisni CI PENDING | Resolver Auth → permission → aktuelni source readback; V2 putanja obavestenja, owner-bound request status, nema proizvoljnog URL-a ili poslovnog pisanja. |
+| 08 | PASS — native ugovor / procesna integracija PENDING | DB-time pulse po komponenti; drugi proces vidi stale, B ostaje unknown. Ne tvrdi svežinu Google izvora ili spoljašnji nadzor pada oba procesa. |
+| 09 | PASS — native prekid / servisni CI PENDING | Nezavisni upis notice-a vidljiv pre terminate-a, nov proces vraća isti red; originalni poslovni poslovi identični. To nije novi S03 poslovni crash dokaz. |
+| 10 | PASS — lokalni DOM, realni Auth/browser PENDING | 11 Chromium scenarija, pregledani desktop/390px screenshot; kasni odgovor/odjava ne prikazuju prethodni sadržaj; 0 spoljnog saobraćaja. HTTP/Auth/push su eksplicitni dublovi. |
+| 11 | NOT_RUN | iPhone PWA potvrđen; stvarna dozvola i prijem dok je Vindex zatvoren nisu potvrđeni. |
+| 12 | IN_PROGRESS / NOT_READY_FOR_PRODUCTION | 96 ciljanih Python provera PASS, sintaksa/diff PASS. Novi branch-gated S05 CI čvor i završni review tek predstoje; nema merge/deploy/aktivacije. |
+
+RED→GREEN trag i predložene granice (interval, zakup, pokušaji, uređaji, TTL, Apple endpoint) detaljno su u istom BENI_S05_CODEX.md. SQL su LAB predlozi; nisu produkcioni DDL. Sačuvani su initdb/harness/OFF-hook/wire-discriminator RED rezultati i prethodni 1b61 WIP. Nema novih kupovina ili spoljnog provider poziva. S06/S07 NOT_STARTED zbog zaključanog redosleda.
+
+
+S05 prvi Draft kandidat: [PR114](https://github.com/benny13n-creator/vindex-ai/pull/114), programski `0b98a16dabe7f80ce661b289f612f948d67a99a3`, tree `5a9dd4d74edd054eb908d35c4fc4558fe0ee1571`. [Prvi S05 CI](https://github.com/benny13n-creator/vindex-ai/actions/runs/47582881649) je **FAIL**, ne prolaz: S04 realni servisni scenario je uspeo; S05 povezani browser nije završio handshake; native delivery node je prijavio `ModuleNotFoundError: starlette`. Cleanup je uspeo, stari SQL prefix/native S04/native S05 ledger i DOM koraci su prošli. S05 failure screenshot je pregledan: prvi stvarni V2 prikaz postoji, ali time nije dokazan reload/opoziv/ceo browser tok.
+
+Uska korekcija: browser proba sada izričito radi `page.reload`, umesto da očekuje novi HTTP odgovor posle navigacije na istu hash adresu; dodata je sanitizovana faza kvara. Host LAB dobija postojeće FastAPI/HTTPX zavisnosti koje u Docker runtime-u već postoje. Nema preskakanja assertion-a ili promene produkcionih dependencies.
+
+Dodatni RED iz pregleda delivery protokola: readback `ready` protivrečio je poznatom transport acceptance-u. Popravka proverava saglasnost ishoda, trajno izdvaja taj pokušaj kao unknown pod istom generacijom i zaustavlja sender do razjašnjenja; test stvarnog async lifecycle-a potvrđuje da read reconciliation nastavlja, a sender se ne poziva ponovo. Isključivanje push zastavice zaustavlja plan/claim/begin, ne samo sam HTTP. Ispravljen je i testni not-sent double da prati postojeći SQL ready/backoff ugovor; sačuvan RED. U V2 su sada odvojeno vidljivi ready/in-flight/accepted/unknown/gone/blocked/failed, bez tvrdnje o fizičkom prijemu. Pristup statusu ponovo proverava isti notice/akter; nema ključeva ili tuđih uređaja.
+
+Obnovljeno lokalno: **99 Python PASS, 14 native delivery PASS, 12 DOM PASS**, nepromenjenih 12 ledger/watch i 9 SW provera ostaju važeći u svom obimu. Native delivery ima 4 lokalna transport-double poziva i 0 provider poziva. Bez required skip/xfail ili slabljenja provera. Konačni CI sledećeg kandidata tek se izvršava; PR ostaje Draft. Fizički telefon i produkciona aktivacija NOT_RUN; S06/S07 NOT_STARTED.
+
+
+### S05 — završna dopuna kompatibilnosti i prikaza, 6. decembar 2026.
+
+- Kandidat `976826d733ebdeadb2c8d7ec0904564355f650d6`, tree `f8e6fd6990a0ef96cabba6aa7d1b6d30f9d74bfd`: ciljni [S05 CI 47584140035](https://github.com/benny13n-creator/vindex-ai/actions/runs/47584140035) SUCCESS. Stvarni scoped Auth/PostgreSQL/PostgREST/Storage, kombinovani V2 browser, dva native S05 čvora, SQL prefix i cleanup stvarno su izvršeni. Security 47584139994 SUCCESS nije tvrdnja o nula nalaza. Opšti Python i Production Runtime tada su još radili; konačni status prati se odvojeno. Istorijski 0b98 CI RED ostaje sačuvan.
+- `python -m scripts.beni_office_lab.s05_claim_crlf_qualification --runtime <owned> --evidence <private>`: 8 native PostgreSQL provera PASS. Prethodnik claim funkcije iz već odobrenog metadata očitanja razlikuje se isključivo po 15 CRLF parova. LAB predlog prihvata samo tačan poznati preimage/owner/search_path/efektivni ACL; promenjeno telo, PUBLIC EXECUTE i NULL/default ACL odbija bez izmene. Posle normalizacije ostali atributi funkcije i obični redovi su nepromenjeni, kanonski replay nema DDL, originalni SQL160–165 prolazi. Superuser LAB fixture nije dokaz produkcionih privilegija. Nema produkcione primene niti prepisivanja istorijskih migracija. Ovaj novi čvor je dodat istom S05 CI-ju i čeka izvršenje na sledećem kandidatu.
+- `node tests/beni-s05-notice.mjs`: 14 PASS, 0 stvarnih provider poziva; stvarni Chromium DOM sa eksplicitnim HTTP/Auth/push dublovima. Dopuna uklanja prazna polja, čuva nulu i označava nerazrešene stavke pregleda. Samoprovera je prvo pogrešno očekivala sirovu oznaku umesto postojećeg kanonskog naziva; ispravljena je samo fixture assertion, bez promene kanonskih naziva. Desktop/390px snimci sa novom dopunom su pregledani. Ovo nije fizički iPhone dokaz.
+- Osnivač je potvrdio iPhone sa Vindex PWA; dozvola i stvarni prijem su NOT_RUN. Draft PR114 ostaje NOT_MERGED / NOT_DEPLOYED. Aktivacija, novi resursi/trošak, scoped konfiguracija/operator/restore i konačan SQL paket nisu odobreni. S06/S07 čekaju S05 release kapiju.
+
+
+### S05/S06 redosled — izričita odluka osnivača, 6. decembar
+
+Osnivač je dozvolio razvoj i izolovane testove S06/S07 pre aktivacije S05, uz zabranu dodatnih troškova. Ovo menja razvojni redosled, ne pretvara fizički telefon ili aktivni deploy u PASS. S05 ciljni CI47584950096 i Security47584950071 su SUCCESS na 1bd2109; stvarni Auth/PG/Storage/V2 snimci su preuzeti, SHA256 artefakta potvrđen i pregledani. Puna baterija47584950039: oba Python posla FAIL zbog jednog novog testa čiji log capture nije izolovan od legacy logging.disable(CRITICAL); 3.13 je imao 14.783 PASS, 189 SKIP, 2 XFAIL i 1 FAIL. Deterministički isti disable reproduktor sačuvan RED; caplog.set_level popravlja samo testnu izolaciju, identičan reproduktor 1 PASS. Nijedan assertion nije uklonjen. Konačni CI posle te korekcije mora se posebno potvrditi. Produkcija nije menjana, scoped runtime i fizički prijem ostaju otvoreni. S06 nastavlja razvoj na ovoj zavisnosti bez produkcionih ili modelskih poziva.
