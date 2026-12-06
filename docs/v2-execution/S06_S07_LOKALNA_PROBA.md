@@ -45,7 +45,7 @@ Promena izvora koristi samo postojeću testnu kontrolu u `tests/s07_source_serve
 Provereno na postojećem Bennyjevom Windows/Python okruženju sa već instaliranim zavisnostima repozitorijuma i postojećim tokenizer cache-om. Ništa se ne instalira automatski. Ne pokretati u produkcionom okruženju.
 
 ```powershell
-Set-Location -LiteralPath 'C:/Users/Benny/.codex/visualizations/2026/12/05/01a2450f-30b6-7152-baa2-d30098692158/beni-s05/s06-s07-local'
+Set-Location -LiteralPath '<putanja-do-lokalnog-worktree-a>'
 ./scripts/s067_manual.ps1 start
 ```
 

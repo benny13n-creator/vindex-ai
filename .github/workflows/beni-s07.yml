@@ -49,6 +49,9 @@ jobs:
           tests/test_b8_rok_izvor_identitet.py tests/test_n4_ispravka_roka.py
           tests/test_ns2b_c_odbijen_rok_ostaje_odbijen.py tests/test_rokovi_lanac.py
           tests/test_n4_rokovi_izvori.py
+          tests/test_s067_ics_delivery.py tests/test_s067_last_handoff.py
+          tests/test_s067_channel_callers.py tests/test_s067_hearing_origin.py
+          tests/test_s067_saved_draft_source_outage.py
       - name: Real PostgreSQL canonical audit writer and LOGIN RLS
         env:
           FOUNDER_EMAILS: synthetic-founder@example.invalid
@@ -71,6 +74,18 @@ jobs:
         run: |
           node --test tests/beni-s01-api.test.mjs
           node tests/beni-s07-source-e2e.mjs
+          node tests/beni-s067-hearing-origin.mjs
+      - name: Existing isolated Python browser dependencies
+        run: |
+          python -m venv "${{ runner.temp }}/s067-browser"
+          "${{ runner.temp }}/s067-browser/bin/python" -m pip install -r requirements-browser.txt
+          "${{ runner.temp }}/s067-browser/bin/python" -m playwright install --with-deps chromium
+      - name: Saved A B drafts remain readable during actual fixture source outage
+        run: >-
+          python -m tests.s067_manual_run
+          --runtime "${{ runner.temp }}/s067-runtime"
+          --evidence "${{ runner.temp }}/s067-ui"
+          --browser-python "${{ runner.temp }}/s067-browser/bin/python"
       - name: Synthetic evidence only
         if: always()
         uses: actions/upload-artifact@v4
@@ -80,5 +95,7 @@ jobs:
             ${{ runner.temp }}/s07-ui/*.png
             ${{ runner.temp }}/s07-ui/browser-proof.json
             ${{ runner.temp }}/s07-native-proof.json
+            ${{ runner.temp }}/s067-ui/*.png
+            ${{ runner.temp }}/s067-ui/*.json
           if-no-files-found: warn
           retention-days: 7
