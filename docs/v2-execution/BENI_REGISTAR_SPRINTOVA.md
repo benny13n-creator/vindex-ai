@@ -735,3 +735,30 @@ Dopuna: 54/54 postojećih drafting DOM provera PASS. Sačuvana istorija instrukc
 ### S06 CI — skener javnog fixture-a
 
 Prvi S06 target47588800796 SUCCESS. Security47588800718 FAIL samo na secret-scan: generic-api-key, beni-s06.yml:29, commit dc5566c. Vrednost je isti javni ponovljeni sintetički FIELD_ENCRYPTION_KEY kao u postojećem Test Suite fixture-u; nije privatni ključ, servisni credential ili produkciona konfiguracija. Ne dodaje se .gitleaksignore: njegov ugovor zahteva ljudski pregled. Menja se samo novi dummy na postojeći a×64 obrazac lokalnog test servera, bez promene skenera, istorije, controls ili produkcionih ključeva. Istorijski RED ostaje; sledeći HEAD i CI moraju imati zaseban stvarni ishod. Ovo nije tvrdnja da je čovek pregledao ili prihvatio nalaz.
+
+### Noćni razvojni presek — S05/S06, 6. decembar
+
+S05 `b02c4c32c7d328aef55c7c77b5449a0ca7392f1f`: Test Suite 47586548726, Production Runtime 47586548801, Security 47586548741 i S05 target 47586548819 su SUCCESS. Raniji RED i nasleđeni SKIP/XFAIL ostaju sačuvani. PR114 je Draft, NOT_MERGED / NOT_DEPLOYED. Fizički iPhone prijem i kvalifikovan scoped produkcioni runtime ostaju otvoreni. Nema dodatnog troška ili produkcione mutacije.
+
+S06 `9078b67e5ab6a694499fcbbadd6935f088fac713`: ciljni 47590294125 SUCCESS. Security 47590294108 FAIL zbog istog istorijskog dc5566c fixture nalaza: PR skenira ceo raspon, pa promena trenutne vrednosti ne uklanja istorijski nalaz. `.gitleaksignore` nije promenjen; izričit ljudski pregled je zatražen i još nije potvrđen. Opšti Test Suite/Runtime se prate odvojeno. Prvi automatizovani nacrt, stvarni model i celovit Office→nacrt→instrukcija ostaju OPEN. PR115 Draft nije kvalifikovan za merge.
+
+## S07 — razvoj pre aktivacije, zasebna razlika nad S06
+
+Osnovica `9078b67`, main `ae28c657`. Detaljan ugovor i ograničenja: [BENI_S07_CODEX.md](BENI_S07_CODEX.md). Flag OFF i eksplicitan sintetički canary opseg; nema novog SQL-a ili izmene ranijih migracija.
+
+| Red | Kriterijum | Ishod / izvršeni dokaz | Ograničenje |
+|---|---|---|---|
+| 01 | Osnovica i jedini writer | PASS pregled: rok_potvrda/audit, centralni rokovi gate, BA01/BA05 identitet | Ne aktivira drugi engine |
+| 02 | Početni negativni slučaj | RED na neizmenjenom S06: promena teksta posle potvrde ostavlja ACTION dozvoljen | Lokalni HTTP/DB double, ne produkcioni incident |
+| 03 | Dve obaveze istog datuma | PASS nasleđeni BA01/BA05 i 9 stvarnih PG144 regresija | Reuse ispravnog identiteta, ne nova promena |
+| 04 | Odbijena preformulacija | PASS nasleđeni identity/rejection skup; REJECTED ostaje apsorbujuće stanje | Ne izmišlja novi pravni osnov |
+| 05 | Tačna prikazana revizija | PASS 17 S07 Python slučajeva: token, tekst/hash/veza, ispravka, replay, scope | Auth/DB HTTP dublovi |
+| 06 | Trajna istorija i trenutna kvalifikacija | PASS native PG sa kanonskim audit writer-om i JSON TEXT metadata | Minimalna šema, nije GoTrue/PostgREST parity |
+| 07 | Promena između validacije i upisa | PASS: istorijska potvrda postoji, readback current=false i ACTION zabranjen | Nije atomska transakcija svih izvornih upisa |
+| 08 | Uklanjanje/opoziv/nepoznat izvor | PASS HTTP negativne probe i odvojene LOGIN/RLS uloge u native PG | Ne tvrdi globalnu izolaciju svakog legacy internog čitaoca |
+| 09 | V2 obaveze i kalendar | 7 browser PASS, 17 API PASS; stvarni desktop/390px snimci pregledani | Auth/DB/transport dublovi; nema fizičkog telefona |
+| 10 | Svi rokovi/ročišta/podsetnici i kanali | OPEN: centralni ACTION/CLIENT/EXPORT_EXTERNAL gate povezan | Potpuna matrica svih kanala i njihove granice slanja nije kvalifikovana |
+| 11 | Regresije | 302 PASS, 7 SKIP, 2 XFAIL u pogođenom skupu; native PG144 zasebno 9 PASS | Nasleđeni SKIP/XFAIL nisu novi PASS; poslednji dodatni race slučaj zasebno 17/17 |
+| 12 | Review/CI/release | IN_PROGRESS: pregledan uski diff, novi branch-gated S07 workflow | Nema merge/deploy/aktivacije ili produkcionog smoke-a |
+
+Trošak novih servisa i plaćenih poziva: 0. N07/R13.4/N12/P/beta, Gmail aktivacija i prihvaćeni glas/avatar ne menjaju status. S07 se ne proglašava završenim zbog ovog ograničenog kandidata.
