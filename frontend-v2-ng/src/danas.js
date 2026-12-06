@@ -68,6 +68,7 @@
       var dat = tekst(r.datum_iso || r.datum);
       return { vrsta: vrsta, id: tekst(r.id), opis: bezUkrasa(r.dogadjaj) || (vrsta === "predlog" ? "Predlog bez opisa" : "Rok bez opisa"),
         predmetId: tekst(r.predmet_id), predmet: imena[r.predmet_id] || (nazivIzRegistra ? tekst(nazivIzRegistra(tekst(r.predmet_id))) : ""), vreme: "", datumIso: dat, razlika: razlika(dat), izvor: tekst(r.izvor),
+        sourceSnapshot: typeof r.source_snapshot_sha256==='string'?r.source_snapshot_sha256:null, sourceScope:r.source_approval_scope||null, sourceCurrent:r.source_approval_current,
         izvorUklonjen: r.izvor_uklonjen_posle_potvrde === true, izvorPovucen: r.izvor_povucen === true };
     }
     var potvrdjeni = aktivni.filter(function (r) { return stanjeZapisa(r) === "potvrdjen"; }).map(function (r) { return stavka(r, "rok"); });
@@ -124,6 +125,7 @@
       li.append(vezaPredmeta(x, "rad"));
       /* N03-FD6: potvrda NIJE poništena (veza roka sa dokumentom nije dokaziva), ali advokat mora da zna da se izvor
        * promenio posle njegove potvrde. Ne tvrdi se da je rok nevažeći. */
+      if(x.sourceScope&&x.sourceCurrent===false)li.append(el('span','review__meta','Potvrda je sačuvana, ali aktuelni izvor ili njegova revizija nisu potvrđeni. Spoljašnja upotreba i podsetnici su zaustavljeni do novog pregleda.'));
       if (x.izvorUklonjen) li.append(el("span", "review__meta", "Posle vaše potvrde iz predmeta je uklonjen dokument. Ne zna se da li je ovaj rok poticao iz njega — proverite da li i dalje važi."));
       return li;
     }
@@ -147,6 +149,7 @@
       var ispSacuvaj = el("button", "text-btn text-btn--line", "Sačuvaj tačan datum"); ispSacuvaj.type = "button";
       ispForma.append(ispDatum, ispSacuvaj);
       if (x.izvorPovucen) isp.hidden = true;
+      if(x.sourceScope&&!x.sourceSnapshot){da.disabled=true;isp.disabled=true;li.append(el('span','review__meta','Tačna revizija izvora nije dostupna za potvrdu. Otvorite predmet; predlog možete odbiti.'));}
       akcije.append(da, ne, isp, st); li.append(akcije); li.append(ispForma);
       if (ispravanId(x.predmetId)) { var a = el("a", "review__meta", "Otvori predmet"); a.href = adresaPredmeta(x.predmetId, "rad"); li.append(a); }
       var radi = false;
@@ -157,17 +160,18 @@
         if (s.stanje !== sesija.STANJA.PRIJAVLJEN || s.korisnik !== korisnik) { st.hidden = false; st.textContent = "Niste prijavljeni. Ništa nije zabeleženo."; return; }
         if (!/^\d{4}-\d{2}-\d{2}$/.test(ispDatum.value)) { st.hidden = false; st.textContent = "Unesite tačan datum."; ispDatum.focus(); return; }
         radi = true; [da, ne, isp, ispSacuvaj].forEach(function (b) { b.disabled = true; }); st.hidden = false; st.textContent = "Beleži se…";
-        var r = await api.send("/api/rokovi/" + encodeURIComponent(x.id) + "/ispravi", { telo: { datum_iso: ispDatum.value }, token: sesija.token(),
+        var r = await api.send("/api/rokovi/" + encodeURIComponent(x.id) + "/ispravi", { telo: Object.assign({datum_iso:ispDatum.value},x.sourceSnapshot?{source_snapshot_sha256:x.sourceSnapshot}:{}), token: sesija.token(),
           oblik: function (y) { return y.ok === true && typeof y.datum_iso === "string"; } });
         if (moja !== gen) return;
         radi = false;
         var g = r.greska || {};
         if (r.ok && r.podaci && r.podaci.stanje_odluke === "CONFIRMED") {
+          if(r.podaci.source_approval_current===false){stanje('da-poruka','nepoznato','Ispravka je sačuvana, ali njena revizija izvora nije potvrđena za upotrebu. Osvežite pregled.');ucitaj();return;}
           stanje("da-poruka", r.podaci.stari_odbijen ? "uspeh" : "nepoznato", "Rok „" + x.opis + "“ je upisan sa datumom koji ste uneli (" + datumTekst(r.podaci.datum_iso) + ") i potvrđen."
             + (r.podaci.stari_odbijen ? " Predlog sa pogrešnim datumom je odbijen i ostaje u hronologiji." : " Predlog sa pogrešnim datumom NIJE odbijen — odbijte ga sami."));
           ucitaj(); return;
         }
-        if (g.kod === "SOURCE_WITHDRAWN" || g.kod === "SOURCE_CHECK_UNAVAILABLE") {
+        if (g.kod === "SOURCE_WITHDRAWN" || g.kod === "SOURCE_CHECK_UNAVAILABLE" || g.kod === "SOURCE_CHANGED") {
           stanje("da-poruka", "nepoznato", g.poruka + " Ranija nepotvrđena ispravka, ako postoji, nije poništena.");
           ponovniPregled(); ucitaj(); return;
         }
@@ -183,7 +187,7 @@
         var s = sesija.stanje();
         if (s.stanje !== sesija.STANJA.PRIJAVLJEN || s.korisnik !== korisnik) { st.hidden = false; st.textContent = "Niste prijavljeni. Ništa nije zabeleženo."; return; }
         radi = true; da.disabled = true; ne.disabled = true; st.hidden = false; st.textContent = "Beleži se…";
-        var r = await api.send("/api/rokovi/" + encodeURIComponent(x.id) + "/" + radnja, { telo: {}, token: sesija.token(),
+        var r = await api.send("/api/rokovi/" + encodeURIComponent(x.id) + "/" + radnja, { telo: radnja==='potvrdi'&&x.sourceSnapshot?{source_snapshot_sha256:x.sourceSnapshot}:{}, token: sesija.token(),
           oblik: function (y) { return typeof y.stanje_odluke === "string"; } });
         if (moja !== gen) return;
         radi = false;
@@ -191,6 +195,7 @@
           /* NS2-A2: poruka se bira po stanju koje je SERVER pročitao iz lanca posle upisa, ne po kliknutom dugmetu.
            * UNKNOWN (lanac nije pročitan), neispravan odgovor ili drugo stanje (odluka iz druge sesije) → ishod se ne tvrdi. */
           var potvrdjeno = radnja === "potvrdi", st2 = r.podaci ? r.podaci.stanje_odluke : null;
+          if(potvrdjeno&&st2==='CONFIRMED'&&r.podaci.source_approval_current===false){stanje('da-poruka','nepoznato','Potvrda je sačuvana, ali izvor više nije potvrđen za upotrebu. Podsetnici i spoljašnja upotreba ostaju zaustavljeni.');ucitaj();return;}
           if (st2 === (potvrdjeno ? "CONFIRMED" : "REJECTED")) stanje("da-poruka", "uspeh", potvrdjeno ? "Rok „" + x.opis + "“ je potvrđen: preuzeli ste ga za upotrebu. Potvrda ne znači da je sistem proverio njegovu tačnost."
             : "Rok „" + x.opis + "“ je odbijen. Ne briše se — ostaje u hronologiji predmeta.");
           else stanje("da-poruka", "nepoznato", "Vaša odluka za rok „" + x.opis + "“ je primljena, ali trenutno stanje roka nije potvrđeno čitanjem. Spisak se ponovo učitava — proverite stanje pre ponovnog pokušaja.");
@@ -200,7 +205,7 @@
         var g = r.greska || {};
         /* NS2B-C: 409 = stanje roka na serveru se razlikuje od ovog prozora (npr. rok je u međuvremenu odbijen)
          * ili zapis nije označen kao rok. Ništa nije zabeleženo; prikaz se osvežava sa servera, bez tvrdnje o uspehu. */
-        if (g.kod === "SOURCE_WITHDRAWN" || g.kod === "SOURCE_CHECK_UNAVAILABLE") {
+        if (g.kod === "SOURCE_WITHDRAWN" || g.kod === "SOURCE_CHECK_UNAVAILABLE" || g.kod === "SOURCE_CHANGED") {
           stanje("da-poruka", "nepoznato", g.poruka); ponovniPregled(); ucitaj(); return;
         }
         if (g.kod === "CONFLICT") { stanje("da-poruka", "nepoznato", "Rok „" + x.opis + "“ nije potvrđen: stanje roka se u međuvremenu promenilo (npr. već je odbijen) ili zapis nije označen kao rok. Ništa nije zabeleženo. Spisak se ponovo učitava."); ponovniPregled(); ucitaj(); return; }

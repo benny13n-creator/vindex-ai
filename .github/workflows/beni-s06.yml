@@ -1,0 +1,127 @@
+name: Beni S06 stored draft instruction protocol
+on:
+  pull_request:
+    branches: [main, codex/beni-office-sprint-05]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+concurrency:
+  group: beni-s06-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  qualification:
+    if: >-
+      github.repository == 'benny13n-creator/vindex-ai' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'codex/beni-office-sprint-06'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PYTHON_DOTENV_DISABLED: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      SUPABASE_URL: https://fake.supabase.co
+      SUPABASE_ANON_KEY: fake-anon-key
+      SUPABASE_SERVICE_KEY: fake-service-key
+      SUPABASE_JWT_SECRET: fake-jwt-secret-longer-than-32-chars-ok
+      OPENAI_API_KEY: sk-fake
+      PINECONE_API_KEY: fake-pinecone
+      PINECONE_HOST: https://fake.pinecone.io
+      FIELD_ENCRYPTION_KEY: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Existing runtime and test dependencies
+        run: python -m pip install -r requirements.txt -r requirements-dev.txt pytest
+      - name: Public tokenizer dependency before network-restricted laboratory
+        run: python -c "import tiktoken; tiktoken.get_encoding('cl100k_base')"
+      - name: Exact S06 HTTP instruction readback and N06 regressions
+        run: >-
+          python -m pytest -q tests/test_draft_revision_diff.py
+          tests/test_s06_revision_route.py tests/test_s06_instruction.py tests/test_s06_read_boundaries.py
+          tests/test_n06_client_reply.py tests/test_office_notice_lifecycle.py tests/test_office_reply.py
+      - name: Real PostgreSQL LOGIN RLS concurrent reservation and committed publication readback
+        env:
+          FOUNDER_EMAILS: synthetic-founder@example.invalid
+        run: >-
+          python -m scripts.beni_office_lab.s06_native
+          --runtime "${{ runner.temp }}/s06-native"
+          --evidence "${{ runner.temp }}/s06-native-proof.json"
+      - name: Same scoped worker first N06 commit crash recovery HTTP instruction and source guards
+        env:
+          FOUNDER_EMAILS: synthetic-founder@example.invalid
+        run: >-
+          python -m tests.s06_reply_native
+          --runtime "${{ runner.temp }}/s06-reply-runtime"
+          --evidence "${{ runner.temp }}/s06-reply-proof"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+      - name: Existing locked browser dependency
+        working-directory: frontend-v2-ng
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Actual V2 instruction and unchanged drafting DOM
+        working-directory: frontend-v2-ng
+        env:
+          BENI_EVIDENCE_DIR: ${{ runner.temp }}/s06-ui
+        run: |
+          node tests/beni-s06-instruction.mjs
+          node tests/live-nacrt.mjs
+      - name: Synthetic screenshots and aggregate evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s06-synthetic-proof
+          path: |
+            ${{ runner.temp }}/s06-ui/*.png
+            ${{ runner.temp }}/s06-ui/browser-proof.json
+            ${{ runner.temp }}/s06-native-proof.json
+            ${{ runner.temp }}/s06-reply-proof/proof.json
+          if-no-files-found: warn
+          retention-days: 7
+  services:
+    if: >-
+      github.repository == 'benny13n-creator/vindex-ai' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'codex/beni-office-sprint-06'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      R13_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      R13_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      R13_S06: '1'
+      R13_LAB_SUITE: beni
+      PYTHON_DOTENV_DISABLED: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Existing isolated launcher dependencies
+        run: python -m pip install PyYAML==6.0.3 'psycopg[binary]==3.3.4'
+      - name: Real GoTrue Vindex receipt scoped worker N06 and instruction
+        run: python -m scripts.beni_office_lab.service_runner
+      - name: Exact owned cleanup even on failure
+        if: always()
+        run: python scripts/r13_ci_lab/runner.py cleanup
+      - name: Synthetic V2 screenshots and aggregate S06 proof only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s06-real-auth-ui
+          path: |
+            ${{ runner.temp }}/vindex-r13-ci/results/S06-result-desktop.png
+            ${{ runner.temp }}/vindex-r13-ci/results/S06-result-390.png
+            ${{ runner.temp }}/vindex-r13-ci/results/S06-failure.png
+            ${{ runner.temp }}/vindex-r13-ci/results/S06-browser-proof.json
+          if-no-files-found: warn
+          retention-days: 7

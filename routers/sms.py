@@ -30,6 +30,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from shared.rok_source_approval import filter_hearings,delivery_scope,require_delivery_current
 from shared.deps import _get_supa, get_current_user
 from shared.rate import limiter
 # FAZA 6.2 (INV-2): SMS je izvrsiva posledica isto kao email -- nepotvrdjen
@@ -220,6 +221,7 @@ async def posalji_test_sms(request: Request, user: dict = Depends(get_current_us
 
 @router.post("/sms/send-reminders")
 @limiter.limit("5/minute")
+@delivery_scope
 async def posalji_podsetnike(request: Request, user: dict = Depends(get_current_user)):
     """
     Interni cron trigger — šalje SMS podsetnike za rokove u narednih 48h.
@@ -357,6 +359,7 @@ async def posalji_podsetnike(request: Request, user: dict = Depends(get_current_
                     await log_notification(uid, channel, log_tip, "deferred_quiet_hours", ref_id=predmet_id, message_text=poruka)
                     continue
                 try:
+                    require_delivery_current(uid,{str(rok.get("id"))})
                     ok = await asyncio.to_thread(_send_sms, to_num, poruka)
                     await log_notification(uid, channel, log_tip, "sent" if ok else "failed",
                                             ref_id=predmet_id, error_message=None if ok else "SMS slanje nije uspelo",
@@ -379,6 +382,7 @@ async def posalji_podsetnike(request: Request, user: dict = Depends(get_current_
 
 @router.post("/sms/briefing-whatsapp")
 @limiter.limit("5/minute")
+@delivery_scope
 async def posalji_briefing_whatsapp(request: Request, user: dict = Depends(get_current_user)):
     """
     Šalje jutarnji briefing (sažetak) korisniku via WhatsApp.
@@ -413,13 +417,13 @@ async def posalji_briefing_whatsapp(request: Request, user: dict = Depends(get_c
     predmeti_r, rokovi_r, rocista_r = await asyncio.gather(
         asyncio.to_thread(lambda: supa.table("predmeti").select("id").eq("user_id", uid).eq("status", "aktivan").execute()),
         asyncio.to_thread(lambda: supa.table("predmet_hronologija").select("id,izvor,dogadjaj,datum_iso").eq("user_id", uid).gte("datum_iso", today_s).lte("datum_iso", in_7d).eq("vaznost", "kritičan").order("datum_iso").limit(3).execute()),
-        asyncio.to_thread(lambda: supa.table("rocista").select("sud,datum,napomena").eq("user_id", uid).gte("datum", today_s).lte("datum", today_s).limit(5).execute()),
+        asyncio.to_thread(lambda: supa.table("rocista").select("id,predmet_id,status,updated_at,vreme,sud,datum,napomena").eq("user_id", uid).gte("datum", today_s).lte("datum", today_s).limit(5).execute()),
     )
 
     n_predmeta = len(predmeti_r.data or [])
     _sirovi = rokovi_r.data or []
     hitni_rokovi = _filtriraj_izvrsive(_sirovi, _potvrdjeni_ids([r.get("id") for r in _sirovi]))
-    rocista_danas = rocista_r.data or []
+    rocista_danas = filter_hearings(supa,uid,rocista_r.data)
 
     linije = [f"*Vindex AI — Jutarnji izveštaj {today_s}*"]
     linije.append(f"Aktivni predmeti: {n_predmeta}")
@@ -441,6 +445,7 @@ async def posalji_briefing_whatsapp(request: Request, user: dict = Depends(get_c
 
     poruka = "\n".join(linije)
     to_num = f"whatsapp:{profil['telefon']}"
+    require_delivery_current(uid)
     ok = await asyncio.to_thread(_send_sms, to_num, poruka)
 
     if not ok:

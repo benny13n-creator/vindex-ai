@@ -43,7 +43,7 @@ async def call(client,kwargs):
         attempt=OfficeAttempt(source,target)
         await asyncio.to_thread(attempt.reserve)
         import httpx
-        transport=httpx.AsyncClient(follow_redirects=False,timeout=15)
+        transport=httpx.AsyncClient(follow_redirects=False,timeout=15,trust_env=False)
         bounded=client.with_options(max_retries=0,timeout=15,http_client=transport)
         try:result=await bounded.chat.completions.create(**{**kwargs,'timeout':15})
         except Exception as exc:

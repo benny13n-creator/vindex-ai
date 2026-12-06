@@ -5197,6 +5197,19 @@ async def get_predmet(predmet_id: str, request: Request, authorization: str = He
     if not row or not row.data or _je_u_brisanju(row.data):
         raise HTTPException(status_code=404, detail="Predmet nije pronađen")
 
+    async def _documents_for_verified_case():
+        try:
+            return await asyncio.to_thread(lambda: supa.table("predmet_dokumenti").select("*")
+                .eq("predmet_id", predmet_id).eq("user_id", row.data["user_id"]).execute())
+        except Exception:
+            # An unavailable source is not a revoked matter grant. This narrow
+            # canary read path retains saved work, but never claims an empty set.
+            from shared.rok_source_approval import matters
+            if predmet_id not in matters():raise
+            from types import SimpleNamespace
+            logger.warning("[PREDMETI] document source unavailable; saved-work read retained")
+            return SimpleNamespace(data=[],available=False)
+
     beleske, istorija, dokumenti, hronologija, komentari, predmet_klijenti = await asyncio.gather(
         asyncio.to_thread(lambda: supa.table("predmet_beleske").select("*").eq("predmet_id", predmet_id).order("created_at", desc=True).execute()),
         asyncio.to_thread(lambda: supa.table("predmet_istorija").select("*").eq("predmet_id", predmet_id).order("created_at", desc=True).limit(20).execute()),
@@ -5204,7 +5217,7 @@ async def get_predmet(predmet_id: str, request: Request, authorization: str = He
         # Match the verified case owner as well as the claimed parent ID;
         # active delegates still read that owner's documents. This does not
         # change delegation or repair the separate direct-DB insert policy.
-        asyncio.to_thread(lambda: supa.table("predmet_dokumenti").select("*").eq("predmet_id", predmet_id).eq("user_id", row.data["user_id"]).execute()),
+        _documents_for_verified_case(),
         asyncio.to_thread(lambda: supa.table("predmet_hronologija").select("*").eq("predmet_id", predmet_id).order("datum_iso", desc=False).execute()),
         asyncio.to_thread(lambda: supa.table("predmet_komentari").select("*").eq("predmet_id", predmet_id).order("kreirano", desc=True).limit(50).execute()),
         asyncio.to_thread(lambda: supa.table("predmet_klijenti").select("klijent_id, uloga_klijenta, napomena, kreirano").eq("predmet_id", predmet_id).execute()),
@@ -5287,7 +5300,8 @@ async def get_predmet(predmet_id: str, request: Request, authorization: str = He
     # čitanje (shared/genome_contract.py::procesni_dogadjaji). Pad projekcije → `None` („nije učitano"), nikad prazno.
     try:
         from shared.genome_contract import procesni_dogadjaji as _procesni_dogadjaji
-        _procesni = _procesni_dogadjaji((row.data or {}).get("case_dna"), dokumenti.data)
+        _procesni = (_procesni_dogadjaji((row.data or {}).get("case_dna"), dokumenti.data)
+                     if getattr(dokumenti,"available",True) else None)
     except Exception as _e:
         logger.error("[PREDMETI] procesni događaji nisu sastavljeni za %s: %s", predmet_id, _e)
         _procesni = None
@@ -5297,6 +5311,7 @@ async def get_predmet(predmet_id: str, request: Request, authorization: str = He
         "beleske":         beleske.data,
         "istorija":        istorija.data,
         "dokumenti":       dokumenti.data,
+        "dokumenti_dostupni": getattr(dokumenti,"available",True),
         "hronologija":     _hron,
         "procesni_dogadjaji": _procesni,
         "komentari":       komentari.data,

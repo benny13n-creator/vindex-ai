@@ -260,6 +260,9 @@
         if (odgovor.status === 409 && izvorRazlog === "SOURCE_WITHDRAWN") {
           return greska(izvorRazlog, "Izvor ovog predloga je povučen ili više nije prepoznatljiv u predmetu. Ovaj pokušaj nije zabeležio novu odluku. Otvorite predmet i proverite izvor.", 409, { ishodNepoznat: false });
         }
+        if (odgovor.status === 409 && izvorRazlog === "SOURCE_CHANGED") {
+          return greska(izvorRazlog, "Izvor ili osnov odluke više ne odgovara prikazanoj verziji. Ovaj pokušaj nije zabeležio novu odluku. Osvežite pregled i proverite tačan izvor.", 409, { ishodNepoznat: false });
+        }
         if (odgovor.status === 503 && izvorRazlog === "SOURCE_CHECK_UNAVAILABLE") {
           return greska(izvorRazlog, "Provera izvora ovog predloga trenutno je nedostupna. Ovaj pokušaj nije zabeležio novu odluku. Osvežite pregled ili otvorite predmet.", 503, { ishodNepoznat: false });
         }

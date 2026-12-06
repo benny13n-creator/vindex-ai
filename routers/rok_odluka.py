@@ -62,6 +62,7 @@ _MAX_KANDIDATA = 200
 
 
 class OdlukaReq(BaseModel):
+    source_snapshot_sha256: Optional[str] = Field(default=None,pattern=r"^[0-9a-f]{64}$")
     napomena: Optional[str] = Field(default=None, max_length=500)
 
 
@@ -183,6 +184,10 @@ async def kandidati(
         raise HTTPException(status_code=503, detail="Rokovi trenutno nisu dostupni.")
 
     redovi = r.data or []
+    from shared.rok_source_approval import visibility as source_visibility
+    access_results=await asyncio.to_thread(lambda:[(x,source_visibility(supa,uid,x)) for x in redovi])
+    source_access_available=all(result[1] for _,result in access_results)
+    redovi=[x for x,result in access_results if result[0]]
     # N03: lanac odluka se cita STROGO. Neprocitan lanac nije "niko nije
     # odlucio" -- inace se odbijen rok vraca u Danas kao nov predlog, a
     # potvrdjen spusta u predlog. Isto pravilo kao za pad hronologije iznad.
@@ -219,14 +224,16 @@ async def kandidati(
         except Exception as exc:
             logger.error("[ROK_ODLUKA] provera povučenog izvora pala: %s", exc)
             provera_izvora_dostupna = False
+    from shared.rok_source_approval import view as source_view
+    source_states=await asyncio.to_thread(lambda:{str(x['id']):source_view(supa,uid,x['id'],stanje_roka(x.get('id'),_odl)) for x in redovi})
     return {
         "rokovi": [
-            {**x, "stanje_odluke": stanje_roka(x.get("id"), _odl),
+            {**x, **source_states.get(str(x.get("id")),{}), "stanje_odluke": stanje_roka(x.get("id"), _odl),
              "izvor_uklonjen_posle_potvrde": str(x.get("id")) in _promenjen,
              "izvor_povucen": str(x.get("id")) in _povucen}
             for x in redovi
         ],
-        "provera_izvora_dostupna": provera_izvora_dostupna,
+        "provera_izvora_dostupna": provera_izvora_dostupna and source_access_available and all(x.get("source_approval_scope")!="UNCONFIRMED" for x in source_states.values()),
         "ukupno": len(redovi),
         # Ako je lista puna, poslednji rokovi su odsecani -- to se KAZE, ne cuti.
         "odseceno": len(redovi) >= _MAX_KANDIDATA,
@@ -256,7 +263,9 @@ async def _odgovor_posle_odluke(rok_id: str, red: dict) -> dict:
     except Exception as exc:
         logger.error("[ROK_ODLUKA] stanje posle odluke nije procitano rok=%s: %s", rok_id, exc)
         stanje = STANJE_NEPOZNATO
-    return {"ok": True, "rok_id": rok_id, "odluka_zabelezena": True,
+    from shared.rok_source_approval import readback_view
+    qualified=await asyncio.to_thread(readback_view,rok_id,stanje)
+    return {**qualified,"ok": True, "rok_id": rok_id, "odluka_zabelezena": True,
             "stanje_odluke": stanje,
             "dogadjaj": red.get("dogadjaj"), "datum_iso": red.get("datum_iso")}
 
@@ -264,7 +273,8 @@ async def _odgovor_posle_odluke(rok_id: str, red: dict) -> dict:
 def _bez_upisa(rok_id: str, red: dict, stanje: str) -> dict:
     """NS2B-C F1: ista odluka je VEC u lancu (stanje upravo procitano strogo). Nista se ne
     upisuje i ne tvrdi se nov upis (`odluka_zabelezena: False`); stanje je ono koje lanac kaze."""
-    return {"ok": True, "rok_id": rok_id, "odluka_zabelezena": False, "vec_odluceno": True,
+    from shared.rok_source_approval import readback_view
+    return {**readback_view(rok_id,stanje),"ok": True, "rok_id": rok_id, "odluka_zabelezena": False, "vec_odluceno": True,
             "stanje_odluke": stanje,
             "dogadjaj": red.get("dogadjaj"), "datum_iso": red.get("datum_iso")}
 
@@ -300,6 +310,9 @@ async def potvrdi(
     uid = user["user_id"]
     ima_129 = _rokovi_domen._sema_ima_129(supa)
     red = await _rok_u_vlasnistvu(supa, rok_id, uid, sa_vrstom=ima_129)
+
+    from shared.rok_source_approval import validate_expected,confirmation_kwargs,execution_current
+    source_context=await asyncio.to_thread(validate_expected,supa,uid,rok_id,body.source_snapshot_sha256)
 
     # NS2-A2: potvrda daje IZVRSIVOST (podsetnici, .ics, klijent), a izlazni
     # slojevi pitaju samo `sme_pristupiti` — koja ne zna za `vrsta`. Potvrdjen
@@ -345,7 +358,7 @@ async def potvrdi(
     # se upisuje. Ako to ne moze da se proveri → 503, nista se ne upisuje.
     if stanje_roka(rok_id, _pre) == STANJE_POTVRDJEN:
         try:
-            _ponovni_pregled = str(rok_id) in await asyncio.to_thread(izvor_uklonjen_posle_potvrde, [red])
+            _ponovni_pregled = (not await asyncio.to_thread(execution_current,{'id':rok_id})) if source_context is not None else str(rok_id) in await asyncio.to_thread(izvor_uklonjen_posle_potvrde, [red])
         except Exception as exc:
             logger.error("[ROK_ODLUKA] provera izvora pre ponovne potvrde pala rok=%s: %s", rok_id, exc)
             raise HTTPException(
@@ -355,7 +368,7 @@ async def potvrdi(
             return _bez_upisa(rok_id, red, STANJE_POTVRDJEN)
 
     await _proveri_izvor_predloga(supa, uid, red)
-    if not await potvrdi_rok(rok_id, uid, napomena=body.napomena):
+    if not await potvrdi_rok(rok_id, uid, napomena=body.napomena,**confirmation_kwargs(source_context)):
         raise HTTPException(
             status_code=503,
             detail="Odluka nije zabeležena. Pokušajte ponovo — rok ostaje nepotvrđen.")
@@ -428,7 +441,7 @@ async def odbij(
 _ISPRAVKA_U_TOKU: set = set()
 
 
-async def _dovrsi_ispravku(supa, uid: str, red: dict, rok_id: str, novi_datum: date, dogadjaj: Optional[str]):
+async def _dovrsi_ispravku(supa, uid: str, red: dict, rok_id: str, novi_datum: date, dogadjaj: Optional[str],source_context=None):
     """Predlog odbijen u okviru ispravke: dovršava TAČNO onu ispravku čiji je id u napomeni odbijanja — upisuje red koji
     fali (posle pada upisa) i/ili ga potvrđuje. Ne pravi drugi rok. Red mora biti ispravka ISTOG predmeta (napomena
     odbijanja je slobodan tekst rute `odbij` — sam id u njoj ne ovlašćuje potvrdu tuđeg/drugog reda)."""
@@ -471,14 +484,19 @@ async def _dovrsi_ispravku(supa, uid: str, red: dict, rok_id: str, novi_datum: d
         raise HTTPException(status_code=409, detail=f"Ovaj predlog je već ispravljen — važi ispravljen rok {nov_id}. Ništa nije zabeleženo.")
     if stanje != STANJE_NEPOTVRDJEN:
         raise HTTPException(status_code=409, detail="Ispravka ovog predloga je odbijena. Ništa nije zabeleženo.")
-    if not await potvrdi_rok(nov_id, uid, napomena=napomena_ispravke(rok_id)):
+    from shared.rok_source_approval import correction_kwargs
+    source_kwargs=await asyncio.to_thread(correction_kwargs,supa,uid,nov_id,source_context)
+    if not await potvrdi_rok(nov_id, uid, napomena=napomena_ispravke(rok_id),**source_kwargs):
         raise HTTPException(status_code=503, detail="Predlog je odbijen, a ispravljen rok je upisan, ali NIJE potvrđen. Ponovite ispravku — biće dovršena.")
     await _javi_odluku(uid, red, nov_id, "potvrda")
-    return {"ok": True, "rok_id": nov_id, "ispravljen_rok_id": rok_id, "datum_iso": str(ispravka.get("datum_iso") or "")[:10],
+    from shared.rok_source_approval import readback_view
+    qualified=await asyncio.to_thread(readback_view,nov_id,STANJE_POTVRDJEN)
+    return {**qualified,"ok": True, "rok_id": nov_id, "ispravljen_rok_id": rok_id, "datum_iso": str(ispravka.get("datum_iso") or "")[:10],
             "stanje_odluke": STANJE_POTVRDJEN, "stari_odbijen": True}
 
 
 class IspravkaReq(BaseModel):
+    source_snapshot_sha256: Optional[str] = Field(default=None,pattern=r"^[0-9a-f]{64}$")
     datum_iso: str = Field(..., min_length=10, max_length=10)
     dogadjaj:  Optional[str] = Field(default=None, max_length=500)
 
@@ -504,6 +522,8 @@ async def ispravi(
     red = await _rok_u_vlasnistvu(supa, rok_id, uid, sa_vrstom=ima_129)
     if ima_129 and not _rokovi_domen.je_rok(red):
         raise HTTPException(status_code=409, detail="Ovaj zapis nije označen kao rok. Ništa nije zabeleženo.")
+    from shared.rok_source_approval import validate_expected,correction_kwargs
+    source_context=await asyncio.to_thread(validate_expected,supa,uid,rok_id,body.source_snapshot_sha256)
     # Nalaz pregleda N4: isti datum nije ispravka — to je potvrda AI datuma i ide kroz „Potvrdi“ (poreklo ostaje AI).
     if str(red.get("datum_iso") or "")[:10] == novi_datum.isoformat():
         raise HTTPException(status_code=409, detail="Datum je isti kao u predlogu — to nije ispravka. Ako je predlog tačan, koristite „Potvrdi“. Ništa nije zabeleženo.")
@@ -519,7 +539,7 @@ async def ispravi(
             raise HTTPException(status_code=503, detail="Stanje roka trenutno nije moguće proveriti. Ništa nije zabeleženo.")
         if stanje_roka(rok_id, _pre) == STANJE_ODBIJEN:
             # S1: predlog je odbijen U OKVIRU ispravke, a potvrda ispravke nije uspela — ponovna ispravka je dovršava.
-            odgovor = await _dovrsi_ispravku(supa, uid, red, rok_id, novi_datum, body.dogadjaj)
+            odgovor = await _dovrsi_ispravku(supa, uid, red, rok_id, novi_datum, body.dogadjaj,source_context)
             if background_tasks is not None:
                 background_tasks.add_task(_hitni_podsetnici, uid)
             return odgovor
@@ -564,12 +584,15 @@ async def ispravi(
             upisan = None
         if not upisan:
             raise HTTPException(status_code=503, detail="Predlog je odbijen, a ispravljen rok NIJE upisan. Ponovite ispravku — biće dovršena.")
-        if not await potvrdi_rok(nov_id, uid, napomena=napomena_ispravke(rok_id)):
+        source_kwargs=await asyncio.to_thread(correction_kwargs,supa,uid,nov_id,source_context)
+        if not await potvrdi_rok(nov_id, uid, napomena=napomena_ispravke(rok_id),**source_kwargs):
             raise HTTPException(status_code=503, detail="Predlog je odbijen, a ispravljen rok je upisan, ali NIJE potvrđen. Ponovite ispravku — biće dovršena.")
         await _javi_odluku(uid, red, nov_id, "potvrda")
     finally:
         _ISPRAVKA_U_TOKU.discard(kljuc)
     if background_tasks is not None:
         background_tasks.add_task(_hitni_podsetnici, uid)
-    return {"ok": True, "rok_id": nov_id, "ispravljen_rok_id": rok_id, "datum_iso": novi_datum.isoformat(),
+    from shared.rok_source_approval import readback_view
+    qualified=await asyncio.to_thread(readback_view,nov_id,STANJE_POTVRDJEN)
+    return {**qualified,"ok": True, "rok_id": nov_id, "ispravljen_rok_id": rok_id, "datum_iso": novi_datum.isoformat(),
             "stanje_odluke": STANJE_POTVRDJEN, "stari_odbijen": bool(odbijen)}

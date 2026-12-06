@@ -15,7 +15,7 @@ Koordinator ažurira ovaj registar posle proverenog zadatka ili promene izdanja.
 | 03 | Trajni interni posao | DEPLOYED_CODE_OFF | 12/12 i17 LAB scenarija sačuvani. PR112 spojen; LIVE kod5f2c81f, Office režim OFF; nije aktivan produkcioni oporavak. |
 | 04 | Dozvoljeni mejl i prilog | DEPLOYED_CODE_OFF | PR113 merge ae28c657; LIVE dep-dca8bbh7lnhs73alnc2g, isti testirani tree; 11/11 post-merge CI SUCCESS. Bez SQL-a/aktivacije/troška. Stvarni Gmail/drugi nalog NOT_RUN. |
 | 05 | Obaveštavanje i prekid prijema | IN_PROGRESS / ACTIVATION_DECISION_PENDING | S05-01 pregled; S05-02 neutralan SW protokol 8 VM provera PASS. Backend, nezavisni watchdog, stvarni Auth/PG/telefon i izdanje nisu završeni. |
-| 06 | Prvi celovit sintetički predmet | ČEKA | Od prijema do osporavanja i nove revizije |
+| 06 | Prvi celovit sintetički predmet | IMPLEMENTED_LAB_VERIFIED / RELEASE_BLOCKED | PR115: stvarni Auth/DB/Storage/worker/V2 tok do istog nacrta i revizije 3; 10 kriterijuma PASS u LAB obimu, stvarni model/stručni kvalitet NOT_RUN, izdanje BLOCKED. Završni presek od 6. decembra je ispod; nije produkcioni PASS. |
 | 07 | Rok i verzija dokaza | ČEKA | Identitet obaveze i važenje odluke u svim kanalima |
 | 08 | Dokumenti i arhiva | ČEKA | Provera strane, originala i nejasne veze |
 | 09 | Mešovit paket od 500 fajlova | ČEKA | Svih 500 ishoda, oporavak i hitan konkurentni posao |
@@ -706,3 +706,216 @@ Obnovljeno lokalno: **99 Python PASS, 14 native delivery PASS, 12 DOM PASS**, ne
 ### S05/S06 redosled — izričita odluka osnivača, 6. decembar
 
 Osnivač je dozvolio razvoj i izolovane testove S06/S07 pre aktivacije S05, uz zabranu dodatnih troškova. Ovo menja razvojni redosled, ne pretvara fizički telefon ili aktivni deploy u PASS. S05 ciljni CI47584950096 i Security47584950071 su SUCCESS na 1bd2109; stvarni Auth/PG/Storage/V2 snimci su preuzeti, SHA256 artefakta potvrđen i pregledani. Puna baterija47584950039: oba Python posla FAIL zbog jednog novog testa čiji log capture nije izolovan od legacy logging.disable(CRITICAL); 3.13 je imao 14.783 PASS, 189 SKIP, 2 XFAIL i 1 FAIL. Deterministički isti disable reproduktor sačuvan RED; caplog.set_level popravlja samo testnu izolaciju, identičan reproduktor 1 PASS. Nijedan assertion nije uklonjen. Konačni CI posle te korekcije mora se posebno potvrditi. Produkcija nije menjana, scoped runtime i fizički prijem ostaju otvoreni. S06 nastavlja razvoj na ovoj zavisnosti bez produkcionih ili modelskih poziva.
+
+
+## S06 — razvoj pre aktivacije S05, izričito odobren 6. decembra
+
+Osnovica S05 b02c4c3/main ae28c657. Jedini novi writer ostaje postojeći N06 staging writer; nema aktivacije NS007 ili drugog engine-a. Statusi ispod su prvi razvojni presek, ne završni PASS sprinta.
+
+| Red | Kriterijum | Ishod i stvarni dokaz | Ograničenje |
+|---|---|---|---|
+| 01 | Osnovica i autoriteti | PASS pregled; Office SQL164/intake naspram N06 writer/preparation_rules/continuation mapirani | Staging nije Office intake dokument |
+| 02 | Prvi automatizovani odgovor iz odobrenog prijema | OPEN | Postojeći Office tok još nije povezan sa prvim N06 nacrtom; nema ručnog mosta predstavljenog kao uspeh |
+| 03 | Tačna osnova i sačuvani diff | PASS lokalni Python/HTTP, 7 integrity slučajeva | Auth/DB HTTP fixture su dublovi |
+| 04 | Instrukcija sa trajnim identitetom | PASS HTTP protokol i stvarni PG CAS | Minimalni PG fixture, ne GoTrue/PostgREST parity |
+| 05 | Jedna objavljena revizija i istorija | PASS stvarni writer/PG, dve konekcije/jedan pobednik | Jedna postojeća N06 porodica; nije C/E/K celo proširenje |
+| 06 | Izgubljen odgovor posle commita | PASS nezavisna konekcija vidi tekst+DONE, readback bez nove generacije | Kontrolisani transportni prekid, ne OS kill tvrdnja |
+| 07 | Prava, izvori, promena osnove | PASS negativni protokolarni slučajevi, RLS odbija stranog aktera | Source freshness HTTP/native double; cross-table source/CAS atomskost nije dokazana |
+| 08 | Nepoznat ishod | PASS UNKNOWN bez automatskog ponavljanja; korumpiran DONE odbijen | Kontrolisano razrešenje UNKNOWN je još operativni posao; nema skrivene obnove |
+| 09 | Postojeći editor i nesnimljen tekst | 8 DOM PASS; screenshot pregledan desktop/390px | HTTP/Auth/model dublovi, ne fizički telefon |
+| 10 | Stvarni dozvoljeni model i kvalitet | NOT_RUN | 0 novih troškova; lokalni SDK witness ne dokazuje kvalitet modela |
+| 11 | Celovit prijem → prvi nacrt → instrukcija → druga revizija | OPEN | Potrebna Office-scoped veza i stvarni Auth/DB integracioni dokaz |
+| 12 | Review/CI/release | IN_PROGRESS, kandidat se priprema | Nema merge/deploy/aktivacije niti zatvaranja N07/P/Gmail/beta |
+
+32 ciljana Python PASS uključuju N06 regresije. Native PG i lokalni SDK witness su razdvojeni od modelskog kvaliteta. Nema novog produkcionog DDL-a, modelskog troška ili promene prihvaćenog glasa/avatara. Detaljni ugovor: BENI_S06_CODEX.md.
+
+Dopuna: 54/54 postojećih drafting DOM provera PASS. Sačuvana istorija instrukcija podržava i replay ranijeg zahteva posle sledeće revizije; DONE se proverava prema stvarnom tekstu/otisku istorije. Profil lokalnog Bandit pregleda ima jedan LOW B110 u best-effort readback-u, nakon kojeg sledi sanitizovani neuspeh bez ponavljanja, ne zero-findings.
+
+
+### S06 CI — skener javnog fixture-a
+
+Prvi S06 target47588800796 SUCCESS. Security47588800718 FAIL samo na secret-scan: generic-api-key, beni-s06.yml:29, commit dc5566c. Vrednost je isti javni ponovljeni sintetički FIELD_ENCRYPTION_KEY kao u postojećem Test Suite fixture-u; nije privatni ključ, servisni credential ili produkciona konfiguracija. Ne dodaje se .gitleaksignore: njegov ugovor zahteva ljudski pregled. Menja se samo novi dummy na postojeći a×64 obrazac lokalnog test servera, bez promene skenera, istorije, controls ili produkcionih ključeva. Istorijski RED ostaje; sledeći HEAD i CI moraju imati zaseban stvarni ishod. Ovo nije tvrdnja da je čovek pregledao ili prihvatio nalaz.
+
+### S06 — dopuna prvog nacrta i izvornog porekla, 6. decembar
+
+Istorijski preseci iznad ostaju očuvani. Završni programski kandidat: `da6de7ba5b9010593cfb33cc573a9dcc7b8efbce`, tree `24975876f79c772f00e1bbbb107d471abb533724`. Testirani CI merge checkout `ff604b56c056fc0af6ec2b4c61debfb6fe117a67` nezavisno je preuzet i ima isti tree `24975876f79c772f00e1bbbb107d471abb533724`. Osnovica PR115 je S05 `b02c4c32c7d328aef55c7c77b5449a0ca7392f1f`; main je ponovo read-only potvrđen `ae28c6577164eb5fbfc9ae421f7a1ece7d2511a2`. Nema promene prihvaćenog avatara/Voice-a, produkcionog SQL-a, konfiguracije ili troška.
+
+| Red | Kriterijum | Izvršen dokaz i ishod | Granica |
+|---|---|---|---|
+| 01 | Izvorna putanja i jedan izvršilac | PASS: Office receipt/admit, isti IntakeWorker/red/lease, originalni N06 SQL152 publisher | Nema drugog engine-a; generički prilog nije email |
+| 02 | Prvi automatski nacrt | PASS: stvarni GoTrue login → normalna potvrda pravila i mandat/prepare → scoped worker entrypoint → pending N06 + trajna veza | Jedan unapred odobren sintetički TXT izvor; prepare je jednokratna dozvola |
+| 03 | Tačan izvor, pravilo i revizija | PASS: serverska referenca, sirovi SHA, zamrznuta instrukcija pravila; isti rule version/hash sa izmenjenim sadržajem odbijen u PG | Nema Gmail tvrdnje ili pravne ocene izvora |
+| 04 | Instrukcija istog nacrta | PASS: regularan HTTP writer prvo čuva advokatsku napomenu, instrukcija menja isti ID; revizije 1/2/3 i isti replay receipt | Lokalni HTTP model double, ne stvarni model |
+| 05 | Sačuvani diff i istorija | PASS: tačno prethodno/sadašnje stanje iz baze, HTTP diff 200; V2 prikazuje razliku 18.000 → 20.000 i čuva napomenu | N07 approval ostaje OFF; ništa nije poslato |
+| 06 | Pad posle commita, pre potvrde | PASS: nezavisna konekcija vidi N06 + link commit, radnik je nasilno ugašen, novi proces automatski dovršava isti rezultat bez novog modela | Native stvarni PG/LOGIN, source/Auth transporti u toj probi su dublovi |
+| 07 | Prava i promenjena osnova | PASS: foreign caller/read, stale lease, rule pause/instruction drift/source revision/revoke odbijeni na stvarnom DB UPDATE-u; promenjen vlasnik/tombstone daju 404 za tekst/listu/DOCX/izmenu pre sadržajnog upita | Dokazan vlasnički N06 ugovor; nema promene globalnog RBAC-a |
+| 08 | Pad pre/posle modela | PASS: pre modela bezbedan nastavak; poznat model bez sačuvanog rezultata → UNKNOWN bez slepog ponavljanja; prethodni tekst ostaje | Nema obećanja exactly-once za spoljašnji provider |
+| 09 | Postojeći V2 editor | PASS: 9 instruction DOM + 54 drafting DOM; zasebno stvarni GoTrue/API/DB Chromium 148, receipt→editor→diff→reload, viewport 1440/390, 0 dodatnih browser upisa/spoljnih zahteva; PNG pregledani | 390 px nije fizički iPhone/PWA acceptance |
+| 10 | Stvarni dozvoljeni model i stručni kvalitet | NOT_RUN | Sadašnja putanja je eksplicitni loopback laboratorijski transport; nema kvalifikovanog realnog procesora/modela ili ljudske stručne ocene |
+| 11 | Ceo autentifikovani tok | PASS, service CI 47642224053, završen 11:12:07Z: stvarni Auth/PostgreSQL/PostgREST/Storage/AES/TXT/Vindex, actual workers.office_intake; krediti nepromenjeni | Prvi lanac ima 3 lokalna model-double poziva (klasifikacija/ekstrakcija/prvi nacrt), instrukcija 1; 0 realnih/naplativih |
+| 12 | Regresije, review, CI i izdanje | BLOCKED za release: 58 ciljanih Python PASS, 252 pogođene writer/DOCX/vertical regresije PASS, 29 nasleđenih SKIPPED (nisu PASS); target 2/2, Test Suite 2/2 i Production Runtime 3/3 SUCCESS; ukupno 12/13 primenljivih CI poslova SUCCESS, 1 Security FAIL; interni code review izvršen | Security FAIL na istorijskom javnom dummy-ju traži ljudski pregled; stvarni model/target/šema/aktivacija nisu kvalifikovani; PR115 Draft / NOT_MERGED / NOT_DEPLOYED |
+
+Razvojni presek: **10 kriterijuma PASS u navedenom laboratorijskom obimu, 1 NOT_RUN, 1 BLOCKED za izdanje**. Ovo nije potpuno funkcionalno/produkcijsko zatvaranje S06. Priprema koda i nezavisne dozvoljene provere su završene; realni model, stručni prihvat i produkciona aktivacija nisu zamenjeni dublom.
+
+Ponovljive komande (iz korena):
+
+```text
+python -m pytest -q tests/test_s06_read_boundaries.py tests/test_office_reply.py tests/test_s06_instruction.py tests/test_s06_revision_route.py tests/test_draft_revision_diff.py tests/test_n06_client_reply.py tests/test_office_worker.py tests/test_office_attempt.py tests/test_intake_e2e_restart.py
+python -m pytest -q --basetemp=<owned-new-temp> tests/test_mir001_c3b_nacrt_za_sud.py tests/test_mir001_c3b_usvajanje.py tests/test_s17_n07_release_boundary.py tests/test_sprint05_expert_vertical.py tests/test_sprint06_court_notice.py tests/test_sprint14_continuation.py tests/test_three_vertical_integration.py
+python -m scripts.beni_office_lab.s06_native --runtime <owned> --evidence <owned-json>
+python -m tests.s06_reply_native --runtime <owned> --evidence <owned-directory>
+python -m scripts.beni_office_lab.service_runner
+git diff --check
+```
+
+Service runner koristi samo postojeći izolovani workflow, tačno ograničenu S06 granu i sintetičku konfiguraciju; sama komanda nije dozvola za produkcioni pristup. DOM komande iz frontend-v2-ng: `node tests/beni-s06-instruction.mjs` i `node tests/live-nacrt.mjs`. Native uloge nisu produkcioni Auth parity. Privatni dokazi ostaju u postojećem session evidence direktorijumu, ne u Git-u.
+
+RED→GREEN: tačni izvorni _tick_office metod iz 9078b67, izvršen u kontrolisanom LAB harness-u (nije ceo stari checkout), završio je intake, ali nije napravio N06 rezultat; nova veza dokazana je nezavisnim commit/kill/restartom. Ispravljen je stvarni undefined id u receipt linku na ctx.id. Novi test promene vlasnika prvobitno je dobio 200 i metadata listu; sada 404 pre čitanja naziva/teksta/quality metadata. Native ACL negativna proba odbija nepoznate default grantove. PostgreSQL16+ raniji ADMIN-only zapis članstva (SET=false,INHERIT=false) ostaje identičan; privremeni self-grant eksplicitno se uklanja. Raniji service run-ovi sa owner/preflight/browser greškama ostaju FAIL, ne PASS. Browser diff čekanje zamenjeno je konkretnim locator text assertion-om i potvrđen 200 readback; prethodni Error sam nije dokazao CSP uzrok. Prvo regresiono pokretanje imalo je 28 setup grešaka zbog nedostupnog deljenog Temp-a; ponavljanje koristi samo sopstveni novi basetemp, bez izmene assertions.
+
+Raw Git SQL: `docs/v2-execution/S06_OFFICE_REPLY_PROPOSAL.sql`, 22.237 bajta, SHA-256 `08350134be0e062a69952c58085c7224950294ccae101ebc765af98d68dbb66f`. Nenumerisani LAB predlog nije produkciona migracija. Zavisnosti 151–166 se ne ponavljaju niti prepisuju. Safe-stop zaustavlja nove prijeme, scoped worker i instrukcije; čuva rezultate/istoriju/UNKNOWN. Stari worker bez S06 guard-ova nije kompatibilan povratak za nove S06 poslove. Sopstveni native PostgreSQL/witness procesi su ugašeni; CI cleanup SUCCESS, dokazi ostaju.
+
+CI na programskom da6de7b: [S06 target](https://github.com/benny13n-creator/vindex-ai/actions/runs/47642224053) oba posla SUCCESS, uključujući 48 ciljnih Python PASS. [Test Suite](https://github.com/benny13n-creator/vindex-ai/actions/runs/47642223987) SUCCESS: Python 3.13 ima 14.828 PASS / 189 SKIPPED / 2 XFAIL; Python 3.11 ima 14.824 PASS / 193 SKIPPED / 2 XFAIL. Nijedan novi S06 čvor nije SKIPPED/XFAIL. [Production Runtime](https://github.com/benny13n-creator/vindex-ai/actions/runs/47642223964) sva 3 posla SUCCESS: build/boot/compile, 67 zasebnih OCR PASS i puni production Python 3.11 skup sa 14.940 PASS / 87 SKIPPED / 2 XFAIL. Poslednji skup završen 11:36:10Z. [Security](https://github.com/benny13n-creator/vindex-ai/actions/runs/47642223974): 5/6 SUCCESS, secret-scan FAIL samo na fingerprint-u dc5566cd89e7bb13a0fcbe901bc0d7a47514860c:.github/workflows/beni-s06.yml:generic-api-key:29. To nije potvrđena produkciona tajna; aktuelni izvor već ima drugi dummy. .gitleaksignore se ne menja bez zahtevanog ljudskog pregleda. Bandit/Semgrep SUCCESS nije zero-findings; stari nalazi i timeout-i ostaju očuvani.
+
+Preostale zavisnosti: ljudski review tačnog dummy nalaza; kvalifikovan stvarni model/procesorski opseg i stručni prihvat; S05 aktivacija i fizički iPhone; imenovani scoped hosting/operator/recovery i aktuelni schema/config approval. Nema novog plaćenog servisa, model/Voice poziva, kupovine, merge/deploy-a ili produkcione mutacije. N07, R13.4, N12, P, Gmail autonomija i beta GO se ne zatvaraju. Postojeći jedan privatni approval paket ažurira se u istoj S06 sekciji, bez paralelnog autoriteta.
+
+Dokumentaciona predaja posle programskog da6de7b menja samo ovaj registar i BENI_S06_CODEX.md. Program, SQL, testovi i workflow-i ostaju isti kao na dokazanom tree-u; automatski CI nove docs revizije vodi se posebno i ne proglašava se unapred uspešnim. Ukupni programski presek je 12/13 CI poslova SUCCESS, 1 FAIL, uz 10/12 gore navedenih kriterijuma u dokazanom LAB obimu.
+
+### Noćni razvojni presek — S05/S06, 6. decembar
+
+S05 `b02c4c32c7d328aef55c7c77b5449a0ca7392f1f`: Test Suite 47586548726, Production Runtime 47586548801, Security 47586548741 i S05 target 47586548819 su SUCCESS. Raniji RED i nasleđeni SKIP/XFAIL ostaju sačuvani. PR114 je Draft, NOT_MERGED / NOT_DEPLOYED. Fizički iPhone prijem i kvalifikovan scoped produkcioni runtime ostaju otvoreni. Nema dodatnog troška ili produkcione mutacije.
+
+S06 `9078b67e5ab6a694499fcbbadd6935f088fac713`: ciljni 47590294125 SUCCESS. Security 47590294108 FAIL zbog istog istorijskog dc5566c fixture nalaza: PR skenira ceo raspon, pa promena trenutne vrednosti ne uklanja istorijski nalaz. `.gitleaksignore` nije promenjen; izričit ljudski pregled je zatražen i još nije potvrđen. Opšti Test Suite/Runtime se prate odvojeno. Prvi automatizovani nacrt, stvarni model i celovit Office→nacrt→instrukcija ostaju OPEN. PR115 Draft nije kvalifikovan za merge.
+
+## S07 — razvoj pre aktivacije, zasebna razlika nad S06
+
+Osnovica `9078b67`, main `ae28c657`. Detaljan ugovor i ograničenja: [BENI_S07_CODEX.md](BENI_S07_CODEX.md). Flag OFF i eksplicitan sintetički canary opseg; nema novog SQL-a ili izmene ranijih migracija.
+
+| Red | Kriterijum | Ishod / izvršeni dokaz | Ograničenje |
+|---|---|---|---|
+| 01 | Osnovica i jedini writer | PASS pregled: rok_potvrda/audit, centralni rokovi gate, BA01/BA05 identitet | Ne aktivira drugi engine |
+| 02 | Početni negativni slučaj | RED na neizmenjenom S06: promena teksta posle potvrde ostavlja ACTION dozvoljen | Lokalni HTTP/DB double, ne produkcioni incident |
+| 03 | Dve obaveze istog datuma | PASS nasleđeni BA01/BA05 i 9 stvarnih PG144 regresija | Reuse ispravnog identiteta, ne nova promena |
+| 04 | Odbijena preformulacija | PASS nasleđeni identity/rejection skup; REJECTED ostaje apsorbujuće stanje | Ne izmišlja novi pravni osnov |
+| 05 | Tačna prikazana revizija | PASS 17 S07 Python slučajeva: token, tekst/hash/veza, ispravka, replay, scope | Auth/DB HTTP dublovi |
+| 06 | Trajna istorija i trenutna kvalifikacija | PASS native PG sa kanonskim audit writer-om i JSON TEXT metadata | Minimalna šema, nije GoTrue/PostgREST parity |
+| 07 | Promena između validacije i upisa | PASS: istorijska potvrda postoji, readback current=false i ACTION zabranjen | Nije atomska transakcija svih izvornih upisa |
+| 08 | Uklanjanje/opoziv/nepoznat izvor | PASS HTTP negativne probe i odvojene LOGIN/RLS uloge u native PG | Ne tvrdi globalnu izolaciju svakog legacy internog čitaoca |
+| 09 | V2 obaveze i kalendar | 7 browser PASS, 17 API PASS; stvarni desktop/390px snimci pregledani | Auth/DB/transport dublovi; nema fizičkog telefona |
+| 10 | Svi rokovi/ročišta/podsetnici i kanali | OPEN: centralni ACTION/CLIENT/EXPORT_EXTERNAL gate povezan | Potpuna matrica svih kanala i njihove granice slanja nije kvalifikovana |
+| 11 | Regresije | 302 PASS, 7 SKIP, 2 XFAIL u pogođenom skupu; native PG144 zasebno 9 PASS | Nasleđeni SKIP/XFAIL nisu novi PASS; poslednji dodatni race slučaj zasebno 17/17 |
+| 12 | Review/CI/release | IN_PROGRESS: pregledan uski diff, novi branch-gated S07 workflow | Nema merge/deploy/aktivacije ili produkcionog smoke-a |
+
+Trošak novih servisa i plaćenih poziva: 0. N07/R13.4/N12/P/beta, Gmail aktivacija i prihvaćeni glas/avatar ne menjaju status. S07 se ne proglašava završenim zbog ovog ograničenog kandidata.
+
+### Preciziranje nasleđenih granica i aktuelni CI
+
+Programski kandidat `6076e3e48e6c5e92e3d31ccb3f9c4757d8329193`, tree `ad74caaefc88ff9b685beb9f826927f8bc64d0da`, predat je kroz Draft PR116 nad S06. S07 target47591120665 SUCCESS: 303 PASS, 7 SKIP, 2 XFAIL, stvarni native PG čvor, 17 Node API i 7 browser provera zaista izvršeni. Security47591120658 SUCCESS nije tvrdnja o nula informativnih nalaza. Lokalni postojeći S01 browser sa novim režimom OFF: 3 PASS, sopstveni server ugašen. Test Suite47591120594 i Production Runtime47591120668 su još IN_PROGRESS na ovom datiranom preseku.
+
+Red04 iznad važi za dokazani BA01/BA05 identitet vezanog izvora i završno odbijanje tačnog reda. Nije univerzalan identitet svake slobodno preformulisane tvrdnje. Dva istorijska N03 XFAIL ostaju: FD2 bez autoritativnog identiteta tvrdnje i FD6 kod legacy izvora bez pouzdane dokument-veze. S07 ne pretvara modelom pretpostavljen dokument_id u dokaz stvarnog porekla. Ročišta su zaseban ručno vođen domenski objekat: postojeći ICS kod ih eksplicitno odvaja od centralnog rok gate-a. Njihov potpuni source/revision ugovor i granice svih kanala su OPEN, pa ceo S07 nije prihvaćen.
+
+Nema produkcionog safe-stop-a preko prostog vraćanja starog worker-a ili isključivanja samo novog source gate-a posle aktivacije: prvo se moraju zaustaviti relevantne izlazne radnje u kvalifikovanom runtime-u. Podaci i audit ostaju sačuvani. Ova granica nije produkciona operacija izvršena u ovom zadatku.
+
+### Nastavak bez osnivaca — stvarne izlazne granice i CI RED/GREEN
+
+Na 024ea6b su opste baterije FAIL zbog dva strukturna assertion-a: scripts/beni_office_lab/s07_native.py je kao skripta izvan tests/ pozivala potvrdu. Produkciona putanja nije dobila drugog writer-a, ali je testni harness bio na pogresnom mestu. RED je reprodukovan 2/2. Iskljucivo testni harness premesten je u tests/s07_native.py; workflow i komanda prate novu putanju. Nijedan stari assertion nije promenjen niti preskocen. Povezani skup:117 PASS. Prvi pokusaj skupa bez vlasnickog tokenizer cache env-a dao je setup errors zbog blokiranog preuzimanja javnog tokenizer fajla; identican skup uz postojeci hash-provereni cache prolazi, mrežna zabrana nije oslabljena. Native isti kanonski writer/LOGIN/RLS ugovor ponovo PASS, nezavisan commit 2026-12-06T01:49:13.730914+00:00.
+
+Nove tests/test_s07_calendar_boundary.py:3 PASS preko stvarnih HTTP ruta sa nasleđenim Auth/DB dublovima. ICS pozitivan tok, izmena izvora, ponovni izricit pregled, strani korisnik i nedostupan izvor; stvarni /notifications/refresh ima pozitivnu kontrolu i posle promene izvora ne pravi novi rok/hitan_rok red. Vec ranije zakonito napravljene notifikacije nisu proglasene novom dostavom niti su brisane radi prolaza. To nije test fizickog push-a niti potpunog sender-a. Novi cvorovi ukljuceni su u S07 CI. S06 Runtime47590294138 je u medjuvremenu SUCCESS; Security fixture nalaz ostaje otvoren. Nema produkcionog upisa, provider poziva ili troska.
+
+### S07 — aktuelna osnova ročišta, nastavak implementacije
+
+Dodat je default-OFF hearing_current/filter_hearings uz postojeći eksplicitni canary opseg. Ovo ne potvrđuje dokumentom izvedeno ročište i ne uvodi nov pravni autoritet: postojeći zapis ročišta ostaje autoritativan. Ponovno čitanje proverava istog vlasnika/predmet, tombstone, identitet, zakazano stanje i prikazane datum/vreme/sud/sudnicu/broj/napomenu/reviziju. Nepoznata provera ili zastareo snapshot prekidaju izlaz; nisu prazan kalendar. Otkazano ročište ostaje sačuvano, ali ne ulazi u novi izlaz. ICS proverava zasebnu granu bez fallback-a na potvrdu roka. Istu proveru koriste postojeće email, SMS, Viber, WhatsApp i briefing liste; selekcije sada nose potrebne stabilne reference. Ne aktivira se nijedan kanal.
+
+Dokazi:288 PASS u source/sole-writer/hearing/calendar skupu; dodatnih120 PASS u reminder/briefing regresijama i jedan test koji je u prvom lokalnom pozivu zahtevao izostavljeni javni OPENAI_API_KEY fixture, zatim1 PASS uz lažnu vrednost i već mockovan model. Posebnih13 hearing provera PASS uključuje stvarni ICS HTTP i briefing degraded status; Auth/DB su dublovi. Native PG sa dve LOGIN/RLS uloge i novom tabelom ročišta u minimalnoj testnoj šemi: PASS, nezavisan commit 2026-12-06T04:47:15.339173+00:00. Nema produkcione šeme ili provider poziva. Native JSON dobija eksplicitnu hearing proveru. Prvi briefing test je koristio pogrešno ASCII ime postojeće Unicode funkcije, zatim nije eksplicitno isključio model transport; sačuvani RED i dopunjen isključivo testni double. Spoljna mreža je ostala blokirana; naplativi poziv nije izvršen.
+
+Prethodni programski0f1cbf0 ima Test47595152837, Runtime47595152771, Security47595152773 i target47595152808 SUCCESS. To nije automatski dokaz nove programske razlike. Novi kandidat ponovo prolazi ciljni i redovni CI. S06 prvi Office→N06 nacrt, pouzdano dokument-poreklo automatski izvedenog ročišta i potpuna proba na stvarnim granicama svih sender-a ostaju otvoreni; ne zamenjuju se proverom liste. Nema merge/deploy-a, produkcionog upisa ili dodatnog troška.
+
+
+## Lokalna S06/S07 dorada za ručnu probu — 6. decembar
+
+Roditelji: S06 f45dceb9ce57152e87c401c74308134cb9ae2eb5 i S07 a8bad9223a2296c3c57ee0efa7b3106cfa304f7f. Zajednički predak9078b67. Lokalni merge7f198ebcb5b16b7c9b49d242765ef673940208fb, početni kombinovani tree25ab09b04f8ab5abd28de792fd7fa793f71788d4. Konflikt samo u ovom registru; oba istorijska odeljka očuvana. Originalni worktree-ovi su čisti i netaknuti. Nema udaljenog push-a/PR promene, produkcije ili novih troškova.
+
+| Stavka | Početni nalaz | Izmena/proba | Opažen ishod i granica |
+|---|---|---|---|
+| 1 | Kandidati nepromenjeni; S07 CI važi za staru S06 osnovicu | Read-only PR115/116 i CI; lokalni merge sa dva roditelja | PASS lokalna osnovica; stari CI nije dokaz kombinovanog tree-a |
+| 2 | Receipt link gubi staging ID; reprodukovan RED sa dve kartice i B prvim u listi | URL /nacrt/{staging_id}, postojeći otvori/API, dodatna provera istog ID-a/predmeta | PASS:13 DOM provera; A i B tačni, reload oba,0 upisa pri otvaranju. Auth/DB/model dublovi. Stari GoTrue/Storage/worker dokaz ostaje nasleđen; novo servisno izvršavanje posebno |
+| 3 | ICS | RED:10 FAIL/2 PASS; minimalni strict read/revision/completeness i poslednji gate | PASS:45 ciljnih HTTP/source/hearing provera; OFF,200/404/503, truncation i dve race granice; Auth/DB dublovi |
+| 4 | Poslednja granica predaje | RED: 3 zastarela SMTP sadržaja prošla; dodatnih 7 zdravih projekcija ročišta otkrilo nepotpun digest | PASS: 64 pozivalačke kontrole (9 pozivalaca rokova / 7 primenljivih ročišta, pozitivno / revizija / otkazivanje / nedostupnost), mixed email sa stanjem svake rezervacije, sigurno neizvršenje naspram UNKNOWN i stvarni notification refresh. Transporti i morning proizvođač su dublovi; 0 stvarnih spoljnih poziva |
+| 5 | Poreklo ročišta | RED: dva izvora spojena i promenjena osnova prihvaćena; zatim nedostupan izvor bez jasnog 503 i odsutan razlog pregleda posle parcijalnog upisa | PASS: 9 novih HTTP scenarija, 6 novih V2 DOM kontrola i native PostgreSQL / LOGIN / RLS sa stvarnim audit writer-om. Dva dokumenta istog termina imaju dva ID-a; odluka pre upisa, izgubljena potvrda readback, promena pre/posle upisa, vidljiv pregled i očuvana istorija. Nema migracije; native tabele su minimalni sintetički fixture, ne GoTrue/PostgREST parity |
+| 6 | Ručna proba | Privatni V2/API pokrenut na http://127.0.0.1:61739/__s067 | PASS automatizovano otvaranje/ulaz/A/B/beleška/instrukcija/diff/S07 promena, zatim reset revizije 1. Bennyjev lični test NOT_RUN. Auth/DB/model dublovi; novi kompletan S06 servisni tok BLOCKED bez Docker/Podman runtime-a |
+| 7 | Lokalna predaja | Lokalni kandidat i sačuvani RED/GREEN dokazi | PASS lokalna predaja uz navedene granice; CI novog tree-a NOT_RUN, bez push-a, PR promena, migracija, merge-a ili deploy-a |
+
+
+### Izvršene komande i merodavnost ove lokalne dorade
+
+Sve komande izvršene iz `beni-s05/s06-s07-local` (Node iz njegovog `frontend-v2-ng`), samo sintetički podaci. Privatni dokazi su u susednom `s06-s07-evidence`, sopstveni runtime u `s06-s07-runtime`. [Uputstvo za Bennyja i pokretanje](S06_S07_LOKALNA_PROBA.md).
+
+- `python -m pytest -q tests/test_s067_ics_delivery.py tests/test_s067_last_handoff.py tests/test_s067_channel_callers.py tests/test_s067_hearing_origin.py tests/test_s07_source_approval.py tests/test_s07_calendar_boundary.py tests/test_s07_hearing_boundary.py tests/test_s06_instruction.py tests/test_s06_read_boundaries.py tests/test_s06_revision_route.py tests/test_draft_revision_diff.py tests/test_n06_client_reply.py tests/test_office_notice_lifecycle.py tests/test_office_reply.py tests/test_office_worker.py tests/test_office_attempt.py tests/test_n3_rocista.py tests/test_rocista_kalendar.py tests/test_s04_rociste_audit.py tests/test_s1_rocista_otkazivanje.py tests/test_b10_reminder_claim.py tests/test_omega_sprint007_sms_reminder_dedup.py tests/test_omega_sprint007_project_notifications.py tests/test_case_intelligence_briefing_alerts_fix.py tests/test_p14_classE_briefing_rokovi.py tests/test_tau002_morning_briefing_context.py --basetemp=../s06-s07-runtime/final-regression` — završni ishod u dodatku ispod. `PYTHON_DOTENV_DISABLED=1`, `PYTHONUTF8=1`, postojeći javni tokenizer cache; bez instaliranja.
+- `python -m tests.s07_native --runtime ../s06-s07-runtime/native --evidence ../s06-s07-evidence/native-proof.json` — PASS: stvarni PG, dve LOGIN/RLS uloge, postojeći audit writer, nezavisna sesija vidi commit, dva dokumenta istog termina ostaju zasebni, promena izvora blokira oba uz neizmenjenu istoriju. Windows sandbox `initdb` restricted-token RED je sačuvan; ista izolovana proba van tog sandbox-a prolazi. Klaster ugašen kroz `finally`. Nije primenjen SQL iz migracija, nije produkcijska šema.
+- `node tests/beni-s06-instruction.mjs` — 13 PASS; `node tests/live-nacrt.mjs` — 54 PASS. Sačuvani početni RED navigacije i regresioni RED sa legacy non-UUID fixture-om; popravljena samo UUID direktna navigacija, nijedan assertion nije oslabljen.
+- `node tests/beni-s07-source-e2e.mjs` — 7 PASS; `node tests/live-rocista-pretraga.mjs` — 38 PASS; `node tests/beni-s067-hearing-origin.mjs` — 6 PASS. Izbor tačne source revizije ide u stvarno telo zahteva; parcijalni upis/409 osvežava listu sa razlogom pregleda, ručni obrazac ne nasleđuje poreklo. HTTP/Auth dublovi. Stvarni snimci pregledani; 390 px nije fizički telefon.
+- `python -m tests.s067_manual_browser --evidence ../s06-s07-evidence/manual-browser-final` — PASS na baš predatoj adresi, stvarni V2/API + eksplicitni Auth/DB/model dublovi. `scripts/s067_manual.ps1 stop/start/status/text/unavailable/reset` provereni. Reset posle automatskog testa ostavlja oba nacrta na reviziji 1 / 18.000 dinara. Server je namerno ostavljen, manifestovan i ograničen na loopback; nema javnog tunela. Lična proba nije izvršena umesto Bennyja.
+
+Najvažniji pokušaji obaranja: ICS na neizmenjenom zbirnom kodu daje 10 FAIL / 2 PASS u novom skupu; greška čitanja ne sme biti 404 niti delimičan fajl. Posle izmene proveravaju se i stvarni VEVENT datum/tekst i ponovna revizija posle sastavljanja. Stari snapshot roka koji je ponovo potvrđen usred izvoza ne izlazi. Email prvobitno predaje tri stara sadržaja (RED); sada mešovita poruka šalje samo zdravu stavku, a zaustavljena i predata imaju zasebno opažena stanja. Dodatna zdrava kontrola ročišta otkrila je 7 lažnih blokada zbog projekcija sa manje kolona; sada se nakon validacije projekcije beleži kanonski snapshot, a poslednja predaja ga ponovo čita. Nepoznat transport ostaje UNKNOWN, bez slepog ponavljanja. Ovo nije tvrdnja o globalnom odsustvu svakog mogućeg egress-a.
+
+Mapa programske delte: `prijem-predmeta.js`, `app.js`, `nacrt-predmeta.js` — tačan staging ID / reload / pripadnost; `kalendar.py`, `rok_source_approval.py` — kompletno čitanje, revizija, poslednja predaja i request-local provera; `email_notif.py` — selekcija i rezervacije mešovite poruke; `sms.py`, `viber.py`, `whatsapp_notif.py`, `morning_briefing.py`, `notifications.py` — postojeći stvarni pozivaoci do poslednje granice; `rocista.py`, `hearing_source_binding.py`, `audit_immutable.py`, `rocista-predmeta.js` — poreklo i odluka kroz isti writer, vidljiv izvor koji traži pregled. Ostalo su testovi, lokalni launcher i dokumentacija. Nema izmene glasovnih/avatar asseta, N07, mailbox/OAuth, billing-a ili migracionih fajlova.
+
+### Nasleđeni CI — ponovo pročitan, nije novi lokalni CI
+
+PR115 ostaje Draft na `f45dceb9ce57152e87c401c74308134cb9ae2eb5`: [S06 target 47644837558](https://github.com/benny13n-creator/vindex-ai/actions/runs/47644837558), [Test 47644837596](https://github.com/benny13n-creator/vindex-ai/actions/runs/47644837596), [Runtime 47644837605](https://github.com/benny13n-creator/vindex-ai/actions/runs/47644837605) SUCCESS. [Security 47644837606](https://github.com/benny13n-creator/vindex-ai/actions/runs/47644837606) FAIL: istorijska Gitleaks referenca iz uputstva čeka ljudsku odluku, skener nije uklonjen. PR116 Draft na `a8bad9223a2296c3c57ee0efa7b3106cfa304f7f`: [target 47610270234](https://github.com/benny13n-creator/vindex-ai/actions/runs/47610270234), [Test 47610270251](https://github.com/benny13n-creator/vindex-ai/actions/runs/47610270251), [Runtime 47610270253](https://github.com/benny13n-creator/vindex-ai/actions/runs/47610270253), [Security 47610270261](https://github.com/benny13n-creator/vindex-ai/actions/runs/47610270261) SUCCESS.
+
+Oba workflow-a ograničavaju head na tačno svoju S06 odnosno S07 granu i odgovarajuću dozvoljenu PR osnovicu. Lokalna kombinovana grana nije takav head. Novi CI je **NOT_RUN**, ne PASS niti prećutni SKIPPED. Workflow-i/udaljene grane/PR-ovi nisu menjani. Nasleđeni uspeh ne kvalifikuje novi tree.
+
+Razvojna odluka: **LOCAL_CORRECTIONS_VERIFIED_SCOPED — READY_FOR_BENNY_MANUAL_TEST**, uz navedene granice i završno izvršenje ispod. Produkciona odluka: **NOT_AUTHORIZED / NOT_DEPLOYED**. Novi kompletan Auth/Storage/worker servisni tok i CI kombinovanog kandidata nisu izvršeni. Stvarni model, stručna ocena, ciljna kancelarija/šema/konfiguracija/recovery, FD2/FD6, S05 fizički iPhone, Gmail, N07 i P ostaju zasebni. Trošak 0; spoljne poruke 0. Raniji lokalni WIP i dokazi očuvani.
+
+
+### Završni lokalni identitet i stvarni rezultat
+
+Programski commit `c046d4565c3a727a251d171fae04960f6673c131`, tree `a54167d944111e974e303240461f54300e9486fa`, iz lokalnog merge-a `7f198ebcb5b16b7c9b49d242765ef673940208fb`. Završni pogođeni skup na tom commitu: **396 PASS, 0 FAIL, 0 SKIP, 0 XFAIL**, 26 nasleđenih deprecation upozorenja, 29,15 s (`final-c046d45.txt`). Nema required skip-a ili oslabljenog assertion-a. Raniji razvojni RED i prolazi nisu brisani. Native PG ponovo PASS na istom commitu; nezavisni DB commit opažen `2026-12-06T12:37:59.389774+00:00` (`native-c046d45.json`), klaster uklonjen. Browser skupovi su 13 + 54 + 7 + 38 + 6 = **118 PASS**, plus zasebna proverena ručna adresa putem automatizovanog browser-a. Native i HTTP/DOM dokazi imaju različite eksplicitne granice.
+
+Poslednja provera bez mutacije: oba nacrta preko običnog lokalnog GET-a imaju reviziju 1 i 18.000 dinara, S07 audit_count=0 / decision=null / real_provider_calls=0. Samo sopstveni ručni server namerno ostaje živ; njegov manifest je u `s06-s07-runtime/manual/server.json`. Ostali sopstveni browser fixture-i i native procesi završeni. Nisu dirani tuđi worktree-ovi, istorijski WIP, niti deljeni Temp. Testni `node_modules` junction koristi postojeće zaključane zavisnosti, bez instalacije ili troška.
+
+Ova završna dopuna menja samo ovaj registar u odnosu na programski commit. Konačni dokumentacioni HEAD/tree i SHA-256 lokalnog patch-a zapisani su u privatnom `s06-s07-evidence/FINAL-LOCAL-IDENTITY.json`; dokumentaciona dopuna ne menja testirani program. `git diff --check` PASS. CI novog kandidata NOT_RUN; novi kompletan GoTrue/Storage/worker servisni tok BLOCKED/NOT_RUN; Bennyjev lični prihvat NOT_RUN. Produkcija NOT_AUTHORIZED / NOT_DEPLOYED.
+
+
+### Lokalna dorada posle ručne probe — dostupnost nacrta bez izvora
+
+Osnovica ove dorade je `951a73fe7acce284e1dddb0c9f61df05012f2cb1`, tree `aecd3f0d5f8c6c4a03f4b83a479f8c3dfd380b6d`. Ranija oznaka BLOCKED pri otvaranju predmeta sa nedostupnom dokument-tabelom ostaje sačuvana u privatnom `manual-execution-20261206`. Nov test nad neizmenjenim API-jem daje RED: 1 FAIL / 5 PASS. Uzrok je jedan neuspešan član zajedničkog `asyncio.gather` u get_predmet, pre dolaska do već sačuvanog nacrta.
+
+Minimalna izmena: posle postojeće provere vlasništva/delegiranog čitanja i tombstone-a, samo u eksplicitnom zaštićenom S07 canary opsegu pad čitanja dokumenata vraća `dokumenti_dostupni=false`. Ostatak ovlašćenog predmeta i zasebni postojeći staging GET ostaju dostupni; procesna projekcija je UNKNOWN/None. V2 prenosi tu oznaku, daje vidljivo upozorenje, broj dokumenata `?` i ne tvrdi da je predmet prazan. Neproveren izvor ne omogućava novu instrukciju ili izmenu nacrta; prethodni DONE/UNKNOWN tekst ostaje vidljiv uz upozorenje. Originalne provere prava nisu uklonjene. Default OFF ostaje prethodni ugovor. Nema DDL-a, produkcije ili provider poziva.
+
+`python -m pytest -q tests/test_s067_saved_draft_source_outage.py tests/test_s06_instruction.py tests/test_s06_read_boundaries.py tests/test_s06_revision_route.py tests/test_n06_client_reply.py tests/test_s07_source_approval.py tests/test_s07_calendar_boundary.py tests/test_s067_ics_delivery.py tests/test_ns005_t5_rocista_pretraga.py tests/test_beta_gate_rociste_consistency.py --basetemp=../s06-s07-runtime/outage-regression` → **83 PASS**; Auth/DB dublovi. Pozitivno ovlašćeno čitanje A/B, strani korisnik, prenos vlasništva, tombstone i nedostupan autoritet su zasebni slučajevi. `node tests/beni-s06-instruction.mjs` → **14 PASS** (uključujući UNKNOWN zajedno sa nedostupnim izvorom), `node tests/live-nacrt.mjs` → **54 PASS**. Nema novih skip/xfail niti oslabljenih assertions. Završni ponovljeni dokaz ove uske dorade je ispod ili u njenom privatnom manifestu.
+
+`python -m tests.s067_manual_browser --base http://127.0.0.1:61740 --evidence ../s06-s07-evidence/source-outage-browser --keep-state` → **PASS** stvarni V2/API sa eksplicitnim Auth/DB/model dublovima. Nakon ručnog save-a i instrukcije isti A rev3 sa 20.000 i napomenom, B rev1, zatim identičan kvar dokument-tabele: oba nacrta čitljiva i posle reload-a, sa upozorenjem/read-only/disabled instruction, bez promene sadržaja ili revizije. Dokumenti imaju poruku o nedostupnosti, ne praznom predmetu. Snimci pregledani. Novi realni Auth/Storage/worker tok nije izvršen; to nije nova kvalifikacija tih servisa.
+
+Stari proces 61739 i njegovi nacrti nisu resetovani. Novi lokalni proces 61740 namerno ostaje sa nedostupnim izvorom i sačuvanim A rev3/B rev1 za pregled. Launcher ima odvojene manifest putanje i proveru porta pre stop-a. [Dopunjeno uputstvo](S06_S07_LOKALNA_PROBA.md) daje tačnu adresu i kontrolu za vraćanje izvora bez resetovanja nacrta. Privatni RED/GREEN i PNG su u `s06-s07-evidence/source-outage-*`. Produkciona odluka se ne menja; nema push-a/CI/merge-a/deploy-a ni dodatnog troška.
+
+Završni HEAD/tree i patch SHA ove dorade: privatni `s06-s07-evidence/SOURCE-OUTAGE-FIX.json`. Ponovna ručna CUA provera iste ispravljene instance potvrđuje oba tekstualna sadržaja, read-only, vidljivu reviziju 3 / reviziju 1 i upozorenja. PNG/DOM su u `source-outage-browser-final`. Originalna instanca 61739 je nezavisno ponovo očitana bez mutacije; nacrti odgovaraju ranijem sačuvanom opažanju.
+
+
+### S06 — izdvojene lokalne ispravke za postojeći PR115, 6. decembar
+
+Osnivač je odobrio review push i relevantni CI za PR115/116, bez merge-a, deploy-a, aktivacije ili troška. S06 osnovica `f45dceb9ce57152e87c401c74308134cb9ae2eb5` ostaje očuvana. Iz lokalnog kombinovanog kandidata `2534c19d47633ab166386fe0a51eddb67b77bc5c` preneta je samo nezavisna S06 delta: receipt vodi na tačan staging ID; reload zadržava izabrani nacrt; editor proverava isti ID/predmet; nepoznat izvor onemogućava instrukciju bez skrivanja postojećeg UNKNOWN/DONE ishoda. Opšta lista ostaje dostupna. S07 source/ICS/hearing/sender/case-read promene nisu deo ovog S06 izdvajanja.
+
+DOM scenario ima dva prijema i dva nacrta A/B, B prvi, tačan A/B/reload, bez mutacije pri otvaranju, jednu eksplicitnu instrukciju i negativne kontrole. Broj kontrola je sada 14. Servisni browser test proverava direktan ID koji vrati postojeći receipt, umesto prvog dugmeta Otvori. Postojeći GoTrue/Storage/worker CI posao ostaje uključen i nije zamenjen HTTP dublom. Nasleđeni i novi CI identiteti se vode odvojeno; prethodni uspeh nije dokaz ovog HEAD-a.
+
+Lokalni kombinovani dokazi i ručno izvršavanje su sačuvani u prethodnoj privatnoj predaji. Novi S06 lokalni i CI ishodi beleže se po izvršenju. Istorijski Gitleaks nalaz `dc5566cd89e7bb13a0fcbe901bc0d7a47514860c:.github/workflows/beni-s06.yml:generic-api-key:29` i dalje čeka čoveka prema .gitleaksignore; skener i istorija nisu menjani. S06 realni model/stručni kvalitet i produkciona kvalifikacija ostaju zasebni. Default OFF i postojeće granice ostaju.
+
+
+### S07 — uključivanje lokalnih ispravki u postojeći PR116, 6. decembar
+
+Izričito odobren review push i relevantni CI, bez merge-a, deploy-a, aktivacije ili novog troška. S07 original `a8bad9223a2296c3c57ee0efa7b3106cfa304f7f` i S06 original `f45dceb9ce57152e87c401c74308134cb9ae2eb5` očuvani su u istoriji. S07 sada sadrži dopunjenu S06 zavisnost `915a5885eb9c1850c70b1d6f05730773a87f45e9` i celu proverenu lokalnu deltu iz `2534c19d47633ab166386fe0a51eddb67b77bc5c`; oba istorijska registra sačuvana. Programski fajlovi nakon spajanja jednaki su lokalnom kandidatu, pre dodatka uskog CI pokretača. Nema kopiranja starih aplikacionih fajlova preko novijih ispravki.
+
+Postojeći branch-gated S07 qualification posao sada izvršava pet novih Python datoteka, novu hearing DOM proveru i dopunjenu native PG proveru. Dodata je i izolovana V2/API proba A rev3/B rev1 za vreme dokument-source outage-a preko već postojećeg ručnog scenarija. `tests/s067_manual_run.py` poseduje samo svoj loopback proces i potvrđuje njegovo gašenje u finally. Python browser koristi postojeći zaključani requirements-browser.txt u odvojenom venv-u; ne menja produkcionu sliku ni aplikacione pakete. Nema novog workflow-a, većeg runner-a, tajne, spoljnog servisa ili cloud poziva. Public artifacts su samo sintetički PNG i agregatni JSON, bez access logova ili konfiguracionih dump-ova. Test nije GoTrue/Storage dokaz; stvarni servisni tok ostaje u S06 poslu.
+
+Finalni lokalni/CI ishodi se upisuju po stvarnom izvršenju i vezuju za HEAD/tree. Nasleđeni SUCCESS i privatne lokalne probe nisu unapred novi CI PASS. Istorijski Gitleaks ljudski pregled, odobreni stvarni model i stručni kvalitet, ciljna šema/konfiguracija/recovery i produkcioni prihvat ostaju otvoreni. Default OFF, N07, Gmail, P i S05 fizički telefon ne menjaju status.
+
+
+### S07 — regresije otkrivene novim punim CI-jem i uska korekcija
+
+Prvi review kandidat `1f6f46758b50ef6d740cb42e1eba1712dda76d9b`, tree `1ee88a5ca8767a3f41157c4d6158ce1d1b8da07b`, stvarno je izvršio [S07 target 47661121515](https://github.com/benny13n-creator/vindex-ai/actions/runs/47661121515): 673 PASS, 7 nasleđenih SKIP, 2 nasleđena XFAIL; nove Python, hearing DOM, native PG i izolovane A/B source-outage browser probe nisu preskočene. Security 47661121489 SUCCESS sa postojećim nalazima; nije zero-findings. Međutim [Test Suite 47661121532](https://github.com/benny13n-creator/vindex-ai/actions/runs/47661121532) otkrio je 6 FAIL u obe Python verzije. Prvi Python 3.11 ishod je 14.953 PASS, 189 SKIP, 2 XFAIL i 6 FAIL. Taj RED je sačuvan; uspešan target nije konačna kvalifikacija kandidata.
+
+Lokalna reprodukcija neizmenjenog kandidata: `python -m pytest -q tests/test_bu001_briefing_schema_contract.py tests/test_lambda008_certification.py` → 6 FAIL / 37 PASS. Uzroci su traženje kolone `updated_at` i kada je kvalifikacija izvora OFF (prethodni verifikovani schema ugovor je nema), te proširenje potpisa postojećeg email helper-a koje nije bilo potrebno za poslednju proveru. Sada OFF zadržava prethodnu projekciju; ON uključuje kanonsku reviziju. Helper vraća postojeći potpis, a proverava sve izvore svoje request-local scope pre SMTP predaje. Svaki paralelni cron korisnik već ima sopstvenu delivery_scope; zaštita nije uklonjena. Nijedan nasleđeni assertion ni schema fixture nije oslabljen.
+
+Nova deterministička konkurentna kontrola dovodi oba korisnika do barijere posle pripreme, menja samo A izvor na poslednjoj granici i potvrđuje 0 lokalnih SMTP predaja za A / 1 za zdrav B; request-local dokazi ostaju odvojeni. Auth/DB/SMTP dublovi; stvarnih spoljnih poziva 0. Početni testni setup RED zbog nepostojeće fixture promenljive je sačuvan i ispravljen u testu, bez aplikacionog zaobilaženja.
+
+`python -m pytest -q tests/test_bu001_briefing_schema_contract.py tests/test_lambda008_certification.py tests/test_s067_channel_callers.py tests/test_s07_hearing_boundary.py tests/test_s067_last_handoff.py tests/test_p14_classE_briefing_rokovi.py tests/test_tau002_morning_briefing_context.py --basetemp=../s06-s07-runtime/pr116-briefing-green2` → **144 PASS, 0 FAIL, 0 SKIP, 0 XFAIL**, 20 upozorenja, 11,66 s. Privatni RED/GREEN su `pr116-briefing-red.txt` / `pr116-briefing-green2.txt`. Dva neizmenjena regresiona fajla dodata su u isti S07 target workflow. `git diff --check` prolazi. Ova uska programska delta zahteva novi CI; stari SUCCESS se ne prenosi. Finalni HEAD/tree i rezultati vode se u istom PR116 i privatnom review manifestu bez docs-only ponavljanja CI-ja. Nema merge-a, deploy-a, aktivacije, šeme ili troška.

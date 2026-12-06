@@ -41,6 +41,8 @@ def _norm_vreme(v: Optional[str]) -> Optional[str]:
 
 
 class RocisteReq(BaseModel):
+    predlog_kljuc: Optional[str] = Field(None,pattern=r'^[0-9a-f]{64}$')
+    predlog_ref: Optional[str] = Field(None,pattern=r'^[0-9a-f]{64}$')
     predmet_id:         str           = Field(..., min_length=1, max_length=64)
     sud:                str           = Field(..., min_length=1, max_length=300)
     datum:              str           = Field(..., min_length=10, max_length=10)
@@ -137,6 +139,14 @@ def _hitni_podsetnici(uid: str) -> None:
         logger.error("[PODSETNIK] hitna provera nije pokrenuta uid=%.8s: %s", uid, type(exc).__name__)
 
 
+async def _origin_read(fn,*args):
+    """Read-only source/decision uncertainty must not look like an empty result."""
+    try:return await asyncio.to_thread(fn,*args)
+    except HTTPException:raise
+    except Exception:
+        raise HTTPException(503,'Poreklo ili revizija izvora trenutno nisu dostupni. Proverite sačuvano stanje pre novog pokušaja.') from None
+
+
 @router.post("/api/rocista")
 @limiter.limit("30/minute")
 async def kreiraj_rociste(
@@ -169,6 +179,16 @@ async def kreiraj_rociste(
         "napomena":            (body.napomena or "").strip() or None,
         "status":              "zakazano",
     }
+    selected=None
+    if body.predlog_kljuc is not None or body.predlog_ref is not None:
+        from shared.rok_source_approval import matters
+        from shared.hearing_source_binding import resolve
+        from routers.email_notif import _danas_beograd
+        if body.predmet_id not in matters():raise HTTPException(409,'Zaštićeno poreklo nije uključeno za ovaj predmet.')
+        selected=await _origin_read(resolve,supa,uid,body.predmet_id,body.predlog_kljuc,body.predlog_ref,_danas_beograd())
+        if any(str(payload.get(k) or '')!=str(v or '') for k,v in selected['_binding']['event'].items()):
+            raise HTTPException(409,'Podaci se razlikuju od pregledanog predloga. Ponovo proverite izvor.')
+        payload['id']=selected['target_id']
 
     # Program Phoenix, Mission 005 (LIVINGSYS-DEBT-043): this endpoint had zero idempotency
     # protection -- a client retry (perceived timeout, double-submit) created a 2nd physical
@@ -181,6 +201,8 @@ async def kreiraj_rociste(
     # exact same court/date/time for the same case is not a realistic scenario this window
     # would ever wrongly collapse).
     _dup_r = await asyncio.to_thread(
+        lambda:supa.table('rocista').select('*').eq('id',payload['id']).eq('user_id',uid).execute()
+    ) if selected else await asyncio.to_thread(
         lambda: supa.table("rocista").select("*")
             .eq("predmet_id", body.predmet_id).eq("user_id", uid)
             .eq("sud", payload["sud"]).eq("datum", payload["datum"])
@@ -191,17 +213,37 @@ async def kreiraj_rociste(
         (r for r in (_dup_r.data or []) if (r.get("vreme") or None) == payload["vreme"]), None
     )
     if _existing:
+        if selected:
+            from shared.hearing_source_binding import decisions
+            prior=await _origin_read(decisions,supa,uid,payload['id'])
+            if not prior or any(x!=selected['_binding'] for x in prior):raise HTTPException(409,'Poreklo postojećeg upisa nije potvrđeno.')
         logger.info("[ROCISTE] duplikat zahtev preskočen uid=%.8s predmet=%s datum=%s", uid, body.predmet_id, body.datum)
         _existing["vreme"] = _norm_vreme(_existing.get("vreme"))
         return {"rociste": _existing, "ok": True}
 
-    r = await asyncio.to_thread(
-        lambda: supa.table("rocista").insert(payload).execute()
-    )
+    if selected:
+        from shared.hearing_source_binding import decisions,binding_current,ACTION
+        from shared.audit_immutable import log_action
+        prior=await _origin_read(decisions,supa,uid,payload['id'])
+        if prior and any(x!=selected['_binding'] for x in prior):raise HTTPException(409,'Odluka ne odgovara ovoj reviziji.')
+        if not prior:
+            intent=await log_action(ACTION,user_id=uid,resource_type='rociste',resource_id=payload['id'],
+                metadata={'hearing_source_binding_v1':selected['_binding'],'state':'HUMAN_APPROVED_PROPOSAL'})
+            if not intent:raise HTTPException(503,'Odluka nije sačuvana; ročište nije upisano.')
+        if not await _origin_read(binding_current,supa,uid,body.predmet_id,selected['_binding']):
+            raise HTTPException(409,'Izvor se promenio posle odluke; potreban je nov pregled.')
+    try:
+        r = await asyncio.to_thread(lambda: supa.table("rocista").insert(payload).execute())
+    except Exception:
+        if not selected:raise
+        r=await asyncio.to_thread(lambda:supa.table('rocista').select('*').eq('id',payload['id']).eq('user_id',uid).execute())
+        if not r.data:raise HTTPException(503,'Ishod upisa nije potvrđen; prvo proverite sačuvano stanje.') from None
     if not r.data:
         raise HTTPException(status_code=500, detail="Greška pri kreiranju ročišta")
 
     row = r.data[0]
+    if selected and not await _origin_read(binding_current,supa,uid,body.predmet_id,selected['_binding']):
+        raise HTTPException(409,'Sačuvan upis zahteva nov pregled izvora; izlazi su zaustavljeni.')
     row["vreme"] = _norm_vreme(row.get("vreme"))
     logger.info("[ROCISTE] kreirano uid=%.8s predmet=%s datum=%s", uid, body.predmet_id, body.datum)
 
@@ -278,6 +320,13 @@ async def lista_rocista(
     rows = r.data or []
     for row in rows:
         row["vreme"] = _norm_vreme(row.get("vreme"))
+        from shared.rok_source_approval import matters
+        if row.get('predmet_id') in matters():
+            from shared.hearing_source_binding import decisions,current
+            try:
+                if await asyncio.to_thread(decisions,supa,uid,str(row['id'])):
+                    row['source_review']='CURRENT' if await asyncio.to_thread(current,supa,uid,row) else 'REVIEW_REQUIRED'
+            except Exception:row['source_review']='UNKNOWN'
     return {"rocista": rows, "ukupno": len(rows), "limit": limit, "offset": offset}
 
 
@@ -658,9 +707,9 @@ async def predlozi_rocista(
     await _predmet_pozivaoca(supa, predmet_id, uid)
     try:
         dok_r, roc_r = await asyncio.gather(
-            asyncio.to_thread(lambda: supa.table("predmet_dokumenti").select("id, naziv_fajla, tekst_sadrzaj")
+            asyncio.to_thread(lambda: supa.table("predmet_dokumenti").select("*")
                               .eq("predmet_id", predmet_id).eq("user_id", uid).limit(500).execute()),
-            asyncio.to_thread(lambda: supa.table("rocista").select("datum, vreme")
+            asyncio.to_thread(lambda: supa.table("rocista").select("id, datum, vreme")
                               .eq("predmet_id", predmet_id).eq("user_id", uid).execute()),
         )
     except Exception as exc:
@@ -668,6 +717,16 @@ async def predlozi_rocista(
         raise HTTPException(status_code=503, detail="Predlozi ročišta nisu učitani. Ovo nije prazan spisak.")
 
     danas = _danas_beograd()
+    from shared.rok_source_approval import matters,SourceUnconfirmed
+    if predmet_id in matters():
+        from shared.hearing_source_binding import proposals
+        try:
+            candidates=proposals(uid,predmet_id,dok_r.data or [],danas)
+            rejected=supa.table('audit_immutable').select('resource_id').eq('user_id',uid).eq('action',_AKCIJA_PREDLOG_ODBACEN).eq('resource_type',_RESURS_PREDLOG).execute().data or []
+            rejected={x['resource_id'] for x in rejected};existing={str(x.get('id')) for x in roc_r.data or []}
+            items=[{k:v for k,v in p.items() if k not in ('_binding','target_id')} for p in candidates if p['target_id'] not in existing and predmet_id+'|'+p['kljuc'] not in rejected]
+            return {'predlozi':items,'dokumenata_bez_teksta':sum(not (d.get('tekst_sadrzaj') or '').strip() for d in dok_r.data or []),'proslih':0}
+        except Exception:raise HTTPException(503,'Tačno poreklo i revizija predloga nisu potvrđeni.') from None
     postojeca = [(str(r.get("datum") or "")[:10], _norm_vreme(r.get("vreme"))) for r in (roc_r.data or [])]
     predlozi: dict = {}
     bez_teksta = proslih = 0
@@ -723,7 +782,7 @@ async def predlozi_rocista(
 
 class OdbaciPredlogReq(BaseModel):
     predmet_id: str = Field(..., min_length=1, max_length=64)
-    kljuc:      str = Field(..., min_length=11, max_length=16)
+    kljuc:      str = Field(..., min_length=11, max_length=64)
 
 
 @router.post("/api/rocista/predlozi/odbaci")
@@ -733,7 +792,10 @@ async def odbaci_predlog_rocista(
     request: Request,
     user: dict = Depends(get_current_user),
 ):
-    if not _KLJUC_PREDLOGA.match(body.kljuc):
+    from shared.rok_source_approval import matters
+    import re
+    bound=body.predmet_id in matters() and re.fullmatch('[0-9a-f]{64}',body.kljuc)
+    if not bound and not _KLJUC_PREDLOGA.match(body.kljuc):
         raise HTTPException(status_code=422, detail="Neispravan predlog.")
     uid  = user["user_id"]
     supa = _get_supa()

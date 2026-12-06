@@ -472,6 +472,8 @@
     if(bn)return {pogled:"officeNotice",id:bn[1]?null:bn[2],matter:bn[1]?bn[2]:null};
     var mp = /^#\/pripremljeno\/([0-9a-fA-F-]{36})\/?$/.exec(location.hash);
     if (mp) return { pogled: "pripremljeno", id: mp[1] };
+    var directDraft=/^#\/predmeti\/([^\/?#]+)\/nacrt\/([0-9a-fA-F-]{36})\/?$/.exec(location.hash);
+    if(directDraft){try{return {id:decodeURIComponent(directDraft[1]),odeljak:'nacrt',staging_id:directDraft[2]};}catch(e){return null;}}
     var m = /^#\/predmeti\/([^\/?#]*)(\/dokumenti|\/rad|\/pitanje|\/nacrt|\/naplata|\/prijem|\/analiza)?\/?$/.exec(location.hash);
     if (!m) return null;
     var id;
@@ -535,6 +537,7 @@
 
   function ocistiPredmet() {
     detaljPodaci = null;
+    if ($("predmet-izvori-upozorenje")) $("predmet-izvori-upozorenje").remove();
     if ($("iz-poruka")) izvestajPoruka(null);
     $("predmet-naslov").textContent = "";
     $("predmet-ref").replaceChildren();
@@ -590,6 +593,9 @@
     /* NS006: „Izvor" iz Analize otvara Dokumente sa izabranim dokumentom (isti predmet, već učitan). */
     if (o === "dokumenti" && cekaDokument) { var _dok = cekaDokument; cekaDokument = null; izaberiDokument(_dok); }
     if (o === "nacrt" && nacrtPredmeta) nacrtPredmeta.aktiviraj();
+    if(o==='nacrt'&&ruta.staging_id&&!ruta.stagingOpened&&nacrtPredmeta&&detaljPodaci.predmet.id===ruta.id){
+      ruta.stagingOpened=true;nacrtPredmeta.beniOtvori(ruta.id,ruta.staging_id);
+    }
     if (o === "pitanje" && agentiPredmeta) agentiPredmeta.aktiviraj();
     if (o === "naplata" && naplataPredmeta) naplataPredmeta.aktiviraj();
     ["pregled", "analiza", "rad", "pitanje", "nacrt", "naplata", "dokumenti", "prijem"].forEach(function (x) {
@@ -620,6 +626,11 @@
     ocistiPredmet();
     detaljPodaci = { predmet: v.predmet, dokumenti: v.dokumenti };
     var p = v.predmet;
+    if (v.dokumentiDostupni === false) {
+      var warning = el("p", "notice", "Dokumenti i aktuelnost izvora trenutno nisu dostupni. Sačuvani nacrti ostaju dostupni za pregled. Ovo nije potvrda da predmet nema dokumenata.");
+      warning.id = "predmet-izvori-upozorenje"; warning.setAttribute("role", "status");
+      $("predmet-ref").after(warning);
+    }
     $("predmet-naslov").textContent = p.naziv || "Predmet bez naziva";
     var ref = $("predmet-ref");
     if (p.broj) ref.append(el("span", "ref__no", p.broj));
@@ -647,7 +658,7 @@
     $("predmet-klijenti-prazno").hidden = v.klijenti.length !== 0;
     $("predmet-klijenti-blok").hidden = false;
     if (klijentiPredmeta) klijentiPredmeta.postavi(v.predmet);
-    $("dok-broj").textContent = String(v.dokumenti.length);
+    $("dok-broj").textContent = v.dokumentiDostupni === false ? "?" : String(v.dokumenti.length);
     var lista = $("dok-lista");
     v.dokumenti.forEach(function (d) {
       var li = el("li");
@@ -658,6 +669,8 @@
       if (meta) b.append(el("span", "docs__meta", meta));
       li.append(b); lista.append(li);
     });
+    $("dok-prazno").querySelector("h2").textContent = v.dokumentiDostupni === false ? "Dokumenti trenutno nisu dostupni" : "Predmet nema dokumenata";
+    $("dok-prazno").querySelector("p").textContent = v.dokumentiDostupni === false ? "Lista nije učitana. Sačuvane nacrte možete pregledati u odeljku Nacrt podneska." : "Dokumenti dodati u predmet pojaviće se ovde.";
     $("dok-prazno").hidden = v.dokumenti.length !== 0;
     $("predmet-odeljci").hidden = false;
     if (radPredmeta) radPredmeta.postavi(v);
