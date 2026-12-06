@@ -14,13 +14,14 @@ from psycopg.types.json import Jsonb
 from scripts.beni_office_lab.cluster import cluster
 
 class Query:
-    def __init__(self,client,table):self.client=client;self.table=table;self.conditions=[];self.values=None;self.single=False;self.fields='*'
+    def __init__(self,client,table):self.client=client;self.table=table;self.conditions=[];self.values=None;self.single=False;self.fields='*';self.sort=None
     def select(self,fields):self.fields=fields;return self
     def eq(self,key,value):self.conditions.append((key,'=',value));return self
     def is_(self,key,value):
         assert value=='null';self.conditions.append((key,'IS NULL',None));return self
     def maybe_single(self):self.single=True;return self
     def limit(self,n):return self
+    def order(self,key,desc=False):self.sort=(key,desc);return self
     def update(self,values):self.values=values;return self
     def execute(self):
         clauses=[];params=[]
@@ -38,6 +39,8 @@ class Query:
         else:
             fields=sql.SQL('*') if self.fields=='*' else sql.SQL(',').join(sql.Identifier(k) for k in self.fields.split(','))
             statement=sql.SQL('SELECT {} FROM {} WHERE {}').format(fields,sql.Identifier(self.table),where)
+            if self.sort:
+                statement+=sql.SQL(' ORDER BY {} {}').format(sql.Identifier(self.sort[0]),sql.SQL('DESC' if self.sort[1] else 'ASC'))
         if self.values and self.client.barrier and ((self.values.get('quality_detail') or {}).get('draft_instruction') or {}).get('state')=='IN_FLIGHT':self.client.barrier.wait(5)
         cursor=self.client.conn.execute(statement,params);names=[d.name for d in cursor.description];rows=[dict(zip(names,row)) for row in cursor.fetchall()]
         return SimpleNamespace(data=(rows[0] if rows else None) if self.single else rows)
@@ -92,8 +95,8 @@ def qualify(runtime):
     with cluster(runtime) as (operator,config,_):
         operator.execute(sql.SQL('CREATE ROLE s06_actor_a LOGIN PASSWORD {}').format(sql.Literal(config['password'])))
         operator.execute(sql.SQL('CREATE ROLE s06_actor_b LOGIN PASSWORD {}').format(sql.Literal(config['password'])))
-        operator.execute('CREATE TABLE predmeti(id text primary key,user_id text); CREATE TABLE staging_memory(id text primary key,user_id text,predmet_id text,tip text,status text,tekst text,quality_detail jsonb,confidence_score numeric)')
-        operator.execute("INSERT INTO predmeti VALUES('matter','s06_actor_a')")
+        operator.execute('CREATE TABLE predmeti(id text primary key,user_id text,brisanje_zapoceto timestamptz); CREATE TABLE staging_memory(id text primary key,user_id text,predmet_id text,tip text,status text,tekst text,quality_detail jsonb,confidence_score numeric)')
+        operator.execute("INSERT INTO predmeti(id,user_id) VALUES('matter','s06_actor_a')")
         for table in ('predmeti','staging_memory'):
             operator.execute(sql.SQL('ALTER TABLE {} ENABLE ROW LEVEL SECURITY; ALTER TABLE {} FORCE ROW LEVEL SECURITY').format(sql.Identifier(table),sql.Identifier(table)))
             operator.execute(sql.SQL('CREATE POLICY own ON {} USING(user_id=current_user) WITH CHECK(user_id=current_user)').format(sql.Identifier(table)))

@@ -87,7 +87,11 @@ def qualify(c,db,row,sid,foreign_actor):
             for mode in ('owner','tombstone'):
                 if mode=='owner':c.execute('UPDATE predmeti SET user_id=%s WHERE id=%s',(foreign_actor,row['matter_id']))
                 else:c.execute('UPDATE predmeti SET brisanje_zapoceto=clock_timestamp() WHERE id=%s',(row['matter_id'],))
-                try:assert http.get('/api/staging/'+sid,headers=headers).status_code==404
+                try:
+                    assert http.get('/api/staging/'+sid,headers=headers).status_code==404
+                    assert http.get('/api/staging/predmet/'+row['matter_id'],headers=headers).status_code==404
+                    assert http.post('/api/staging/'+sid+'/docx',headers=headers).status_code==404
+                    assert http.patch('/api/staging/'+sid+'/tekst',headers=headers,json={'tekst':'Forbidden edit','rev':3,'sha256':saved['sha256']}).status_code==404
                 finally:
                     c.execute('UPDATE predmeti SET user_id=%s,brisanje_zapoceto=NULL WHERE id=%s',(row['actor_id'],row['matter_id']))
-            return {**proof,'pause_at_model_boundary':'DENIED_BEFORE_TRANSPORT','current_case_owner_or_tombstone':'404_BEFORE_TEXT'}
+            return {**proof,'pause_at_model_boundary':'DENIED_BEFORE_TRANSPORT','current_case_owner_or_tombstone':'404_BEFORE_TEXT_LIST_DOCX_EDIT'}
