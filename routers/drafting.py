@@ -1618,6 +1618,12 @@ async def staging_jedan(staging_id: str, request: Request, user: dict = Depends(
         from shared.expert_review import fresh
         meta=qd.get("expert_review") or {}
         red.update(rev=meta.get("rev"),sha256=meta.get("sha256"),expert_review={**meta,"stanje_izvora":"AKTUELNI_SNAPSHOT" if await fresh(supa,user['user_id'],red['predmet_id'],meta) else "PROMENJEN_ILI_NEDOSTUPAN"})
+    from shared.draft_instruction import allowed as instruction_allowed
+    red['instruction_available']=instruction_allowed(staging_id)
+    red['revision_diff_available']=os.environ.get('VINDEX_BENI_DRAFT_REVISIONS_ENABLED')=='1'
+    instruction=qd.get('draft_instruction')
+    if isinstance(instruction,dict):
+        red['instruction']={k:instruction.get(k) for k in ('id','state','base_rev','target_rev','target_sha256','instruction')}
     red["izmenio_advokat"] = bool(qd.get("izmenio_advokat"))
     if red.get('rev'):
         from shared.draft_revisions import history
@@ -1665,6 +1671,43 @@ async def staging_jedan(staging_id: str, request: Request, user: dict = Depends(
             red["client_reply"] = {"stanje_izvora": "NEPOZNATO"}
         red["client_reply"].update(_client_reply_approval_capability())
     return red
+
+
+@router.get("/api/staging/{staging_id}/revisions/diff")
+@limiter.limit("30/minute")
+async def staging_revision_diff(staging_id: str, base_rev: int, target_rev: int, request: Request,
+                                user: dict = Depends(get_current_user)):
+    """Read-only exact stored revisions, under current owner and matter access."""
+    if os.environ.get("VINDEX_BENI_DRAFT_REVISIONS_ENABLED") != "1":
+        raise HTTPException(404, "Poređenje revizija nije uključeno.")
+    supa = _get_supa()
+    row = await asyncio.to_thread(lambda: supa.table("staging_memory").select("id,predmet_id")
+        .eq("id", staging_id).eq("user_id", user["user_id"]).maybe_single().execute())
+    if not row.data or not row.data.get("predmet_id"):
+        raise HTTPException(404, "Nacrt nije pronađen.")
+    from routers.multi_agent import _zahtevaj_predmet
+    await _zahtevaj_predmet(supa, user["user_id"], str(row.data["predmet_id"]))
+    saved = await staging_jedan(staging_id, request, user)
+    from shared.draft_revisions import compare
+    try: difference = compare(saved.get("revisions"), base_rev, target_rev)
+    except ValueError:
+        raise HTTPException(409, "Sačuvane revizije nisu pouzdano potvrđene.") from None
+    return JSONResponse(difference, headers={"Cache-Control":"no-store", "Referrer-Policy":"no-referrer"})
+
+
+from shared.draft_instruction import InstructionRequest as DraftInstructionRequest
+
+@router.post("/api/staging/{staging_id}/instruction")
+@limiter.limit("5/minute")
+async def staging_instruction(staging_id: str, body: DraftInstructionRequest, request: Request,
+                              user: dict = Depends(get_current_user)):
+    if os.environ.get("VINDEX_BENI_DRAFT_INSTRUCTIONS_ENABLED") != "1":
+        raise HTTPException(404, "Instrukcijska izmena nije uključena.")
+    from shared.draft_instruction import allowed, execute
+    if not allowed(staging_id):
+        raise HTTPException(404, "Nacrt nije u kvalifikovanom sintetičkom opsegu.")
+    result=await execute(staging_id,body,request,user,_get_supa())
+    return JSONResponse(result,headers={"Cache-Control":"no-store","Referrer-Policy":"no-referrer"})
 
 
 @router.patch("/api/staging/{staging_id}/tekst")
@@ -1719,6 +1762,8 @@ async def staging_sacuvaj_tekst(staging_id: str, req: StagingTekstReq, request: 
                   "n06_text_sha256": novo, "izmenio_advokat": True, "izmenjeno_at": now_iso()}
         from shared.draft_revisions import history
         detalj['revision_history']=history(qd_stari,red.get('tekst') or '',stari_rev,stari_sha)
+        from shared.draft_instruction import publication_detail
+        detalj=publication_detail(detalj,qd_stari,req.tekst)
         upd = await asyncio.to_thread(
             lambda: supa.table("staging_memory")
                 .update({"tekst": req.tekst, "confidence_score": kvalitet["confidence_score"], "quality_detail": detalj})

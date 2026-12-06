@@ -706,3 +706,27 @@ Obnovljeno lokalno: **99 Python PASS, 14 native delivery PASS, 12 DOM PASS**, ne
 ### S05/S06 redosled — izričita odluka osnivača, 6. decembar
 
 Osnivač je dozvolio razvoj i izolovane testove S06/S07 pre aktivacije S05, uz zabranu dodatnih troškova. Ovo menja razvojni redosled, ne pretvara fizički telefon ili aktivni deploy u PASS. S05 ciljni CI47584950096 i Security47584950071 su SUCCESS na 1bd2109; stvarni Auth/PG/Storage/V2 snimci su preuzeti, SHA256 artefakta potvrđen i pregledani. Puna baterija47584950039: oba Python posla FAIL zbog jednog novog testa čiji log capture nije izolovan od legacy logging.disable(CRITICAL); 3.13 je imao 14.783 PASS, 189 SKIP, 2 XFAIL i 1 FAIL. Deterministički isti disable reproduktor sačuvan RED; caplog.set_level popravlja samo testnu izolaciju, identičan reproduktor 1 PASS. Nijedan assertion nije uklonjen. Konačni CI posle te korekcije mora se posebno potvrditi. Produkcija nije menjana, scoped runtime i fizički prijem ostaju otvoreni. S06 nastavlja razvoj na ovoj zavisnosti bez produkcionih ili modelskih poziva.
+
+
+## S06 — razvoj pre aktivacije S05, izričito odobren 6. decembra
+
+Osnovica S05 b02c4c3/main ae28c657. Jedini novi writer ostaje postojeći N06 staging writer; nema aktivacije NS007 ili drugog engine-a. Statusi ispod su prvi razvojni presek, ne završni PASS sprinta.
+
+| Red | Kriterijum | Ishod i stvarni dokaz | Ograničenje |
+|---|---|---|---|
+| 01 | Osnovica i autoriteti | PASS pregled; Office SQL164/intake naspram N06 writer/preparation_rules/continuation mapirani | Staging nije Office intake dokument |
+| 02 | Prvi automatizovani odgovor iz odobrenog prijema | OPEN | Postojeći Office tok još nije povezan sa prvim N06 nacrtom; nema ručnog mosta predstavljenog kao uspeh |
+| 03 | Tačna osnova i sačuvani diff | PASS lokalni Python/HTTP, 7 integrity slučajeva | Auth/DB HTTP fixture su dublovi |
+| 04 | Instrukcija sa trajnim identitetom | PASS HTTP protokol i stvarni PG CAS | Minimalni PG fixture, ne GoTrue/PostgREST parity |
+| 05 | Jedna objavljena revizija i istorija | PASS stvarni writer/PG, dve konekcije/jedan pobednik | Jedna postojeća N06 porodica; nije C/E/K celo proširenje |
+| 06 | Izgubljen odgovor posle commita | PASS nezavisna konekcija vidi tekst+DONE, readback bez nove generacije | Kontrolisani transportni prekid, ne OS kill tvrdnja |
+| 07 | Prava, izvori, promena osnove | PASS negativni protokolarni slučajevi, RLS odbija stranog aktera | Source freshness HTTP/native double; cross-table source/CAS atomskost nije dokazana |
+| 08 | Nepoznat ishod | PASS UNKNOWN bez automatskog ponavljanja; korumpiran DONE odbijen | Kontrolisano razrešenje UNKNOWN je još operativni posao; nema skrivene obnove |
+| 09 | Postojeći editor i nesnimljen tekst | 8 DOM PASS; screenshot pregledan desktop/390px | HTTP/Auth/model dublovi, ne fizički telefon |
+| 10 | Stvarni dozvoljeni model i kvalitet | NOT_RUN | 0 novih troškova; lokalni SDK witness ne dokazuje kvalitet modela |
+| 11 | Celovit prijem → prvi nacrt → instrukcija → druga revizija | OPEN | Potrebna Office-scoped veza i stvarni Auth/DB integracioni dokaz |
+| 12 | Review/CI/release | IN_PROGRESS, kandidat se priprema | Nema merge/deploy/aktivacije niti zatvaranja N07/P/Gmail/beta |
+
+32 ciljana Python PASS uključuju N06 regresije. Native PG i lokalni SDK witness su razdvojeni od modelskog kvaliteta. Nema novog produkcionog DDL-a, modelskog troška ili promene prihvaćenog glasa/avatara. Detaljni ugovor: BENI_S06_CODEX.md.
+
+Dopuna: 54/54 postojećih drafting DOM provera PASS. Sačuvana istorija instrukcija podržava i replay ranijeg zahteva posle sledeće revizije; DONE se proverava prema stvarnom tekstu/otisku istorije. Profil lokalnog Bandit pregleda ima jedan LOW B110 u best-effort readback-u, nakon kojeg sledi sanitizovani neuspeh bez ponavljanja, ne zero-findings.
