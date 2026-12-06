@@ -28,6 +28,7 @@
     var d = root.document, $ = function (id) { return d.getElementById(id); };
     var sesija = o.sesija, api = o.api;
     var trenutni = null, genListe = 0, genUpisa = 0, genPredloga = 0, kListe = null, kUpisa = null, salje = false, ucitano = false, menja = false;
+    var predlogOrigin=null;
 
     function el(tag, cls, t) { var e = d.createElement(tag); if (cls) e.className = cls; if (t != null) e.textContent = t; return e; }
     function poruka(stanje, t) { var n = $("roc-poruka"); if (!stanje) { n.hidden = true; n.textContent = ""; delete n.dataset.stanje; return; } n.hidden = false; n.dataset.stanje = stanje; n.textContent = t; }
@@ -49,6 +50,7 @@
     }
 
     function otvoriFormu(polja) {
+      predlogOrigin=null;
       $("roc-forma").reset();
       Object.keys(polja || {}).forEach(function (k) { if (polja[k]) $(k).value = polja[k]; });
       $("roc-forma").hidden = false; $("roc-otvori").hidden = true;
@@ -95,6 +97,11 @@
       var meta = [tekst(x.sudnica) ? "sudnica " + tekst(x.sudnica) : "", tekst(x.broj_predmeta_suda), STATUS[st] || st].filter(Boolean).join(" · ");
       if (meta) li.append(el("span", "hearing__meta", meta));
       if (tekst(x.napomena)) li.append(el("span", "hearing__note", tekst(x.napomena)));
+      if (x.source_review === "REVIEW_REQUIRED" || x.source_review === "UNKNOWN") {
+        li.append(el("span", "hearing__note", x.source_review === "UNKNOWN"
+          ? "Izvor trenutno nije dostupan. Izlazne radnje su zaustavljene."
+          : "Izvor ili podaci su promenjeni. Potreban je nov pregled; izlazne radnje su zaustavljene."));
+      }
       if (typeof x.id === "string" || typeof x.id === "number") {
         var akcije = el("span", "hearing__meta review__actions");
         (st === "zakazano" ? AKCIJE : [["zakazano", "Vrati na zakazano"]]).forEach(function (a) {
@@ -179,6 +186,7 @@
         var izvor = (p.izvori || [])[0] || {};
         otvoriFormu({ "roc-sud": tekst(p.sud), "roc-datum": tekst(p.datum), "roc-vreme": tekst(p.vreme), "roc-sudnica": tekst(p.sudnica),
           "roc-broj": tekst(p.broj_predmeta_suda), "roc-napomena": ("Iz dokumenta „" + tekst(izvor.naziv) + "“: " + tekst(izvor.citat)).slice(0, 2000) });
+        if(p.predlog_ref)predlogOrigin={kljuc:p.kljuc,ref:p.predlog_ref};
         poruka("ucitavanje", "Proverite podatke prema dokumentu pre zakazivanja. Ništa još nije upisano.");
       });
       var radi = false;
@@ -223,6 +231,7 @@
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dat)) { $("roc-datum").setAttribute("aria-invalid", "true"); poruka("greska", "Unesite datum ročišta."); $("roc-datum").focus(); return; }
       if (vreme && !/^\d{2}:\d{2}$/.test(vreme)) { $("roc-vreme").setAttribute("aria-invalid", "true"); poruka("greska", "Vreme mora biti u obliku ČČ:MM."); $("roc-vreme").focus(); return; }
       var telo = { predmet_id: trenutni.id, sud: sud.slice(0, 300), datum: dat };
+      if(predlogOrigin){telo.predlog_kljuc=predlogOrigin.kljuc;telo.predlog_ref=predlogOrigin.ref;}
       if (vreme) telo.vreme = vreme;
       [["sudnica", "roc-sudnica", 100], ["broj_predmeta_suda", "roc-broj", 100], ["napomena", "roc-napomena", 2000]].forEach(function (f) {
         var v = $(f[1]).value.trim(); if (v) telo[f[0]] = v.slice(0, f[2]);
@@ -243,6 +252,11 @@
         return;
       }
       var g = r.greska || {};
+      if (predlogOrigin && (r.status === 409 || g.kod === "CONFLICT")) {
+        await ucitaj();
+        if (aktuelan(id, korisnik)) poruka("greska", "Predlog ili izvor zahtevaju nov pregled. Proverite sačuvanu listu pre ponovnog pokušaja; upis je možda već sačuvan.");
+        return;
+      }
       if (g.ishodNepoznat) { poruka("nepoznato", "Ishod nije poznat: ročište je možda zakazano. Osvežite predmet i proverite listu pre ponovnog pokušaja."); return; }
       poruka("greska", { NOT_FOUND: "Predmet nije dostupan. Ročište nije zakazano.", VALIDATION_ERROR: "Server nije prihvatio podatke (proverite datum i vreme). Ročište nije zakazano.",
         AUTH_REQUIRED: "Prijava više nije važeća. Ročište nije zakazano.", RATE_LIMITED: "Previše zahteva. Ročište nije zakazano." }[g.kod] || "Server je odbio zahtev. Ročište nije zakazano.");

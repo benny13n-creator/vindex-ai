@@ -35,7 +35,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
-from shared.rok_source_approval import filter_hearings
+from shared.rok_source_approval import filter_hearings,delivery_scope,require_delivery_current
 from shared.deps import _get_supa, get_current_user
 from shared.rate import limiter
 # FAZA 6.4.2: Viber brifing je izvrsiv izlaz kao i email/SMS -- prolazi kroz
@@ -315,6 +315,7 @@ async def _briefing_tekst(uid: str, supa) -> str:
 
 @router.post("/api/viber/send-briefing")
 @limiter.limit("5/minute")
+@delivery_scope
 async def viber_send_briefing(request: Request, user: dict = Depends(get_current_user)):
     """Šalje jutarnji briefing korisniku via Viber."""
     supa = _get_supa()
@@ -337,6 +338,7 @@ async def viber_send_briefing(request: Request, user: dict = Depends(get_current
         raise HTTPException(status_code=422, detail="Viber nalog nije povezan.")
 
     tekst = await _briefing_tekst(uid, supa)
+    require_delivery_current(uid)
     ok = await _viber_send(profil["viber_user_id"], tekst)
 
     if not ok:
@@ -347,6 +349,7 @@ async def viber_send_briefing(request: Request, user: dict = Depends(get_current
 
 @router.post("/api/viber/cron-briefing")
 @limiter.limit("3/minute")
+@delivery_scope
 async def viber_cron_briefing(request: Request, user: dict = Depends(get_current_user)):
     """
     Cron trigger — šalje jutarnji briefing svim Viber pretplatnicima.
@@ -382,6 +385,7 @@ async def viber_cron_briefing(request: Request, user: dict = Depends(get_current
             continue
         try:
             tekst = await _briefing_tekst(uid, supa)
+            require_delivery_current(uid)
             ok    = await _viber_send(viber_uid, tekst)
             if ok:
                 poslato += 1

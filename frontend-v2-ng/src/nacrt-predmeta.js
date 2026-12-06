@@ -366,6 +366,9 @@
         return;
       }
       var x = r.podaci;
+      if(x.id!==sid||x.predmet_id!==id){poruka('nc-overa-poruka','greska','Nacrt ne pripada izabranom predmetu. Ništa nije promenjeno.');return;}
+      var draftPath='#/predmeti/'+encodeURIComponent(id)+'/nacrt';
+      if(/^[0-9a-fA-F-]{36}$/.test(sid)&&root.location.hash.indexOf(draftPath)===0)root.history.replaceState(root.history.state,'',draftPath+'/'+encodeURIComponent(sid));
       root.dispatchEvent(new Event('vx:beni-source-read')); // Read-model refresh only; no business command.
       if(x.preparation){await prikaziPripremu(x,moja);return;}
       if (x.tip === TIP_PREDLOGA || x.tip === TIP_ZA_SUD) { otvoriUsvajanje(x, moja); return; }

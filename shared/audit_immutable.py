@@ -93,6 +93,7 @@ AUDITABLE_ACTIONS: set[str] = {
     # S04 (N3) -- izmena zakazanog ročišta (otkazano / održano / odloženo / vraćeno, novi datum): ko, kada i šta je
     # bilo pre. Red `rocista` se menja na mestu, pa bez ovog zapisa prethodno stanje ne postoji nigde.
     "rociste_izmena",
+    "rociste_predlog_odluka",  # explicit synthetic document/revision decision before canonical insert
     # PR #64 kapija: zahtev brisanja ročišta sa prethodnim stanjem, upisan PRE nepovratnog brisanja (routers/rocista.py);
     # „obrisano“ je i dalje `rociste_delete`, upisan tek posle potvrđenog brisanja.
     "rociste_brisanje_zahtev",

@@ -851,6 +851,28 @@ def _obradi_korisnika(supa, profil: dict, to_addr: str, danas: date, sada_bg: da
             rocista = [e["red"] for e in rezervisani if e["tip"] == "rociste"]
             subject = _naslov_podsetnika(dana_pre, bool(rokovi), bool(rocista))
             telo = _email_html(rokovi, dana_pre, user_id=uid, email=to_addr, rocista=rocista, nepotpun=bool(nesigurni))
+        from shared.rok_source_approval import enabled,event_delivery_current
+        if enabled():
+            pairs=list(zip(rezervisani,ids));valid=[]
+            for event,receipt in pairs:
+                if event_delivery_current(supa,uid,event):valid.append((event,receipt))
+                else:
+                    _zabelezi_ishod(supa,[receipt],'neuspeh','SOURCE_CHANGED_BEFORE_HANDOFF')
+                    n['greske']+=1
+            if not valid:continue
+            if len(valid)!=len(pairs):
+                rezervisani=[x[0] for x in valid];ids=[x[1] for x in valid]
+                if svrha=='kasni':
+                    subject=_naslov_kasnog(rezervisani)
+                    telo=_email_html_kasni(rezervisani,danas,user_id=uid,email=to_addr,nepotpun=True)
+                else:
+                    rokovi=[e['red'] for e in rezervisani if e['tip']=='rok']
+                    rocista=[e['red'] for e in rezervisani if e['tip']=='rociste']
+                    subject=_naslov_podsetnika(dana_pre,bool(rokovi),bool(rocista))
+                    telo=_email_html(rokovi,dana_pre,user_id=uid,email=to_addr,rocista=rocista,nepotpun=True)
+            if not all(event_delivery_current(supa,uid,event) for event in rezervisani):
+                _zabelezi_ishod(supa,ids,'neuspeh','SOURCE_CHANGED_DURING_COMPOSITION')
+                n['greske']+=1;continue
         try:
             _smtp_send(to_addr, subject, telo)
         except _NijePredato as exc:

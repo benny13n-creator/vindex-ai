@@ -30,8 +30,8 @@ async def main():
             phase='saved_draft_link'
             await page.locator(card).get_by_role('link',name='Pregledaj sačuvani nacrt',exact=True).click()
             phase='editor'
-            await page.locator('#nc-overa-lista button').filter(has_text='Otvori').first.click()
             await page.locator('#nc-instruction-text').wait_for()
+            assert page.url.endswith('/nacrt/'+cfg['staging_id'])
             text=await page.locator('#nc-tekst').input_value()
             assert '20.000' in text and 'Advokatska napomena ostaje.' in text
             assert await page.locator('#nc-odobri').is_disabled()
@@ -46,7 +46,7 @@ async def main():
             await page.locator('#nc-instruction').scroll_into_view_if_needed();await page.screenshot(path=str(output/'result-desktop.png'))
             await page.set_viewport_size({'width':390,'height':844});await page.locator('#nc-instruction').scroll_into_view_if_needed();await page.screenshot(path=str(output/'result-390.png'))
             phase='reload'
-            await page.reload(wait_until='domcontentloaded');await page.locator('#nc-overa-lista button').filter(has_text='Otvori').first.click()
+            await page.reload(wait_until='domcontentloaded')
             await page.locator('#nc-instruction-text').wait_for();assert await page.locator('#nc-tekst').input_value()==text
             assert not outside and not writes and not page_errors
             proof={'outcome':'PASS','real_session':True,'real_API_DB':True,'receipt_link_editor_diff_reload':True,'diff_HTTP_status':diff_status,'new_writes':len(writes),'external_requests':len(outside),'viewports':[1440,390],'physical_phone':False,'browser_version':browser.version}
