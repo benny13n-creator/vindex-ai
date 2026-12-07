@@ -28,7 +28,9 @@ DOMEN = "https://vindex.rs"
 STRANICE = [
     # (izvor, izlaz, ruta, naslov, opis, stavka menija)
     ("index", "index.html", "/", "Vindex — aplikacija za advokate",
-     "Pratite jedan predmet od dokumenata i izvora do obaveza i nacrta. Pogledajte konkretan primer za advokate u Srbiji.", None),
+     "Vindex je radni prostor za advokate u Srbiji. Pogledajte rad na predmetu i upoznajte Benija, operativnog člana kancelarije u razvoju.", None),
+    ("beni", "beni.html", "/beni", "Beni — operativni član kancelarije | Vindex",
+     "Kako je zamišljen Benijev rad: od odobrenog mejla i novih izvora do nacrta, korekcije i odluke advokata.", "Beni"),
     ("kako-radi", "kako-radi.html", "/kako-radi", "Kako radi — Vindex",
      "Tok rada u Vindexu od otvaranja predmeta do nacrta podneska: šta radi Vindex, šta odlučujete vi i šta je dobro da znate.", "Kako radi"),
     ("funkcionalnosti", "funkcionalnosti.html", "/funkcionalnosti", "Funkcionalnosti — Vindex",
@@ -80,7 +82,7 @@ def verzija() -> str:
 
 def zaglavlje(ruta: str) -> str:
     nazivi = {r: m for _, _, r, _, _, m in STRANICE if m}
-    stavke = [(r, nazivi[r]) for r in ("/za-advokate", "/kako-radi", "/funkcionalnosti", "/bezbednost")]
+    stavke = [(r, nazivi[r]) for r in ("/beni", "/za-advokate", "/kako-radi", "/funkcionalnosti", "/bezbednost")]
     def li(r, m):
         tren = ' aria-current="page"' if r == ruta else ""
         return f'<li><a href="{r}"{tren}>{m}</a></li>'
@@ -115,6 +117,7 @@ PODNOZJE = """<footer class="podnozje">
       <nav aria-label="Sajt">
         <h2>Sajt</h2>
         <ul>
+          <li><a href="/beni">Beni</a></li>
           <li><a href="/za-advokate">Primer predmeta</a></li>
           <li><a href="/kako-radi">Kako radi</a></li>
           <li><a href="/funkcionalnosti">Funkcionalnosti</a></li>
@@ -183,15 +186,15 @@ def stranica(reg: dict, izvor: str, ruta: str, naslov: str, opis: str) -> str:
     v = verzija()
     url = DOMEN + ruta
     return f"""<!doctype html>
-<html lang="sr-Latn">
+<html lang="sr-Latn" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(naslov)}</title>
 <meta name="description" content="{e(opis)}">
 <link rel="canonical" href="{url}">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#141516">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f1eee8">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="sr_RS">
 <meta property="og:site_name" content="Vindex">

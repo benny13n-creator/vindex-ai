@@ -19,3 +19,9 @@ PAD-001 i osnivački pravac određuju predmet kao osnovu sistema. Plan Benija im
 ## Granica izdanja
 
 Promena je javni marketing/frontend. Nema izmena API ugovora, prijave, pravnih stranica, backend obrade ili postavki. Privatnost i rad Benija nisu predmet marketinške verifikacije.
+
+## Revizija: svetlo izdanje i javno objašnjenje Benija
+
+Osnivač je izričito tražio da javni sajt detaljno predstavi ciljni način rada Benija pre pune dostupnosti. Javno se objašnjavaju korisnički tok i granice, ne interni razvojni plan, sprintovi, rok isporuke ili rezultati neizvršenih proba. Početna i stranica /beni jasno razlikuju planirani tok od trenutno dostupnog primera, uključujući odsustvo samostalnog slanja i potvrde roka. Promena odobrenog sadržaja ne znači odobrenje za uvođenje klijentskih podataka, uključivanje Benija ili produkcioni deploy.
+
+Paleta javnog sajta koristi svetlu varijantu istih tokena kao aplikacija, sa čeličnoplavim panelima. Portret je statički prikaz postojeće komponente VxBeniIdentity (podrazumevani upright-v2), izvezen lokalno u 480 × 600 i optimizovan u WebP. Aplikaciona komponenta nije kopirana u javni JavaScript i ostaje neizmenjena. Raspored je urednički; kratki ulazni pokret poštuje prefers-reduced-motion.

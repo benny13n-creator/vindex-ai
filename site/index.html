@@ -1,18 +1,18 @@
 <!doctype html>
-<html lang="sr-Latn">
+<html lang="sr-Latn" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vindex — aplikacija za advokate</title>
-<meta name="description" content="Pratite jedan predmet od dokumenata i izvora do obaveza i nacrta. Pogledajte konkretan primer za advokate u Srbiji.">
+<meta name="description" content="Vindex je radni prostor za advokate u Srbiji. Pogledajte rad na predmetu i upoznajte Benija, operativnog člana kancelarije u razvoju.">
 <link rel="canonical" href="https://vindex.rs/">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#141516">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f1eee8">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="sr_RS">
 <meta property="og:site_name" content="Vindex">
 <meta property="og:title" content="Vindex — aplikacija za advokate">
-<meta property="og:description" content="Pratite jedan predmet od dokumenata i izvora do obaveza i nacrta. Pogledajte konkretan primer za advokate u Srbiji.">
+<meta property="og:description" content="Vindex je radni prostor za advokate u Srbiji. Pogledajte rad na predmetu i upoznajte Benija, operativnog člana kancelarije u razvoju.">
 <meta property="og:url" content="https://vindex.rs/">
 <meta property="og:image" content="https://vindex.rs/v2/site/snimci/registar.webp">
 <meta property="og:image:alt" content="Demonstracioni prikaz ekrana Aktivni predmeti u aplikaciji Vindex, sa izmišljenim predmetima.">
@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="/v2/site/fonts/ibm-plex-sans/400.css">
 <link rel="stylesheet" href="/v2/site/fonts/ibm-plex-sans/500.css">
 <link rel="stylesheet" href="/v2/site/fonts/source-serif-4/500.css">
-<link rel="stylesheet" href="/v2/site/sajt.css?v=f9513f6764">
+<link rel="stylesheet" href="/v2/site/sajt.css?v=0344621de2">
 <!-- Generisano: scripts/gradi_sajt.py iz site/_izvor/index.html i site/funkcije.json. Ne menjati ručno. -->
 </head>
 <body class="sajt">
@@ -33,14 +33,14 @@
 <header class="zaglavlje">
   <div class="okvir zaglavlje__unutrasnji">
     <a class="logo" href="/" aria-label="Vindex — početna"><img src="/v2/site/brand/vindex-logo-final-tamna.png" alt="" width="398" height="287"></a>
-    <nav aria-label="Glavna navigacija"><ul class="meni"><li><a href="/za-advokate">Primer predmeta</a></li><li><a href="/kako-radi">Kako radi</a></li><li><a href="/funkcionalnosti">Funkcionalnosti</a></li><li><a href="/bezbednost">Bezbednost</a></li></ul></nav>
+    <nav aria-label="Glavna navigacija"><ul class="meni"><li><a href="/beni">Beni</a></li><li><a href="/za-advokate">Primer predmeta</a></li><li><a href="/kako-radi">Kako radi</a></li><li><a href="/funkcionalnosti">Funkcionalnosti</a></li><li><a href="/bezbednost">Bezbednost</a></li></ul></nav>
     <div class="zaglavlje__akcije">
       <a class="dugme dugme--sporedno dugme--malo" href="/app">Prijava</a>
     </div>
     <details class="meni-mob">
       <summary>Meni</summary>
       <div class="meni-mob__panel">
-        <nav aria-label="Glavna navigacija (mobilni prikaz)"><ul><li><a href="/za-advokate">Primer predmeta</a></li><li><a href="/kako-radi">Kako radi</a></li><li><a href="/funkcionalnosti">Funkcionalnosti</a></li><li><a href="/bezbednost">Bezbednost</a></li></ul></nav>
+        <nav aria-label="Glavna navigacija (mobilni prikaz)"><ul><li><a href="/beni">Beni</a></li><li><a href="/za-advokate">Primer predmeta</a></li><li><a href="/kako-radi">Kako radi</a></li><li><a href="/funkcionalnosti">Funkcionalnosti</a></li><li><a href="/bezbednost">Bezbednost</a></li></ul></nav>
         <div class="meni-mob__akcije">
           <a class="dugme dugme--sporedno dugme--malo" href="/app">Prijava</a>
         </div>
@@ -49,39 +49,47 @@
   </div>
 </header>
 <main id="sadrzaj" tabindex="-1">
-<section class="uvod vx-cover" aria-labelledby="naslov">
-  <div class="okvir vx-cover__grid">
-    <div>
-      <p class="nadnaslov vx-kicker">Radni prostor za advokate u Srbiji</p>
-      <h1 id="naslov">Kad se dokumenti ne slažu.</h1>
-      <p class="vodeci">Vindex prikazuje razlike između navoda u spisu uz dokumente iz kojih potiču. Vi proveravate šta je relevantno pre nego što nastavite rad na predmetu.</p>
-      <div class="akcije vx-cover__akcije">
-        <a class="dugme dugme--istaknuto" href="/za-advokate#primer">Pogledajte primer predmeta</a>
-        <a class="vx-tekst-link" href="#tok-rada">Kako izgleda tok rada ↓</a>
+<section class="uvod vx-jutro" aria-labelledby="naslov">
+  <div class="okvir vx-jutro__grid">
+    <div class="vx-jutro__tekst">
+      <p class="nadnaslov vx-kicker">Vindex / Pravni radni prostor</p>
+      <h1 id="naslov">Otvorite predmet. <em>Posao je već počeo.</em></h1>
+      <p class="vodeci">Beni je zamišljen kao operativni član kancelarije: prati dozvoljene izvore, prepoznaje šta novi dokument menja i priprema sledeći korak za vaš pregled.</p>
+      <div class="akcije vx-jutro__akcije">
+        <a class="dugme dugme--istaknuto" href="/beni">Upoznajte Benija</a>
+        <a class="dugme dugme--sporedno" href="/za-advokate#primer">Pogledajte primer predmeta</a>
       </div>
-      <p class="vx-mikro">Primer sa izmišljenim podacima. Bez naloga i bez otpremanja spisa.</p>
+      <p class="vx-oznaka">Benijev puni tok je u razvoju. Prikaz je ilustracija ciljne verzije.</p>
     </div>
-    <figure class="vx-dosije">
-      <div class="vx-dosije__traka"><span>Predmet 01</span><span>Predlog za proveru</span></div>
-      <div class="vx-dosije__telo">
-        <p class="vx-mikro">Naknada štete / dokumenti</p>
-        <h2>Datum povrede se razlikuje.</h2>
-        <div class="vx-izvori">
-          <div><p><span>01</span> Tužba</p><strong>12. mart</strong></div>
-          <div><p><span>02</span> Otpusna lista</p><strong>14. mart</strong></div>
-        </div>
-        <p class="vx-dosije__odluka">Oba izvora su prikazana. Advokat procenjuje razliku.</p>
-      </div>
-      <figcaption>Ilustracija izmišljenog predmeta, nije snimak aplikacije.</figcaption>
+    <figure class="vx-pozornica" aria-label="Ilustracija Benijevog ciljnog radnog toka">
+      <div class="vx-pozornica__glava"><span>VINDEX / BENI</span><span>Ilustracija</span></div>
+      <div class="vx-orbita" aria-hidden="true"><i></i><i></i><i></i><img src="/v2/site/snimci/beni-portret.webp" width="480" height="600" alt=""></div>
+      <div class="vx-plocica vx-plocica--ulaz"><small>01 / Prijem</small><strong>Stigao je novi prilog</strong></div>
+      <div class="vx-plocica vx-plocica--izvor"><small>02 / Uticaj</small><strong>Izvor se promenio</strong></div>
+      <div class="vx-plocica vx-plocica--pregled"><small>03 / Za advokata</small><strong>Izmena spremna za pregled</strong></div>
+      <figcaption>Jedan izmišljeni predmet · bez slanja klijentu ili sudu</figcaption>
     </figure>
+  </div>
+</section>
+
+<section class="vx-poglavlje vx-putanja" aria-labelledby="beni-poziv">
+  <div class="okvir vx-raspon">
+    <header class="vx-poglavlje__uvod">
+      <p class="nadnaslov vx-kicker">01 / Upoznajte Benija</p>
+      <h2 id="beni-poziv">Ne čeka da ga pitate.</h2>
+    </header>
+    <div>
+      <p>Dok ste na ročištu, stigne dopuna koja menja činjenicu korišćenu u nacrtu. U ciljnom toku Beni povezuje dopunu s predmetom, označava šta više nije aktuelno i priprema novu verziju za pregled. Advokat vidi šta se promenilo i zašto.</p>
+      <a class="vx-tekst-link" href="/beni#tok">Prođite ceo Benijev tok →</a>
+    </div>
   </div>
 </section>
 
 <section class="vx-poglavlje vx-papir" id="tok-rada" aria-labelledby="tok-naslov" data-vx-tok>
   <div class="okvir">
     <header class="vx-poglavlje__uvod">
-      <p class="nadnaslov vx-kicker">01 / Tok rada</p>
-      <h2 id="tok-naslov">Pratite jedan predmet.</h2>
+      <p class="nadnaslov vx-kicker">02 / Tok rada danas</p>
+      <h2 id="tok-naslov">Dostupno danas: pratite jedan predmet.</h2>
       <p>Od prvog dokumenta do teksta koji pregledate. Svaki korak ima konkretan rezultat i jasnu granicu.</p>
     </header>
     <div class="vx-koraci" data-vx-kontrole hidden role="group" aria-label="Izbor koraka u toku predmeta">
@@ -120,7 +128,7 @@
 <section class="vx-poglavlje" aria-labelledby="prostor-naslov">
   <div class="okvir">
     <header class="vx-poglavlje__uvod">
-      <p class="nadnaslov vx-kicker">02 / Radni prostor</p>
+      <p class="nadnaslov vx-kicker">03 / Radni prostor</p>
       <h2 id="prostor-naslov">Predmet ostaje u centru.</h2>
       <p>Klijent, spisi, pitanja i evidentirane radnje imaju svoje mesto u predmetu. Ne morate ponovo da sastavljate osnovne podatke svaki put kad mu se vratite.</p>
     </header>
@@ -136,7 +144,7 @@
 <section class="vx-poglavlje vx-odgovornost" aria-labelledby="odgovornost-naslov">
   <div class="okvir vx-raspon">
     <header class="vx-poglavlje__uvod">
-      <p class="nadnaslov vx-kicker">03 / Stručna kontrola</p>
+      <p class="nadnaslov vx-kicker">04 / Stručna kontrola</p>
       <h2 id="odgovornost-naslov">Vindex priprema. Advokat odlučuje.</h2>
     </header>
     <div>
@@ -150,7 +158,7 @@
 <section class="vx-poglavlje vx-zavrsetak" aria-labelledby="zavrsetak-naslov">
   <div class="okvir vx-raspon">
     <header class="vx-poglavlje__uvod">
-      <p class="nadnaslov vx-kicker">04 / Primer predmeta</p>
+      <p class="nadnaslov vx-kicker">05 / Primer predmeta</p>
       <h2 id="zavrsetak-naslov">Krenite od jednog predmeta.</h2>
       <p>Prođite izmišljeni slučaj naknade štete, od tužbe sa prilozima do nacrta odgovora.</p>
     </header>
@@ -171,6 +179,7 @@
       <nav aria-label="Sajt">
         <h2>Sajt</h2>
         <ul>
+          <li><a href="/beni">Beni</a></li>
           <li><a href="/za-advokate">Primer predmeta</a></li>
           <li><a href="/kako-radi">Kako radi</a></li>
           <li><a href="/funkcionalnosti">Funkcionalnosti</a></li>
@@ -196,6 +205,6 @@
   </div>
 </footer>
 </div>
-<script src="/v2/site/sajt.js?v=f9513f6764"></script>
+<script src="/v2/site/sajt.js?v=0344621de2"></script>
 </body>
 </html>

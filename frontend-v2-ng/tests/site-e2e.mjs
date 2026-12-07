@@ -50,8 +50,8 @@ const kontrast = (a, b) => { const [x, y] = [lum(rgb(a)), lum(rgb(b))].sort((m, 
 
 // ── Website V2: sve javne stranice × šest širina ekrana ──────────────────────
 // Website V3: /razvoj je povučen (301 → /funkcionalnosti; planovi razvoja nisu javni).
-const STRANICE = ["/", "/kako-radi", "/funkcionalnosti", "/za-advokate", "/bezbednost", "/beta"];
-const CTA = "Pogledajte primer predmeta";
+const STRANICE = ["/", "/beni", "/kako-radi", "/funkcionalnosti", "/za-advokate", "/bezbednost", "/beta"];
+const CTA = "Upoznajte Benija";
 const EKRANI = [["360", 360, 740], ["390", 390, 844], ["768", 768, 1024], ["1280", 1280, 800], ["1440", 1440, 900], ["1920", 1920, 1080]];
 const ime = (put) => put === "/" ? "pocetna" : put.slice(1);
 async function kontekst(opcije = {}) {
@@ -104,8 +104,8 @@ for (const [ek, w, h] of EKRANI) {
     zapisi(g, "najmanji vidljiv tekst ≥ 12 px; tekst ≥ 4,5:1 na svojoj površini", r.najmanji >= 12 && losKontrast.length === 0,
       `min ${r.najmanji}px ${losKontrast.slice(0, 2).map(b => b.t + " " + kontrast(b.c, b.bg).toFixed(2)).join(" | ")}`);
     zapisi(g, "dugmad i polja visine ≥ 40 px", r.ciljevi.length === 0, r.ciljevi.join(","));
-    const dozvoljeniCta = ["/app", "/app?instaliraj=1", "/beta", "/funkcionalnosti", "/kako-radi", "/za-advokate#primer"];
-    zapisi(g, "postojeći i odobreni CTA ciljevi; bez beta promocije na početnoj", r.cta.every(x => dozvoljeniCta.includes(x)) && (put !== "/" || (r.cta.includes("/za-advokate#primer") && r.cta.includes("/funkcionalnosti") && !r.cta.includes("/beta"))), r.cta.join(","));
+    const dozvoljeniCta = ["/app", "/app?instaliraj=1", "/beta", "/funkcionalnosti", "/kako-radi", "/za-advokate#primer", "/beni", "#tok"];
+    zapisi(g, "postojeći i odobreni CTA ciljevi; bez beta promocije na početnoj", r.cta.every(x => dozvoljeniCta.includes(x)) && (put !== "/" || (r.cta.includes("/beni") && r.cta.includes("/za-advokate#primer") && r.cta.includes("/funkcionalnosti") && !r.cta.includes("/beta"))), r.cta.join(","));
     zapisi(g, "zajedničko zaglavlje i podnožje bez ranog pristupa", !r.zajednickiBeta);
     zapisi(g, "kanonski logo u izvornoj razmeri", r.logo.put === "/v2/site/brand/vindex-logo-final-tamna.png" && r.logo.nw === 398 && Math.abs(r.logo.w - r.logo.h * 398 / 287) <= 0.5);
     zapisi(g, "sve slike učitane", r.slike.length === 0, r.slike.join(","));
@@ -125,10 +125,24 @@ for (const [ek, w, h] of [["390", 390, 844], ["1440", 1440, 900]]) {
   await p.evaluate(() => document.fonts.ready);
   const r = await p.evaluate(() => {
     const u = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; };
-    const a = document.querySelector('.uvod a.dugme[href="/za-advokate#primer"]');
-    return { h1: u("h1"), opis: u(".uvod .vodeci"), cta: u('.uvod a.dugme[href="/za-advokate#primer"]'), ctaTekst: a.textContent.trim(), h1px: parseFloat(getComputedStyle(document.querySelector("h1")).fontSize) };
+    const a = document.querySelector('.uvod a.dugme[href="/beni"]');
+    return { h1: u("h1"), opis: u(".uvod .vodeci"), cta: u('.uvod a.dugme[href="/beni"]'), ctaTekst: a.textContent.trim(), h1px: parseFloat(getComputedStyle(document.querySelector("h1")).fontSize) };
   });
-  zapisi(`prvi-ekran@${ek}`, "naslov (≥ 34 px), opis i link na primer vidljivi bez pomeranja", r.h1 && r.opis && r.cta && r.ctaTekst === CTA && r.h1px >= 34, JSON.stringify(r));
+  zapisi(`prvi-ekran@${ek}`, "naslov (≥ 34 px), opis i link na Benija vidljivi bez pomeranja", r.h1 && r.opis && r.cta && r.ctaTekst === CTA && r.h1px >= 34, JSON.stringify(r));
+  await ctx.close();
+}
+
+// Beni je stvarna javna ruta; sadržaj je izričito označen kao cilj, ne kao radni agent.
+{
+  const {ctx, spoljni} = await kontekst({viewport:{width:390,height:844}});
+  const p = await ctx.newPage();
+  await p.goto(BASE + "/");
+  await p.locator('.uvod a[href="/beni"]').click();
+  zapisi("beni", "glavni CTA otvara /beni, status je vidljiv uz opis", new URL(p.url()).pathname === "/beni"
+    && await p.getByText("Puna autonomija još nije dostupna", {exact:false}).isVisible());
+  await p.locator('a[href="#tok"]').click();
+  zapisi("beni", "aktivan je skok do šest faza i nema spoljnih zahteva",
+    new URL(p.url()).hash === "#tok" && await p.locator(".vx-beni-koraci li").count() === 6 && spoljni.length === 0);
   await ctx.close();
 }
 
@@ -175,14 +189,14 @@ for (const reducedMotion of ["reduce", "no-preference"]) {
   const p = await ctx.newPage();
   await p.goto(BASE + "/");
   const fokusi = [];
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 9; i++) {
     await p.keyboard.press("Tab");
     fokusi.push(await p.evaluate(() => { const a = document.activeElement, s = getComputedStyle(a);
       return { t: (a.textContent || a.getAttribute("aria-label") || "").trim().slice(0, 24), obris: s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2 }; }));
   }
   zapisi("tastatura", "prvi Tab: „Preskoči na sadržaj“; svaki fokus ima vidljiv obris ≥ 2 px", fokusi[0].t === "Preskoči na sadržaj" && fokusi.every(f => f.obris), fokusi.map(f => f.t + (f.obris ? "" : "(!)")).join(" → "));
-  zapisi("tastatura", "redosled: preskok → logo → navigacija → Prijava → Primer",
-    JSON.stringify(fokusi.map(f => f.t)) === JSON.stringify(["Preskoči na sadržaj", "Vindex — početna", "Primer predmeta", "Kako radi", "Funkcionalnosti", "Bezbednost", "Prijava", CTA.slice(0, 24)]), fokusi.map(f => f.t).join(" → "));
+  zapisi("tastatura", "redosled: preskok → logo → navigacija → Prijava → Upoznajte Benija",
+    JSON.stringify(fokusi.map(f => f.t)) === JSON.stringify(["Preskoči na sadržaj", "Vindex — početna", "Beni", "Primer predmeta", "Kako radi", "Funkcionalnosti", "Bezbednost", "Prijava", CTA.slice(0, 24)]), fokusi.map(f => f.t).join(" → "));
   await p.keyboard.press("Shift+Tab"); await p.keyboard.press("Shift+Tab");
   await p.goto(BASE + "/");
   await p.keyboard.press("Tab"); await p.keyboard.press("Enter");
@@ -196,8 +210,8 @@ for (const reducedMotion of ["reduce", "no-preference"]) {
   const pre = await p.evaluate(() => ({ meni: getComputedStyle(document.querySelector(".meni")).display, mob: !!document.querySelector(".meni-mob").getBoundingClientRect().height }));
   await p.click(".meni-mob summary");
   const linkovi = await p.evaluate(() => [...document.querySelectorAll(".meni-mob__panel a")].filter(a => a.getBoundingClientRect().height >= 40).map(a => a.getAttribute("href")));
-  zapisi("mobilni-meni", "desktop meni skriven, „Meni“ otvara četiri stranice i Prijavu (cilj ≥ 40 px), bez promo CTA",
-    pre.meni === "none" && pre.mob && ["/kako-radi", "/funkcionalnosti", "/za-advokate", "/bezbednost", "/app"].every(x => linkovi.includes(x)) && !linkovi.includes("/beta") && !linkovi.includes("/razvoj"), linkovi.join(","));
+  zapisi("mobilni-meni", "desktop meni skriven, „Meni“ otvara pet stranica i Prijavu (cilj ≥ 40 px), bez promo CTA",
+    pre.meni === "none" && pre.mob && ["/beni", "/kako-radi", "/funkcionalnosti", "/za-advokate", "/bezbednost", "/app"].every(x => linkovi.includes(x)) && !linkovi.includes("/beta") && !linkovi.includes("/razvoj"), linkovi.join(","));
   await p.click('.meni-mob__panel a[href="/funkcionalnosti"]');
   zapisi("mobilni-meni", "link iz menija otvara stranicu", await p.evaluate(() => location.pathname === "/funkcionalnosti"));
   await ctx.close();
@@ -213,8 +227,8 @@ for (const rm of ["reduce", "no-preference"]) {
     signatureScript: [...document.scripts].some(s => s.src.includes("potpis.js")),
     bodyBackground: getComputedStyle(document.body).backgroundColor,
   }));
-  zapisi("pozadina", rm + ": nema dekorativnog canvasa/skripta, grafitna pozadina",
-    !stanje.canvas && !stanje.signatureScript && stanje.bodyBackground === "rgb(20, 21, 22)", JSON.stringify(stanje));
+  zapisi("pozadina", rm + ": nema dekorativnog canvasa/skripta, svetla pozadina",
+    !stanje.canvas && !stanje.signatureScript && stanje.bodyBackground === "rgb(241, 238, 232)", JSON.stringify(stanje));
   await ctx.close();
 }
 // ── Website V3: katalog ima .otkrij odeljke; početna stranica ih nema.

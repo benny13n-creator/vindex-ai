@@ -1825,6 +1825,7 @@ def root():
 # Website V2: javne stranice. Generiše ih scripts/gradi_sajt.py iz site/_izvor/ i
 # site/funkcije.json (jedini izvor istine o funkcijama i njihovom statusu).
 _JAVNE_STRANICE = {
+    "/beni": "beni.html",
     "/kako-radi": "kako-radi.html",
     "/funkcionalnosti": "funkcionalnosti.html",
     "/za-advokate": "za-advokate.html",
@@ -2804,6 +2805,7 @@ async def diagnose(x_admin_key: str = Header(default="")):
 # Prvi element para je putanja, drugi je prioritet.
 _SITEMAP_PUTANJE: list[tuple[str, str]] = [
     ("/", "1.0"),
+    ("/beni", "0.8"),
     # Website V2: javne stranice. Preusmerene stare adrese (301) nisu u sitemap-u.
     ("/kako-radi", "0.8"),
     ("/funkcionalnosti", "0.8"),
