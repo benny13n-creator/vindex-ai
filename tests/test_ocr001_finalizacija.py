@@ -209,7 +209,10 @@ def test_predmet_iz_stanja_posla_mora_pripadati_pozivaocu(ok):
     jid = _spreman(k, b)
     p = _posao(b, jid)
     p["predmet_id"], p["assimilation_complete"] = PB, False
-    f = _prikaci(k, jid)
+    # The old helper first opens the source. That read is now correctly
+    # denied too; still exercise the actual finalize write boundary directly.
+    assert k.get(f"/api/smart-intake/jobs/{jid}", headers=zaglavlje("A")).status_code == 404
+    f = k.post(f"/api/smart-intake/jobs/{jid}/finalize", json={"predmet_id": PA}, headers=zaglavlje("A"))
     assert f.status_code == 404, f.text
     assert b.tabele["predmet_dokumenti"] == [] and p["finalizing_at"] is None
 

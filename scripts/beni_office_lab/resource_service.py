@@ -119,6 +119,19 @@ def run():
     print('S02_PHASE_RESULT '+json.dumps(delegation),flush=True)
     from shared.office_mandates import OfficeMandates
     for row in rows.values():OfficeMandates(PgRpc(row['control']['database'])).revoke(row['initial_mandate']['id'],1)
+    if os.environ.get('VINDEX_S08_QUALIFICATION')=='1':
+        from tests.s08_archive_service import qualify as qualify_s08
+        with psycopg.connect(**db,autocommit=True) as c:
+            for session in sessions.values():
+                c.execute("INSERT INTO profiles(id,subscription_type) VALUES(%s,'enterprise') ON CONFLICT(id) DO UPDATE SET subscription_type='enterprise'",(session['user']['id'],))
+            previous=qualify_s08(c,db,rows,sessions,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key)
+            if os.environ.get('VINDEX_S09_QUALIFICATION')=='1':
+                from tests.s09_archive_service import qualify as qualify_s09
+                result=qualify_s09(c,db,rows,sessions,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key)
+                from scripts.beni_office_lab.whole_qualification import qualify as recovery
+                result['recovery']=recovery(c,db,rows,sessions,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key,s03=True)
+                return result
+            return previous
     if os.environ.get('VINDEX_S06_QUALIFICATION')=='1':
         from tests.s06_reply_service import qualify as qualify_s06
         with psycopg.connect(**db,autocommit=True) as c:
@@ -187,7 +200,7 @@ if __name__=='__main__':
     except Exception as exc:
         import traceback
         import re
-        frames=[{'file':Path(f.filename).name,'line':f.lineno,'function':f.name} for f in traceback.extract_tb(exc.__traceback__) if 'beni_office_lab' in f.filename]
+        frames=[{'file':Path(f.filename).name,'line':f.lineno,'function':f.name} for f in traceback.extract_tb(exc.__traceback__) if 'beni_office_lab' in f.filename or Path(f.filename).name=='s08_archive_service.py']
         reason=str(exc) if re.fullmatch(r'[A-Z][A-Z0-9_]{1,70}',str(exc)) else None
         print('S02_SERVICE_FAILURE '+json.dumps({'type':type(exc).__name__,'sqlstate':getattr(exc,'sqlstate',None),'controlled_reason':reason,'frames':frames}),flush=True)
         raise SystemExit(1)

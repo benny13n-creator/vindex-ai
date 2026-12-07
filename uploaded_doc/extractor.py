@@ -155,6 +155,10 @@ def _ocr_image(img, ocr_lang: str) -> tuple[str, Optional[float]]:
     try:
         return _run(ocr_lang, 45)
     except Exception:
+        from shared.ocr_language import active as explicit_ocr_language
+        if explicit_ocr_language():
+            # An explicitly registered source never silently changes language.
+            return "", None
         try:
             return _run("eng", 30)
         except Exception:
@@ -165,6 +169,8 @@ def _detect_ocr_lang() -> str:
     """Same Cyrillic/Latin/English fallback logic extract_pdf already used —
     factored out so extract_image doesn't duplicate it."""
     import pytesseract
+    from shared.ocr_language import active as explicit_ocr_language, resolve
+    if explicit_ocr_language():return resolve()
 
     try:
         available_langs = pytesseract.get_languages(config="")
@@ -1208,7 +1214,14 @@ def extract_pdf(path: Path) -> tuple[str, bool, bool, Optional[list[str]], Optio
     try:
         import fitz  # pymupdf
 
-        ocr_lang = _detect_ocr_lang()
+        from shared.ocr_language import OCRLanguageUnconfirmed
+        try:
+            ocr_lang = _detect_ocr_lang()
+        except OCRLanguageUnconfirmed:
+            # Retain every already-read digital page, with an explicit review
+            # state. Missing source policy never erases text or selects eng.
+            logger.warning("[OCR] Jezik izvora nije potvrđen; digitalni deo ostaje za pregled")
+            return "\n\n".join(pages), True, False, pages, None
         logger.info("[OCR] Pokrenuti OCR za %s — jezik: %s", path.name, ocr_lang)
 
         with _RASTER_OCR_LOCK:
@@ -1320,6 +1333,8 @@ def _dpi_uzorka_potpunosti(strana) -> int:
 def necitljive_strane_pdf(path: Path, pages: list[str]) -> Optional[list[int]]:
     """Strane (1-indeksirano) bez pročitanog teksta, a sa vidljivim sadržajem. None = nije moguće izmeriti (PDF se
     ne može rasterizovati); pozivalac tada NE tvrdi ni da je strana pročitana ni da nije."""
+    from shared.ocr_language import active as explicit_source_policy
+    strict_source = explicit_source_policy()
     kandidati = [i for i, t in enumerate(pages or []) if len((t or "").strip()) < PRAG_KRATKE_STRANE]
     if not kandidati:
         return []
@@ -1339,7 +1354,12 @@ def necitljive_strane_pdf(path: Path, pages: list[str]) -> Optional[list[int]]:
                     uzorak = strana.get_pixmap(dpi=dpi, colorspace=fitz.csGRAY).samples
                     _oslobodi_kes_rasterizacije()
                     tamnih = len(uzorak) - len(uzorak.translate(None, bytes(range(128))))
-                    if uzorak and tamnih / len(uzorak) >= PRAG_VIDLJIVOG_SADRZAJA:
+                    # Explicit S08 sources must not confuse faint unrecognized content
+                    # with a verified blank page. Uniform white/gray stays blank;
+                    # nonuniform raster without readable text requires review.
+                    # Legacy mode retains its measured dark-pixel threshold.
+                    if uzorak and (tamnih / len(uzorak) >= PRAG_VIDLJIVOG_SADRZAJA
+                                   or (strict_source and min(uzorak) != max(uzorak))):
                         necitljive.append(i + 1)
                 return necitljive
             finally:
@@ -1352,6 +1372,11 @@ def necitljive_strane_pdf(path: Path, pages: list[str]) -> Optional[list[int]]:
 def upozorenje_jezika_ocr() -> Optional[str]:
     """OCR001 (B2): bez srpskih paketa `_detect_ocr_lang` tiho pada na engleski model. Tekst pročitan tako ne sme da
     izgleda kao pouzdano pročitan srpski dokument; pozivalac ovu poruku prikazuje uz dokument. None = oba paketa tu."""
+    from shared.ocr_language import active as explicit_ocr_language, resolve
+    if explicit_ocr_language():
+        try:resolve()
+        except Exception:return "Izabrani OCR jezik izvora nije potvrđen ili nije dostupan."
+        return None  # confirmed English/Latin sources do not require both Serbian scripts
     try:
         jezici = _detect_ocr_lang().split("+")
     except Exception:

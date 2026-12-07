@@ -336,21 +336,32 @@ class IntakeWorker:
                 await intake_documents.delete_partial_document(existing["document"]["id"], job_id)
 
         raw_bytes = await self._download_and_decrypt(job["storage_path"])
+        from shared import intake_provenance
+        provenance_on = bool(protected and intake_provenance.enabled())
+        if provenance_on:intake_provenance.verify_original(job, raw_bytes)
 
-        suffix = self._guess_suffix(job.get("original_filename"), job.get("mime_type"))
+        suffix = self._guess_suffix(None if provenance_on else job.get("original_filename"), job.get("mime_type"))
         with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
             tmp.write(raw_bytes)
             tmp_path = Path(tmp.name)
         necitljive: list[str] = []
         try:
-            text, is_scanned, ocr_used, pages, ocr_confidence = await asyncio.to_thread(self._extract_text, tmp_path)
-            if not is_scanned:
-                necitljive = await asyncio.to_thread(self._nepotpuno_procitano, tmp_path, pages, ocr_used, ocr_confidence, text)
+            from contextlib import nullcontext
+            from shared.ocr_language import selected
+            language = (selected(job.get('ocr_language'), required=job.get('mime_type') in
+                ('application/pdf','image/png','image/jpeg')) if provenance_on else nullcontext())
+            with language:
+                text, is_scanned, ocr_used, pages, ocr_confidence = await asyncio.to_thread(self._extract_text, tmp_path)
+                if not is_scanned:
+                    necitljive = await asyncio.to_thread(self._nepotpuno_procitano, tmp_path, pages, ocr_used, ocr_confidence, text)
         finally:
             try:
                 tmp_path.unlink()
             except Exception:
                 pass
+
+        provenance_args = ({'source_provenance': intake_provenance.evidence(
+            job, raw_bytes, text, pages, ocr_used, job.get('ocr_language'))} if provenance_on else {})
 
         if is_scanned:
             # Fail-soft (docs/ENGINEERING_PRINCIPLES.md) — OCR neuspeh NIJE
@@ -365,7 +376,7 @@ class IntakeWorker:
             # metrika upotrebe OCR-a (shared/intake_accuracy.py) brojala neuspeh kao upotrebu (B3: nikad
             # ocr_used=True bez stvarnog OCR-a).
             document_id = await intake_documents.create_document(
-                job_id, "other", 0.0, "heuristic", ocr_confidence=0.0, ocr_used=bool(ocr_used),
+                job_id, "other", 0.0, "heuristic", ocr_confidence=0.0, ocr_used=bool(ocr_used), **provenance_args,
             )
             await intake_documents.create_review_queue_entry(job_id, document_id, "ocr_failed", [])
             # Program Intake Sprint 002: raise_on_error=True -- ovo je
@@ -400,6 +411,20 @@ class IntakeWorker:
             segments = segment_document(page_objs)
             uncertain_signals = uncertain_boundaries(page_objs)
 
+        if provenance_on and (len(segments) > 1 or existing_segment_rows):
+            # Preserve one original and one fenced result. The existing legacy
+            # multi-document writer is not a scoped Office publication path.
+            if existing_segment_rows:
+                raise OfficeDenied('OFFICE_SEGMENTED_RESULT_REQUIRES_REVIEW')
+            document_id = await intake_documents.create_document(
+                job_id, 'other', 0.0, 'heuristic', ocr_confidence=ocr_confidence,
+                ocr_used=ocr_used, **provenance_args)
+            await intake_documents.create_review_queue_entry(job_id, document_id,
+                'segmentation_uncertain', [f'strane {x.start_page}-{x.end_page}' for x in segments])
+            await intake_documents.write_processing_outcome(job_id, 'other',
+                ocr_confidence, {}, int((time.monotonic()-t_start)*1000), raise_on_error=True)
+            return True
+
         if existing_segment_rows:
             # Resuming a job that already segmented on a prior (crashed)
             # attempt. Segmentation is a pure, deterministic function of the
@@ -412,6 +437,9 @@ class IntakeWorker:
         if len(segments) <= 1:
             classification = await self._classify(text)
             entities = _ocr_entiteti_na_pregled(await self._extract_entities(text), ocr_used)
+            if provenance_on:
+                provenance_args['source_provenance']=intake_provenance.locate_entities(
+                    provenance_args['source_provenance'], entities, text, pages)
 
             document_id = await intake_documents.create_document(
                 job_id,
@@ -423,7 +451,7 @@ class IntakeWorker:
                 # pytesseract.image_to_data call, no longer a hardcoded
                 # placeholder. None when OCR wasn't used or recognized zero words.
                 ocr_confidence=ocr_confidence,
-                ocr_used=ocr_used,
+                ocr_used=ocr_used, **provenance_args,
             )
             entity_rows = await intake_documents.insert_entities(document_id, entities)
 
@@ -667,6 +695,8 @@ class IntakeWorker:
             return ".pdf"
         if mime_type == "text/plain":
             return ".txt"
+        if mime_type == "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+            return ".docx"
         if mime_type in ("image/jpeg", "image/jpg"):
             return ".jpg"
         if mime_type == "image/png":
@@ -695,7 +725,11 @@ class IntakeWorker:
         from uploaded_doc.extractor import PRAG_POUZDANOSTI_OCR, necitljive_strane_pdf, upozorenje_jezika_ocr
         opisi: list[str] = []
         if pages and path.suffix.lower() == ".pdf":
-            for n in necitljive_strane_pdf(path, pages) or []:
+            from shared.ocr_language import active as explicit_source_policy
+            measured_pages = necitljive_strane_pdf(path, pages)
+            if measured_pages is None and explicit_source_policy():
+                opisi.append("Potpunost čitanja strana nije potvrđena; proverite original.")
+            for n in measured_pages or []:
                 opisi.append(f"strana {n}: sadržaj strane nije pročitan kao tekst")
         if ocr_used:
             jezik = upozorenje_jezika_ocr()

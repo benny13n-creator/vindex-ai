@@ -483,6 +483,31 @@ async def upload_intake_documents(
     }
 
 
+async def _require_current_intake_case(supa, uid, job, *, refresh=False):
+    """Current case access also governs an uploader's already-linked source.
+
+    Unattached receipts remain readable by their verified uploader. This is
+    the existing case-download ownership/tombstone boundary, not a new role.
+    """
+    try:
+        if refresh:
+            result = await asyncio.to_thread(lambda: supa.table('intake_jobs')
+                .select('id,predmet_id').eq('id',job['id']).eq('uploaded_by',uid).maybe_single().execute())
+            if not result or not result.data:
+                raise HTTPException(404, 'Posao nije pronađen.')
+            job = result.data
+        if not job.get('predmet_id'):
+            return
+        result = await asyncio.to_thread(lambda: supa.table('predmeti')
+            .select('id,brisanje_zapoceto').eq('id',job['predmet_id']).eq('user_id',uid).maybe_single().execute())
+        if not result or not result.data or result.data.get('brisanje_zapoceto'):
+            raise HTTPException(404, 'Predmet nije pronađen.')
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(503, 'Aktuelni pristup predmetu trenutno nije potvrđen.') from None
+
+
 @router.get("/jobs/{job_id}")
 @limiter.limit("60/minute")
 async def intake_job_status(job_id: str, request: Request, user: dict = Depends(get_current_user)):
@@ -504,6 +529,7 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
     if not res or not res.data:
         raise HTTPException(status_code=404, detail="Posao nije pronađen.")
     job = res.data
+    await _require_current_intake_case(_get_supa(), user['user_id'], job)
     # OCR001: `predmet_id` sam po sebi nije dokaz prikačivanja (upisuje se pre dokumenata i ostaje posle
     # delimičnog ishoda). Prikaz čita ovo izvedeno stanje, a interne kolone zauzeća se ne vraćaju.
     job["prikacivanje"] = _stanje_prikacivanja(job)
@@ -516,12 +542,32 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
     # (shared/intake_documents.py) -- this endpoint would otherwise crash
     # with an unhandled 500 for any segmented job, a live gap found during
     # this sprint's own Phase 1 audit.
-    all_documents = await intake_documents.get_job_documents(job_id)
+    from shared.intake_provenance import enabled as source_evidence_enabled
+    if source_evidence_enabled():
+        # The opt-in S08 view distinguishes an unavailable/incomplete result
+        # from a successfully read empty set. Default-OFF keeps the old query contract.
+        try:
+            all_documents = await intake_documents.get_job_documents(job_id)
+            if job.get("status") in ("completed", "awaiting_review"):
+                outcome = await asyncio.to_thread(
+                    lambda: _get_supa().table("intake_processing_outcomes")
+                        .select("intake_job_id").eq("intake_job_id", job_id).limit(1).execute()
+                )
+                if not all_documents or not outcome or not outcome.data:
+                    raise HTTPException(503, "Završetak obrade nije potvrđen; sačuvani prijem ostaje dostupan.")
+        except HTTPException:
+            raise
+        except Exception as exc:
+            logger.warning("[SMART_INTAKE] rezultat trenutno nije pročitan job=%s type=%s", job_id[:8], type(exc).__name__)
+            raise HTTPException(503, "Rezultat trenutno nije moguće pročitati; pokušajte ponovo.") from None
+    else:
+        all_documents = await intake_documents.get_job_documents(job_id)
     document = all_documents[0]["document"] if all_documents else None
     entities = all_documents[0]["entities"] if all_documents else []
     review = all_documents[0]["review"] if all_documents else None
 
-    def _entiteti_view(ents: list[dict]) -> list[dict]:
+    from shared.intake_provenance import entity_location
+    def _entiteti_view(ents: list[dict], provenance=None) -> list[dict]:
         return [{
             "entity_id": e["id"],
             "entity_type": e["entity_type"],
@@ -529,9 +575,10 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
             "confidence": e["confidence"],
             "needs_review": (not e["reviewed"]) and e["confidence"] < intake_documents.AUTO_ACCEPT_THRESHOLD,
             "corrected": e["reviewed"],
+            "izvorna_lokacija": entity_location(provenance,e),
         } for e in ents]
 
-    entiteti_view = _entiteti_view(entities)
+    entiteti_view = _entiteti_view(entities,document.get("source_provenance") if document else None)
 
     # NS008 Task 16 — ispravke advokata iz ISTE kancelarije kao deterministički PREDLOG (ADR-0006), samo za
     # institucionalne entitete (sudija, sud). Vrednost se ne menja; pad pregleda ne obara prikaz posla.
@@ -580,6 +627,7 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
     def _odredio_advokat(doc_id):
         return None if _vrste_adv is None else doc_id in _vrste_adv
 
+    await _require_current_intake_case(_get_supa(), user['user_id'], job, refresh=True)
     return {
         "job": job,
         "dozvoljene_vrste": list(DOCUMENT_TYPES),
@@ -589,6 +637,7 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
             "tip": document["document_type"] if document else None,
             "tip_pouzdanost": document["classification_confidence"] if document else None,
             "ocr_koriscen": document["ocr_used"] if document else None,
+            "poreklo": document.get("source_provenance"),
             "tip_moze_biti_zastareo": already_finalized,
             "napomena": (
                 "Posao je vec finalizovan -- ovo je poslednja poznata klasifikacija PRE finalizacije, "
@@ -619,7 +668,8 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
             "tip_odredio_advokat": _odredio_advokat(d["document"]["id"]),
             "tip_pouzdanost": d["document"]["classification_confidence"],
             "ocr_koriscen": d["document"]["ocr_used"],
-            "entiteti": _sa_predlozima(_entiteti_view(d["entities"]), d["entities"]),
+            "poreklo": d["document"].get("source_provenance"),
+            "entiteti": _sa_predlozima(_entiteti_view(d["entities"],d["document"].get("source_provenance")), d["entities"]),
             "potrebna_provera": {
                 "razlog": d["review"]["reason"],
                 "polja": d["review"]["low_confidence_fields"],
@@ -644,7 +694,7 @@ async def intake_job_original(job_id: str, request: Request, user: dict = Depend
     supa = _get_supa()
     result = await asyncio.to_thread(
         lambda: supa.table("intake_jobs")
-            .select("id,uploaded_by,storage_path,original_filename,content_sha256")
+            .select("id,uploaded_by,predmet_id,storage_path,original_filename,content_sha256")
             .eq("id", job_id)
             .eq("uploaded_by", uid)
             .maybe_single()
@@ -654,6 +704,7 @@ async def intake_job_original(job_id: str, request: Request, user: dict = Depend
         raise HTTPException(status_code=404, detail="Posao nije pronađen.")
 
     job = result.data
+    await _require_current_intake_case(supa, uid, job)
     storage_path = job.get("storage_path")
     expected_hash = job.get("content_sha256")
     if not isinstance(storage_path, str) or not storage_path or not isinstance(expected_hash, str) \
@@ -671,6 +722,7 @@ async def intake_job_original(job_id: str, request: Request, user: dict = Depend
         logger.warning("[SMART_INTAKE] original nije dostupan za job=%s (%s)", job_id[:8], type(exc).__name__)
         raise HTTPException(status_code=503, detail="Original trenutno nije moguće preuzeti.")
 
+    await _require_current_intake_case(supa, uid, job, refresh=True)
     name = str(job.get("original_filename") or ("original-" + job_id[:8])).replace("\\", "/").rsplit("/", 1)[-1]
     name = "".join(ch for ch in name if ord(ch) >= 32 and ord(ch) != 127)[:180].strip() or ("original-" + job_id[:8])
     ascii_name = name.encode("ascii", "replace").decode("ascii").replace('"', "").replace("\\", "")
@@ -3021,6 +3073,24 @@ async def finalize_intake_jobs_batch(
             )
             _pre_dna = ((_pre_res.data if _pre_res else None) or {}).get("case_dna") or {}
             from services.event_bus import EventType, emit_durable
+            # S09: a lost HTTP confirmation or reordered replay of the same
+            # logical batch must not schedule another expensive case refresh.
+            # Include committed document versions so a repaired partial result
+            # remains a distinct effect; job IDs alone would suppress that work.
+            linked_versions = await asyncio.to_thread(
+                lambda: supa.table("predmet_dokumenti").select("id,content_sha256")
+                    .eq("user_id", uid).eq("predmet_id", predmet_id)
+                    .in_("source_intake_job_id", sorted(set(predmeti_job_ids.get(predmet_id, []))))
+                    .execute()
+            )
+            import json as _json_batch
+            refresh_identity = _json_batch.dumps({
+                "version": 1, "owner": uid, "matter": predmet_id,
+                "jobs": sorted(set(predmeti_job_ids.get(predmet_id, []))),
+                "documents": sorted((str(d["id"]), str(d.get("content_sha256") or ""))
+                                    for d in (linked_versions.data or [])),
+            }, sort_keys=True, separators=(",", ":"))
+            batch_event_id = str(uuid.uuid5(_NS_FINALIZE_DOGADJAJ, "batch-refresh:" + refresh_identity))
             await emit_durable(
                 EventType.DOCUMENT_BATCH_COMPLETED,
                 uid,
@@ -3045,6 +3115,7 @@ async def finalize_intake_jobs_batch(
                     "timeline_opis": f"{dok_count} dokumenata prihvaćeno (batch obrada)" if dok_count != 1 else "Dokument prihvaćen (batch obrada)",
                     "trigger": "smart_intake_finalize_batch",
                 },
+                event_id=batch_event_id,
             )
             refresh_zakazan_za.append(predmet_id)
         except Exception as _ee:

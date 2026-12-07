@@ -202,6 +202,12 @@ async def test_intake_job_status_flags_staleness_after_finalize():
                 "last_error": None, "created_at": "2026-08-05T00:00:00Z", "completed_at": "2026-08-05T00:01:00Z",
                 "original_filename": "tuzba.pdf", "predmet_id": "pred-001",
             }
+        elif name == "predmeti":
+            # The real read now confirms current case access. An unconfigured
+            # MagicMock is not an authorized, non-tombstoned case fixture.
+            t.select.return_value.eq.return_value.eq.return_value.maybe_single.return_value.execute.return_value.data = {
+                "id": "pred-001", "user_id": _fake_user()["user_id"], "brisanje_zapoceto": None,
+            }
         return t
     mock_supa.table.side_effect = _table
 
