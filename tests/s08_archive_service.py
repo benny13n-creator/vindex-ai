@@ -38,6 +38,7 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
                 'actor_id':row['actor_id'],'matter_id':row['matter_id'],
                 'content_sha256':event['raw_sha256'],'storage_path':'beni-office/'+row['instance_id']+'/'+identity['source_id'],
                 'classification':'SYNTHETIC','mime_type':event['mime']}
+            if event.get('ocr_language'):item['ocr_language']=event['ocr_language']
             metadata[event['event']]=item
             # Unsupported MIME is deliberately offered to the normal manifest validator.
             if event['expect']=='rejected':continue
@@ -47,7 +48,8 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
             response=httpx.post('http://api-gw:8000/storage/v1/object/intake-dokumenti/'+item['storage_path'],
                 headers={'apikey':admin_key,'Authorization':'Bearer '+admin_key,'Content-Type':'application/octet-stream'},content=wire,timeout=15)
             assert response.status_code in (200,201),'S08_FIXTURE_STORAGE_SETUP'
-        conflict_ref=str(uuid4()); excluded_ref=str(uuid4())
+        conflict_ref=str(uuid4()); excluded_ref=str(uuid4()); language_ref=str(uuid4())
+        manifests['A'][language_ref]={**metadata['A/E1'],'ocr_language':'srp+eng'}
         manifests['A'][conflict_ref]={**metadata['A/E1'],'content_sha256':'0'*64}
         manifests['A'][excluded_ref]={**metadata['A/E1'],'source_id':str(uuid4()),'event_id':str(uuid4()),
             'actor_id':rows['A']['member_id'],'matter_id':rows['A']['second_matter_id']}
@@ -84,6 +86,8 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
         before_calls=len(calls)
         conflict=httpx.post(url+'/api/beni/office/sources/'+conflict_ref+'/receive',headers=h,timeout=20)
         assert conflict.status_code==409,'S08_CONFLICT_NOT_VISIBLE_'+str(conflict.status_code)
+        language_conflict=httpx.post(url+'/api/beni/office/sources/'+language_ref+'/receive',headers=h,timeout=20)
+        assert language_conflict.status_code==409,'S08_OCR_POLICY_REPLAY_CONFLICT_NOT_REJECTED'
         denied=httpx.post(url+'/api/beni/office/sources/'+excluded_ref+'/receive',
             headers={'Authorization':'Bearer '+sessions['member']['access_token']},timeout=20)
         assert denied.status_code in (403,404),'S08_RESTRICTED_MATTER_ACCEPTED'
@@ -141,7 +145,9 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
                 assert saved['document']['id']==doc and saved['document']['source_provenance']==evidence, 'S08_ASSERT_LINE_141'
                 assert evidence['source_id']==source and evidence['original_sha256']==event['raw_sha256'], 'S08_ASSERT_LINE_142'
                 from shared.intake_worker import IntakeWorker
-                text,unreadable,ocr,pages,confidence=IntakeWorker._extract_text(Path(event['path']))
+                from shared.ocr_language import selected
+                with selected(event.get('ocr_language')):
+                    text,unreadable,ocr,pages,confidence=IntakeWorker._extract_text(Path(event['path']))
                 assert not unreadable and evidence['text_sha256']==hashlib.sha256(text.encode()).hexdigest(), 'S08_ASSERT_LINE_145'
                 if not all(marker in text for marker in event['markers']):
                     from uploaded_doc.extractor import _detect_ocr_lang
@@ -149,6 +155,7 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
                         'file':event['file'],'ocr_language':_detect_ocr_lang(),
                         'generated_fixture_first_lines':[p.strip().splitlines()[0][:80] if p.strip() else '' for p in (pages or [text])]}),flush=True)
                 for marker in event['markers']:assert marker in text,'S08_SOURCE_MARKER_MISSING_'+event['event'].replace('/','_')
+                assert evidence.get('ocr_language')==(event.get('ocr_language') if ocr else None),'S08_ACTUAL_OCR_LANGUAGE_UNCONFIRMED'
                 assert evidence['ocr_used']==ocr, 'S08_ASSERT_LINE_147'
                 if pages:
                     assert [p['text_sha256'] for p in evidence['pages']]==[hashlib.sha256(p.encode()).hexdigest() for p in pages], 'S08_ASSERT_LINE_149'
@@ -167,7 +174,7 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
         assert reconcile(inventory,observed) and len(set(result_ids))==8, 'S08_ASSERT_LINE_162'
         assert len(calls)>0 and all(x['path']=='/v1/chat/completions' for x in calls), 'S08_ASSERT_LINE_163'
         result={'criterion':'S08_REAL_ARCHIVE','outcome':'PASS','accepted':9,'review_results':8,'failed':1,'rejected':1,
-            'replay_same_source':True,'conflict_preserved_original':True,'restricted_matter_new_jobs':0,'original_http_checks':byte_checks,'physical_page_checks':page_checks,'separate_result_ids':len(set(result_ids)),
+            'ocr_policy_replay_conflict_denied':True,'replay_same_source':True,'conflict_preserved_original':True,'restricted_matter_new_jobs':0,'original_http_checks':byte_checks,'physical_page_checks':page_checks,'separate_result_ids':len(set(result_ids)),
             'local_model_requests':len(calls),'external_provider_calls':0,'new_spend':0,'ocr':'actual local Tesseract; language quality not qualified',
             'roles':'real GoTrue reader; per-office scoped controller and worker; setup/observer separate',
             'production_activation':False}

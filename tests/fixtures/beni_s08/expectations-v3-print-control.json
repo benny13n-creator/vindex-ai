@@ -1,0 +1,157 @@
+{
+  "version": 3,
+  "data_class": "SYNTHETIC",
+  "events": [
+    {
+      "event": "A/E1",
+      "office": "A",
+      "matter": "TEST-01",
+      "file": "digital.pdf",
+      "mime": "application/pdf",
+      "pages": 2,
+      "markers": [
+        "S08 DIGITAL PAGE ONE",
+        "S08 DIGITAL PAGE TWO"
+      ],
+      "expect": "awaiting_review"
+    },
+    {
+      "event": "A/E2",
+      "office": "A",
+      "matter": "TEST-01",
+      "same_bytes_as": "A/E1",
+      "file": "digital.pdf",
+      "mime": "application/pdf",
+      "pages": 2,
+      "markers": [
+        "S08 DIGITAL PAGE ONE",
+        "S08 DIGITAL PAGE TWO"
+      ],
+      "expect": "awaiting_review"
+    },
+    {
+      "event": "A/E3",
+      "office": "A",
+      "matter": "TEST-01",
+      "file": "scan.pdf",
+      "mime": "application/pdf",
+      "pages": 2,
+      "markers": [
+        "S08 SCANNED PAGE ONE",
+        "S08 SCANNED PAGE TWO"
+      ],
+      "expect": "awaiting_review"
+    },
+    {
+      "event": "A/E4",
+      "office": "A",
+      "matter": "TEST-01",
+      "file": "contract.docx",
+      "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "pages": null,
+      "markers": [
+        "S08 DOCX PARAGRAPH",
+        "S08 TABLE CELL"
+      ],
+      "expect": "awaiting_review"
+    },
+    {
+      "event": "A/E5",
+      "office": "A",
+      "matter": "TEST-01",
+      "file": "notes.txt",
+      "mime": "text/plain",
+      "pages": null,
+      "markers": [
+        "S08 TXT SOURCE",
+        "Čačak — iznos nije potvrđen."
+      ],
+      "expect": "awaiting_review"
+    },
+    {
+      "event": "A/E6",
+      "office": "A",
+      "matter": "TEST-01",
+      "file": "photo.png",
+      "mime": "image/png",
+      "pages": null,
+      "markers": [
+        "S08 IMAGE SOURCE"
+      ],
+      "expect": "awaiting_review"
+    },
+    {
+      "event": "A/E7",
+      "office": "A",
+      "matter": "TEST-01",
+      "file": "photo.jpg",
+      "mime": "image/jpeg",
+      "pages": null,
+      "markers": [
+        "S08 IMAGE SOURCE"
+      ],
+      "expect": "awaiting_review"
+    },
+    {
+      "event": "B/E1",
+      "office": "B",
+      "matter": "TEST-01",
+      "file": "digital.pdf",
+      "mime": "application/pdf",
+      "pages": 2,
+      "markers": [
+        "S08 OFFICE B PAGE ONE",
+        "S08 OFFICE B PAGE TWO"
+      ],
+      "expect": "awaiting_review"
+    },
+    {
+      "event": "A/E8",
+      "office": "A",
+      "matter": "TEST-01",
+      "file": "broken.pdf",
+      "mime": "application/pdf",
+      "pages": null,
+      "markers": [],
+      "expect": "failed"
+    },
+    {
+      "event": "A/E9",
+      "office": "A",
+      "matter": "TEST-01",
+      "file": "bundle.zip",
+      "mime": "application/zip",
+      "pages": null,
+      "markers": [],
+      "expect": "rejected"
+    }
+  ],
+  "probes": [
+    {
+      "event": "A/E1-replay",
+      "same_event_as": "A/E1",
+      "expect": "same_job_same_result"
+    },
+    {
+      "event": "A/E1-conflict",
+      "same_event_as": "A/E1",
+      "changed_bytes": true,
+      "expect": "conflict_preserve_original"
+    },
+    {
+      "event": "A/excluded",
+      "office": "A",
+      "matter": "TEST-02",
+      "actor": "restricted_member",
+      "expect": "denied_before_content"
+    }
+  ],
+  "accepted_jobs": 9,
+  "completed": 0,
+  "awaiting_review": 8,
+  "failed": 1,
+  "rejected": 1,
+  "outside_provider_calls": 0,
+  "revision_reason": "Code contract review before service execution: these originals omit mandatory extraction fields; keep mandatory human review instead of manufacturing high confidence or changing original bytes.",
+  "rendering_revision": "Clear-print positive controls use a standard bold monospace font, with identical literal text/markers. Legacy Aileron rendering remains in the negative OCR probe and historical RED; no OCR text correction or language fallback."
+}

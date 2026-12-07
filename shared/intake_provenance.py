@@ -24,7 +24,7 @@ def verify_original(job, raw):
         raw.decode('utf-8')  # strict; never discard unreadable original bytes
 
 
-def evidence(job, raw, text, pages, ocr_used):
+def evidence(job, raw, text, pages, ocr_used, ocr_language=None):
     verify_original(job, raw)
     if pages is not None and len(pages) > 2000:
         raise ValueError('INTAKE_PAGE_EVIDENCE_LIMIT')
@@ -34,7 +34,7 @@ def evidence(job, raw, text, pages, ocr_used):
     return {
         'version': 1, 'source_id': job['id'], 'original_sha256': digest(raw),
         'text_sha256': digest(text.encode('utf-8')), 'unit': unit,
-        'ocr_used': bool(ocr_used),
+        'ocr_used': bool(ocr_used), 'ocr_language': ocr_language if ocr_used else None,
         'pages': [{'number': i + 1, 'text_sha256': digest(p.encode('utf-8')),
                    'characters': len(p)} for i, p in enumerate(pages or [])],
     }

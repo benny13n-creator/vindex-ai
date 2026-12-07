@@ -431,6 +431,8 @@
           ? "Izvorne PDF strane: " + brojevi.join(", ")
           : (poreklo.unit === "image" ? "Izvor: originalna slika" : "Izvor: dokument bez fizičke numeracije strana");
         var izvor = el("p", "intake__meta", opisPorekla + " · Otisak originala: " + poreklo.original_sha256.slice(0, 12));
+        var jezikOcr = { eng: "engleski", "srp_latn+eng": "srpska latinica i engleski", "srp+eng": "srpska ćirilica i engleski" }[poreklo.ocr_language];
+        if (poreklo.ocr_used && jezikOcr) izvor.append(document.createTextNode(" · Jezik OCR čitanja: " + jezikOcr));
         izvor.style.whiteSpace = "normal"; izvor.style.overflowWrap = "anywhere";
         izvor.dataset.poreklo = "s08";
         li.append(izvor);

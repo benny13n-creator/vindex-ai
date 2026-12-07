@@ -3,20 +3,23 @@
 BEGIN;
 SET LOCAL lock_timeout='5s'; SET LOCAL statement_timeout='60s';
 DO $$ DECLARE f regprocedure; BEGIN
- IF EXISTS(SELECT FROM pg_attribute WHERE attrelid='public.intake_documents'::regclass AND attname='source_provenance' AND NOT attisdropped)
+ IF EXISTS(SELECT FROM pg_attribute WHERE attrelid='public.beni_processing_sources'::regclass AND attname='ocr_language' AND NOT attisdropped)
+ OR (SELECT md5(prosrc) FROM pg_proc WHERE oid='public.beni_office_operation(jsonb)'::regprocedure)<>'1982a51c8f6e34a51015e35eb7876169'
+ OR EXISTS(SELECT FROM pg_attribute WHERE attrelid='public.intake_documents'::regclass AND attname='source_provenance' AND NOT attisdropped)
  OR (SELECT md5(prosrc) FROM pg_proc WHERE oid='public.beni_office_result(text,jsonb)'::regprocedure)<>'d9b6deaef841189d8306471fca5bc42b'
  OR (SELECT md5(prosrc) FROM pg_proc WHERE oid='public.beni_office_user_result(jsonb)'::regprocedure)<>'83f722f66fc86bed57c4e114bd50d3ba'
  OR (SELECT md5(prosrc) FROM pg_proc WHERE oid='public.beni_office_receive(jsonb)'::regprocedure)<>'2ec10061d1f649d049e443372561d4f2'
  THEN RAISE EXCEPTION 'S08_SCHEMA_PREDECESSOR_REQUIRES_REVIEW'; END IF;
- FOREACH f IN ARRAY ARRAY['public.beni_office_result(text,jsonb)'::regprocedure,'public.beni_office_receive(jsonb)'::regprocedure,'public.beni_office_user_result(jsonb)'::regprocedure] LOOP
+ FOREACH f IN ARRAY ARRAY['public.beni_office_result(text,jsonb)'::regprocedure,'public.beni_office_receive(jsonb)'::regprocedure,'public.beni_office_user_result(jsonb)'::regprocedure,'public.beni_office_operation(jsonb)'::regprocedure] LOOP
   IF NOT EXISTS(SELECT FROM pg_proc p WHERE p.oid=f AND p.proowner='beni_office_store'::regrole AND p.prosecdef AND p.proconfig=ARRAY['search_path=""'])
-  OR NOT EXISTS(SELECT FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE p.oid=f AND a.grantee=CASE WHEN f='public.beni_office_result(text,jsonb)'::regprocedure THEN 'beni_office_worker'::regrole ELSE 'beni_office_control'::regrole END AND a.privilege_type='EXECUTE' AND NOT a.is_grantable)
-  OR EXISTS(SELECT FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE p.oid=f AND (a.grantee NOT IN ('beni_office_store'::regrole,CASE WHEN f='public.beni_office_result(text,jsonb)'::regprocedure THEN 'beni_office_worker'::regrole ELSE 'beni_office_control'::regrole END) OR a.is_grantable))
+  OR NOT EXISTS(SELECT FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE p.oid=f AND a.grantee=CASE WHEN f IN ('public.beni_office_result(text,jsonb)'::regprocedure,'public.beni_office_operation(jsonb)'::regprocedure) THEN 'beni_office_worker'::regrole ELSE 'beni_office_control'::regrole END AND a.privilege_type='EXECUTE' AND NOT a.is_grantable)
+  OR EXISTS(SELECT FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE p.oid=f AND (a.grantee NOT IN ('beni_office_store'::regrole,CASE WHEN f IN ('public.beni_office_result(text,jsonb)'::regprocedure,'public.beni_office_operation(jsonb)'::regprocedure) THEN 'beni_office_worker'::regrole ELSE 'beni_office_control'::regrole END) OR a.is_grantable))
   THEN RAISE EXCEPTION 'S08_FUNCTION_AUTH_REQUIRES_REVIEW'; END IF;
  END LOOP;
  EXECUTE format('GRANT beni_office_store TO %I',current_user);
 END $$;
 ALTER TABLE public.intake_documents ADD COLUMN source_provenance jsonb;
+ALTER TABLE public.beni_processing_sources ADD COLUMN ocr_language text CHECK(ocr_language IN ('eng','srp_latn+eng','srp+eng'));
 GRANT CREATE ON SCHEMA public TO beni_office_store;
 CREATE OR REPLACE FUNCTION public.beni_office_result(action text,a jsonb) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE source public.beni_processing_sources; p jsonb=a->'payload'; doc public.intake_documents;
@@ -36,13 +39,15 @@ BEGIN
   THEN RAISE EXCEPTION 'OFFICE_RESULT_PAYLOAD_DENIED'; END IF;
   IF p ? 'source_provenance' AND (
    jsonb_typeof(p->'source_provenance') IS DISTINCT FROM 'object'
-   OR (p->'source_provenance')-ARRAY['version','source_id','original_sha256','text_sha256','unit','ocr_used','pages','entity_locations']<>'{}'::jsonb
+   OR (p->'source_provenance')-ARRAY['version','source_id','original_sha256','text_sha256','unit','ocr_used','ocr_language','pages','entity_locations']<>'{}'::jsonb
    OR p#>>'{source_provenance,version}' IS DISTINCT FROM '1'
    OR p#>>'{source_provenance,source_id}' IS DISTINCT FROM source.id::text
    OR p#>>'{source_provenance,original_sha256}' IS DISTINCT FROM source.content_sha256
    OR coalesce(p#>>'{source_provenance,text_sha256}','')!~'^[0-9a-f]{64}$'
    OR coalesce(p#>>'{source_provenance,unit}','') NOT IN ('page','image','document')
    OR p#>>'{source_provenance,ocr_used}' IS DISTINCT FROM p->>'ocr_used'
+   OR ((p->>'ocr_used')::boolean AND (source.ocr_language IS NULL OR p#>>'{source_provenance,ocr_language}' IS DISTINCT FROM source.ocr_language))
+   OR (NOT (p->>'ocr_used')::boolean AND p#>>'{source_provenance,ocr_language}' IS NOT NULL)
    OR jsonb_typeof(p#>'{source_provenance,pages}') IS DISTINCT FROM 'array'
    OR jsonb_array_length(p#>'{source_provenance,pages}')>2000)
    THEN RAISE EXCEPTION 'S08_SOURCE_EVIDENCE_DENIED'; END IF;
@@ -133,8 +138,9 @@ DECLARE inst uuid; office uuid; job public.intake_jobs; source public.beni_proce
 BEGIN
  SELECT c.instance_id,i.kancelarija_id INTO inst,office FROM public.beni_office_credentials c JOIN public.beni_office_instances i ON i.id=c.instance_id
   WHERE c.role_name=public.beni_office_caller() AND c.kind='control';
- IF inst IS NULL OR a-ARRAY['source_id','event_id','actor_id','matter_id','content_sha256','storage_path','classification','mime_type']<>'{}'::jsonb
+ IF inst IS NULL OR a-ARRAY['source_id','event_id','actor_id','matter_id','content_sha256','storage_path','classification','mime_type','ocr_language']<>'{}'::jsonb
   OR coalesce(a->>'mime_type','text/plain') NOT IN ('text/plain','image/png','image/jpeg','application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+  OR (a->>'ocr_language' IS NOT NULL AND a->>'ocr_language' NOT IN ('eng','srp_latn+eng','srp+eng'))
   OR a->>'classification' IS DISTINCT FROM 'SYNTHETIC' OR coalesce(a->>'content_sha256','')!~'^[0-9a-f]{64}$'
   OR a->>'storage_path' NOT LIKE 'beni-office/'||inst::text||'/%'
   OR NOT public.beni_office_actor((a->>'actor_id')::uuid,(a->>'matter_id')::uuid)
@@ -148,14 +154,14 @@ BEGIN
   OR job.mime_type IS DISTINCT FROM coalesce(a->>'mime_type','text/plain')
   OR job.storage_path<>a->>'storage_path' OR job.predmet_id<>a->>'matter_id'
   THEN RAISE EXCEPTION 'OFFICE_RECEIPT_CONFLICT' USING ERRCODE='PT409'; END IF;
- INSERT INTO public.beni_processing_sources(id,instance_id,actor_id,matter_id,storage_path,classification,purpose,content_sha256)
-  VALUES(job.id,inst,(a->>'actor_id')::uuid,(a->>'matter_id')::uuid,job.storage_path,'SYNTHETIC','document_preparation',job.content_sha256)
+ INSERT INTO public.beni_processing_sources(id,instance_id,actor_id,matter_id,storage_path,classification,purpose,content_sha256,ocr_language)
+  VALUES(job.id,inst,(a->>'actor_id')::uuid,(a->>'matter_id')::uuid,job.storage_path,'SYNTHETIC','document_preparation',job.content_sha256,a->>'ocr_language')
   ON CONFLICT(id) DO NOTHING RETURNING * INTO source;
  IF source.id IS NOT NULL THEN
   INSERT INTO public.intake_audit_log(intake_job_id,event_type,actor,after) VALUES(job.id,'office_received','user',jsonb_build_object('received',true));
  ELSE
   SELECT * INTO source FROM public.beni_processing_sources WHERE id=job.id AND instance_id=inst AND actor_id=(a->>'actor_id')::uuid
-   AND matter_id=(a->>'matter_id')::uuid AND content_sha256=job.content_sha256 AND storage_path=job.storage_path AND classification='SYNTHETIC';
+   AND matter_id=(a->>'matter_id')::uuid AND content_sha256=job.content_sha256 AND (ocr_language IS NOT DISTINCT FROM (a->>'ocr_language')) AND storage_path=job.storage_path AND classification='SYNTHETIC';
   IF source.id IS NULL THEN RAISE EXCEPTION 'OFFICE_RECEIPT_CONFLICT' USING ERRCODE='PT409'; END IF;
  END IF;
  RETURN jsonb_build_object('source_id',job.id,'state',job.status);
@@ -184,6 +190,43 @@ BEGIN
  RETURN jsonb_build_object('source_id',source.id,'matter_id',source.matter_id,'state',job.status,'ready_for_review',ready,
   'stop_reason',CASE WHEN job.status='failed' THEN CASE WHEN job.last_error='OFFICE_PROVIDER_OUTCOME_UNKNOWN' THEN 'OFFICE_PROVIDER_OUTCOME_UNKNOWN' ELSE 'OFFICE_PROCESSING_STOPPED' END ELSE NULL END,
   'document',document,'entities',entities,'reviews',reviews);
+END $$;
+CREATE OR REPLACE FUNCTION public.beni_office_operation(a jsonb) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+DECLARE source public.beni_processing_sources; mandate public.beni_processing_mandates; result jsonb;
+BEGIN
+ IF a-ARRAY['source_id','mandate_id','revision','operation','destination','lease_revision']<>'{}'::jsonb OR NOT EXISTS(
+   SELECT FROM public.beni_office_credentials WHERE role_name=public.beni_office_caller() AND kind='worker')
+  THEN RAISE EXCEPTION 'OFFICE_CONTENT_DENIED' USING ERRCODE='42501'; END IF;
+ SELECT * INTO mandate FROM public.beni_processing_mandates WHERE id=(a->>'mandate_id')::uuid
+  AND instance_id=public.beni_office_instance() AND source_id=(a->>'source_id')::uuid
+  AND revision=(a->>'revision')::bigint AND active AND expires_at>clock_timestamp()
+  AND (a->>'operation')=ANY(operations) AND destinations->>(a->>'operation')=a->>'destination';
+ IF mandate.id IS NULL THEN RAISE EXCEPTION 'OFFICE_CONTENT_DENIED' USING ERRCODE='42501'; END IF;
+ SELECT * INTO source FROM public.beni_processing_sources WHERE id=mandate.source_id
+  AND instance_id=mandate.instance_id AND actor_id=mandate.actor_id AND matter_id=mandate.matter_id
+  AND classification='SYNTHETIC' AND classification=mandate.classification
+  AND purpose='document_preparation' AND purpose=mandate.purpose;
+ IF source.provider_state='UNKNOWN' OR (source.provider_state='IN_FLIGHT' AND a->>'operation'<>'model') THEN
+  RAISE EXCEPTION 'OFFICE_PROVIDER_OUTCOME_UNCONFIRMED' USING ERRCODE='42501'; END IF;
+ IF source.admitted_mandate_id IS NOT NULL AND (
+   source.admitted_mandate_id IS DISTINCT FROM mandate.id OR source.admitted_revision IS DISTINCT FROM mandate.revision
+   OR source.lease_revision IS DISTINCT FROM (a->>'lease_revision')::bigint
+   OR source.lease_role IS DISTINCT FROM public.beni_office_caller()
+   OR source.lease_until IS NULL OR source.lease_until<=clock_timestamp())
+  THEN RAISE EXCEPTION 'OFFICE_CONTENT_LEASE_UNCONFIRMED' USING ERRCODE='42501'; END IF;
+ IF source.id IS NULL OR NOT public.beni_office_actor(source.actor_id,source.matter_id)
+  THEN RAISE EXCEPTION 'OFFICE_CONTENT_DENIED' USING ERRCODE='42501'; END IF;
+ result=jsonb_build_object('id',source.id,'instance_id',source.instance_id,'actor_id',source.actor_id,
+  'matter_id',source.matter_id,'storage_path',source.storage_path,'content_sha256',source.content_sha256,'ocr_language',source.ocr_language,
+  'mandate_id',mandate.id,'revision',mandate.revision);
+ -- File names are content. Select/return them only after the exact decision
+ -- above, in the same DB statement snapshot, never in a preliminary lookup.
+ IF a->>'operation'='source_metadata' THEN
+  SELECT result||jsonb_build_object('original_filename',original_filename,'mime_type',mime_type)
+   INTO result FROM public.intake_jobs WHERE id=source.id;
+ END IF;
+ IF result IS NULL THEN RAISE EXCEPTION 'OFFICE_CONTENT_DENIED' USING ERRCODE='42501'; END IF;
+ RETURN result;
 END $$;
 ALTER FUNCTION public.beni_office_result(text,jsonb) OWNER TO beni_office_store;
 ALTER FUNCTION public.beni_office_receive(jsonb) OWNER TO beni_office_store;

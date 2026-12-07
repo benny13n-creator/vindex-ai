@@ -155,6 +155,10 @@ def _ocr_image(img, ocr_lang: str) -> tuple[str, Optional[float]]:
     try:
         return _run(ocr_lang, 45)
     except Exception:
+        from shared.ocr_language import active as explicit_ocr_language
+        if explicit_ocr_language():
+            # An explicitly registered source never silently changes language.
+            return "", None
         try:
             return _run("eng", 30)
         except Exception:
@@ -165,6 +169,8 @@ def _detect_ocr_lang() -> str:
     """Same Cyrillic/Latin/English fallback logic extract_pdf already used —
     factored out so extract_image doesn't duplicate it."""
     import pytesseract
+    from shared.ocr_language import active as explicit_ocr_language, resolve
+    if explicit_ocr_language():return resolve()
 
     try:
         available_langs = pytesseract.get_languages(config="")
@@ -1208,7 +1214,14 @@ def extract_pdf(path: Path) -> tuple[str, bool, bool, Optional[list[str]], Optio
     try:
         import fitz  # pymupdf
 
-        ocr_lang = _detect_ocr_lang()
+        from shared.ocr_language import OCRLanguageUnconfirmed
+        try:
+            ocr_lang = _detect_ocr_lang()
+        except OCRLanguageUnconfirmed:
+            # Retain every already-read digital page, with an explicit review
+            # state. Missing source policy never erases text or selects eng.
+            logger.warning("[OCR] Jezik izvora nije potvrđen; digitalni deo ostaje za pregled")
+            return "\n\n".join(pages), True, False, pages, None
         logger.info("[OCR] Pokrenuti OCR za %s — jezik: %s", path.name, ocr_lang)
 
         with _RASTER_OCR_LOCK:

@@ -49,7 +49,7 @@ async function intake(req,url,res){
   if(match&&req.method==='GET'){
     const job=jobs.get(match[1]);assert.ok(job);
     json(res,200,{job:{id:job.id,status:'awaiting_review',attempts:0,last_error:null,original_filename:job.filename,predmet_id:null,prikacivanje:'NIJE_PRIKACENO'},
-      dokument:{tip:'other',tip_pouzdanost:.5,ocr_koriscen:true,poreklo:{version:1,source_id:mode==='wrong-source'?randomUUID():job.id,original_sha256:job.hash,unit:mode==='unpaginated'?'document':'page',pages:mode==='unpaginated'?[]:[{number:1},{number:2}]}},entiteti:[{entity_id:'entity-'+job.id,entity_type:'case_number',value:'P 1234/2026',confidence:.95,needs_review:false,corrected:false},{entity_id:'corrected-'+job.id,entity_type:'amount',value:'20.000 dinara',confidence:1,needs_review:false,corrected:true,izvorna_lokacija:{status:'LAWYER_CORRECTED',pages:[]}}],
+      dokument:{tip:'other',tip_pouzdanost:.5,ocr_koriscen:true,poreklo:{version:1,ocr_used:true,ocr_language:'eng',source_id:mode==='wrong-source'?randomUUID():job.id,original_sha256:job.hash,unit:mode==='unpaginated'?'document':'page',pages:mode==='unpaginated'?[]:[{number:1},{number:2}]}},entiteti:[{entity_id:'entity-'+job.id,entity_type:'case_number',value:'P 1234/2026',confidence:.95,needs_review:false,corrected:false},{entity_id:'corrected-'+job.id,entity_type:'amount',value:'20.000 dinara',confidence:1,needs_review:false,corrected:true,izvorna_lokacija:{status:'LAWYER_CORRECTED',pages:[]}}],
       potrebna_provera:{razlog:'classification_uncertain',polja:['document_type']},dokumenti:[]});return true;
   }
   return false;
@@ -79,6 +79,7 @@ try{
   check('original download through actual V2 button preserves exact bytes',
     (await readFile(await downloaded.path())).equals(Buffer.from('SYNTHETIC SAME ORIGINAL')));
   check('manual correction never inherits a false source page',(await cards().first().innerText()).includes('ručna ispravka; lokacija nove vrednosti nije potvrđena'));
+  check('actual selected OCR language is explicit',(await cards().first().locator('[data-poreklo="s08"]').innerText()).includes('Jezik OCR čitanja: engleski'));
   check('one explicit upload, one saved receipt/result card',posts.length===1&&jobs.size===1&&await cards().count()===1);
   check('current case and extracted reference are visible',(await cards().first().innerText()).includes('P 1234/2026'));
   mode='wrong-source';await page.reload();await cards().first().getByText('Čeka vaš pregled',{exact:true}).waitFor();

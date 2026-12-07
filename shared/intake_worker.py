@@ -346,9 +346,14 @@ class IntakeWorker:
             tmp_path = Path(tmp.name)
         necitljive: list[str] = []
         try:
-            text, is_scanned, ocr_used, pages, ocr_confidence = await asyncio.to_thread(self._extract_text, tmp_path)
-            if not is_scanned:
-                necitljive = await asyncio.to_thread(self._nepotpuno_procitano, tmp_path, pages, ocr_used, ocr_confidence, text)
+            from contextlib import nullcontext
+            from shared.ocr_language import selected
+            language = (selected(job.get('ocr_language'), required=job.get('mime_type') in
+                ('application/pdf','image/png','image/jpeg')) if provenance_on else nullcontext())
+            with language:
+                text, is_scanned, ocr_used, pages, ocr_confidence = await asyncio.to_thread(self._extract_text, tmp_path)
+                if not is_scanned:
+                    necitljive = await asyncio.to_thread(self._nepotpuno_procitano, tmp_path, pages, ocr_used, ocr_confidence, text)
         finally:
             try:
                 tmp_path.unlink()
@@ -356,7 +361,7 @@ class IntakeWorker:
                 pass
 
         provenance_args = ({'source_provenance': intake_provenance.evidence(
-            job, raw_bytes, text, pages, ocr_used)} if provenance_on else {})
+            job, raw_bytes, text, pages, ocr_used, job.get('ocr_language'))} if provenance_on else {})
 
         if is_scanned:
             # Fail-soft (docs/ENGINEERING_PRINCIPLES.md) — OCR neuspeh NIJE

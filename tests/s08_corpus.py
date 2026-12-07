@@ -8,7 +8,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 EXPECTATIONS = Path(__file__).parent / 'fixtures' / 'beni_s08' / 'expectations.json'
 
 
-def image_bytes(lines, fmt='PNG', *, legacy=False):
+def image_bytes(lines, fmt='PNG', *, legacy=True):
     from PIL import Image, ImageDraw, ImageFont
     image = Image.new('RGB', (1800, 1200), 'white')
     draw = ImageDraw.Draw(image)
@@ -25,7 +25,7 @@ def image_bytes(lines, fmt='PNG', *, legacy=False):
     return out.getvalue()
 
 
-def pdf_bytes(lines, scanned=False, *, legacy=False):
+def pdf_bytes(lines, scanned=False, *, legacy=True):
     import fitz
     doc = fitz.open()
     for line in lines:

@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "data_class": "SYNTHETIC",
   "events": [
     {
@@ -13,7 +13,8 @@
         "S08 DIGITAL PAGE ONE",
         "S08 DIGITAL PAGE TWO"
       ],
-      "expect": "awaiting_review"
+      "expect": "awaiting_review",
+      "ocr_language": "eng"
     },
     {
       "event": "A/E2",
@@ -27,7 +28,8 @@
         "S08 DIGITAL PAGE ONE",
         "S08 DIGITAL PAGE TWO"
       ],
-      "expect": "awaiting_review"
+      "expect": "awaiting_review",
+      "ocr_language": "eng"
     },
     {
       "event": "A/E3",
@@ -40,7 +42,8 @@
         "S08 SCANNED PAGE ONE",
         "S08 SCANNED PAGE TWO"
       ],
-      "expect": "awaiting_review"
+      "expect": "awaiting_review",
+      "ocr_language": "eng"
     },
     {
       "event": "A/E4",
@@ -78,7 +81,8 @@
       "markers": [
         "S08 IMAGE SOURCE"
       ],
-      "expect": "awaiting_review"
+      "expect": "awaiting_review",
+      "ocr_language": "eng"
     },
     {
       "event": "A/E7",
@@ -90,7 +94,8 @@
       "markers": [
         "S08 IMAGE SOURCE"
       ],
-      "expect": "awaiting_review"
+      "expect": "awaiting_review",
+      "ocr_language": "eng"
     },
     {
       "event": "B/E1",
@@ -103,7 +108,8 @@
         "S08 OFFICE B PAGE ONE",
         "S08 OFFICE B PAGE TWO"
       ],
-      "expect": "awaiting_review"
+      "expect": "awaiting_review",
+      "ocr_language": "eng"
     },
     {
       "event": "A/E8",
@@ -113,7 +119,8 @@
       "mime": "application/pdf",
       "pages": null,
       "markers": [],
-      "expect": "failed"
+      "expect": "failed",
+      "ocr_language": "eng"
     },
     {
       "event": "A/E9",
@@ -153,5 +160,6 @@
   "rejected": 1,
   "outside_provider_calls": 0,
   "revision_reason": "Code contract review before service execution: these originals omit mandatory extraction fields; keep mandatory human review instead of manufacturing high confidence or changing original bytes.",
-  "rendering_revision": "Clear-print positive controls use a standard bold monospace font, with identical literal text/markers. Legacy Aileron rendering remains in the negative OCR probe and historical RED; no OCR text correction or language fallback."
+  "rendering_revision": "Clear-print positive controls use a standard bold monospace font, with identical literal text/markers. Legacy Aileron rendering remains in the negative OCR probe and historical RED; no OCR text correction or language fallback.",
+  "processing_revision": "Registered source explicitly selects eng for generated English PDF/image fixtures; Latin and Cyrillic Serbian parser controls select their own installed local models. No automatic language switch, text rewriting or relaxed marker assertions."
 }

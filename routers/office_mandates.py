@@ -38,6 +38,7 @@ class RegisteredSyntheticSource(BaseModel):
     matter_id:UUID
     content_sha256:str=Field(pattern=r'^[0-9a-f]{64}$')
     storage_path:str
+    ocr_language:Literal['eng','srp_latn+eng','srp+eng']|None=None
     classification:Literal['SYNTHETIC']
     mime_type:Literal['text/plain','image/png','image/jpeg','application/pdf',
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document']='text/plain'
@@ -172,7 +173,7 @@ async def receive(reference_id:UUID,request:Request,response:Response,user=Depen
     except Exception as exc:raise safe_failure(exc) from None
     if str(source.actor_id)!=user['user_id']:raise HTTPException(404,detail='OFFICE_SOURCE_UNAVAILABLE')
     await actor_context(request,user,instance,source.matter_id)
-    try:return OfficeQueue(instance).receive(source.model_dump(mode='json'))
+    try:return OfficeQueue(instance).receive(source.model_dump(mode='json',exclude_none=True))
     except Exception as exc:raise safe_failure(exc) from None
 
 

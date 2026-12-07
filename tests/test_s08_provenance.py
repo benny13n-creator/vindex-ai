@@ -100,11 +100,12 @@ async def test_office_bundle_keeps_one_original_and_review_without_legacy_writer
     classify=AsyncMock(side_effect=AssertionError('bundle sent to model'))
     legacy=AsyncMock(side_effect=AssertionError('legacy segment writer called'))
     monkeypatch.setattr(worker,'_classify',classify);monkeypatch.setattr(worker,'_process_segments',legacy)
+    monkeypatch.setattr('pytesseract.get_languages',lambda **kw:['eng'])
     source=SimpleNamespace(source_id=jid)
     with execution(source):
         assert await worker._process({'id':jid,'beni_office_instance_id':str(uuid4()),
             'content_sha256':hashlib.sha256(raw).hexdigest(),'storage_path':'beni-office/test',
-            'mime_type':'application/pdf'}) is True
+            'mime_type':'application/pdf','ocr_language':'eng'}) is True
     assert create.await_count==1 and outcome.await_count==1
     assert review.await_args.args[2]=='segmentation_uncertain'
     assert len(create.await_args.kwargs['source_provenance']['pages'])==2
