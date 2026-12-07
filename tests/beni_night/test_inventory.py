@@ -27,3 +27,14 @@ def test_night_inventory_rejects_control_damage(tmp_path,damage):
     if damage=='wrong_case':rows[0]['matter']='TEST-02'
     if damage=='wrong_bytes':rows[0]['raw_sha256']='0'*64
     with pytest.raises(AssertionError):reconcile(m,rows)
+
+
+def test_outbound_measurement_is_derived_and_catches_a_forged_external_observation():
+    from tests.beni_night import offline
+    before=offline.snapshot()
+    assert before['external_connections_permitted']==0
+    # Measurement self-test only; no real external socket is opened.
+    offline.forwarded_tcp.append({'loopback':False,'success':False})  # even unconfirmed/nonblocking forwarding counts
+    try:assert offline.snapshot()['external_connections_permitted']==1
+    finally:offline.forwarded_tcp.pop()
+    assert offline.snapshot()==before

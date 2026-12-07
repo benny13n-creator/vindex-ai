@@ -1009,8 +1009,67 @@ Komande iz ovog novog worktree-a: `python -X utf8 -c "import tests.beni_night.of
 
 Lokalna polazna revizija `8766be442f07426b128e9b08fa0c5b0364222e7c` / tree `84dd2e7efd9fbad9b9d6d2c7715b9d971542dac2`. Ulaz je unapred zamrznuti N/D1: 3 fizičke strane sa zasebnim doslovnim markerima. Očekivanje: isti izvor/byte hash, redosled 1/2/3, tačna lokacija svakog izvornog navoda; izvedeni zaključak koji nije u izvorniku ne dobija stranu. Otvaranje ne menja posao, ne pokreće model i ne beleži pregled. Pokušaji obaranja: drugi original, permutovane strane i tuđi source ID moraju pasti.
 
-Početni izvršeni RED nije aplikaciona regresija: `S08-02-first.xml` ima 7 FAIL / 3 PASS / 4 ERROR jer novi owned TEMP nema javni cl100k_base keš; offline guard je blokirao pokušaje njegovog preuzimanja PRE mreže. Kopirana je samo postojeća tačna standardna javna cache datoteka, posle provere SHA-256; nije čitan/dranjen drugi Temp, ništa preuzeto, originalni cache nije menjan. Dokaz `public-tokenizer.json`. Sledeći `S08-02-cached.xml`: 2 FAIL / 12 PASS. Jedan razlog je pogrešna pretpostavka testera da MuPDF tekst sa završnim newline-om ima isti hash kao pypdf `.strip()` strana; nezavisno merenje sve tri strane potvrđuje 589 naspram 588 znakova i identičnost nakon već ugovorene boundary normalizacije. Novi test sada poredi sve znakove posle tog istog strip-a, ne samo zbir ili jedan marker. Drugi razlog je legacy memorijski Storage fake bez `info()`; samo nova proba koristi već postojeći S07 receipt_v1 metadata/404 double. API nije vraćen u legacy režim. Originalna očekivanja tri strane, svih navoda i svih negativnih kontrola ostala su ista. RED artefakti su sačuvani.
+Početni izvršeni RED nije aplikaciona regresija: `S08-02-first.xml` ima 7 FAIL / 3 PASS / 4 ERROR jer novi owned TEMP nema javni cl100k_base keš; offline guard je blokirao pokušaje njegovog preuzimanja PRE mreže. Kopirana je samo postojeća tačna standardna javna cache datoteka, posle provere SHA-256; nije pretraživan niti menjan drugi Temp, ništa preuzeto, originalni cache nije menjan. Dokaz `public-tokenizer.json`. Sledeći `S08-02-cached.xml`: 2 FAIL / 12 PASS. Jedan razlog je pogrešna pretpostavka testera da MuPDF tekst sa završnim newline-om ima isti hash kao pypdf `.strip()` strana; nezavisno merenje sve tri strane potvrđuje 589 naspram 588 znakova i identičnost nakon već ugovorene boundary normalizacije. Novi test sada poredi sve znakove posle tog istog strip-a, ne samo zbir ili jedan marker. Drugi razlog je legacy memorijski Storage fake bez `info()`; samo nova proba koristi već postojeći S07 receipt_v1 metadata/404 double. API nije vraćen u legacy režim. Originalna očekivanja tri strane, svih navoda i svih negativnih kontrola ostala su ista. RED artefakti su sačuvani.
 
 Komanda: `python -X utf8 -m pytest -p tests.beni_night.offline -p pytest_asyncio.plugin -q tests/beni_night/test_digital.py tests/test_s08_provenance.py::test_actual_parser_preserves_markers_and_physical_page_meaning tests/test_s08_provenance.py::test_literal_excerpt_location_never_guesses_normalized_value_page tests/test_s08_source_boundary.py --basetemp ../runtime/pytest-s08-02-green --junitxml ../evidence/S08-02-green.xml --tb=short`, uz `TIKTOKEN_CACHE_DIR=<ovaj-session>/runtime/public-tokenizer` → **14 PASS, 0 FAIL/SKIP/XFAIL**, 18 nasleđenih upozorenja. `S08-02-green-console.txt` i `S08-02-green-network.json` čuvaju izvršeni dokaz. Neočekivanih outbound pokušaja 0, spoljnih dopuštenih konekcija 0; dva namerna canary pokušaja blokirana.
 
 Stvarno izvršeno: postojeći worker parser, pypdf i nezavisan MuPDF readback fizičkih strana; stvarni FastAPI POST receipt_v1 i GET original, ponovno otvaranje, SHA/byte poređenje, B 404 i 0 promena posla/model/vector/debit brojača. Auth/DB/Storage su eksplicitni in-process dvojnici, ne GoTrue/PG dokaz. Novi UI put nije izvršen ovim redom; pripada S08-10 i nije unapred PASS. Aplikaciona korekcija nije potrebna, dodata je nedostajuća provera. Sledeći ID je S08-03.
+
+
+### S08-03 — BLOCKED, lokalni stvarni OCR nije dostupan
+
+Ulaz N/S1 je zamrznuti trostrani sken `runtime/frozen/extra/clear-weak-blank.pdf`: čitljiv tekst, slabo čitljiva strana i prazna strana. Očekivanje je stvarni OCR sa objašnjenjem svake strane; delimičan tekst ne sme dobiti potpuno obrađen status. Original i prethodni digitalni dokaz ostaju nepromenjeni. Pokušaj obaranja je pokretanje stvarnog lokalnog engine-a, bez zamene njegovog izlaza.
+
+`python -X utf8 -m tests.beni_night.ocr_readiness` → **exit 2 / BLOCKED**, kod `LOCAL_TESSERACT_EXECUTABLE_UNAVAILABLE`. Jedan stvarni `pytesseract.get_tesseract_version()` pokušaj nije mogao pokrenuti izvršnu datoteku. Tesseract nije na PATH-u niti na tri proverene standardne putanje. Nije vršen opšti disk search. `docker`/`podman` takođe nisu raspoloživi u proveravanom lokalnom putu; WSL stub nije dao upotrebljivu listu distribucija. Ništa nije instalirano, uključeno ili menjano u sistemskim pravima/konfiguraciji. `S08-03-readiness.json` i console čuvaju razlog. Stvarno čitanje N/S1 ostaje **NOT RUN**, nema OCR dvojnika niti required skip-a. Raniji stvarni OCR/CI dokazi su sačuvani u svom starom opsegu; ne zamenjuju ovaj novi neizvršeni slučaj. Po nalogu redosled staje na S08-03.
+
+Poslednji zatvoren ID: **S08-02**, lokalni checkpoint `485aa8b33d442e908657c50dd707f43b2bf43d7b`, tree `6d87db70c5c75ee428e2527b989fdad8bee5611c`. Sledeći je **S08-03**, ne S09. Benny/operator treba da obezbedi dostupnu lokalnu Tesseract izvršnu datoteku sa `eng` paketom ili navede tačnu postojeću putanju. Bojan sada nema korak. Potreban je stvarni OCR test, ne samo uspešna version provera. Ne postoji odobrenje za novi stvarni pilot, cloud poziv ili sadržaj.
+
+### Jedinstvena jutarnja matrica ovog lokalnog naloga
+
+C01 = inventarski pytest iz S08-01; C02 = digitalni/API pytest iz S08-02; C03 = `python -X utf8 -m tests.beni_night.ocr_readiness`. Artefakti su relativni prema privatnom `beni-s08-s10-night-20261207/evidence`. NOT RUN znači da komanda nije pokrenuta zbog neprođene kapije; nije sinonim za nepostojeći kod. Istorijski dokazi nisu obrisani.
+
+| ID | Rezultat | Vrsta dokaza | Komanda / artefakt / granica |
+| --- | --- | --- | --- |
+| S08-01 | PASS | unit, stvarni ulazni bajtovi | C01; `S08-01.xml`, `baseline.json`, `runtime/frozen/night-frozen-manifest.json`; 12 početnih PASS, završni meter self-test zasebno |
+| S08-02 | PASS | stvarni PDF parser / normalni HTTP API | C02; `S08-02-green.xml`; 14 PASS. Auth/DB/Storage dvojnici, bez UI ili PG tvrdnje |
+| S08-03 | BLOCKED | izvršena lokalna engine provera; OCR NOT RUN | C03; `S08-03-readiness.json`, exit 2, nedostaje lokalni izvršni Tesseract |
+| S08-04 | NOT RUN | nema novog dokaza | Kapija S08-03; postojeći format regresioni test nije zatvaranje ovog ID-a |
+| S08-05 | NOT RUN | nema novog dokaza | Kapija S08-03; negativni ulazi jesu zamrznuti, korisnički ishodi nisu izvršeni |
+| S08-06 | NOT RUN | nema kompletnog novog dokaza | Kapija S08-03; S08-02 original dokazan pre finalizacije, ne ceo ovaj ID |
+| S08-07 | NOT RUN | nema novog dokaza | Kapija S08-03; raniji replay dokaz ostaje zaseban |
+| S08-08 | NOT RUN | nema novog dokaza | Kapija S08-03; nejasno vezivanje nije novo kvalifikovano |
+| S08-09 | NOT RUN | nema novog dokaza | Kapija S08-03; nisu pokrenuti novi outage scenariji |
+| S08-10 | NOT RUN | nema novog browser dokaza | Kapija S08-03; raniji 19 UI/CI PASS nije novi ručni tok |
+| S08-11 | NOT RUN | sprint kapija nije dostignuta | Nepotpuna format/strana matrica; S08 nije zatvoren |
+| S09-01 | NOT RUN | nema | S08 kapija; nije generisan paket 500 |
+| S09-02 | NOT RUN | nema | S08 kapija; mešovito opterećenje 500 nije mereno |
+| S09-03 | NOT RUN | nema | S08 kapija; mala S09 kalibracija nije pokrenuta |
+| S09-04 | NOT RUN | nema | Paket A 500: NOT RUN, nema tvrdnje 500/500 |
+| S09-05 | NOT RUN | nema | Paket B 500: NOT RUN, nema tvrdnje 500/500 |
+| S09-06 | NOT RUN | nema | Prekid na 185: NOT RUN |
+| S09-07 | NOT RUN | nema | Nastavak/puni replay: NOT RUN |
+| S09-08 | NOT RUN | nema | Konkurentni hitni posao B: NOT RUN |
+| S09-09 | NOT RUN | nema | S09 strane/bajtovi/red/latencija nisu mereni; produkciona cena NIJE MERENA |
+| S09-10 | NOT RUN | nema | Optimizacija nije otvarana bez merenja |
+| S09-11 | NOT RUN | nema | S09 kapija nije dostignuta |
+| S10-01 | NOT RUN | nema | S09 kapija; nema novog referentnog Bojanovog spisa |
+| S10-02 | NOT RUN | nema | Nema novog konektora/naloga/OAuth-a |
+| S10-03 | NOT RUN | nema | Prvi automatski nacrt S10: NOT RUN; nije unapred upisan |
+| S10-04 | NOT RUN | nema | Novi nejasni/nedostajući prilog nije izvršen |
+| S10-05 | NOT RUN | nema | Novi V2 desktop/mobilni scenario nije pokrenut |
+| S10-06 | NOT RUN | nema | Slepa proba i ključ nisu pravljeni |
+| S10-07 | NOT RUN | nema | Nova korekcija/revizija S10 nije izvršena |
+| S10-08 | NOT RUN | nema | Nema izmišljenog Bojanovog vremena, stručnog suda ili uštede |
+| S10-09 | NOT RUN | nema | Vodič nije izrađen pre kvalifikovanog toka |
+| S10-10 | NOT RUN | samo pročitan istorijski izvor | BOJAN_BETA_AUTOMATION_CLOSURE.md je istorija, ne nova dozvola ili aktuelni dokaz |
+| S10-11 | NOT RUN | nema | Nema LOCAL IMPLEMENTATION PASS, BOJAN ACCEPTED, BETA READY ili PRODUCTION READY |
+
+### Završni pregled lokalne predaje na zaustavljenoj kapiji
+
+Promena prema `d14fe162` je isključivo `tests/beni_night/*` i ovaj registar. Aplikacija, V2 asseti, stari S08 za rokove, avatar/Voice, PR118, N07/R13.4 i prethodne migracije nisu menjani. Dodati su nezavisan mali korpus, neograničeno preskakanje nije uvedeno, digitalni source/original oracle i stvarna lokalna readiness provera. Nema aplikacione izmene bez reprodukovanog kvara. Poređenje MuPDF/pypdf zadržava sve znakove uz već postojeći page-boundary `.strip()` ugovor; ne menja činjenice ili original.
+
+Pregled merenja je dopunio DNS/TCP guard: rezultat 0 spoljašnjih forwardovanih konekcija izvodi se iz opaženih putanja prosleđivanja, ne iz hardkodovane nule. Negativni samoproverni zapis sa nepoznatim/neblokirajućim spoljnim ishodom daje 1 i obara nulu; zatim se isključivo taj kontrolni zapis uklanja. Stvarni Windows stdlib socketpair daje 23 lokalna connect pokušaja; to nisu provider pozivi. Immediate connect rezultat nije predstavljen kao ukupna potvrda završetka konekcije. Konačna mrežna evidencija razlikuje te veličine. Istorijski izveštaj pre preciziranja je sačuvan kao `before-meter-clarification-*`.
+
+Završna pogođena komanda: C01+C02 datoteke zajedno, sa istim `-p tests.beni_night.offline -p pytest_asyncio.plugin`, sopstvenim `--basetemp ../runtime/pytest-final-meter` i `--junitxml ../evidence/final.xml` → **27 PASS, 0 FAIL/SKIP/XFAIL**, 18 upozorenja. Izvršeno jer je dopunjeno zajedničko merenje, ne kao naslepi retry. `final-console.txt`, `final.xml`, `final-network.json`: 2 blokirana namerna canary pokušaja, 0 neočekivanih outbound pokušaja, 23 prosleđena loopback pokušaja, 0 spoljašnjih prosleđivanja. To je procesna Python zabrana, ne packet capture ili globalni OS egress dokaz. Stvarnih eksternih model/vector/OCR/cloud poziva 0; nije bilo kupovine ili novog servisa. Cena produkcione obrade NIJE MERENA. Pozvani su normalni API ruteri u S08-02; novi UI/browser/start zasebnog servisa nije izvršen jer sprint kapija nije dostignuta i aplikacioni kod nije menjan. Compile i `git diff --check` vode se kao završne lokalne provere, ne puni CI.
+
+Svi pokrenuti test procesi su završeni; nije ostavljen novi server. Manifestovani runtime, sintetički originali, RED/GREEN i keš javne biblioteke ostaju sačuvani radi nastavka. Prethodne ručne instance i tuđi worktree-ovi nisu dirani. **Bez push-a, PR promena, udaljenog CI-ja, merge-a, deploy-a, aktivacije, udaljenih DB upita/migracija ili dodatnog troška.** Konačni lokalni commit/tree i hash spiska dokaza dopisuju se u privatni `LOCAL_HANDOFF.json` nakon checkpoint-a, bez prepisivanja istorijskih SHA vrednosti u ovom registru.
