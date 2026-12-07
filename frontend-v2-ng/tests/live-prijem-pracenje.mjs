@@ -28,7 +28,7 @@ const konzola = [];
 async function scenario(kuke = {}, rute = null) {
   const A = napraviPredmete("kA", 1);
   const KOR = { [TA]: { id: "kA", predmeti: A } };
-  const f = await pokreniFixture(kombinuj(prijemRuta(KOR, { napreduj: U_OBRADI, ...kuke }), predmetiRuta(KOR), predmetDetaljRuta(KOR, {})));
+  const f = await pokreniFixture(kombinuj(prijemRuta(KOR, { receiptV1: true, napreduj: U_OBRADI, ...kuke }), predmetiRuta(KOR), predmetDetaljRuta(KOR, {})));
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   await ctx.route("**/*", r => new URL(r.request().url()).hostname === "127.0.0.1" ? (rute ? rute(r) : r.continue()) : r.abort());
   await ctx.addInitScript(() => {

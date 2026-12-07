@@ -343,7 +343,8 @@
       if (!r.ok) {
         var g = r.greska || {};
         if (g.kod === "ABORTED" && !istekao) return;
-        if (g.kod === "NOT_FOUND") { ukloniNastavakPosla(p.id); p.podaci = null; p.ime = ""; p.pracenjeZaustavljeno = false; }
+        p.stanjePotvrdjeno = false;
+        if (KONACNE_GRESKE[g.kod]) { ukloniNastavakPosla(p.id); p.podaci = null; p.ime = ""; p.pracenjeZaustavljeno = true; }
         if (KONACNE_GRESKE[g.kod]) { p.greske = 0; prikazi(p, KONACNE_GRESKE[g.kod]); return; }
         p.greske = (p.greske || 0) + 1;
         zakazi(p, cekanjePosleGreske(g, p.greske), g.kod === "RATE_LIMITED"
@@ -351,7 +352,7 @@
           : "Stanje posla nije učitano zbog greške. Ovo ne znači da obrada nije uspela.");
         return;
       }
-      p.greske = 0;
+      p.greske = 0; p.stanjePotvrdjeno = true;
       p.podaci = r.podaci;
       if (p.obnovljen) {
         var nazivSaServera = tekst(p.podaci.job.original_filename);
@@ -377,10 +378,11 @@
 
     function dodajRucnuProveru(akcije, p, j) {
       var pr = j ? prikacivanje(j) : "";
-      if (p.pracenjeZaustavljeno || pr === "NEPOZNATO" || (pr === "PRIKACENO" && !ispravanId(j.predmet_id))) {
+      if (p.stanjePotvrdjeno === false || p.pracenjeZaustavljeno || pr === "NEPOZNATO" || (pr === "PRIKACENO" && !ispravanId(j.predmet_id))) {
         akcije.append(dugme("Proveri stanje obrade", "text-btn", function (b) {
           if (!p.radiStatusa && zivi(p)) { b.disabled = true; prati(p, true); }
         }));
+        akcije.lastChild.dataset.samoCitanje = "1";
         akcije.lastChild.disabled = !!p.radiStatusa;
       }
     }
@@ -391,8 +393,9 @@
       glava.append(el("span", "intake__name", p.ime || "Dokument"));
       var st = x ? tekst(x.job.status) : "";
       var oznaka = !x ? "Učitavanje stanja…" : (st === "received" && Number(x.job.attempts) > 0 ? "Ponovni pokušaj zakazan" : (STANJA[st] || st || "Nepoznato stanje"));
+      if (p.stanjePotvrdjeno === false) oznaka = "Aktuelno stanje nije potvrđeno";
       var stanje = el("span", "intake__state", oznaka);
-      stanje.dataset.stanje = st || "ucitavanje";
+      stanje.dataset.stanje = p.stanjePotvrdjeno === false ? "nepoznato" : (st || "ucitavanje");
       glava.append(stanje);
       li.append(glava);
       if (p.vecPoslat) li.append(el("p", "field__help", "Ovaj prijem je već bio prihvaćen — prikazuje se postojeći posao, bez duplikata."));
@@ -405,6 +408,7 @@
       }
       var j = x.job;
       akcije.append(dugme("Preuzmi original", "text-btn", function (b) { preuzmiOriginal(p, b); }));
+      akcije.lastChild.dataset.samoCitanje = "1";
       if (st === "failed") { var f = el("p", "notice", "Obrada nije uspela posle više pokušaja. Dokument nije prikačen; otpremite ga ponovo ili ga dodajte drugim putem."); f.dataset.stanje = "greska"; li.append(f); }
       var dok = x.dokument, provera = x.potrebna_provera;
       /* OCR001: svi razlozi pregleda; `ocr_failed` SA opisom znači da deo dokumenta nije pročitan (ostatak jeste),
@@ -524,11 +528,20 @@
       if (akcije.childNodes.length) li.append(akcije);
       var por = el("p", "notice intake__msg"); por.hidden = true; por.setAttribute("role", "status"); li.append(por);
       p.poruka = por;
+      if (p.stanjePotvrdjeno === false) ograniciNepotvrdjenPrikaz(p);
       if (p.zadnja) { por.hidden = false; por.dataset.stanje = p.zadnja[0]; por.textContent = p.zadnja[1]; }   // preživljava ponovno čitanje
     }
     function dugme(t, cls, fn) { var b = el("button", cls, t); b.type = "button"; b.addEventListener("click", function () { fn(b); }); return b; }
     function javi(p, st, t) { p.zadnja = st === "ucitavanje" ? null : [st, t]; if (!p.poruka) return; p.poruka.hidden = false; p.poruka.dataset.stanje = st; p.poruka.textContent = t; }
-    function zakljucaj(p, b, da) { p.radi = da; p.li.querySelectorAll("button").forEach(function (x) { x.disabled = da; }); }
+    function ograniciNepotvrdjenPrikaz(p) {
+      p.li.querySelectorAll("button, input, select").forEach(function (x) {
+        if (x.dataset.samoCitanje !== "1") x.disabled = true;
+      });
+    }
+    function zakljucaj(p, b, da) {
+      p.radi = da; p.li.querySelectorAll("button").forEach(function (x) { x.disabled = da; });
+      if (!da && p.stanjePotvrdjeno === false) ograniciNepotvrdjenPrikaz(p);
+    }
 
     function neuspeh(p, g, nista) {
       if (g.ishodNepoznat) { javi(p, "nepoznato", "Ishod nije poznat. Stanje posla se ponovo učitava — proverite ga pre ponovnog pokušaja."); prati(p); return; }

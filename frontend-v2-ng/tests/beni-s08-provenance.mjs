@@ -12,7 +12,7 @@ const token='synthetic-s02-manual';
 const accounts={ [token]:{id:'s02-A',predmeti:napraviPredmete('s02-A',1)} };
 const matter=accounts[token].predmeti[0].id;
 const jobs=new Map(),receipts=new Map(),posts=[],outside=[],errors=[];
-let mode='normal',checks=0,browser,context;
+let mode='normal',checks=0,browser,context,page;
 const check=(name,value)=>{assert.ok(value,name);checks++;console.log('PASS '+name);};
 async function intake(req,url,res){
   if(!url.pathname.startsWith('/api/smart-intake/'))return false;
@@ -48,7 +48,8 @@ async function intake(req,url,res){
   const match=/^\/api\/smart-intake\/jobs\/([0-9a-f-]+)$/.exec(url.pathname);
   if(match&&req.method==='GET'){
     const job=jobs.get(match[1]);assert.ok(job);
-    json(res,200,{job:{id:job.id,status:'awaiting_review',attempts:0,last_error:null,original_filename:job.filename,predmet_id:null,prikacivanje:'NIJE_PRIKACENO'},
+    if(mode==='status-outage'){json(res,503,{detail:'SYNTHETIC READ UNAVAILABLE'});return true;}
+    json(res,200,{job:{id:job.id,status:'awaiting_review',attempts:0,last_error:null,original_filename:job.filename,predmet_id:null,prikacivanje:mode==='unknown-link'?'NEPOZNATO':'NIJE_PRIKACENO'},
       dokument:{tip:'other',tip_pouzdanost:.5,ocr_koriscen:true,poreklo:{version:1,ocr_used:true,ocr_language:'eng',source_id:mode==='wrong-source'?randomUUID():job.id,original_sha256:job.hash,unit:mode==='unpaginated'?'document':'page',pages:mode==='unpaginated'?[]:[{number:1},{number:2}]}},entiteti:[{entity_id:'entity-'+job.id,entity_type:'case_number',value:'P 1234/2026',confidence:.95,needs_review:false,corrected:false},{entity_id:'corrected-'+job.id,entity_type:'amount',value:'20.000 dinara',confidence:1,needs_review:false,corrected:true,izvorna_lokacija:{status:'LAWYER_CORRECTED',pages:[]}}],
       potrebna_provera:{razlog:'classification_uncertain',polja:['document_type']},dokumenti:[]});return true;
   }
@@ -60,7 +61,7 @@ try{
   await context.route('**/*',route=>{if(new URL(route.request().url()).hostname==='127.0.0.1')return route.continue();outside.push(true);return route.abort();});
   await context.addInitScript(([key,value])=>{if(!sessionStorage.getItem('s02-init')){sessionStorage.setItem('s02-init','1');localStorage.setItem(key,value);}},
     ['sb-czsxymueizfqrbbgqqob-auth-token',JSON.stringify({access_token:token,refresh_token:'synthetic',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:'s02-A'}})]);
-  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.name));
+  page=await context.newPage();page.on('pageerror',e=>errors.push(e.name));
   const url=`http://127.0.0.1:${fixture.port}/?rezim=live#/predmeti/${matter}/prijem`;
   await page.goto(url);await page.locator('#pd-fajlovi').waitFor({state:'visible'});
   const upload=async name=>{
@@ -82,6 +83,18 @@ try{
   check('actual selected OCR language is explicit',(await cards().first().locator('[data-poreklo="s08"]').innerText()).includes('Jezik OCR čitanja: engleski'));
   check('one explicit upload, one saved receipt/result card',posts.length===1&&jobs.size===1&&await cards().count()===1);
   check('current case and extracted reference are visible',(await cards().first().innerText()).includes('P 1234/2026'));
+  mode='unknown-link';await page.reload();await cards().first().getByText('Čeka vaš pregled',{exact:true}).waitFor();
+  mode='status-outage';await cards().first().getByRole('button',{name:'Proveri stanje obrade',exact:true}).click();
+  await cards().first().getByText(/Stanje posla nije učitano zbog greške/).waitFor();
+  if(process.env.S02_SCREENSHOTS){await mkdir(process.env.S02_SCREENSHOTS,{recursive:true});await page.screenshot({path:join(process.env.S02_SCREENSHOTS,'status-outage.png'),fullPage:true});}
+  check('unavailable status is explicitly unknown, not a current review state',await cards().first().locator('.intake__state').getAttribute('data-stanje')==='nepoznato');
+  check('saved source evidence remains visible during status outage',await cards().first().locator('[data-poreklo="s08"]').isVisible());
+  check('unconfirmed cached state cannot authorize review',await cards().first().getByRole('button',{name:'Potvrđujem pregled',exact:true}).isDisabled());
+  const oldDownload=page.waitForEvent('download');await cards().first().getByRole('button',{name:'Preuzmi original',exact:true}).click();
+  check('independently authorized original remains accessible during status outage',(await readFile(await (await oldDownload).path())).equals(Buffer.from('SYNTHETIC SAME ORIGINAL')));
+  check('download does not re-enable stale writes',await cards().first().getByRole('button',{name:'Potvrđujem pregled',exact:true}).isDisabled());
+  mode='normal';await cards().first().getByRole('button',{name:'Proveri stanje obrade',exact:true}).click();await cards().first().getByText('Čeka vaš pregled',{exact:true}).waitFor();
+  check('fresh confirmed read restores review action',await cards().first().getByRole('button',{name:'Potvrđujem pregled',exact:true}).isEnabled());
   mode='wrong-source';await page.reload();await cards().first().getByText('Čeka vaš pregled',{exact:true}).waitFor();
   check('another source identity never displays provenance as this original',await page.locator('[data-poreklo="s08"]').count()===0);
   mode='unpaginated';await page.reload();await cards().first().getByText('Čeka vaš pregled',{exact:true}).waitFor();
@@ -107,6 +120,9 @@ try{
   check('no finalize/send/delete',fixture.zahtevi.every(r=>r.metod==='GET'||r.putanja==='/api/smart-intake/documents'));
   check('no external request or JS exception',outside.length===0&&errors.length===0);
   console.log(JSON.stringify({criterion:'S08_SOURCE_UI',outcome:'PASS',checks,evidence:'actual DOM; synthetic HTTP/auth/storage double, not backend proof',provider_requests:0}));
+}catch(error){
+  if(page&&process.env.S02_SCREENSHOTS){await mkdir(process.env.S02_SCREENSHOTS,{recursive:true});await page.screenshot({path:join(process.env.S02_SCREENSHOTS,'failure.png'),fullPage:true});console.log(JSON.stringify({diagnostic:await page.locator('body').innerText(),request_paths:fixture.zahtevi.map(r=>[r.metod,r.putanja])}));}
+  throw error;
 }finally{
   try{await context?.close();await browser?.close();}finally{await fixture.zatvori();console.log(JSON.stringify({own_browser_and_fixture_closed:true}));}
 }

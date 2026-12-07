@@ -542,7 +542,26 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
     # (shared/intake_documents.py) -- this endpoint would otherwise crash
     # with an unhandled 500 for any segmented job, a live gap found during
     # this sprint's own Phase 1 audit.
-    all_documents = await intake_documents.get_job_documents(job_id)
+    from shared.intake_provenance import enabled as source_evidence_enabled
+    if source_evidence_enabled():
+        # The opt-in S08 view distinguishes an unavailable/incomplete result
+        # from a successfully read empty set. Default-OFF keeps the old query contract.
+        try:
+            all_documents = await intake_documents.get_job_documents(job_id)
+            if job.get("status") in ("completed", "awaiting_review"):
+                outcome = await asyncio.to_thread(
+                    lambda: _get_supa().table("intake_processing_outcomes")
+                        .select("intake_job_id").eq("intake_job_id", job_id).limit(1).execute()
+                )
+                if not all_documents or not outcome or not outcome.data:
+                    raise HTTPException(503, "Završetak obrade nije potvrđen; sačuvani prijem ostaje dostupan.")
+        except HTTPException:
+            raise
+        except Exception as exc:
+            logger.warning("[SMART_INTAKE] rezultat trenutno nije pročitan job=%s type=%s", job_id[:8], type(exc).__name__)
+            raise HTTPException(503, "Rezultat trenutno nije moguće pročitati; pokušajte ponovo.") from None
+    else:
+        all_documents = await intake_documents.get_job_documents(job_id)
     document = all_documents[0]["document"] if all_documents else None
     entities = all_documents[0]["entities"] if all_documents else []
     review = all_documents[0]["review"] if all_documents else None

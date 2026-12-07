@@ -725,7 +725,11 @@ class IntakeWorker:
         from uploaded_doc.extractor import PRAG_POUZDANOSTI_OCR, necitljive_strane_pdf, upozorenje_jezika_ocr
         opisi: list[str] = []
         if pages and path.suffix.lower() == ".pdf":
-            for n in necitljive_strane_pdf(path, pages) or []:
+            from shared.ocr_language import active as explicit_source_policy
+            measured_pages = necitljive_strane_pdf(path, pages)
+            if measured_pages is None and explicit_source_policy():
+                opisi.append("Potpunost čitanja strana nije potvrđena; proverite original.")
+            for n in measured_pages or []:
                 opisi.append(f"strana {n}: sadržaj strane nije pročitan kao tekst")
         if ocr_used:
             jezik = upozorenje_jezika_ocr()
