@@ -78,7 +78,7 @@ def qualify(c,db,rows,sessions,anon,secret,admin):
             processes=[]
             def start_worker(barrier=False):
                 child_env={k:os.environ[k] for k in ('PATH','PYTHONPATH','PYTHONUNBUFFERED','TIKTOKEN_CACHE_DIR') if k in os.environ}
-                child_env.update(env,SUPABASE_URL='http://api-gw:8000',SUPABASE_ANON_KEY=anon,
+                child_env.update(env,SUPABASE_URL='http://api-gw:8000',SUPABASE_ANON_KEY=anon,FOUNDER_EMAILS='none@example.invalid',
                     FIELD_ENCRYPTION_KEY=base64.urlsafe_b64encode(key).decode(),PYTHON_DOTENV_DISABLED='1',
                     OPENAI_API_KEY='ci-disabled',PINECONE_API_KEY='ci-disabled',PINECONE_HOST='http://127.0.0.1:9')
                 if barrier:child_env['S09_CLAIM_BARRIER']=str(folder/'claim-barrier.json')
@@ -106,6 +106,7 @@ def qualify(c,db,rows,sessions,anon,secret,admin):
                         worker=start_worker();assert worker.pid!=killed
                         checkpoint={'accepted':185,'physical_inputs_seen':number,'independent_pg_seen':list(seen),'killed_pid':killed,'fresh_pid':worker.pid,'actual_db_clock_stale_after_seconds':5}
                         print('S09_ARCHIVE_PHASE '+json.dumps({'phase':'185_CRASH','outcome':'PASS',**checkpoint}),flush=True)
+                received_seconds=time.monotonic()-started
                 if worker is None:worker=start_worker()
                 deadline=time.monotonic()+1200
                 while True:
@@ -114,6 +115,9 @@ def qualify(c,db,rows,sessions,anon,secret,admin):
                     if len(states)==len(accepted) and all(s in ('failed','completed','awaiting_review') for s, in states):break
                     assert worker.poll() is None and time.monotonic()<deadline,'S09_LEGACY_WORKER_DID_NOT_COMPLETE';time.sleep(.2)
                 worker.send_signal(signal.SIGTERM);worker.wait(timeout=30)
+                processing_finished_seconds=time.monotonic()-started
+                timing_rows=c.execute('SELECT id::text,attempts,created_at,claimed_at,completed_at FROM intake_jobs WHERE id=ANY(%s::uuid[])',(accepted,)).fetchall()
+                processing_ms=c.execute('SELECT intake_job_id::text,processing_time_ms FROM intake_processing_outcomes WHERE intake_job_id=ANY(%s::uuid[])',(accepted,)).fetchall()
                 observed=[];groups=defaultdict(list)
                 for row,admission in zip(events,admissions):
                     jid=admission['job_id'];label=admission['label'];out={'input_id':row['input_id'],'sha256':row['sha256'],'job_id':jid,'outcome':'rejected'}
@@ -131,11 +135,20 @@ def qualify(c,db,rows,sessions,anon,secret,admin):
                             groups[label,matter].append(jid)
                     observed.append(out)
                 assert reconcile(events,observed)
-                documents={};batch_results=[]
+                documents={};batch_results=[];final_outcomes={}
+                source_rows={a['job_id']:r for r,a in zip(events,admissions) if a['job_id']}
                 for (label,matter),jobs in groups.items():
                     mid=cases[label,matter]
                     batch=expect(request('POST','/api/smart-intake/jobs/finalize-batch',label,json={'job_ids':jobs,'predmet_id':mid}),200,'FINALIZE').json()
                     assert {x['predmet_id'] for x in batch['predmeti_pogodjeni']}<={mid},'S09_WRONG_MATTER'
+                    details={x['job_id']:x for x in batch['detalji']}
+                    assert set(details)==set(jobs),'S09_BATCH_MISSING_ITEM'
+                    for jid in jobs:
+                        expected_link=source_rows[jid]['archive_link_expected']=='linked'
+                        assert details[jid]['ok']==expected_link,'S09_ITEM_ARCHIVE_ORACLE'
+                        final_outcomes[jid]=details[jid]
+                        committed=c.execute('SELECT predmet_id,assimilation_complete FROM intake_jobs WHERE id=%s',(jid,)).fetchone()
+                        assert committed==(mid,expected_link),'S09_ITEM_COMMIT_ORACLE'
                     docs=c.execute('SELECT id::text,content_sha256,source_intake_job_id::text,tekst_sadrzaj FROM predmet_dokumenti WHERE predmet_id=%s',(mid,)).fetchall()
                     assert docs,'S09_ARCHIVE_EMPTY'
                     documents[mid]=[x[0] for x in docs]
@@ -161,6 +174,7 @@ def qualify(c,db,rows,sessions,anon,secret,admin):
                         if row['extension'] not in ('png','jpg') and row['index']%10!=1:
                             assert 'NIGHT BATCH SOURCE '+n in text,'S09_SOURCE_TEXT_LOST'
                 assert actual_keys==expected_keys,'S09_ARCHIVE_MANIFEST_MISMATCH'
+                archived_seconds=time.monotonic()-started
                 previous_web=api_holders[-1]
                 previous_web.terminate();previous_web.wait(timeout=20)
                 web=start_web()
@@ -189,7 +203,7 @@ def qualify(c,db,rows,sessions,anon,secret,admin):
                 assert after_calls.get('unexpected_outbound',0)==0 and after_calls.get('guard_canary',0)>=4
                 assert protected_before==c.execute("SELECT id,status,attempts FROM intake_jobs WHERE beni_office_instance_id IS NOT NULL ORDER BY id").fetchall(),'S09_LEGACY_TOUCHED_PROTECTED_JOB'
                 result={'criterion':'S09_ACTUAL_LEGACY_ARCHIVE','outcome':'PASS','inputs':500,'explained':len(observed),'accepted':len(accepted),'failed':sum(x['outcome']=='failed' for x in observed),'rejected':sum(x['outcome']=='rejected' for x in observed),'case_documents':sum(map(len,documents.values())),'checkpoint':checkpoint,'calls':after_calls,'rate_denials':denials,'simulated_rate_wait_seconds':offset,'max_observed_ready_queue':max_queue,'wall_seconds':time.monotonic()-started,'manifest_sha256':hashlib.sha256(frozen_bytes).hexdigest(),'batches':batch_results,'observed':observed,'real_external_provider_calls':0,'production_activated':False,'identity':'existing legacy web/worker service role, NOT scoped Office role','transport_doubles':['model','embedding','vector','rate-window clock']}
-                result.update(denial_observations=len(isolation),denial_response_bytes=sum(x['response_bytes'] for x in isolation),foreign_content_bytes=sum(x['foreign_content_bytes'] for x in isolation),original_object_counts={k:len(v) for k,v in before_originals.items()},fresh_API_reader=True,replay_changes=[after-before for before,after in zip(before_effects+before_replay,after_effects+after_replay)])
+                result.update(stage_seconds={'all_receipts':received_seconds,'processing_terminal':processing_finished_seconds,'archive_readback':archived_seconds},input_bytes=frozen['total_bytes'],defined_pdf_pages=frozen['defined_pdf_pages'],retry_attempts={jid:attempts for jid,attempts,*_ in timing_rows if attempts},job_timing=[{'job_id':jid,'attempts':attempts,'created_at':created.isoformat(),'last_claim_at':claim.isoformat() if claim else None,'completed_at':completed.isoformat() if completed else None,'last_claim_wait_seconds':(claim-created).total_seconds() if claim else None} for jid,attempts,created,claim,completed in timing_rows],processing_ms=dict(processing_ms),final_outcomes=final_outcomes,denial_observations=len(isolation),denial_response_bytes=sum(x['response_bytes'] for x in isolation),foreign_content_bytes=sum(x['foreign_content_bytes'] for x in isolation),original_object_counts={k:len(v) for k,v in before_originals.items()},fresh_API_reader=True,replay_changes=[after-before for before,after in zip(before_effects+before_replay,after_effects+after_replay)])
                 results.append(result);print('S09_ARCHIVE_PHASE '+json.dumps(result),flush=True)
             finally:
                 for p,log in processes:
@@ -198,5 +212,7 @@ def qualify(c,db,rows,sessions,anon,secret,admin):
                     finally:
                         if p.poll() is None:p.kill();p.wait(timeout=5)
                         log.seek(0);private=log.read();log.close()
+                        for line in private.splitlines():
+                            if line.startswith('S09_WORKER_FAILURE '):print('S09_ARCHIVE_PHASE '+json.dumps({'phase':'worker_failure','process_exit':p.returncode,'diagnostic':json.loads(line.split(' ',1)[1])}),flush=True)
                         assert 'NIGHT BATCH SOURCE' not in private,'S09_SOURCE_CONTENT_LOGGED'
     return {'criterion':'S09_ARCHIVE_CHAIN','outcome':'PASS','cycles':results,'fairness':'separate required gate; not inferred from a successful archive'}
