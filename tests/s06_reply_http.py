@@ -66,6 +66,7 @@ def qualify(c,db,row,sid,foreign_actor):
         client=WebClient(conn,config)
         with patch.object(drafting,'_get_supa',lambda:client),patch.object(beni,'refresh_matter',quiet),patch.object(audit,'log_action',quiet),patch.dict(os.environ,{
             'VINDEX_BENI_DRAFT_INSTRUCTIONS_ENABLED':'1','VINDEX_BENI_DRAFT_REVISIONS_ENABLED':'1',
+            'VINDEX_BENI_DRAFT_REVISIONS_MATTERS':json.dumps([row['matter_id']]),
             'VINDEX_BENI_DRAFT_INSTRUCTION_OFFICE_SOURCE_IDS':json.dumps([row['job_id']])}),TestClient(app) as http:
             headers={'Authorization':'Bearer owner'}
             proof=scenario(http,sid,row,c,headers,{'Authorization':'Bearer foreign'})

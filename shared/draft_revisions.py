@@ -1,5 +1,27 @@
 """Keep previous lawyer text in the existing per-draft metadata/CAS write."""
 import copy
+import json
+import os
+from uuid import UUID
+
+
+def available(matter_id):
+    """Explicit server-selected canary scope, in addition to current read rights.
+
+    This capability grants no matter or draft permission. Missing/malformed
+    scope never turns a global flag into an all-user activation.
+    """
+    if os.environ.get('VINDEX_BENI_DRAFT_REVISIONS_ENABLED') != '1':
+        return False
+    try:
+        scope = json.loads(os.environ.get('VINDEX_BENI_DRAFT_REVISIONS_MATTERS', '[]'))
+        if not isinstance(scope, list) or not 1 <= len(scope) <= 50:
+            return False
+        if any(not isinstance(value, str) or str(UUID(value)) != value for value in scope):
+            return False
+        return isinstance(matter_id, str) and matter_id in scope
+    except (TypeError, ValueError):
+        return False
 
 def history(detail,text,rev,sha256):
     saved=copy.deepcopy(detail.get('revision_history') or [])

@@ -13,7 +13,7 @@ jobs:
     if: >-
       github.repository == 'benny13n-creator/vindex-ai' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/beni-office-sprint-07'
+      contains(fromJSON('["codex/beni-office-sprint-07","codex/beni-scoped-read-source-activation"]'), github.event.pull_request.head.ref)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:

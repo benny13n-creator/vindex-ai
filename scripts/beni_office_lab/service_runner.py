@@ -37,7 +37,9 @@ def run():
     s06=os.environ.get('R13_S06')=='1'
     browser_lab=s06 or os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1'
     if s06:
-        assert os.environ.get('GITHUB_HEAD_REF')=='codex/beni-office-sprint-06','S06_APPROVED_SOURCE_REQUIRED'
+        assert os.environ.get('GITHUB_HEAD_REF') in (
+            'codex/beni-office-sprint-06', 'codex/beni-scoped-read-source-activation'
+        ),'S06_APPROVED_SOURCE_REQUIRED'
         assert not s05 and os.environ.get('R13_S04')!='1','S06_NO_MAILBOX_OR_PUSH_ACTIVATION'
     if s05:
         assert os.environ.get('GITHUB_HEAD_REF')=='codex/beni-office-sprint-05','S05_APPROVED_SOURCE_REQUIRED'

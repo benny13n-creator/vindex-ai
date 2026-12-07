@@ -44,6 +44,7 @@ def qualify(c,db,rows,sessions,anon,secret,admin_key):
             temp=Path(temp);parent,child=ctx.Pipe();model=ctx.Process(target=witness_run,args=(child,str(temp/'witness.json')));model.start();children.append(model)
             assert parent.poll(15);endpoint='http://127.0.0.1:'+str(parent.recv())+'/v1'
             common={'R13_CI_LAB':'1','VINDEX_BENI_OFFICE_REPLY_ENABLED':'1','VINDEX_BENI_DRAFT_INSTRUCTIONS_ENABLED':'1','VINDEX_BENI_DRAFT_REVISIONS_ENABLED':'1',
+                'VINDEX_BENI_DRAFT_REVISIONS_MATTERS':json.dumps([row['matter_id']]),
                 'VINDEX_BENI_DRAFT_INSTRUCTION_LAB_ENDPOINT':endpoint,'VINDEX_BENI_DRAFT_INSTRUCTION_OFFICE_SOURCE_IDS':json.dumps([source])}
             web=stack.enter_context(api(temp,row,'http://api-gw:8000',anon,secret,key,{},endpoint,
                 extra_env={**common,'VINDEX_BENI_OFFICE_ENABLED':'0','SUPABASE_SERVICE_KEY':admin_key},entry='tests.s06_reply_web_entry:app'))

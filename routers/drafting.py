@@ -1658,7 +1658,8 @@ async def staging_jedan(staging_id: str, request: Request, user: dict = Depends(
         red.update(rev=meta.get("rev"),sha256=meta.get("sha256"),expert_review={**meta,"stanje_izvora":"AKTUELNI_SNAPSHOT" if await fresh(supa,user['user_id'],red['predmet_id'],meta) else "PROMENJEN_ILI_NEDOSTUPAN"})
     from shared.draft_instruction import allowed as instruction_allowed
     red['instruction_available']=instruction_allowed(staging_id,supa,user)
-    red['revision_diff_available']=os.environ.get('VINDEX_BENI_DRAFT_REVISIONS_ENABLED')=='1'
+    from shared.draft_revisions import available as revision_diff_available
+    red['revision_diff_available']=revision_diff_available(red.get('predmet_id'))
     instruction=qd.get('draft_instruction')
     if isinstance(instruction,dict):
         red['instruction']={k:instruction.get(k) for k in ('id','state','base_rev','target_rev','target_sha256','instruction')}
@@ -1723,9 +1724,14 @@ async def staging_revision_diff(staging_id: str, base_rev: int, target_rev: int,
         .eq("id", staging_id).eq("user_id", user["user_id"]).maybe_single().execute())
     if not row.data or not row.data.get("predmet_id"):
         raise HTTPException(404, "Nacrt nije pronađen.")
+    from shared.draft_revisions import available as revision_diff_available
+    if not revision_diff_available(row.data['predmet_id']):
+        raise HTTPException(404, "Poređenje revizija nije uključeno za ovaj predmet.")
     from routers.multi_agent import _zahtevaj_predmet
     await _zahtevaj_predmet(supa, user["user_id"], str(row.data["predmet_id"]))
     saved = await staging_jedan(staging_id, request, user)
+    if not saved.get('revision_diff_available'):
+        raise HTTPException(404, "Poređenje revizija nije uključeno za ovaj predmet.")
     from shared.draft_revisions import compare
     try: difference = compare(saved.get("revisions"), base_rev, target_rev)
     except ValueError:

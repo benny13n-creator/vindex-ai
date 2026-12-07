@@ -31,6 +31,7 @@ def fixture(solo,monkeypatch):
     monkeypatch.setenv('VINDEX_BENI_DRAFT_INSTRUCTION_LAB_ENDPOINT','http://127.0.0.1:1/v1')
     monkeypatch.setenv('VINDEX_BENI_DRAFT_INSTRUCTIONS_ENABLED','1')
     monkeypatch.setenv('VINDEX_BENI_DRAFT_REVISIONS_ENABLED','1')
+    monkeypatch.setenv('VINDEX_BENI_DRAFT_REVISIONS_MATTERS',json.dumps([matter]))
     monkeypatch.setenv('VINDEX_BENI_DRAFT_INSTRUCTION_SYNTHETIC_IDS','["s06-instruction"]')
     body={'request_id':str(uuid4()),'base_rev':1,'base_sha256':base['sha256'],'instruction':'Promeni iznos na 20.000 dinara uz očuvanje napomene.'}
     return client,db,row,calls,body

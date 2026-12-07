@@ -26,3 +26,26 @@ def test_unknown_history_fails_closed(damage):
 def test_same_revision_returns_empty_diff():
     a=revision(1,'Isti tekst');r=compare([a],1,1)
     assert r['diff']=='' and r['base']==r['target']
+
+
+@pytest.mark.parametrize('scope',['null','true','[1]','["00000000-0000-4000-8000-000000000701","bad"]',
+    '["00000000-0000-4000-8000-000000000701"]'*2])
+def test_unconfirmed_revision_scope_fails_closed(monkeypatch,scope):
+    from shared.draft_revisions import available
+    monkeypatch.setenv('VINDEX_BENI_DRAFT_REVISIONS_ENABLED','1')
+    monkeypatch.setenv('VINDEX_BENI_DRAFT_REVISIONS_MATTERS',scope)
+    assert available('00000000-0000-4000-8000-000000000701') is False
+
+
+def test_revision_scope_cannot_override_off_or_expand_to_oversized_list(monkeypatch):
+    import json
+    from shared.draft_revisions import available
+    pid='00000000-0000-4000-8000-000000000701'
+    monkeypatch.setenv('VINDEX_BENI_DRAFT_REVISIONS_MATTERS',json.dumps([pid]))
+    for flag in ('0','false','true',''):
+        monkeypatch.setenv('VINDEX_BENI_DRAFT_REVISIONS_ENABLED',flag)
+        assert available(pid) is False
+    monkeypatch.setenv('VINDEX_BENI_DRAFT_REVISIONS_ENABLED','1')
+    assert available(pid) is True
+    monkeypatch.setenv('VINDEX_BENI_DRAFT_REVISIONS_MATTERS',json.dumps([pid]*51))
+    assert available(pid) is False
