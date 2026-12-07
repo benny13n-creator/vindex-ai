@@ -478,10 +478,10 @@ def test_pozivi_na_akciju_ne_dodaju_novi_kontakt_ili_beta_cta(klijent, ruta):
     """Paket koristi odobrene navigacione ciljeve; /beta ostaje samo na svojoj stranici."""
     telo = _tekst(klijent, ruta)
     ulazi = set(re.findall(r'<a[^>]+class="dugme[^"]*"[^>]+href="([^"]+)"', telo))
-    dozvoljeni = {APP_ULAZ, "/app?instaliraj=1", "/funkcionalnosti", "/kako-radi", "/beta"}
+    dozvoljeni = {APP_ULAZ, "/app?instaliraj=1", "/funkcionalnosti", "/kako-radi", "/beta", "/za-advokate#primer"}
     assert ulazi <= dozvoljeni, f"{ruta}: pozivi na akciju vode na {ulazi}"
     if ruta == "/":
-        assert "/funkcionalnosti" in ulazi and "/beta" not in ulazi, "homepage CTA contract"
+        assert {"/za-advokate#primer", "/funkcionalnosti"} <= ulazi and "/beta" not in ulazi, "homepage CTA contract"
     vidljivo = _vidljivi_tekst(klijent, ruta).lower()
     for izraz in ("besplatno", "odmah dobijate nalog", "automatski nalog"):
         assert izraz not in vidljivo, f"početna obećava nalog: {izraz!r}"
@@ -683,8 +683,8 @@ def test_naslovi_i_opisi_su_jedinstveni_a_canonical_tacan(klijent):
 
 def test_pocetna_copy_ne_sadrzi_neodobrene_promotivne_tvrdnje(klijent):
     pocetna = _cist_tekst(klijent, "/")
-    assert re.search(r"<h1[^>]*>Pravo na dohvat ruke</h1>", _tekst(klijent, "/"))
-    assert pocetna.count("Pravo na dohvat ruke") == 1
+    assert re.search(r"<h1[^>]*>Kad se dokumenti ne slažu.</h1>", _tekst(klijent, "/"))
+    assert pocetna.count("Kad se dokumenti ne slažu.") == 1
     zabranjeno = re.compile(r"\b(beta|rani pristup|early access|waitlist|uskoro dostupno|coming soon)\b", re.I)
     assert not zabranjeno.search(pocetna), "homepage ne treba da promoviše rani pristup"
 
@@ -725,21 +725,27 @@ def test_stare_adrese_koje_sada_imaju_stranicu_ne_preusmeravaju(klijent):
 
 def test_urednicki_copy_i_pocetna_demo_prikazi(klijent):
     pocetna = _tekst(klijent, "/")
-    assert "Vindex je aplikacija za rad na advokatskim predmetima." in _cist_tekst(klijent, "/")
+    assert "Vindex prikazuje razlike između navoda u spisu" in _cist_tekst(klijent, "/")
     assert '<title>Vindex — aplikacija za advokate</title>' in pocetna
-    assert 'content="Dokumentacija predmeta, hronologija, rokovi, ročišta i nacrti podnesaka. Pogledajte funkcije i način rada u Vindexu."' in pocetna
-    assert len(re.findall(r'<figure class="snimak', pocetna)) == 3
-    assert pocetna.count("Prikaz sa izmišljenim podacima.") == 3
+    assert 'content="Pratite jedan predmet od dokumenata i izvora do obaveza i nacrta. Pogledajte konkretan primer za advokate u Srbiji."' in pocetna
+    assert len(re.findall(r'<figure class="snimak', pocetna)) == 2
+    assert pocetna.count("Demonstracioni prikaz sa izmišljenim podacima.") == 2
     assert 'href="/funkcionalnosti#dokumenti"' in pocetna
     assert 'href="/funkcionalnosti#dokazi"' in pocetna
     assert 'href="/funkcionalnosti#rokovi"' in pocetna
+    assert 'href="/za-advokate#primer"' in pocetna
+    assert "nije snimak aplikacije" in pocetna
+    assert "Izvoz nije slanje sudu ili klijentu." in pocetna
+    for korak in ("prijem", "izvori", "obaveze", "nacrt"):
+        assert f'aria-controls="tok-{korak}"' in pocetna
+        assert f'<article class="vx-kadar" id="tok-{korak}"' in pocetna
     funkcije = _cist_tekst(klijent, "/funkcionalnosti")
     for naslov in ("Predmeti i klijenti", "Prijem i obrada dokumenata", "Tvrdnje, dokazi i izvori",
                    "Pravna pitanja i znanje kancelarije", "Nacrti podnesaka i evidencija naplate",
                    "Rokovi, ročišta i zadaci", "Pristup i obrada podataka"):
         assert naslov in funkcije, naslov
     ocekivano = {
-        "/": ("Pravo na dohvat ruke", "Vindex je aplikacija za rad na advokatskim predmetima. U okviru predmeta pregledate dokumentaciju, vodite beleške, rokove i ročišta, postavljate pravna pitanja i pripremate nacrte podnesaka."),
+        "/": ("Kad se dokumenti ne slažu.", "Vindex prikazuje razlike između navoda u spisu uz dokumente iz kojih potiču."),
         "/kako-radi": ("Rad u Vindexu", "Pregled rada sa predmetom: unos podataka, prijem dokumenata, analiza, rokovi i priprema nacrta."),
         "/funkcionalnosti": ("Funkcionalnosti Vindexa", "Opisi su grupisani po poslu: predmeti i klijenti, dokumenti, analiza, pravna pitanja, nacrti, rokovi i naplata."),
         "/za-advokate": ("Primer rada na predmetu", "Primer prikazuje rad na izmišljenom predmetu naknade štete, iz ugla advokata tužene strane."),
@@ -762,7 +768,7 @@ def test_zaglavlje_podnozje_prate_copy_bez_promocije_ranog_pristupa(klijent):
     podnozje = re.search(r"<footer.*?</footer>", telo, flags=re.S).group(0)
     menu = re.findall(r'<nav aria-label="Glavna navigacija"><ul class="meni">(.*?)</ul>', zaglavlje, flags=re.S)[0]
     assert [x[0] for x in re.findall(r'href="([^"]+)"[^>]*>([^<]+)', menu)] == [
-        "/kako-radi", "/funkcionalnosti", "/za-advokate", "/bezbednost"
+        "/za-advokate", "/kako-radi", "/funkcionalnosti", "/bezbednost"
     ]
     assert 'href="/app"' in zaglavlje and "Prijava" in zaglavlje
     assert "/beta" not in zaglavlje and "/kontakt" not in zaglavlje

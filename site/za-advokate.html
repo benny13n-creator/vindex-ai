@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="/v2/site/fonts/ibm-plex-sans/400.css">
 <link rel="stylesheet" href="/v2/site/fonts/ibm-plex-sans/500.css">
 <link rel="stylesheet" href="/v2/site/fonts/source-serif-4/500.css">
-<link rel="stylesheet" href="/v2/site/sajt.css?v=0b25de8978">
+<link rel="stylesheet" href="/v2/site/sajt.css?v=f9513f6764">
 <!-- Generisano: scripts/gradi_sajt.py iz site/_izvor/za-advokate.html i site/funkcije.json. Ne menjati ručno. -->
 </head>
 <body class="sajt">
@@ -33,14 +33,14 @@
 <header class="zaglavlje">
   <div class="okvir zaglavlje__unutrasnji">
     <a class="logo" href="/" aria-label="Vindex — početna"><img src="/v2/site/brand/vindex-logo-final-tamna.png" alt="" width="398" height="287"></a>
-    <nav aria-label="Glavna navigacija"><ul class="meni"><li><a href="/kako-radi">Kako radi</a></li><li><a href="/funkcionalnosti">Funkcionalnosti</a></li><li><a href="/za-advokate" aria-current="page">Za advokate</a></li><li><a href="/bezbednost">Bezbednost</a></li></ul></nav>
+    <nav aria-label="Glavna navigacija"><ul class="meni"><li><a href="/za-advokate" aria-current="page">Primer predmeta</a></li><li><a href="/kako-radi">Kako radi</a></li><li><a href="/funkcionalnosti">Funkcionalnosti</a></li><li><a href="/bezbednost">Bezbednost</a></li></ul></nav>
     <div class="zaglavlje__akcije">
       <a class="dugme dugme--sporedno dugme--malo" href="/app">Prijava</a>
     </div>
     <details class="meni-mob">
       <summary>Meni</summary>
       <div class="meni-mob__panel">
-        <nav aria-label="Glavna navigacija (mobilni prikaz)"><ul><li><a href="/kako-radi">Kako radi</a></li><li><a href="/funkcionalnosti">Funkcionalnosti</a></li><li><a href="/za-advokate" aria-current="page">Za advokate</a></li><li><a href="/bezbednost">Bezbednost</a></li></ul></nav>
+        <nav aria-label="Glavna navigacija (mobilni prikaz)"><ul><li><a href="/za-advokate" aria-current="page">Primer predmeta</a></li><li><a href="/kako-radi">Kako radi</a></li><li><a href="/funkcionalnosti">Funkcionalnosti</a></li><li><a href="/bezbednost">Bezbednost</a></li></ul></nav>
         <div class="meni-mob__akcije">
           <a class="dugme dugme--sporedno dugme--malo" href="/app">Prijava</a>
         </div>
@@ -57,7 +57,23 @@
   </div>
 </section>
 
-<section class="odeljak" aria-labelledby="prica-naslov">
+<section class="vx-poglavlje vx-papir" id="primer" aria-labelledby="primer-naslov">
+  <div class="okvir vx-raspon">
+    <header class="vx-poglavlje__uvod">
+      <p class="nadnaslov vx-kicker">Izmišljeni predmet / 01</p>
+      <h2 id="primer-naslov">Šta piše u kom dokumentu?</h2>
+      <p>Otvorite oba izvoda. Razlika jeste vidljiva; iz nje same ne znamo koji je datum tačan.</p>
+    </header>
+    <div class="vx-izvodi">
+      <details><summary>Tužba <span>Izvod 01</span></summary><blockquote>„Povreda je nastala 12. marta na radnom mestu.“</blockquote></details>
+      <details><summary>Otpusna lista <span>Izvod 02</span></summary><blockquote>„Datum povrede prema anamnezi: 14. mart.“</blockquote></details>
+      <p class="vx-mikro">Oba izvoda su izmišljena za ovaj prikaz. Ovo nije pravni zaključak ni stvarni spis.</p>
+      <a class="vx-tekst-link" href="#prica">Pročitajte kako se predmet dalje vodi ↓</a>
+    </div>
+  </div>
+</section>
+
+<section class="odeljak" id="prica" aria-labelledby="prica-naslov">
   <div class="okvir">
     <h2 id="prica-naslov" class="sr-only">Tok jednog predmeta</h2>
     <ol class="prica">
@@ -126,9 +142,9 @@
       <nav aria-label="Sajt">
         <h2>Sajt</h2>
         <ul>
+          <li><a href="/za-advokate">Primer predmeta</a></li>
           <li><a href="/kako-radi">Kako radi</a></li>
           <li><a href="/funkcionalnosti">Funkcionalnosti</a></li>
-          <li><a href="/za-advokate">Za advokate</a></li>
           <li><a href="/bezbednost">Bezbednost</a></li>
           <li><a href="/app">Prijava u aplikaciju</a></li>
         </ul>
@@ -151,6 +167,6 @@
   </div>
 </footer>
 </div>
-<script src="/v2/site/sajt.js?v=0b25de8978"></script>
+<script src="/v2/site/sajt.js?v=f9513f6764"></script>
 </body>
 </html>

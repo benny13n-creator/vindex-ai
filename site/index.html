@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vindex — aplikacija za advokate</title>
-<meta name="description" content="Dokumentacija predmeta, hronologija, rokovi, ročišta i nacrti podnesaka. Pogledajte funkcije i način rada u Vindexu.">
+<meta name="description" content="Pratite jedan predmet od dokumenata i izvora do obaveza i nacrta. Pogledajte konkretan primer za advokate u Srbiji.">
 <link rel="canonical" href="https://vindex.rs/">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#141516">
@@ -12,7 +12,7 @@
 <meta property="og:locale" content="sr_RS">
 <meta property="og:site_name" content="Vindex">
 <meta property="og:title" content="Vindex — aplikacija za advokate">
-<meta property="og:description" content="Dokumentacija predmeta, hronologija, rokovi, ročišta i nacrti podnesaka. Pogledajte funkcije i način rada u Vindexu.">
+<meta property="og:description" content="Pratite jedan predmet od dokumenata i izvora do obaveza i nacrta. Pogledajte konkretan primer za advokate u Srbiji.">
 <meta property="og:url" content="https://vindex.rs/">
 <meta property="og:image" content="https://vindex.rs/v2/site/snimci/registar.webp">
 <meta property="og:image:alt" content="Demonstracioni prikaz ekrana Aktivni predmeti u aplikaciji Vindex, sa izmišljenim predmetima.">
@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="/v2/site/fonts/ibm-plex-sans/400.css">
 <link rel="stylesheet" href="/v2/site/fonts/ibm-plex-sans/500.css">
 <link rel="stylesheet" href="/v2/site/fonts/source-serif-4/500.css">
-<link rel="stylesheet" href="/v2/site/sajt.css?v=0b25de8978">
+<link rel="stylesheet" href="/v2/site/sajt.css?v=f9513f6764">
 <!-- Generisano: scripts/gradi_sajt.py iz site/_izvor/index.html i site/funkcije.json. Ne menjati ručno. -->
 </head>
 <body class="sajt">
@@ -33,14 +33,14 @@
 <header class="zaglavlje">
   <div class="okvir zaglavlje__unutrasnji">
     <a class="logo" href="/" aria-label="Vindex — početna"><img src="/v2/site/brand/vindex-logo-final-tamna.png" alt="" width="398" height="287"></a>
-    <nav aria-label="Glavna navigacija"><ul class="meni"><li><a href="/kako-radi">Kako radi</a></li><li><a href="/funkcionalnosti">Funkcionalnosti</a></li><li><a href="/za-advokate">Za advokate</a></li><li><a href="/bezbednost">Bezbednost</a></li></ul></nav>
+    <nav aria-label="Glavna navigacija"><ul class="meni"><li><a href="/za-advokate">Primer predmeta</a></li><li><a href="/kako-radi">Kako radi</a></li><li><a href="/funkcionalnosti">Funkcionalnosti</a></li><li><a href="/bezbednost">Bezbednost</a></li></ul></nav>
     <div class="zaglavlje__akcije">
       <a class="dugme dugme--sporedno dugme--malo" href="/app">Prijava</a>
     </div>
     <details class="meni-mob">
       <summary>Meni</summary>
       <div class="meni-mob__panel">
-        <nav aria-label="Glavna navigacija (mobilni prikaz)"><ul><li><a href="/kako-radi">Kako radi</a></li><li><a href="/funkcionalnosti">Funkcionalnosti</a></li><li><a href="/za-advokate">Za advokate</a></li><li><a href="/bezbednost">Bezbednost</a></li></ul></nav>
+        <nav aria-label="Glavna navigacija (mobilni prikaz)"><ul><li><a href="/za-advokate">Primer predmeta</a></li><li><a href="/kako-radi">Kako radi</a></li><li><a href="/funkcionalnosti">Funkcionalnosti</a></li><li><a href="/bezbednost">Bezbednost</a></li></ul></nav>
         <div class="meni-mob__akcije">
           <a class="dugme dugme--sporedno dugme--malo" href="/app">Prijava</a>
         </div>
@@ -49,89 +49,114 @@
   </div>
 </header>
 <main id="sadrzaj" tabindex="-1">
-<section class="uvod uvod--glavni" aria-labelledby="naslov">
-  <div class="okvir">
-    <p class="nadnaslov">Za advokate i advokatske kancelarije</p>
-    <h1 id="naslov">Pravo na dohvat ruke</h1>
-    <p class="vodeci">Vindex je aplikacija za rad na advokatskim predmetima. U okviru predmeta pregledate dokumentaciju, vodite beleške, rokove i ročišta, postavljate pravna pitanja i pripremate nacrte podnesaka.</p>
-    <div class="akcije">
-      <a class="dugme dugme--istaknuto" href="/funkcionalnosti">Pogledajte funkcionalnosti</a>
-      <a class="tekst-link" href="/kako-radi">Kako radi</a>
-      <a class="dugme dugme--sporedno" href="/app?instaliraj=1">Dodaj Vindex na uređaj</a>
+<section class="uvod vx-cover" aria-labelledby="naslov">
+  <div class="okvir vx-cover__grid">
+    <div>
+      <p class="nadnaslov vx-kicker">Radni prostor za advokate u Srbiji</p>
+      <h1 id="naslov">Kad se dokumenti ne slažu.</h1>
+      <p class="vodeci">Vindex prikazuje razlike između navoda u spisu uz dokumente iz kojih potiču. Vi proveravate šta je relevantno pre nego što nastavite rad na predmetu.</p>
+      <div class="akcije vx-cover__akcije">
+        <a class="dugme dugme--istaknuto" href="/za-advokate#primer">Pogledajte primer predmeta</a>
+        <a class="vx-tekst-link" href="#tok-rada">Kako izgleda tok rada ↓</a>
+      </div>
+      <p class="vx-mikro">Primer sa izmišljenim podacima. Bez naloga i bez otpremanja spisa.</p>
     </div>
-    <figure class="snimak uvod__snimak">
-      <div class="snimak__okvir"><img src="/v2/site/snimci/registar.webp" width="1600" height="1000" fetchpriority="high" alt="Prikaz registra predmeta u Vindexu sa izmišljenim podacima."></div>
-      <figcaption><span class="demo-oznaka">Demonstracioni prikaz</span> Prikaz sa izmišljenim podacima.</figcaption>
+    <figure class="vx-dosije">
+      <div class="vx-dosije__traka"><span>Predmet 01</span><span>Predlog za proveru</span></div>
+      <div class="vx-dosije__telo">
+        <p class="vx-mikro">Naknada štete / dokumenti</p>
+        <h2>Datum povrede se razlikuje.</h2>
+        <div class="vx-izvori">
+          <div><p><span>01</span> Tužba</p><strong>12. mart</strong></div>
+          <div><p><span>02</span> Otpusna lista</p><strong>14. mart</strong></div>
+        </div>
+        <p class="vx-dosije__odluka">Oba izvora su prikazana. Advokat procenjuje razliku.</p>
+      </div>
+      <figcaption>Ilustracija izmišljenog predmeta, nije snimak aplikacije.</figcaption>
     </figure>
   </div>
 </section>
 
-<section class="odeljak" aria-labelledby="predmeti-naslov">
+<section class="vx-poglavlje vx-papir" id="tok-rada" aria-labelledby="tok-naslov" data-vx-tok>
   <div class="okvir">
-    <h2 id="predmeti-naslov">Predmeti i dokumentacija</h2>
-    <p class="uvodni">Otvorite predmet, povežite klijenta i zabeležite opis spora i cilj zastupanja. Uz predmet dodajete dokumente, beleške i zadatke, pa možete da nastavite rad bez ponovnog sastavljanja osnovnih podataka.</p>
-    <p>PDF i DOCX dokumente dodajete kroz prijem dokumentacije. Za skenirane stranice koristi se prepoznavanje teksta. Izdvojene podatke pregledate i ispravljate pre nastavka rada; čitljivost skena utiče na rezultat.</p>
-    <figure class="snimak">
-      <div class="snimak__okvir"><img src="/v2/site/snimci/dokumenti.webp" width="1600" height="1000" loading="lazy" alt="Prikaz dokumenata u predmetu Vindexa sa izmišljenim podacima."></div>
-      <figcaption><span class="demo-oznaka">Demonstracioni prikaz</span> Prikaz sa izmišljenim podacima.</figcaption>
-    </figure>
-    <a class="tekst-link" href="/funkcionalnosti#dokumenti">Prijem dokumenata</a>
+    <header class="vx-poglavlje__uvod">
+      <p class="nadnaslov vx-kicker">01 / Tok rada</p>
+      <h2 id="tok-naslov">Pratite jedan predmet.</h2>
+      <p>Od prvog dokumenta do teksta koji pregledate. Svaki korak ima konkretan rezultat i jasnu granicu.</p>
+    </header>
+    <div class="vx-koraci" data-vx-kontrole hidden role="group" aria-label="Izbor koraka u toku predmeta">
+      <button type="button" aria-pressed="true" aria-controls="tok-prijem"><span>01</span> Prijem</button>
+      <button type="button" aria-pressed="false" aria-controls="tok-izvori"><span>02</span> Izvori</button>
+      <button type="button" aria-pressed="false" aria-controls="tok-obaveze"><span>03</span> Obaveze</button>
+      <button type="button" aria-pressed="false" aria-controls="tok-nacrt"><span>04</span> Nacrt</button>
+    </div>
+    <div class="vx-tok-paneli">
+      <article class="vx-kadar" id="tok-prijem" aria-labelledby="prijem-naslov">
+        <div><p class="vx-mikro">01 / Prijem dokumentacije</p><h3 id="prijem-naslov">Spis ulazi u predmet.</h3><p>Unosite dokumente u predmet. Vindex čita i skenirane strane i predlaže podatke za vaš pregled. Čitljivost skena utiče na rezultat.</p><a class="vx-tekst-link" href="/funkcionalnosti#dokumenti">Prijem i obrada dokumenata →</a></div>
+        <figure class="snimak">
+          <div class="snimak__okvir"><img src="/v2/site/snimci/dokumenti.webp" width="1600" height="1000" loading="lazy" alt="Prikaz liste dokumenata u izmišljenom predmetu"></div>
+          <figcaption>Demonstracioni prikaz sa izmišljenim podacima.</figcaption>
+        </figure>
+      </article>
+      <article class="vx-kadar" id="tok-izvori" aria-labelledby="izvori-naslov">
+        <div><p class="vx-mikro">02 / Izvori i protivrečnosti</p><h3 id="izvori-naslov">Navod nije isto što i činjenica.</h3><p>U analizi vidite iz kog dokumenta potiče navod. Kada se dva izvora razlikuju, Vindex prikazuje predlog protivrečnosti; vi ga potvrđujete ili odbacujete.</p><a class="vx-tekst-link" href="/funkcionalnosti#dokazi">Kako su povezani navodi i izvori →</a></div>
+        <div class="vx-listic"><p class="vx-mikro">Provera izvora</p><p><strong>Tužba</strong><span>12. mart</span></p><p><strong>Otpusna lista</strong><span>14. mart</span></p><small>Ilustrativni podaci</small></div>
+      </article>
+      <article class="vx-kadar" id="tok-obaveze" aria-labelledby="obaveze-naslov">
+        <div><p class="vx-mikro">03 / Rokovi, ročišta i zadaci</p><h3 id="obaveze-naslov">Vidite šta traži pažnju.</h3><p>Na ekranu Danas pregledate obaveze iz više predmeta. Ako Vindex predloži rok iz dokumenta, datum i izvor proveravate pre potvrde.</p><a class="vx-tekst-link" href="/funkcionalnosti#rokovi">Pregled obaveza u aplikaciji →</a></div>
+        <figure class="snimak">
+          <div class="snimak__okvir"><img src="/v2/site/snimci/danas.webp" width="1600" height="1222" loading="lazy" alt="Ekran Danas sa obavezama iz izmišljenih predmeta"></div>
+          <figcaption>Demonstracioni prikaz sa izmišljenim podacima.</figcaption>
+        </figure>
+      </article>
+      <article class="vx-kadar" id="tok-nacrt" aria-labelledby="nacrt-naslov">
+        <div><p class="vx-mikro">04 / Pregled i izvoz</p><h3 id="nacrt-naslov">Nacrt je polazna tačka.</h3><p>Birate vrstu podneska i opisujete zadatak. Radni tekst proveravate i po potrebi menjate pre preuzimanja u Wordu. Izvoz nije slanje sudu ili klijentu.</p><a class="vx-tekst-link" href="/funkcionalnosti#nacrti">Priprema nacrta →</a></div>
+        <div class="vx-listic"><p class="vx-mikro">Radni dokument</p><p><strong>Odgovor na tužbu</strong><span>Nacrt</span></p><p><strong>Pregled i izmena</strong><span>Advokat</span></p><small>Ilustracija toka, ne pravni sadržaj</small></div>
+      </article>
+    </div>
   </div>
 </section>
 
-<section class="odeljak odeljak--tih" aria-labelledby="izvori-naslov">
+<section class="vx-poglavlje" aria-labelledby="prostor-naslov">
   <div class="okvir">
-    <h2 id="izvori-naslov">Podaci, izvori i hronologija</h2>
-    <p class="uvodni">U analizi predmeta pregledate izdvojene tvrdnje i dokumente iz kojih potiču. Predložene protivrečnosti proveravate poređenjem izvora, a zatim ih potvrđujete ili odbacujete.</p>
-    <p>Hronologija prikazuje evidentirane događaje. Navod iz dokumenta nije isto što i utvrđena činjenica — tu razliku proveravate u spisu.</p>
-    <a class="tekst-link" href="/funkcionalnosti#dokazi">Analiza predmeta</a>
+    <header class="vx-poglavlje__uvod">
+      <p class="nadnaslov vx-kicker">02 / Radni prostor</p>
+      <h2 id="prostor-naslov">Predmet ostaje u centru.</h2>
+      <p>Klijent, spisi, pitanja i evidentirane radnje imaju svoje mesto u predmetu. Ne morate ponovo da sastavljate osnovne podatke svaki put kad mu se vratite.</p>
+    </header>
+    <div class="vx-teme">
+      <article><p class="vx-mikro">01</p><h3>Predmeti i klijenti</h3><p>Vodite osnovne podatke, dokumente, beleške i hronologiju predmeta.</p><a class="vx-tekst-link" href="/funkcionalnosti#predmeti">Organizacija predmeta →</a></article>
+      <article><p class="vx-mikro">02</p><h3>Istraživanje i izvori</h3><p>Postavite pravno pitanje u predmetu i pregledajte odgovor uz navedene izvore. Primenljivost i aktuelnost procenjujete vi.</p><a class="vx-tekst-link" href="/funkcionalnosti#istrazivanje">Pravna pitanja →</a></article>
+      <article><p class="vx-mikro">03</p><h3>Rad i naplata</h3><p>Evidentirajte rad po vremenu, tarifi ili dogovorenom iznosu i izaberite stavke za nacrt fakture.</p><a class="vx-tekst-link" href="/funkcionalnosti#nacrti">Evidencija rada →</a></article>
+    </div>
+    <div class="akcije"><a class="dugme dugme--sporedno" href="/funkcionalnosti">Pogledajte sve funkcionalnosti</a></div>
   </div>
 </section>
 
-<section class="odeljak" aria-labelledby="rokovi-naslov">
-  <div class="okvir">
-    <h2 id="rokovi-naslov">Rokovi, ročišta i zadaci</h2>
-    <p class="uvodni">Na ekranu Danas pregledate obaveze iz više predmeta i otvarate predmet na koji se odnose. U okviru predmeta vodite ročišta, beleške i zadatke.</p>
-    <p>Kada Vindex predloži rok iz dokumenta, proveravate njegov izvor i datum. Predlog ostaje nepotvrđen dok ne donesete odluku.</p>
-    <figure class="snimak">
-      <div class="snimak__okvir"><img src="/v2/site/snimci/danas.webp" width="1600" height="1000" loading="lazy" alt="Prikaz ekrana Danas u Vindexu sa izmišljenim podacima."></div>
-      <figcaption><span class="demo-oznaka">Demonstracioni prikaz</span> Prikaz sa izmišljenim podacima.</figcaption>
-    </figure>
-    <a class="tekst-link" href="/funkcionalnosti#rokovi">Rokovi i ročišta</a>
+<section class="vx-poglavlje vx-odgovornost" aria-labelledby="odgovornost-naslov">
+  <div class="okvir vx-raspon">
+    <header class="vx-poglavlje__uvod">
+      <p class="nadnaslov vx-kicker">03 / Stručna kontrola</p>
+      <h2 id="odgovornost-naslov">Vindex priprema. Advokat odlučuje.</h2>
+    </header>
+    <div>
+      <p>Predlog roka nije potvrđena obaveza. Nacrt nije poslat dokument. Pravni zaključak i odluka šta ide dalje ostaju kod advokata.</p>
+      <p>Pre unošenja spisa pročitajte ko može da pristupi podacima, šta se šalje spoljnim servisima i šta je moguće izvesti ili obrisati.</p>
+      <a class="vx-tekst-link" href="/bezbednost">Bezbednost i obrada podataka →</a>
+    </div>
   </div>
 </section>
 
-<section class="odeljak odeljak--tih" aria-labelledby="pravna-pitanja-naslov">
-  <div class="okvir">
-    <h2 id="pravna-pitanja-naslov">Pravna pitanja i nacrti podnesaka</h2>
-    <p class="uvodni">Postavite pitanje u okviru predmeta i pregledajte odgovor i navedene pravne izvore. Njihovu primenljivost i aktuelnost proveravate pre upotrebe.</p>
-    <p>Za nacrt odaberite vrstu podneska i opišite šta treba da sadrži. Radni tekst pregledate, menjate i odobravate pre izvoza u Word. Izvoz dokumenta ne znači da je on poslat sudu ili klijentu.</p>
-    <a class="tekst-link" href="/funkcionalnosti#nacrti">Priprema nacrta</a>
-  </div>
-</section>
-
-<section class="odeljak" aria-labelledby="naplata-naslov">
-  <div class="okvir">
-    <h2 id="naplata-naslov">Evidencija rada i naplate</h2>
-    <p class="uvodni">Uz predmet evidentirate rad i obračunske stavke. Možete da ih unesete po tarifi, utrošenom vremenu ili dogovorenom iznosu i izaberete stavke za nacrt fakture.</p>
-  </div>
-</section>
-
-<section class="odeljak odeljak--tih" aria-labelledby="obrada-naslov">
-  <div class="okvir">
-    <h2 id="obrada-naslov">Obrada podataka</h2>
-    <p class="uvodni">Pre unošenja dokumentacije pogledajte informacije o obradi podataka i spoljnim servisima, kao i uslove korišćenja. Analize i nacrti koje priprema AI zahtevaju stručnu proveru.</p>
-    <p><a class="tekst-link" href="/bezbednost">Bezbednost i obrada podataka</a> · <a class="tekst-link" href="/privacy">Politika privatnosti</a></p>
-  </div>
-</section>
-
-<section class="odeljak" aria-labelledby="funkcionalnosti-naslov">
-  <div class="okvir">
-    <h2 id="funkcionalnosti-naslov">Pregled funkcija</h2>
-    <p class="uvodni">Na stranici Funkcionalnosti možete da pročitate šta pojedina funkcija radi, gde se nalazi u aplikaciji i koja ograničenja treba uzeti u obzir.</p>
+<section class="vx-poglavlje vx-zavrsetak" aria-labelledby="zavrsetak-naslov">
+  <div class="okvir vx-raspon">
+    <header class="vx-poglavlje__uvod">
+      <p class="nadnaslov vx-kicker">04 / Primer predmeta</p>
+      <h2 id="zavrsetak-naslov">Krenite od jednog predmeta.</h2>
+      <p>Prođite izmišljeni slučaj naknade štete, od tužbe sa prilozima do nacrta odgovora.</p>
+    </header>
     <div class="akcije">
-      <a class="dugme" href="/funkcionalnosti">Pogledajte funkcionalnosti</a>
-      <a class="tekst-link" href="/app">Prijava</a>
+      <a class="dugme dugme--istaknuto" href="/za-advokate#primer">Pogledajte primer predmeta</a>
+      <a class="vx-tekst-link" href="/app">Već imate nalog? Prijava →</a>
     </div>
   </div>
 </section>
@@ -146,9 +171,9 @@
       <nav aria-label="Sajt">
         <h2>Sajt</h2>
         <ul>
+          <li><a href="/za-advokate">Primer predmeta</a></li>
           <li><a href="/kako-radi">Kako radi</a></li>
           <li><a href="/funkcionalnosti">Funkcionalnosti</a></li>
-          <li><a href="/za-advokate">Za advokate</a></li>
           <li><a href="/bezbednost">Bezbednost</a></li>
           <li><a href="/app">Prijava u aplikaciju</a></li>
         </ul>
@@ -171,6 +196,6 @@
   </div>
 </footer>
 </div>
-<script src="/v2/site/sajt.js?v=0b25de8978"></script>
+<script src="/v2/site/sajt.js?v=f9513f6764"></script>
 </body>
 </html>

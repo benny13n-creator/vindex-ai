@@ -51,7 +51,7 @@ const kontrast = (a, b) => { const [x, y] = [lum(rgb(a)), lum(rgb(b))].sort((m, 
 // ── Website V2: sve javne stranice × šest širina ekrana ──────────────────────
 // Website V3: /razvoj je povučen (301 → /funkcionalnosti; planovi razvoja nisu javni).
 const STRANICE = ["/", "/kako-radi", "/funkcionalnosti", "/za-advokate", "/bezbednost", "/beta"];
-const CTA = "Pogledajte funkcionalnosti";
+const CTA = "Pogledajte primer predmeta";
 const EKRANI = [["360", 360, 740], ["390", 390, 844], ["768", 768, 1024], ["1280", 1280, 800], ["1440", 1440, 900], ["1920", 1920, 1080]];
 const ime = (put) => put === "/" ? "pocetna" : put.slice(1);
 async function kontekst(opcije = {}) {
@@ -104,8 +104,8 @@ for (const [ek, w, h] of EKRANI) {
     zapisi(g, "najmanji vidljiv tekst ≥ 12 px; tekst ≥ 4,5:1 na svojoj površini", r.najmanji >= 12 && losKontrast.length === 0,
       `min ${r.najmanji}px ${losKontrast.slice(0, 2).map(b => b.t + " " + kontrast(b.c, b.bg).toFixed(2)).join(" | ")}`);
     zapisi(g, "dugmad i polja visine ≥ 40 px", r.ciljevi.length === 0, r.ciljevi.join(","));
-    const dozvoljeniCta = ["/app", "/app?instaliraj=1", "/beta", "/funkcionalnosti", "/kako-radi"];
-    zapisi(g, "postojeći i odobreni CTA ciljevi; bez beta promocije na početnoj", r.cta.every(x => dozvoljeniCta.includes(x)) && (put !== "/" || (r.cta.includes("/funkcionalnosti") && !r.cta.includes("/beta"))), r.cta.join(","));
+    const dozvoljeniCta = ["/app", "/app?instaliraj=1", "/beta", "/funkcionalnosti", "/kako-radi", "/za-advokate#primer"];
+    zapisi(g, "postojeći i odobreni CTA ciljevi; bez beta promocije na početnoj", r.cta.every(x => dozvoljeniCta.includes(x)) && (put !== "/" || (r.cta.includes("/za-advokate#primer") && r.cta.includes("/funkcionalnosti") && !r.cta.includes("/beta"))), r.cta.join(","));
     zapisi(g, "zajedničko zaglavlje i podnožje bez ranog pristupa", !r.zajednickiBeta);
     zapisi(g, "kanonski logo u izvornoj razmeri", r.logo.put === "/v2/site/brand/vindex-logo-final-tamna.png" && r.logo.nw === 398 && Math.abs(r.logo.w - r.logo.h * 398 / 287) <= 0.5);
     zapisi(g, "sve slike učitane", r.slike.length === 0, r.slike.join(","));
@@ -125,10 +125,47 @@ for (const [ek, w, h] of [["390", 390, 844], ["1440", 1440, 900]]) {
   await p.evaluate(() => document.fonts.ready);
   const r = await p.evaluate(() => {
     const u = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; };
-    const a = document.querySelector('.uvod a.dugme[href="/funkcionalnosti"]');
-    return { h1: u("h1"), opis: u(".uvod .vodeci"), cta: u('.uvod a.dugme[href="/funkcionalnosti"]'), ctaTekst: a.textContent.trim(), h1px: parseFloat(getComputedStyle(document.querySelector("h1")).fontSize) };
+    const a = document.querySelector('.uvod a.dugme[href="/za-advokate#primer"]');
+    return { h1: u("h1"), opis: u(".uvod .vodeci"), cta: u('.uvod a.dugme[href="/za-advokate#primer"]'), ctaTekst: a.textContent.trim(), h1px: parseFloat(getComputedStyle(document.querySelector("h1")).fontSize) };
   });
-  zapisi(`prvi-ekran@${ek}`, "naslov (≥ 34 px), opis i link na funkcionalnosti vidljivi bez pomeranja", r.h1 && r.opis && r.cta && r.ctaTekst === CTA && r.h1px >= 34, JSON.stringify(r));
+  zapisi(`prvi-ekran@${ek}`, "naslov (≥ 34 px), opis i link na primer vidljivi bez pomeranja", r.h1 && r.opis && r.cta && r.ctaTekst === CTA && r.h1px >= 34, JSON.stringify(r));
+  await ctx.close();
+}
+
+// Urednički tok: četiri koraka, bez autoplay-a i bez zavisnosti ključnog sadržaja od JS-a.
+for (const reducedMotion of ["reduce", "no-preference"]) {
+  const { ctx, spoljni } = await kontekst({ reducedMotion, viewport: { width: 390, height: 844 } });
+  const p = await ctx.newPage();
+  await p.goto(BASE + "/");
+  const paneli = p.locator(".vx-tok-paneli article");
+  zapisi("tok", "početno tačno jedan vidljiv korak", await paneli.first().isVisible() && await p.locator(".vx-tok-paneli article:visible").count() === 1);
+  for (const id of ["tok-izvori", "tok-obaveze", "tok-nacrt", "tok-prijem"]) {
+    const izbor = p.locator(`button[aria-controls="${id}"]`);
+    await izbor.focus();
+    await p.keyboard.press("Enter");
+    zapisi("tok", `tastatura bira ${id} i zadržava fokus (${reducedMotion})`,
+      await izbor.getAttribute("aria-pressed") === "true" && await p.locator("#" + id).isVisible()
+      && await p.locator(".vx-tok-paneli article:visible").count() === 1
+      && await izbor.evaluate(el => el === document.activeElement));
+  }
+  if (reducedMotion === "reduce") {
+    zapisi("tok", "korak nema animaciju u reduced-motion režimu",
+      await paneli.first().evaluate(el => getComputedStyle(el).animationName === "none"));
+  }
+  await p.locator('.uvod a[href="/za-advokate#primer"]').click();
+  zapisi("primer", "prvi poziv vodi direktno na uporedni primer", await p.evaluate(() => location.pathname === "/za-advokate" && location.hash === "#primer"));
+  const izvodi = p.locator("#primer details");
+  for (const izvod of await izvodi.all()) await izvod.locator("summary").click();
+  zapisi("primer", "oba izmišljena izvoda mogu se otvoriti zajedno; bez spoljnih zahteva",
+    await p.locator("#primer details[open]").count() === 2 && spoljni.length === 0);
+  await ctx.close();
+}
+{
+  const { ctx } = await kontekst({ javaScriptEnabled: false });
+  const p = await ctx.newPage();
+  await p.goto(BASE + "/");
+  zapisi("tok", "bez JavaScripta svi koraci čitljivi, a neaktivne kontrole nisu prikazane",
+    await p.locator(".vx-tok-paneli article:visible").count() === 4 && !await p.locator("[data-vx-kontrole]").isVisible());
   await ctx.close();
 }
 
@@ -144,8 +181,8 @@ for (const [ek, w, h] of [["390", 390, 844], ["1440", 1440, 900]]) {
       return { t: (a.textContent || a.getAttribute("aria-label") || "").trim().slice(0, 24), obris: s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2 }; }));
   }
   zapisi("tastatura", "prvi Tab: „Preskoči na sadržaj“; svaki fokus ima vidljiv obris ≥ 2 px", fokusi[0].t === "Preskoči na sadržaj" && fokusi.every(f => f.obris), fokusi.map(f => f.t + (f.obris ? "" : "(!)")).join(" → "));
-  zapisi("tastatura", "redosled: preskok → logo → navigacija → Prijava → Funkcionalnosti",
-    JSON.stringify(fokusi.map(f => f.t)) === JSON.stringify(["Preskoči na sadržaj", "Vindex — početna", "Kako radi", "Funkcionalnosti", "Za advokate", "Bezbednost", "Prijava", CTA.slice(0, 24)]), fokusi.map(f => f.t).join(" → "));
+  zapisi("tastatura", "redosled: preskok → logo → navigacija → Prijava → Primer",
+    JSON.stringify(fokusi.map(f => f.t)) === JSON.stringify(["Preskoči na sadržaj", "Vindex — početna", "Primer predmeta", "Kako radi", "Funkcionalnosti", "Bezbednost", "Prijava", CTA.slice(0, 24)]), fokusi.map(f => f.t).join(" → "));
   await p.keyboard.press("Shift+Tab"); await p.keyboard.press("Shift+Tab");
   await p.goto(BASE + "/");
   await p.keyboard.press("Tab"); await p.keyboard.press("Enter");

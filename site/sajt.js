@@ -24,6 +24,32 @@
     }
   }
 
+  /* Četiri koraka koje posetilac menja sam; bez JS-a svi ostaju čitljivi. */
+  var tok = document.querySelector("[data-vx-tok]");
+  if (tok) {
+    var kontrole = tok.querySelector("[data-vx-kontrole]");
+    var dugmad = Array.from(kontrole.querySelectorAll("button[aria-controls]"));
+    var kadrovi = dugmad.map(function (dugme) {
+      return document.getElementById(dugme.getAttribute("aria-controls"));
+    });
+    if (dugmad.length && kadrovi.every(function (kadar) { return kadar && tok.contains(kadar); })) {
+      var prikaziKorak = function (indeks, pokret) {
+        dugmad.forEach(function (dugme, i) {
+          dugme.setAttribute("aria-pressed", String(indeks === i));
+          kadrovi[i].hidden = indeks !== i;
+          kadrovi[i].classList.toggle("vx-ulaz", indeks === i && pokret);
+        });
+      };
+      dugmad.forEach(function (dugme, i) {
+        dugme.addEventListener("click", function () {
+          if (dugme.getAttribute("aria-pressed") !== "true") prikaziKorak(i, true);
+        });
+      });
+      prikaziKorak(0, false);
+      kontrole.hidden = false;
+    }
+  }
+
   /* ── Katalog: pretraga po tekstu ────────────────────────────────── */
   var katalog = document.getElementById("katalog-stavke");
   if (katalog) {

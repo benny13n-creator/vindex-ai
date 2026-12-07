@@ -28,13 +28,13 @@ DOMEN = "https://vindex.rs"
 STRANICE = [
     # (izvor, izlaz, ruta, naslov, opis, stavka menija)
     ("index", "index.html", "/", "Vindex — aplikacija za advokate",
-     "Dokumentacija predmeta, hronologija, rokovi, ročišta i nacrti podnesaka. Pogledajte funkcije i način rada u Vindexu.", None),
+     "Pratite jedan predmet od dokumenata i izvora do obaveza i nacrta. Pogledajte konkretan primer za advokate u Srbiji.", None),
     ("kako-radi", "kako-radi.html", "/kako-radi", "Kako radi — Vindex",
      "Tok rada u Vindexu od otvaranja predmeta do nacrta podneska: šta radi Vindex, šta odlučujete vi i šta je dobro da znate.", "Kako radi"),
     ("funkcionalnosti", "funkcionalnosti.html", "/funkcionalnosti", "Funkcionalnosti — Vindex",
      "Funkcije koje Vindex danas nudi, grupisane po poslu: organizacija predmeta, čitanje dokumenata, dokazi, istraživanje, nacrti, rokovi i zaštita.", "Funkcionalnosti"),
     ("za-advokate", "za-advokate.html", "/za-advokate", "Za advokate — Vindex",
-     "Jedan predmet od prvog dokumenta do nacrta odgovora na tužbu: kako advokat radi u Vindexu, korak po korak, sa izmišljenim okolnostima.", "Za advokate"),
+     "Jedan predmet od prvog dokumenta do nacrta odgovora na tužbu: kako advokat radi u Vindexu, korak po korak, sa izmišljenim okolnostima.", "Primer predmeta"),
     ("bezbednost", "bezbednost.html", "/bezbednost", "Bezbednost i zaštita podataka — Vindex",
      "Ko pristupa podacima, gde se čuvaju, šta se šalje AI modelu, kako se izvoze i brišu — opisano onako kako Vindex stvarno radi.", "Bezbednost"),
     ("beta", "beta.html", "/beta", "Rani pristup — Vindex",
@@ -79,7 +79,8 @@ def verzija() -> str:
 
 
 def zaglavlje(ruta: str) -> str:
-    stavke = [(r, m) for _, _, r, _, _, m in STRANICE if m]
+    nazivi = {r: m for _, _, r, _, _, m in STRANICE if m}
+    stavke = [(r, nazivi[r]) for r in ("/za-advokate", "/kako-radi", "/funkcionalnosti", "/bezbednost")]
     def li(r, m):
         tren = ' aria-current="page"' if r == ruta else ""
         return f'<li><a href="{r}"{tren}>{m}</a></li>'
@@ -114,9 +115,9 @@ PODNOZJE = """<footer class="podnozje">
       <nav aria-label="Sajt">
         <h2>Sajt</h2>
         <ul>
+          <li><a href="/za-advokate">Primer predmeta</a></li>
           <li><a href="/kako-radi">Kako radi</a></li>
           <li><a href="/funkcionalnosti">Funkcionalnosti</a></li>
-          <li><a href="/za-advokate">Za advokate</a></li>
           <li><a href="/bezbednost">Bezbednost</a></li>
           <li><a href="/app">Prijava u aplikaciju</a></li>
         </ul>
