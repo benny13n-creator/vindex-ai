@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "data_class": "SYNTHETIC",
   "events": [
     {
@@ -152,5 +152,6 @@
   "failed": 1,
   "rejected": 1,
   "outside_provider_calls": 0,
-  "revision_reason": "Code contract review before service execution: these originals omit mandatory extraction fields; keep mandatory human review instead of manufacturing high confidence or changing original bytes."
+  "revision_reason": "Code contract review before service execution: these originals omit mandatory extraction fields; keep mandatory human review instead of manufacturing high confidence or changing original bytes.",
+  "rendering_revision": "Clear-print positive controls use a standard bold monospace font, with identical literal text/markers. Legacy Aileron rendering remains in the negative OCR probe and historical RED; no OCR text correction or language fallback."
 }

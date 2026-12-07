@@ -3,7 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from tests.s08_corpus import build
+from tests.s08_corpus import build, pdf_bytes, image_bytes
 from uploaded_doc.extractor import extract, _detect_ocr_lang
 
 
@@ -25,6 +25,18 @@ def run():
                 'generated_fixture_first_lines':first_lines,'text_sha256':hashlib.sha256(text.encode()).hexdigest()}
             results.append(result)
             print('S08_GENERATED_OCR '+json.dumps(result),flush=True)
+        legacy={
+            'legacy-scan.pdf':(pdf_bytes(['S08 SCANNED PAGE ONE','S08 SCANNED PAGE TWO'],scanned=True,legacy=True),['S08 SCANNED PAGE ONE','S08 SCANNED PAGE TWO']),
+            'legacy-photo.png':(image_bytes(['S08 IMAGE SOURCE','Synthetic source for review.','Amount 18.000 dinara.'],legacy=True),['S08 IMAGE SOURCE']),
+            'legacy-photo.jpg':(image_bytes(['S08 IMAGE SOURCE','Synthetic source for review.','Amount 18.000 dinara.'],'JPEG',legacy=True),['S08 IMAGE SOURCE'])}
+        for name,(raw,markers) in legacy.items():
+            path=Path(folder)/name;path.write_bytes(raw)
+            text,failed,ocr,pages,confidence=extract(path)
+            print('S08_LEGACY_OCR_NEGATIVE '+json.dumps({'file':name,'original_sha256':hashlib.sha256(raw).hexdigest(),
+                'ocr_language':_detect_ocr_lang(),'pages':len(pages) if pages else None,'markers_found':[m in text for m in markers],
+                'quality_outcome':'EXACT_MARKERS' if all(m in text for m in markers) else 'KNOWN_MISMATCH',
+                'required_business_state':'HUMAN_REVIEW','original_preserved':path.read_bytes()==raw}),flush=True)
+            assert ocr and not failed,'S08_LEGACY_NEGATIVE_UNREADABLE'
     assert len(results)==3 and all(x['ocr_used'] and not x['unreadable'] and all(x['markers_found']) for x in results),'S08_GENERATED_OCR_MARKER_MISMATCH'
 
 

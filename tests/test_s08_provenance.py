@@ -38,6 +38,13 @@ def test_new_provenance_contract_requires_explicit_flag(monkeypatch,value):
     assert enabled() is (value=='1')
 
 
+def test_ocr_ambiguity_stays_for_review_without_fact_rewriting():
+    from shared.intake_worker import _ocr_entiteti_na_pregled
+    rows=_ocr_entiteti_na_pregled([{'entity_type':'case_number','value':'508','confidence':.99}],True)
+    assert rows[0]['value']=='508'  # never silently convert it to S08
+    assert rows[0]['confidence']<.90
+
+
 def test_excessive_page_evidence_never_silently_truncates():
     with pytest.raises(ValueError,match='INTAKE_PAGE_EVIDENCE_LIMIT'):
         evidence({'id':'synthetic','content_sha256':hashlib.sha256(b'x').hexdigest(),

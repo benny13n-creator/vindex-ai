@@ -8,25 +8,31 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 EXPECTATIONS = Path(__file__).parent / 'fixtures' / 'beni_s08' / 'expectations.json'
 
 
-def image_bytes(lines, fmt='PNG'):
+def image_bytes(lines, fmt='PNG', *, legacy=False):
     from PIL import Image, ImageDraw, ImageFont
     image = Image.new('RGB', (1800, 1200), 'white')
     draw = ImageDraw.Draw(image)
-    font = ImageFont.load_default(size=42)
+    if legacy:
+        font=ImageFont.load_default(size=42)
+    else:
+        # Legible print control. Same literal text; legacy rendering remains a
+        # reproducible negative fixture, never silently rewritten after OCR.
+        try:font=ImageFont.truetype('DejaVuSansMono-Bold.ttf',size=52)
+        except OSError:font=ImageFont.truetype('arialbd.ttf',size=52)
     for n, line in enumerate(lines):
         draw.text((80, 80 + n * 95), line, fill='black', font=font)
     out = io.BytesIO(); image.save(out, format=fmt)
     return out.getvalue()
 
 
-def pdf_bytes(lines, scanned=False):
+def pdf_bytes(lines, scanned=False, *, legacy=False):
     import fitz
     doc = fitz.open()
     for line in lines:
         page = doc.new_page()
         if scanned:
             page.insert_image(page.rect, stream=image_bytes([line, 'Synthetic document for archive qualification.',
-                'Case P 1234/2026. Amount 18.000 dinara.', 'This is not a real client document.']))
+                'Case P 1234/2026. Amount 18.000 dinara.', 'This is not a real client document.'],legacy=legacy))
         else:
             page.insert_text((60, 80), line + '\nSynthetic source, case P 1234/2026.\nAmount 18.000 dinara.', fontsize=14)
     try:return doc.tobytes(no_new_id=True)
