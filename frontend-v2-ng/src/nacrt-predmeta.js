@@ -341,7 +341,7 @@
       function docSelect(){var sel=el('select');sel.append(el('option',null,'Izaberite dokument'));sel.firstChild.value='';docs.forEach(function(doc){var op=el('option',null,tekst(doc.naziv_fajla)||'Dokument');op.value=doc.id;sel.append(op);});return sel;}
       p.questions.forEach(function(q){
         var label=el('label',null,q.text);box.append(label);
-        if(q.field==='nalaz_id'||q.field==='sudski_dokument_id'){var sel=docSelect();sel.id='nc-dopuna-'+q.field;label.append(sel);inputs[q.field]=function(){return sel.value;};}
+        if(q.field==='nalaz_id'||q.field==='sudski_dokument_id'||q.field==='prilog_klijenta_id'){var sel=docSelect();sel.id='nc-dopuna-'+q.field;label.append(sel);inputs[q.field]=function(){return sel.value;};}
         else if(q.field==='potvrdjena_dostava'||q.field==='oslonci_nalaza'){
           var pairs=[];for(var i=0;i<(q.field==='oslonci_nalaza'?2:1);i++){var s=docSelect(),t=el('textarea');t.setAttribute('aria-label','Doslovni citat iz izvora');label.append(s,t);pairs.push([s,t]);}
           inputs[q.field]=function(){var a=pairs.map(function(pair){return {dokument_id:pair[0].value,citat:pair[1].value};});return q.field==='oslonci_nalaza'?a:a[0];};
