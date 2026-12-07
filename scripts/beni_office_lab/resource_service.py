@@ -193,7 +193,7 @@ if __name__=='__main__':
     except Exception as exc:
         import traceback
         import re
-        frames=[{'file':Path(f.filename).name,'line':f.lineno,'function':f.name} for f in traceback.extract_tb(exc.__traceback__) if 'beni_office_lab' in f.filename]
+        frames=[{'file':Path(f.filename).name,'line':f.lineno,'function':f.name} for f in traceback.extract_tb(exc.__traceback__) if 'beni_office_lab' in f.filename or Path(f.filename).name=='s08_archive_service.py']
         reason=str(exc) if re.fullmatch(r'[A-Z][A-Z0-9_]{1,70}',str(exc)) else None
         print('S02_SERVICE_FAILURE '+json.dumps({'type':type(exc).__name__,'sqlstate':getattr(exc,'sqlstate',None),'controlled_reason':reason,'frames':frames}),flush=True)
         raise SystemExit(1)

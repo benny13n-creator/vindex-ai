@@ -24,7 +24,7 @@ from tests.s08_corpus import build, reconcile
 
 
 def qualify(c, db, rows, sessions, anon, secret, admin_key):
-    assert os.environ.get('R13_CI_LAB')=='1' and os.environ['SUPABASE_URL']=='http://api-gw:8000'
+    assert os.environ.get('R13_CI_LAB')=='1' and os.environ['SUPABASE_URL']=='http://api-gw:8000', 'S08_ASSERT_LINE_27'
     with TemporaryDirectory(prefix='s08-archive-',dir='/tmp') as folder, ExitStack() as stack:
         folder=Path(folder); inventory=build(folder/'corpus')
         # Frozen before the first receive/mandate/model call; no app-derived truth.
@@ -68,18 +68,18 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
             if event['expect']=='rejected':continue
             label=event['office']; row=rows[label]; ident=identities[event['event']]; url=urls[label]; h=headers[label]
             receive=httpx.post(url+'/api/beni/office/sources/'+ident['ref']+'/receive',headers=h,timeout=20)
-            assert receive.status_code==200,'S08_RECEIVE_'+event['event']+'_'+str(receive.status_code)
-            assert receive.json()['source_id']==ident['source_id']
+            assert receive.status_code==200,'S08_RECEIVE_'+event['event'].replace('/','_')+'_'+str(receive.status_code)
+            assert receive.json()['source_id']==ident['source_id'], 'S08_ASSERT_LINE_72'
             rid=str(uuid4());body={'source_id':ident['source_id'],'matter_id':row['matter_id']}
             issued=httpx.post(url+'/api/beni/office/mandates',headers=h,json={**body,'request_id':rid},timeout=20)
-            assert issued.status_code==200,'S08_ISSUE_'+event['event']
+            assert issued.status_code==200,'S08_ISSUE_'+event['event'].replace('/','_')
             prepared=httpx.post(url+'/api/beni/office/mandates/'+rid+'/prepare',headers=h,json={**body,'expected_revision':1},timeout=20)
-            assert prepared.status_code==200,'S08_PREPARE_'+event['event']
+            assert prepared.status_code==200,'S08_PREPARE_'+event['event'].replace('/','_')
             accepted.append(ident['source_id'])
         # The replay uses the same server-side event, not the bytes as a business key.
         ident=identities['A/E1']; url=urls['A'];h=headers['A']
         repeat=httpx.post(url+'/api/beni/office/sources/'+ident['ref']+'/receive',headers=h,timeout=20)
-        assert repeat.status_code==200 and repeat.json()['source_id']==ident['source_id']
+        assert repeat.status_code==200 and repeat.json()['source_id']==ident['source_id'], 'S08_ASSERT_LINE_82'
         before_jobs=c.execute('SELECT count(*) FROM intake_jobs').fetchone()[0]
         before_calls=len(calls)
         conflict=httpx.post(url+'/api/beni/office/sources/'+conflict_ref+'/receive',headers=h,timeout=20)
@@ -87,7 +87,7 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
         denied=httpx.post(url+'/api/beni/office/sources/'+excluded_ref+'/receive',
             headers={'Authorization':'Bearer '+sessions['member']['access_token']},timeout=20)
         assert denied.status_code in (403,404),'S08_RESTRICTED_MATTER_ACCEPTED'
-        assert len(calls)==before_calls and c.execute('SELECT count(*) FROM intake_jobs').fetchone()[0]==before_jobs
+        assert len(calls)==before_calls and c.execute('SELECT count(*) FROM intake_jobs').fetchone()[0]==before_jobs, 'S08_ASSERT_LINE_90'
         processes=[]
         try:
             for label,row in rows.items():
@@ -124,7 +124,7 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
             if event['expect']=='rejected':observed.append({'event':event['event'],'state':'rejected'});continue
             label=event['office']; row=rows[label];source=identities[event['event']]['source_id'];h=headers[label]
             status=httpx.get(urls[label]+'/api/beni/office/sources/'+source+'/result',headers=h,params={'matter_id':row['matter_id']},timeout=20)
-            assert status.status_code==200,'S08_READBACK_'+event['event']
+            assert status.status_code==200,'S08_READBACK_'+event['event'].replace('/','_')
             wrong='B' if label=='A' else 'A'
             denied_read=httpx.get(urls[wrong]+'/api/beni/office/sources/'+source+'/result',headers=headers[wrong],params={'matter_id':row['matter_id']},timeout=20)
             assert denied_read.status_code in (403,404),'S08_FOREIGN_RESULT_DISCLOSED'
@@ -135,32 +135,32 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
             assert original.status_code==200 and hashlib.sha256(original.content).hexdigest()==event['raw_sha256'],'S08_ORIGINAL_HTTP'
             byte_checks+=1
             wrong='B' if label=='A' else 'A'
-            assert httpx.get(webs[label]+'/api/smart-intake/jobs/'+source+'/original',headers=headers[wrong],timeout=20).status_code==404
+            assert httpx.get(webs[label]+'/api/smart-intake/jobs/'+source+'/original',headers=headers[wrong],timeout=20).status_code==404, 'S08_ASSERT_LINE_138'
             if event['expect']!='failed':
                 doc=independent[0][1]; evidence=independent[0][2];result_ids.append(doc)
-                assert saved['document']['id']==doc and saved['document']['source_provenance']==evidence
-                assert evidence['source_id']==source and evidence['original_sha256']==event['raw_sha256']
+                assert saved['document']['id']==doc and saved['document']['source_provenance']==evidence, 'S08_ASSERT_LINE_141'
+                assert evidence['source_id']==source and evidence['original_sha256']==event['raw_sha256'], 'S08_ASSERT_LINE_142'
                 from shared.intake_worker import IntakeWorker
                 text,unreadable,ocr,pages,confidence=IntakeWorker._extract_text(Path(event['path']))
-                assert not unreadable and evidence['text_sha256']==hashlib.sha256(text.encode()).hexdigest()
-                for marker in event['markers']:assert marker in text,'S08_SOURCE_MARKER_MISSING_'+event['event']
-                assert evidence['ocr_used']==ocr
+                assert not unreadable and evidence['text_sha256']==hashlib.sha256(text.encode()).hexdigest(), 'S08_ASSERT_LINE_145'
+                for marker in event['markers']:assert marker in text,'S08_SOURCE_MARKER_MISSING_'+event['event'].replace('/','_')
+                assert evidence['ocr_used']==ocr, 'S08_ASSERT_LINE_147'
                 if pages:
-                    assert [p['text_sha256'] for p in evidence['pages']]==[hashlib.sha256(p.encode()).hexdigest() for p in pages]
-                    for n,marker in enumerate(event['markers']):assert marker in pages[n]
+                    assert [p['text_sha256'] for p in evidence['pages']]==[hashlib.sha256(p.encode()).hexdigest() for p in pages], 'S08_ASSERT_LINE_149'
+                    for n,marker in enumerate(event['markers']):assert marker in pages[n], 'S08_ASSERT_LINE_150'
                 if event.get('pages'):
-                    assert len(evidence['pages'])==event['pages'] and evidence['unit']=='page';page_checks+=1
-                else:assert evidence['pages']==[] and evidence['unit'] in ('image','document')
-                if event['file'] in ('scan.pdf','photo.png','photo.jpg'):assert evidence['ocr_used'] is True
+                    assert len(evidence['pages'])==event['pages'] and evidence['unit']=='page', 'S08_ASSERT_LINE_152';page_checks+=1
+                else:assert evidence['pages']==[] and evidence['unit'] in ('image','document'), 'S08_ASSERT_LINE_153'
+                if event['file'] in ('scan.pdf','photo.png','photo.jpg'):assert evidence['ocr_used'] is True, 'S08_ASSERT_LINE_154'
                 # Reopening neither generates nor rewrites a result.
                 before=len(calls)
                 again=httpx.get(urls[label]+'/api/beni/office/sources/'+source+'/result',headers=h,params={'matter_id':row['matter_id']},timeout=20)
-                assert again.json()==saved and len(calls)==before
-            else:assert not saved['ready_for_review'] and saved['stop_reason']
+                assert again.json()==saved and len(calls)==before, 'S08_ASSERT_LINE_158'
+            else:assert not saved['ready_for_review'] and saved['stop_reason'], 'S08_ASSERT_LINE_159'
             observed.append({'event':event['event'],'office':label,'matter':event['matter'],'raw_sha256':hashlib.sha256(original.content).hexdigest(),
                 'job_id':source,'state':saved['state']})
-        assert reconcile(inventory,observed) and len(set(result_ids))==8
-        assert len(calls)>0 and all(x['path']=='/v1/chat/completions' for x in calls)
+        assert reconcile(inventory,observed) and len(set(result_ids))==8, 'S08_ASSERT_LINE_162'
+        assert len(calls)>0 and all(x['path']=='/v1/chat/completions' for x in calls), 'S08_ASSERT_LINE_163'
         result={'criterion':'S08_REAL_ARCHIVE','outcome':'PASS','accepted':9,'review_results':8,'failed':1,'rejected':1,
             'replay_same_source':True,'conflict_preserved_original':True,'restricted_matter_new_jobs':0,'original_http_checks':byte_checks,'physical_page_checks':page_checks,'separate_result_ids':len(set(result_ids)),
             'local_model_requests':len(calls),'external_provider_calls':0,'new_spend':0,'ocr':'actual local Tesseract; language quality not qualified',
