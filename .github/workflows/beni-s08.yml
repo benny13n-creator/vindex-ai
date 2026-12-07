@@ -72,7 +72,18 @@ jobs:
         run: |
           python -m tests.beni_night.s10_question_server --port 61751 --runtime "$RUNNER_TEMP/s10-question-runtime" > "$RUNNER_TEMP/s10-question-private.log" 2>&1 &
           owned_pid=$!
-          trap 'kill -TERM "$owned_pid" 2>/dev/null; wait "$owned_pid"' EXIT
+          cleanup() {
+            test_status=$?
+            trap - EXIT
+            server_status=0
+            kill -TERM "$owned_pid" 2>/dev/null || true
+            wait "$owned_pid" || server_status=$?
+            if [ "$test_status" -eq 0 ] && [ "$server_status" -ne 0 ] && [ "$server_status" -ne 143 ]; then
+              test_status=$server_status
+            fi
+            exit "$test_status"
+          }
+          trap cleanup EXIT
           python -c "import urllib.request,time; exec('for _ in range(100):\n try:\n  urllib.request.urlopen(\"http://127.0.0.1:61751/__question/state\",timeout=1); break\n except OSError: time.sleep(.2)\nelse: raise SystemExit(\"S10_SERVER_NOT_READY\")')"
           node frontend-v2-ng/tests/beni-night-question.mjs
       - name: Synthetic source evidence only

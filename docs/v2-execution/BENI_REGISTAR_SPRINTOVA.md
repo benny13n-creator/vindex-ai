@@ -1262,3 +1262,69 @@ Dodatno je ojacana S09 fairness proba: unapred je popisan zaseban B/URGENT dogad
 S09-10 lokalno je sada meren i stvarni durable dispatcher -> case refresh, sa kontrolisanim model/vector transportima. Pre prvog batch-a brojevi genome/pipeline/vector su0/2/0; posle5 dokumenata1/2/5; posle izgubljene potvrde i obrnutog replay-a i dalje1/2/5; nova6. stavka daje2/2/6. **46 ciljnih/Omega/rate/source testova PASS** (`late-service-controls-02.xml`), bez skip/xfail, neocekivane mreze0. Nije dokaz kvaliteta stvarnog modela ili produkcionog troska.
 
 Preduslovi izdanja ne menjaju se: CODE_OFF na postojecem servisu, bez SQL-a/tajni/config-a/aktivacije/novog troska. Render javni build identitet je5810bf94/cache169; UI samo imenovanih neosetljivih zastavica potvrdjuje Office0, prazan read proxy i poll0. S08 nova zastavica i env grupe nisu prisutne. Postojeci Gmail connect1 nije promenjen. Automatska kontrola odbila je otvaranje produkcionog Shell-a i Office sadrzajne rute; nisu zaobidjeni drugim izvrsavanjem. Direktno runtime posmatranje tih zastavica nije izvrseno; odvojeno je oznaceno od stored-config i statickih default-off dokaza u privatnom release-preflight zapisu.
+
+### S08-S10: izvrsena servisna dopuna i poslednja CI korekcija, 7. decembar 2026.
+
+Programski kandidat `57f6ca951b35781dd81c626f9e851a3c704df6df`, tree `03a5f67648de800cc5658399a0892322b5f38a03`, osnovica `5810bf94`. [Test Suite 47766376833](https://github.com/benny13n-creator/vindex-ai/actions/runs/47766376833): Python3.11 **15.020 PASS / 188 SKIP / 2 XFAIL**, Python3.13 **15.019 PASS / 189 SKIP / 2 XFAIL**. [Production Runtime 47766377217](https://github.com/benny13n-creator/vindex-ai/actions/runs/47766377217): sva3 posla SUCCESS; **15.131 PASS / 87 SKIP / 2 XFAIL** i zasebnih **67 OCR PASS**, produkcijski Docker build/boot PASS. To su postojece istorijske skip/xfail granice, ne preskoceni novi dokaz. [Security 47766376751](https://github.com/benny13n-creator/vindex-ai/actions/runs/47766376751): svih6 SUCCESS, core Bandit/Semgrep bez nalaza; full Semgrep55 nalaza ostaje vidljiv, full Bandit izvestaj je sacuvan. SUCCESS nije zero-findings ili nezavisni ljudski security prihvat.
+
+[Target 47766376706](https://github.com/benny13n-creator/vindex-ai/actions/runs/47766376706) ima **64/64 parser/night PASS** (svi izricito navedeni cvorovi za oba puna memorijska skupa, native OCR, source question i rate clock; 0 novih SKIP/XFAIL). Stvarni scoped GoTrue/PostgreSQL/PostgREST/Storage/worker korak takodje je PASS, zatim **126 ciljanih PASS**, **25 V2 source provera PASS** i S10 question V2/API PASS. Ipak ceo resources job je **FAIL**: EXIT trap je posle uspesnog browser testa cekao sopstveni SIGTERM i njegov normalni143 prosledio kao rezultat testa. RED nije obrisan. Uska korekcija menja samo cleanup funkciju workflow-a: cuva originalni neuspeh testa, prihvata0/143 samo za sopstveni ugaseni server, a drugi server exit ostaje neuspeh. Tri stvarne Bash kontrole nad istom procitanom funkcijom daju izlaze0,1,7 prema ocekivanjima (`CI-cleanup-exit-status.json`). Prvi Windows/MSYS pokusaj sa spoljnim sleep procesom istekao je pre rezultata; zamenjena je samo testna priprema vlastitim Bash procesom, ne aplikacija/kriterijum. Novi HEAD mora ponovo proci ceo primenljivi CI pre merge-a. Ne pokrece se naslepi rerun starog HEAD-a.
+
+Servisni dokazi tog targeta, odvojeno od ukupnog CI statusa:
+
+| Granica | Izvrseni rezultat | Ogranicenje |
+| --- | --- | --- |
+| S08 originali | 10 ulaza,9 prihvacenih,8 rezultata,1 failed,1 odbijen;9 originala HTTP byte/hash identicno | stvarni lokalni OCR, model je lokalni dvojnik; uploader/current-owner granica |
+| S09 paket A | core500 plus unapred popisan B/URGENT501;471 accepted,451 razlicit rezultat za pregled,20 failed,30 rejected;471 original HTTP provera | Office pripremljen dokument vezan za predmet, nije legacy arhivska finalizacija |
+| S09 paket B | 500 ulaza,470 accepted,450 razlicitih rezultata,20 failed,30 rejected;470 original HTTP provera | isti zasticeni Office ugovor, dve stvarne izolovane kancelarije |
+| Prekid | pri185 trajnih prihvacenih poslova nezavisni PG vidi0 zavrsenih;196 fizickih ulaza dotad (ukljucena odbijanja); receiving API nasilno ugasen, novi proces cita iste poslove | nije predstavljanje185 fizickih ulaza niti ovog prijemnog prekida kao provider crash-a |
+| Fairness | zaseban B/URGENT primljen tek tokom aktivnog A zaostatka, zavrsava pre praznjenja A | scoped Office per-instance worker; stari legacy FIFO kontra-primer ostaje FAIL |
+| Replay | oba skupa: promene job/document/outcome brojeva0/0/0, dodatnih procesorskih poziva0 | porede se i identiteti u odnosu na nezavisan frozen manifest |
+| Limiter | po7 sigurnih HTTP429; nema poslovnih upisa pri odbijanju; ukupno simulirano25.207s rate-window cekanja po ciklusu | nije reset/iskljucivanje limita, produkcioni throughput NIJE MEREN |
+| OCR kvalitet | po1 source literal mismatch ostaje na pregledu; digitalni izvori moraju imati svoj literal; svi raw hash-evi ocuvani | nije tvrdnja da je ceo skenirani tekst tacan ili strucno prihvacen |
+| Metrike | A109.452.059 bajtova, B109.451.960, po250 PDF strana, maksimum posmatranog ready reda470; obrada+readback284,862s/290,580s; lokalnih model poziva902/900 | razlicite granice prijem/obrada/pripremljen rezultat; finalizacija legacy arhive nije izmerena u ovom stack-u |
+| Recovery regresija | svih17 stvarnih S03 scenarija PASS: commit nezavisno vidljiv pre izgubljene potvrde, novi proces isti rezultat bez dodatnog poziva, parcijalni upis/advokatske izmene/fencing/opoziv | isti postojeci ugovor; ne novi globalni exactly-once obecaj |
+| Cleanup | own containers/networks/volumes prazni, stvarno provereno; naknadni CI trap zasebno ispravljen gore | stare lokalne probe61740/61741/61750 nisu resetovane |
+
+Pre-application manifest SHA-256: A `2ebbf4a6523dc14b0ab3c901a2aab82a8eebfd220db857b9d2ec956f23658308`; B `789e39f7a1f64e9294a1306feaacd904e07db454dad604193378586628a41721`. Detaljni sinteticni job/result/provenance identiteti i merena vremena nalaze se u prefiksiranim logovima targeta; privatni sazetak `CI-57-service-summary.json` cuva rezultate i link. Nema stvarnih spoljnih provider poziva, naplate ili cloud aktivacije.
+
+Aktuelna matrica zahteva (stari redovi su istorija, nisu obrisani):
+
+| ID | Status i dokaz | Jos otvorena granica |
+| --- | --- | --- |
+| S08-01 | PASS_LOCAL; frozen inventory i native/parser64 | nema produkcione aktivacije |
+| S08-02 | PASS_LOCAL + SERVICE_SCOPED; digitalni original/strane/hash | provera vlasnika, nije nova delegatska dozvola |
+| S08-03 | PASS_REAL_OCR_LOCAL + SERVICE_SCOPED; clear/weak/blank | jezik/kvalitet stvarnih spisa nije kvalifikovan |
+| S08-04 | PASS_LOCAL + SERVICE_SCOPED; PDF/DOCX/TXT/PNG/JPEG | nepodrzani formati nisu dodati |
+| S08-05 | PASS_API_LOCAL + SERVICE_SCOPED; odbijanje/failed | per-item ishod, nije lazni uspeh |
+| S08-06 | PASS_API_LOCAL + SERVICE_SCOPED;471/470 HTTP originala | aktivna produkcijska putanja NOT_RUN |
+| S08-07 | PASS_API_LOCAL + SERVICE_SCOPED; replay/nova dostava/konflikt | ne izmisljaju se semanticke verzije iz imena |
+| S08-08 | PASS_API_LOCAL; jasan/dvosmislen/nepoznat predmet | Auth/DB dvojnik u ovoj specificnoj probe |
+| S08-09 | PASS_API_V2_LOCAL;503, read-only cache, prava | novi provenance gate OFF |
+| S08-10 | PASS_V2_LOCAL;25 UI + source question desktop/mobile | DOM HTTP double odvojen od realnog service stack-a |
+| S08-11 | VERIFIED_SCOPED_CANDIDATE; puni suite/runtime/security | poslednji cleanup CI ceka nov HEAD; CODE_OFF release posebno |
+| S09-01 | PASS_INPUTS_LOCAL + SERVICE;500 fizickih fajlova | manifests zamrznuti pre rada |
+| S09-02 | PASS_INPUTS_LOCAL + SERVICE;mesoviti bajtovi/strane | nije500 kopija istog fajla |
+| S09-03 | PASS_LOCAL;kalibracija i missing/duplicate/wrong-state kontrole | nije zamena za service dokaz |
+| S09-04 | PASS_LOCAL / PASS_SERVICE_SCOPED | realni legacy finalizer/Genome za500 nije verifikovan |
+| S09-05 | PASS_LOCAL / PASS_SERVICE_SCOPED | realna Office priprema nije legacy archive |
+| S09-06 | PASS_DURABLE_SCOPED;185 PG poslova, kill/new process | receiving API prekid; worker crash zasebno17 scenarija |
+| S09-07 | PASS_LOCAL + SERVICE_SCOPED;0 replay efekata/poziva | zadrzani svi pojedinacni identiteti |
+| S09-08 | PASS_SCOPED_OFFICE / FAIL_LEGACY | legacy FIFO B iza svih A nije popravljen ovim ugovorom |
+| S09-09 | PASS_SCOPED_METRICS | produkciona cena/SLA NIJE MERENA; legacy full-stage service metrika nedostaje |
+| S09-10 | PASS_LOCAL_DISPATCHER;0/2/0->1/2/5->isto->2/2/6 | model/vector dvojnici, ne stvarni cloud trosak |
+| S09-11 | VERIFIED_SCOPED; FULL_GATE_OPEN | ne pretvara razlicite ugovore u pun S09 PASS |
+| S10-01 | PASS_LOCAL;nezavisan EML/source/scoring manifest | nije Bojanov sud |
+| S10-02 | PASS_SYNTHETIC_LOCAL;postojeci testni ingress | stvarni OAuth/mailbox NOT_RUN |
+| S10-03 | PASS_API_WORKER_V2_LOCAL;prvi nacrt0->1 | Auth/DB/model su navedeni dvojnici |
+| S10-04 | PASS_EK_SOURCE_QUESTION_LOCAL;4 test/API slucaja i V2 | izbor izvora podrzan E/K; C missing attachment ostaje terminalno uzdrzan, nije dokaz opste C dopune |
+| S10-05 | PASS_V2_LOCAL;1440/390,isti rezultat posle refresh | nije fizicki iPhone |
+| S10-06 | PASS_ORACLE_LOCAL / HUMAN_NOT_RUN | nema tvrdnje da je Bojan sam uocio greske |
+| S10-07 | PASS_API_V2_LOCAL;isti nacrt rev1/2/3,diff,napomena | kontrolisani model, bez pravnog odobrenja/slanja |
+| S10-08 | PASS_AUTOMATED_LOCAL / HUMAN_NOT_RUN | nisu izmisljeni strucni sud/usteda/vreme |
+| S10-09 | PASS_GUIDE_LOCAL;61750 i proverena komanda | zadrzana njegova odvojena pocetna instanca |
+| S10-10 | PASS_BOUNDARY_REGISTER | imenovani operator/procesori/prava/telefon/strucni prihvat za aktivaciju |
+| S10-11 | VERIFIED_LOCAL_SCOPED / FULL_GATE_OPEN | nema BOJAN_ACCEPTED/BETA_READY/PRODUCTION_READY |
+
+Zato je odluka o kandidatu **CODE_OFF ONLY**, nakon zelenog CI-ja za zavrsni HEAD. Nije tvrdnja da su sva tri originalna sprinta funkcionalno zatvorena: ostaju realni legacy finalization/fairness gate S09 i opsta C dopuna/ljudski pilot S10. Nisu dokazani kao nepostojanje koda niti potajno proglaseni PASS. Odlozena aktivacija i stvarni podaci i dalje cekaju zasebne uslove. Produkcioni SQL, flagovi, tajne, plan i infrastruktura ostaju netaknuti.
+
+Dopunska bezbedna runtime potvrda starog LIVE main-a:07:04:12UTC javni `/openapi.json` HTTP200, **0 Office ruta**,0 procitanih privatnih redova. Ovo odvojeno potvrdjuje runtime registraciju OFF, bez produkcionog Shell-a, sadrzajne rute ili ponavljanja odbijenih pristupa. Render auto-deploy OFF; postojeci Hobby/Starter ukljuceni build minuti imaju dodatni spend limit0USD. Ako build limit zaustavi objavu, ne kupuje se dopuna.
