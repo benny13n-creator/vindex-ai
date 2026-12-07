@@ -25,3 +25,9 @@ def test_independent_oracle_rejects_corruption(damage):
     if damage=='wrong_state':bad[0]['outcome']='failed'
     if damage=='wrong_bytes':bad[0]['sha256']='0'*64
     with pytest.raises(AssertionError):reconcile(m,bad)
+
+
+def test_duplicate_link_expectations_are_frozen_from_manifest_not_app_rows():
+    from tests.beni_night.s09_corpus import link_expectations
+    rows=[dict(owner_B='A',sha256='same',matter_B='TEST-01',expect='review'),dict(owner_B='A',sha256='same',matter_B='TEST-02',expect='review'),dict(owner_B='B',sha256='same',matter_B='TEST-01',expect='review'),dict(owner_B='A',sha256='other',matter_B=None,expect='review')]
+    assert [r['link_expect_B'] for r in link_expectations(rows)]==['linked','review_duplicate','linked','none']

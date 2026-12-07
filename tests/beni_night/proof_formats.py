@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from shared.intake_provenance import evidence,verify_original
 from tests.s08_corpus import image_bytes
-from tests.beni_night.test_ocr import native_ocr
+from tests.beni_night.proof_ocr import native_ocr
 
 TEXT='\u010ca\u010dak: \u0107irilica, \u0161uma, \u017ealba, \u0111ak. \u0421\u0443\u0434: \u043d\u0430\u0446\u0440\u0442 \u043d\u0438\u0458\u0435 \u043f\u043e\u0441\u043b\u0430\u0442.'
 

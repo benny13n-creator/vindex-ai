@@ -43,6 +43,7 @@ def build(folder):
         path=folder/f'{i:04d}'/f'same-name-{i%7}.{ext}';path.parent.mkdir(exist_ok=True);path.write_bytes(raw)
         rows.append(dict(input_id=f'I{i:04d}',index=i,path=str(path.resolve()),filename=path.name,extension=ext,mime=mime,byte_count=len(raw),sha256=hashlib.sha256(raw).hexdigest(),physical_pages=pages,expect=outcome,duplicate_of=duplicate,
                          receipt_A=str(uuid4()),receipt_B=str(uuid4()),matter_A='TEST-01' if outcome=='review' else None,matter_B=None if outcome!='review' or i%17==0 else ('TEST-01','TEST-02','TEST-03')[i%3],owner_B='B' if i%11==0 else 'A'))
+    link_expectations(rows)
     manifest=dict(version=1,frozen_before_app=True,events=rows,total_bytes=sum(x['byte_count'] for x in rows),defined_pdf_pages=sum(x['physical_pages'] or 0 for x in rows),image_files=sum(x['extension'] in ('png','jpg') for x in rows),distinct_hashes=len({x['sha256'] for x in rows}))
     (folder/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
     return manifest
@@ -58,3 +59,13 @@ def reconcile(expected,observed):
         if row['expect']!='rejected':assert got.get('job_id'),'S09_MISSING_JOB'
     jobs=[x['job_id'] for x in observed if x.get('job_id')];assert len(set(jobs))==len(jobs),'S09_DUPLICATE_JOB'
     return True
+
+
+def link_expectations(rows):
+    """Freeze the existing cross-case duplicate rule before application calls."""
+    seen={}
+    for row in rows:
+        key=(row['owner_B'],row['sha256']);matter=row['matter_B']
+        row['link_expect_B']='none' if matter is None else ('review_duplicate' if key in seen and seen[key]!=matter else 'linked')
+        if row['expect']=='review' and matter and row['link_expect_B']=='linked':seen[key]=matter
+    return rows

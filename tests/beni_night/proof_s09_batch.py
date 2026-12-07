@@ -6,7 +6,7 @@ from datetime import datetime,timedelta,timezone
 from pathlib import Path
 import pytest
 from tests.test_osb002_solo_tok import solo,A,B
-from tests.beni_night.test_ocr import native_ocr
+from tests.beni_night.proof_ocr import native_ocr
 from tests.beni_night.support import receipt_storage,reaper_filters
 from tests.beni_night.s09_corpus import reconcile
 ROOT=Path(__file__).resolve().parents[3]
