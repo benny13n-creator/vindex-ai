@@ -10,7 +10,9 @@ from pathlib import Path
 def run(runtime,evidence,browser_python):
     if os.environ.get('GITHUB_ACTIONS')=='true':
         assert os.environ.get('GITHUB_REPOSITORY')=='benny13n-creator/vindex-ai'
-        assert os.environ.get('GITHUB_HEAD_REF')=='codex/beni-office-sprint-07'
+        assert os.environ.get('GITHUB_HEAD_REF') in (
+            'codex/beni-office-sprint-07', 'codex/beni-scoped-read-source-activation'
+        )
     runtime.mkdir(parents=True,exist_ok=True);evidence.mkdir(parents=True,exist_ok=True)
     with socket.socket() as probe:probe.bind(('127.0.0.1',0));port=probe.getsockname()[1]
     base='http://127.0.0.1:'+str(port)
