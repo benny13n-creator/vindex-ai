@@ -848,3 +848,30 @@ body.sajt {
 .sajt .vx-papir .vx-koraci button span{color:#afc3ff}
 .sajt .vx-papir .vx-koraci button[aria-pressed=true] span{color:#41537c}
 .sajt .vx-papir .vx-listic{--g-secondary:#394665;--g-accent-text:#394665}
+
+/* Početna: jedan predmet u tri kadra; zajednički znak vraća na početnu. */
+.sajt .zaglavlje .logo{gap:10px;padding:5px 0;min-height:48px;color:#f8f9fb;text-decoration:none}
+.sajt .zaglavlje .logo__znak{display:block;flex:none;width:40px;height:40px}
+.sajt .zaglavlje .logo__naziv{font-size:1.22rem;font-weight:650;letter-spacing:-.035em}
+.sajt .zaglavlje .logo:focus-visible,.vx-hero-story button:focus-visible{outline:2px solid #b8c8ff;outline-offset:4px}
+.vx-hero-story{min-width:0}
+.vx-hero-story__top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;color:#b8c8ff;font-size:.73rem;font-weight:650;letter-spacing:.13em}
+.vx-hero-story button{font:inherit;color:inherit;cursor:pointer;border:1px solid #5e6b87;background:#111623;border-radius:8px}
+.vx-hero-story__top button{min-height:44px;padding:4px 10px;letter-spacing:0;color:#e1e7fb}
+.vx-hero-story__controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 16px}
+.vx-hero-story__controls[hidden],.vx-hero-story [hidden]{display:none!important}
+.vx-hero-story__controls button{min-height:44px;padding:5px;font-size:clamp(.75rem,1.17vw,.93rem);white-space:normal;color:#edf1ff}
+.vx-hero-story__controls button span{display:inline-block;margin-right:3px;color:#b8c8ff;font-variant-numeric:tabular-nums}
+.vx-hero-story__controls button[aria-pressed="true"]{background:#e8eeff;color:#172039;border-color:#e8eeff}
+.vx-hero-story__controls button[aria-pressed="true"] span{color:#43547e}
+.vx-hero-story__frames{display:grid;gap:12px}
+.vx-hero-story__frames .atlas-dashboard{background:#111622}
+.vx-hero-story__frames .atlas-dashboard,.vx-hero-story__frames .atlas-review{animation:none}
+.vx-hero-story__frames .atlas-review>strong{font-size:clamp(1.25rem,2.35vw,1.85rem);line-height:1.13;margin:4px 0}
+.vx-hero-story.is-enhanced .atlas-dashboard{grid-area:1/1;height:100%;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .32s ease,visibility 0s linear .32s}
+.vx-hero-story.is-enhanced .atlas-dashboard.is-active{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
+@media(prefers-reduced-motion:reduce){.vx-hero-story.is-enhanced .atlas-dashboard{transition:none}}
+@media(max-width:420px){.vx-hero-story__top{letter-spacing:.07em}.vx-hero-story__controls button{padding-inline:3px}}
+
+.sajt .atlas-hero h1{font-size:clamp(2.75rem,5.05vw,5.8rem)}
+@media(max-width:420px){.sajt .atlas-hero h1{font-size:clamp(2.55rem,10vw,3.15rem)}}

@@ -692,8 +692,8 @@ def test_naslovi_i_opisi_su_jedinstveni_a_canonical_tacan(klijent):
 
 def test_pocetna_copy_ne_sadrzi_neodobrene_promotivne_tvrdnje(klijent):
     pocetna = _cist_tekst(klijent, "/")
-    assert re.search(r"<h1[^>]*>Dok ste na ročištu, <em>posao ne stoji.</em></h1>", _tekst(klijent, "/"))
-    assert pocetna.count("posao ne stoji.") == 1
+    assert re.search(r"<h1[^>]*>Sa ročišta <em>pravo na odluku.</em></h1>", _tekst(klijent, "/"))
+    assert pocetna.count("Sa ročišta") == 1
     zabranjeno = re.compile(r"\b(beta|rani pristup|early access|waitlist|uskoro dostupno|coming soon)\b", re.I)
     assert not zabranjeno.search(pocetna), "homepage ne treba da promoviše rani pristup"
 

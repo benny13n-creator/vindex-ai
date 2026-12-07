@@ -2,21 +2,48 @@
   <div class="okvir atlas-hero-grid">
     <div class="atlas-hero-text">
       <p class="atlas-eyebrow">VINDEX ZA ADVOKATSKE KANCELARIJE</p>
-      <h1 id="naslov">Dok ste na ročištu, <em>posao ne stoji.</em></h1>
-      <p class="atlas-lead">Beni prati dolazne mejlove i promene u predmetima. Vindex povezuje priloge sa spisom, proverava šta se promenilo i priprema nacrt pre nego što zadate posao. Vi dobijate rezultat uz izvor i odlučujete šta ide dalje.</p>
-      <div class="atlas-actions"><a class="atlas-primary" href="#beni-demo">Pogledajte Benijev tok</a><a class="atlas-secondary" href="/za-advokate#primer">Pogledajte rad na predmetu</a></div>
+      <h1 id="naslov">Sa ročišta <em>pravo na odluku.</em></h1>
+      <p class="atlas-lead">Dok ste na ročištu, stigne aneks koji menja jučerašnji nacrt. Benijev posao je da poveže mejl i priloge sa predmetom, izdvoji šta se promenilo i pripremi izmenu uz izvor. Vaš posao je da odlučite šta ide dalje.</p>
+      <div class="atlas-actions"><a class="atlas-primary" href="#beni-demo">Pogledajte Benija na delu</a><a class="atlas-secondary" href="/za-advokate#primer">Otvorite primer predmeta</a></div>
       <p class="atlas-meta">Benijev automatski tok od mejla do nacrta biće dostupan po aktivaciji.</p>
     </div>
-    <figure class="atlas-dashboard" aria-label="Prikaz Benijevog rada na predmetu Ugovor 014">
-      <div class="atlas-dashbar"><span>VINDEX <b>/</b> RADNI PROSTOR</span><span>Ugovor 014</span></div>
-      <div class="atlas-dashbody">
-        <div class="atlas-agent"><img src="/v2/site/snimci/atlas/beni-znak.svg" alt="" width="52" height="52"><div><strong>Beni</strong><span>Predmet · Ugovor 014</span></div><span class="atlas-agent-tag">Za pregled</span></div>
-        <div class="atlas-dashline"><span>09:12</span><div><strong>Stigao je Aneks 02.pdf</strong><small>Povezan sa predmetom · original sačuvan</small></div></div>
-        <div class="atlas-dashline"><span>09:13</span><div><strong>Prethodni nacrt koristi stari iznos</strong><small>Aneks 02 · strana 3</small></div></div>
-        <div class="atlas-review"><span>09:16 · PREDATO ADVOKATU</span><strong><s>18.000</s> 20.000 <small>dinara</small></strong><p>Novi nacrt uz izvor. Vaša napomena je sačuvana.</p></div>
+    <div class="vx-hero-story" data-hero-story role="region" aria-label="Tri kadra iz jednog predmeta" aria-roledescription="prezentacija">
+      <div class="vx-hero-story__top"><span>JEDAN PREDMET. TRI KADRA.</span><button type="button" data-hero-pause hidden>Pauziraj slajdove</button></div>
+      <div class="vx-hero-story__controls" data-hero-controls hidden role="group" aria-label="Izaberite kadar">
+        <button type="button" aria-controls="hero-prijem" aria-pressed="true"><span>01</span> Stiglo</button>
+        <button type="button" aria-controls="hero-promena" aria-pressed="false"><span>02</span> Promena</button>
+        <button type="button" aria-controls="hero-pregled" aria-pressed="false"><span>03</span> Pregled</button>
       </div>
-      <figcaption>Primer predmeta · ništa nije poslato klijentu ili sudu</figcaption>
-    </figure>
+      <div class="vx-hero-story__frames">
+        <figure class="atlas-dashboard" id="hero-prijem" data-hero-frame>
+          <div class="atlas-dashbar"><span>01 <b>/</b> PRIJEM</span><span>Ugovor 014</span></div>
+          <div class="atlas-dashbody">
+            <div class="atlas-agent"><img src="/v2/site/snimci/atlas/beni-znak.svg" alt="" width="52" height="52"><div><strong>Stigao je novi aneks.</strong><span>Predmet · Ugovor 014</span></div></div>
+            <div class="atlas-dashline"><span>MEJL</span><div><strong>Dopuna ugovora</strong><small>Prilog: Aneks 02.pdf</small></div></div>
+            <div class="atlas-review"><span>BENIJEV PRVI KORAK</span><strong>Prilog uz pravi predmet.</strong><p>Original ostaje uz spis. Ako veza nije jasna, Beni traži proveru.</p></div>
+          </div>
+          <figcaption>Primer predmeta · od dolaznog mejla do spisa</figcaption>
+        </figure>
+        <figure class="atlas-dashboard" id="hero-promena" data-hero-frame>
+          <div class="atlas-dashbar"><span>02 <b>/</b> PROMENA</span><span>Ugovor 014</span></div>
+          <div class="atlas-dashbody">
+            <div class="atlas-agent"><img src="/v2/site/snimci/atlas/beni-znak.svg" alt="" width="52" height="52"><div><strong>Stari iznos je u nacrtu.</strong><span>Novi podatak · Aneks 02, strana 3</span></div></div>
+            <div class="atlas-dashline"><span>IZVOR</span><div><strong>Aneks 02.pdf · strana 3</strong><small>Tu je zabeležena promena.</small></div></div>
+            <div class="atlas-review"><span>RAZLIKA ZA PROVERU</span><strong><s>18.000</s> 20.000 <small>dinara</small></strong><p>Beni pokazuje gde prethodni nacrt koristi stari iznos.</p></div>
+          </div>
+          <figcaption>Primer predmeta · izvor stoji uz svaku prikazanu izmenu</figcaption>
+        </figure>
+        <figure class="atlas-dashboard" id="hero-pregled" data-hero-frame>
+          <div class="atlas-dashbar"><span>03 <b>/</b> PREGLED</span><span>Ugovor 014</span></div>
+          <div class="atlas-dashbody">
+            <div class="atlas-agent"><img src="/v2/site/snimci/atlas/beni-znak.svg" alt="" width="52" height="52"><div><strong>Novi nacrt čeka vas.</strong><span>Revizija · vaša napomena sačuvana</span></div></div>
+            <div class="atlas-dashline"><span>NACRT</span><div><strong>Pogledajte izmenu i otvorite izvor.</strong><small>Ako treba, tražite korekciju istog nacrta.</small></div></div>
+            <div class="atlas-review"><span>ODLUKA JE VAŠA</span><strong>Vama na pregled. Nikome poslato.</strong><p>Beni priprema posao. Advokat odlučuje šta ide dalje.</p></div>
+          </div>
+          <figcaption>Primer predmeta · bez slanja klijentu ili sudu</figcaption>
+        </figure>
+      </div>
+    </div>
   </div>
 </section>
 <section class="atlas-white atlas-proof" id="beni-demo" aria-labelledby="beni-poziv">

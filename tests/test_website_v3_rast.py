@@ -61,7 +61,7 @@ def test_prvi_ekran_kaze_sta_je_vindex_i_sledeci_korak(k):
     """PR #85: opis realnog rada sa predmetima, bez promotivnog beta CTA."""
     t = k.get("/").text
     hero = re.search(r'<section class="atlas-dark atlas-hero".*?</section>', t, flags=re.S).group(0)
-    assert '<h1 id="naslov">Dok ste na ročištu, <em>posao ne stoji.</em></h1>' in hero
+    assert '<h1 id="naslov">Sa ročišta <em>pravo na odluku.</em></h1>' in hero
     for posao in ("mejl", "predmet", "priloge", "izvor", "nacrt"):
         assert posao in hero
     assert 'class="atlas-primary" href="#beni-demo"' in hero
@@ -70,6 +70,11 @@ def test_prvi_ekran_kaze_sta_je_vindex_i_sledeci_korak(k):
     assert 'href="/app?instaliraj=1"' in t
     assert 'href="/beta"' not in hero
     assert 'class="atlas-dashboard"' in hero and 'Primer predmeta' in hero
+    for kadar in ("hero-prijem", "hero-promena", "hero-pregled"):
+        assert f'aria-controls="{kadar}"' in hero
+        assert f'id="{kadar}" data-hero-frame' in hero
+    assert 'data-hero-pause hidden' in hero
+
 
 
 @pytest.mark.parametrize("ruta", ["/", "/kako-radi", "/funkcionalnosti", "/za-advokate", "/bezbednost", "/beta"])
@@ -78,6 +83,9 @@ def test_zajednicka_navigacija_nudi_prijavu_bez_beta_promocije(k, ruta):
     t = k.get(ruta).text
     zaglavlje = re.search(r'<header class="zaglavlje">.*?</header>', t, flags=re.S).group(0)
     assert zaglavlje.count('href="/app">Prijava</a>') == 2
+    assert 'class="logo" href="/" aria-label="Vindex — početna"' in zaglavlje
+    assert '<svg class="logo__znak"' in zaglavlje
+
     assert 'href="/beta"' not in zaglavlje
     podnozje = re.search(r'<footer.*?</footer>', t, flags=re.S)
     assert podnozje and 'href="/beta"' not in podnozje.group(0)
