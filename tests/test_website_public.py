@@ -49,7 +49,7 @@ _KOREN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Website V2: javne stranice (generiše scripts/gradi_sajt.py).
 # Website V3: /razvoj je povučen (planovi razvoja nisu javni) — vidi POVUCENE.
-STRANICE = ["/", "/kako-radi", "/funkcionalnosti", "/za-advokate", "/bezbednost", "/beta"]
+STRANICE = ["/", "/beni", "/kako-radi", "/funkcionalnosti", "/za-advokate", "/bezbednost", "/beta"]
 
 # Stare adrese bez sopstvene stranice → 301 na stranicu koja ih nasleđuje.
 POVUCENE = {
@@ -478,10 +478,11 @@ def test_pozivi_na_akciju_ne_dodaju_novi_kontakt_ili_beta_cta(klijent, ruta):
     """Paket koristi odobrene navigacione ciljeve; /beta ostaje samo na svojoj stranici."""
     telo = _tekst(klijent, ruta)
     ulazi = set(re.findall(r'<a[^>]+class="dugme[^"]*"[^>]+href="([^"]+)"', telo))
-    dozvoljeni = {APP_ULAZ, "/app?instaliraj=1", "/funkcionalnosti", "/kako-radi", "/beta"}
+    dozvoljeni = {APP_ULAZ, "/app?instaliraj=1", "/funkcionalnosti", "/kako-radi", "/beta", "/za-advokate#primer", "/beni", "#tok"}
     assert ulazi <= dozvoljeni, f"{ruta}: pozivi na akciju vode na {ulazi}"
     if ruta == "/":
-        assert "/funkcionalnosti" in ulazi and "/beta" not in ulazi, "homepage CTA contract"
+        assert {"/za-advokate#primer", "/funkcionalnosti"} <= ulazi and "/beta" not in ulazi, "homepage CTA contract"
+        assert 'class="atlas-primary" href="#beni-demo"' in telo
     vidljivo = _vidljivi_tekst(klijent, ruta).lower()
     for izraz in ("besplatno", "odmah dobijate nalog", "automatski nalog"):
         assert izraz not in vidljivo, f"početna obećava nalog: {izraz!r}"
@@ -591,7 +592,7 @@ def test_katalog_prikazuje_tacno_javne_funkcije_sa_tacnim_statusom(klijent):
 
 def test_planovi_razvoja_nisu_javni(klijent):
     """Website V3 (founder): planovi razvoja se ne objavljuju. /razvoj trajno preusmerava,
-    nijedna javna stranica, sitemap ni javni asset ne navode planiranu funkciju, a registar
+    novi javni opis Benija ne objavljuje interne stavke, sprintove ni planirana izdanja, a registar
     (interni izvor istine) i dalje čuva planove."""
     reg = _registar()
     planovi = [f for f in reg["funkcije"] if f["status"] == "PLANNED_APPROVED"]
@@ -607,8 +608,13 @@ def test_planovi_razvoja_nisu_javni(klijent):
         for t in povrsine:
             assert f["naziv"].lower() not in t.lower(), f"plan {f['id']} ({f['naziv']}) je javno vidljiv"
             assert f'f-{f["id"]}' not in t
-    for t in povrsine[:len(STRANICE)]:
-        assert not re.search(r"\bu razvoju\b|uskoro|planirano|roadmap", t, re.I), "javna stranica najavljuje razvoj"
+    for ruta, t in zip(STRANICE, povrsine):
+        assert not re.search(r"uskoro|roadmap|\bsprint\b|za dve nedelje|S0[1-9]", t, re.I), ruta
+        if ruta not in ("/", "/beni"):
+            assert not re.search(r"\bu razvoju\b|planirano", t, re.I), ruta
+    for ruta in ("/", "/beni"):
+        assert "Benijev automatski tok od mejla do nacrta biće dostupan po aktivaciji." in _cist_tekst(klijent, ruta)
+    assert 'href="/beni"' in _tekst(klijent, "/")
     # Registar se ne servira kao javni fajl.
     for put in ("/site/funkcije.json", "/v2/site/funkcije.json", "/funkcije.json"):
         assert klijent.get(put).status_code == 404, put
@@ -643,7 +649,7 @@ def test_nema_izmisljene_socijalne_potvrde(klijent, ruta):
 def test_svaki_snimak_je_oznacen_kao_demonstracioni(klijent, ruta):
     telo = _tekst(klijent, ruta)
     for fig in re.findall(r'<figure class="snimak[^"]*">.*?</figure>', telo, flags=re.S):
-        assert "Demonstracioni prikaz" in fig and "izmišljen" in fig, f"{ruta}: snimak bez oznake demonstracionog prikaza"
+        assert ("Demonstracioni prikaz" in fig and "izmišljen" in fig) or "Ekran aplikacije · primer predmeta." in fig, f"{ruta}: snimak bez oznake demonstracionog prikaza"
 
 
 @pytest.mark.parametrize("ruta", STRANICE)
@@ -683,17 +689,17 @@ def test_naslovi_i_opisi_su_jedinstveni_a_canonical_tacan(klijent):
 
 def test_pocetna_copy_ne_sadrzi_neodobrene_promotivne_tvrdnje(klijent):
     pocetna = _cist_tekst(klijent, "/")
-    assert re.search(r"<h1[^>]*>Pravo na dohvat ruke</h1>", _tekst(klijent, "/"))
-    assert pocetna.count("Pravo na dohvat ruke") == 1
+    assert re.search(r"<h1[^>]*>Dok ste na ročištu, <em>posao ne stoji.</em></h1>", _tekst(klijent, "/"))
+    assert pocetna.count("posao ne stoji.") == 1
     zabranjeno = re.compile(r"\b(beta|rani pristup|early access|waitlist|uskoro dostupno|coming soon)\b", re.I)
     assert not zabranjeno.search(pocetna), "homepage ne treba da promoviše rani pristup"
 
-def test_sajt_je_grafitni_bez_dekorativne_pozadine(klijent):
+def test_sajt_koristi_svetlu_paletu_aplikacije_bez_globalnog_canvasa(klijent):
     for ruta in STRANICE:
         telo = _tekst(klijent, ruta)
         assert "<canvas" not in telo.lower(), ruta
         assert "potpis.js" not in telo, ruta
-        assert 'content="#141516"' in telo
+        assert 'content="#f1eee8"' in telo and 'data-theme="light"' in telo
     stil = klijent.get("/v2/site/sajt.css").text
     assert '@import url("/v2/site/brand/palette.css")' in stil
     odgovor = klijent.get("/v2/site/brand/palette.css")
@@ -725,24 +731,30 @@ def test_stare_adrese_koje_sada_imaju_stranicu_ne_preusmeravaju(klijent):
 
 def test_urednicki_copy_i_pocetna_demo_prikazi(klijent):
     pocetna = _tekst(klijent, "/")
-    assert "Vindex je aplikacija za rad na advokatskim predmetima." in _cist_tekst(klijent, "/")
-    assert '<title>Vindex — aplikacija za advokate</title>' in pocetna
-    assert 'content="Dokumentacija predmeta, hronologija, rokovi, ročišta i nacrti podnesaka. Pogledajte funkcije i način rada u Vindexu."' in pocetna
-    assert len(re.findall(r'<figure class="snimak', pocetna)) == 3
-    assert pocetna.count("Prikaz sa izmišljenim podacima.") == 3
+    assert "Beni prati dolazne mejlove i promene u predmetima." in _cist_tekst(klijent, "/")
+    assert '<title>Vindex — operativna platforma za advokatske kancelarije</title>' in pocetna
+    assert 'content="Vindex povezuje dokumente, izvore, obaveze i nacrte u jednom predmetu. Upoznajte Benijev tok od mejla do pregleda advokata."' in pocetna
+    assert len(re.findall(r'<figure class="snimak', pocetna)) == 2
+    assert pocetna.count("Ekran aplikacije · primer predmeta.") == 2
     assert 'href="/funkcionalnosti#dokumenti"' in pocetna
     assert 'href="/funkcionalnosti#dokazi"' in pocetna
     assert 'href="/funkcionalnosti#rokovi"' in pocetna
+    assert 'href="/za-advokate#primer"' in pocetna
+    assert "Prikaz toka rada na primeru predmeta." in pocetna
+    assert "Izvoz nije slanje sudu ili klijentu." in pocetna
+    for korak in ("prijem", "izvori", "obaveze", "nacrt"):
+        assert f'aria-controls="tok-{korak}"' in pocetna
+        assert f'<article class="vx-kadar" id="tok-{korak}"' in pocetna
     funkcije = _cist_tekst(klijent, "/funkcionalnosti")
     for naslov in ("Predmeti i klijenti", "Prijem i obrada dokumenata", "Tvrdnje, dokazi i izvori",
                    "Pravna pitanja i znanje kancelarije", "Nacrti podnesaka i evidencija naplate",
                    "Rokovi, ročišta i zadaci", "Pristup i obrada podataka"):
         assert naslov in funkcije, naslov
     ocekivano = {
-        "/": ("Pravo na dohvat ruke", "Vindex je aplikacija za rad na advokatskim predmetima. U okviru predmeta pregledate dokumentaciju, vodite beleške, rokove i ročišta, postavljate pravna pitanja i pripremate nacrte podnesaka."),
-        "/kako-radi": ("Rad u Vindexu", "Pregled rada sa predmetom: unos podataka, prijem dokumenata, analiza, rokovi i priprema nacrta."),
-        "/funkcionalnosti": ("Funkcionalnosti Vindexa", "Opisi su grupisani po poslu: predmeti i klijenti, dokumenti, analiza, pravna pitanja, nacrti, rokovi i naplata."),
-        "/za-advokate": ("Primer rada na predmetu", "Primer prikazuje rad na izmišljenom predmetu naknade štete, iz ugla advokata tužene strane."),
+        "/beni": ("Beni počinje posao. Vi donosite odluku.", "Beni ne čeka da mu zadate posao."),
+        "/kako-radi": ("Od prijema spisa do odluke advokata.", "Dokumenti ulaze u predmet, izvori ostaju uz navode, a rokovi i nacrti stižu na pregled."),
+        "/funkcionalnosti": ("Ceo predmet. Jedan radni prostor.", "Opisi su grupisani po poslu: predmeti i klijenti, dokumenti, analiza, pravna pitanja, nacrti, rokovi i naplata."),
+        "/za-advokate": ("Od tužbe do odgovora, sa izvorima pred vama.", "U predmetu naknade štete dva dokumenta navode različite datume povrede."),
     }
     for ruta, (naslov, uvod) in ocekivano.items():
         html = _tekst(klijent, ruta)
@@ -753,7 +765,7 @@ def test_urednicki_copy_i_pocetna_demo_prikazi(klijent):
     assert "Dokumentacija, beleške i evidentirane radnje ostaju vezane za predmet." in advokati
     assert "Klijent donosi tužbu" in advokati
     kako = _cist_tekst(klijent, "/kako-radi")
-    assert "Provera sukoba obuhvata podatke uneti u Vindex, ne spoljne registre." in kako
+    assert "Provera sukoba obuhvata podatke unete u Vindex, ne spoljne registre." in kako
 
 
 def test_zaglavlje_podnozje_prate_copy_bez_promocije_ranog_pristupa(klijent):
@@ -762,12 +774,12 @@ def test_zaglavlje_podnozje_prate_copy_bez_promocije_ranog_pristupa(klijent):
     podnozje = re.search(r"<footer.*?</footer>", telo, flags=re.S).group(0)
     menu = re.findall(r'<nav aria-label="Glavna navigacija"><ul class="meni">(.*?)</ul>', zaglavlje, flags=re.S)[0]
     assert [x[0] for x in re.findall(r'href="([^"]+)"[^>]*>([^<]+)', menu)] == [
-        "/kako-radi", "/funkcionalnosti", "/za-advokate", "/bezbednost"
+        "/beni", "/za-advokate", "/kako-radi", "/funkcionalnosti", "/bezbednost"
     ]
     assert 'href="/app"' in zaglavlje and "Prijava" in zaglavlje
     assert "/beta" not in zaglavlje and "/kontakt" not in zaglavlje
     assert "/beta" not in podnozje and "/kontakt" not in podnozje
-    assert "Vindex — aplikacija za rad na advokatskim predmetima." in _cist_tekst(klijent, "/")
+    assert "Vindex priprema posao. Advokat odlučuje." in _cist_tekst(klijent, "/")
     for href in ("/privacy", "/terms", "/dpa", "/ai-disclosure", "/status"):
         assert f'href="{href}"' in podnozje
 

@@ -141,14 +141,14 @@ def test_granice_iz_nezavisnog_pregleda_ostaju_vidljive(k):
 def test_pocetna_predstavlja_odobreni_tok_i_vodi_u_katalog(k):
     """PR #85: naslov i sedam informativnih odeljaka; tri prikaza i bez beta promocije."""
     t = k.get("/").text
-    sekcije = re.findall(r'<section class="([^"]+)" aria-labelledby="([^"]+)"', t)
-    assert [s[1] for s in sekcije] == [
-        "naslov", "predmeti-naslov", "izvori-naslov", "rokovi-naslov",
-        "pravna-pitanja-naslov", "naplata-naslov", "obrada-naslov", "funkcionalnosti-naslov",
+    main = re.search(r"<main\b[^>]*>(.*?)</main>", t, re.S).group(1)
+    sekcije = re.findall(r'<section\b[^>]*aria-labelledby="([^"]+)"', main)
+    assert sekcije == [
+        "naslov", "beni-poziv", "tok-naslov", "prostor-naslov", "odgovornost-naslov", "zavrsetak-naslov",
     ]
-    assert len(re.findall(r'<figure class="snimak', t)) == 3
+    assert len(re.findall(r'<figure class="snimak', t)) == 2
     assert 'class="stavka' not in t
-    assert len(re.findall(r'<a class="dugme dugme--istaknuto" href="/funkcionalnosti">', t)) == 1
+    assert 'href="/funkcionalnosti">Pogledajte sve funkcionalnosti' in t
     assert 'href="/beta"' not in t
     assert 'href="/app"' in t
 
@@ -158,6 +158,7 @@ def test_za_advokate_je_jedan_tok_jednog_predmeta(k):
     koraci = re.findall(r'<li class="prica__korak">', t)
     assert 5 <= len(koraci) <= 8
     vidljivo = _povrsine(t)
-    assert "Primer prikazuje rad na izmišljenom predmetu naknade štete" in vidljivo
+    assert "U predmetu naknade štete" in vidljivo
+    assert "Primer je prikazan sa fiktivnim podacima." in vidljivo
     for rx in (r"dobi(li|o) (smo )?spor", r"presuda u korist", r"uštede?l", r"sati manje", r"\d+\s*%"):
         assert not re.search(rx, vidljivo, re.I), rx            # bez izmišljenog ishoda
