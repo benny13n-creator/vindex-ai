@@ -120,6 +120,7 @@ def _make_supa(predmeti_matches=None, segment_map=None, fail_redni_broj=None):
 def _patches(mock_supa, documents, extract_pages=None):
     return (
         patch("routers.smart_intake._get_supa", return_value=mock_supa),
+        patch("routers.analytics._get_supa", return_value=mock_supa),
         patch("shared.intake_segments._get_supa", return_value=mock_supa),
         patch("shared.case_assimilation._get_supa", return_value=mock_supa),
         patch("shared.intake_documents.get_job_documents", new=AsyncMock(return_value=documents)),

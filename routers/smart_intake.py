@@ -2960,6 +2960,7 @@ async def _finalize_intake_job_jezgro(
 
 class BatchFinalizeReq(BaseModel):
     job_ids: List[str] = Field(..., min_length=1, max_length=1000)
+    predmet_id: Optional[str] = Field(default=None, min_length=1, max_length=64)
 
 
 @router.post("/jobs/finalize-batch")
@@ -3017,7 +3018,7 @@ async def finalize_intake_jobs_batch(
             # predmet_id) is the ONLY Genome-refresh trigger for batch-linked
             # documents now -- the per-job DOCUMENT_ACCEPTED would otherwise
             # redundantly trigger its OWN genome_refresh per job too.
-            result = await _finalize_intake_job_core(job_id, request, FinalizeReq(), user, emit_document_accepted=False)
+            result = await _finalize_intake_job_core(job_id, request, FinalizeReq(predmet_id=body.predmet_id), user, emit_document_accepted=False)
         except HTTPException as he:
             neuspesno += 1
             detalji.append({"job_id": job_id, "ok": False, "greska": he.detail})
