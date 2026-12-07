@@ -84,7 +84,9 @@ def test_zajednicka_navigacija_nudi_prijavu_bez_beta_promocije(k, ruta):
     zaglavlje = re.search(r'<header class="zaglavlje">.*?</header>', t, flags=re.S).group(0)
     assert zaglavlje.count('href="/app">Prijava</a>') == 2
     assert 'class="logo" href="/" aria-label="Vindex — početna"' in zaglavlje
-    assert '<svg class="logo__znak"' in zaglavlje
+    assert '/v2/site/brand/vindex-logo-final-tamna.png' in zaglavlje
+    assert '<img class="logo__znak"' in zaglavlje
+    assert k.get('/v2/site/brand/vindex-logo-final-tamna.png').status_code == 200
 
     assert 'href="/beta"' not in zaglavlje
     podnozje = re.search(r'<footer.*?</footer>', t, flags=re.S)
