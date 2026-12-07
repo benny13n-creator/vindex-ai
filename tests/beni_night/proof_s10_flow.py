@@ -1,4 +1,5 @@
 import json,time
+from tests.beni_night.paths import session_root
 from pathlib import Path
 from uuid import uuid4
 import pytest
@@ -6,7 +7,7 @@ from tests.test_osb002_solo_tok import solo,A,B
 from tests.test_sprint07_email_ingress import lab
 from tests.s17_artifacts import sprint_artifacts
 from tests.beni_night.s10_fixture import setup,SOURCE,BROKEN_DRAFT
-ROOT=Path(__file__).resolve().parents[3]
+ROOT=session_root()
 
 def test_normal_email_automatically_creates_first_actual_draft(lab,monkeypatch,tmp_path):
     state=setup(lab,monkeypatch,tmp_path/'frozen');c=state['client'];db=state['db']

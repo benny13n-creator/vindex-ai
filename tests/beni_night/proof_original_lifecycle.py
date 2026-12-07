@@ -2,6 +2,7 @@
 import asyncio
 import copy
 import hashlib
+from tests.beni_night.paths import session_root
 from pathlib import Path
 from uuid import uuid4
 from tests.test_osb002_solo_tok import solo,A,B,_novi_predmet
@@ -10,7 +11,7 @@ from tests.beni_night.support import receipt_storage
 def test_original_stays_exact_after_processing_finalization_and_reopen(solo,monkeypatch):
     client,db=solo;receipt_storage(monkeypatch)
     _,pid=_novi_predmet(client,db)
-    raw=(Path(__file__).resolve().parents[3]/'runtime/frozen/extra/digital-three-pages.pdf').read_bytes()
+    raw=(session_root()/'runtime/frozen/extra/digital-three-pages.pdf').read_bytes()
     r=client.post('/api/smart-intake/documents',headers=A,data={'receipt_ids':str(uuid4())},files=[('files',('same-original.pdf',raw,'application/pdf'))])
     assert r.status_code==202 and r.json()['rezultati'][0]['ok']
     jid=r.json()['rezultati'][0]['job_id'];url=f'/api/smart-intake/jobs/{jid}'

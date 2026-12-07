@@ -124,7 +124,14 @@ def run():
         with psycopg.connect(**db,autocommit=True) as c:
             for session in sessions.values():
                 c.execute("INSERT INTO profiles(id,subscription_type) VALUES(%s,'enterprise') ON CONFLICT(id) DO UPDATE SET subscription_type='enterprise'",(session['user']['id'],))
-            return qualify_s08(c,db,rows,sessions,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key)
+            previous=qualify_s08(c,db,rows,sessions,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key)
+            if os.environ.get('VINDEX_S09_QUALIFICATION')=='1':
+                from tests.s09_archive_service import qualify as qualify_s09
+                result=qualify_s09(c,db,rows,sessions,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key)
+                from scripts.beni_office_lab.whole_qualification import qualify as recovery
+                result['recovery']=recovery(c,db,rows,sessions,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key,s03=True)
+                return result
+            return previous
     if os.environ.get('VINDEX_S06_QUALIFICATION')=='1':
         from tests.s06_reply_service import qualify as qualify_s06
         with psycopg.connect(**db,autocommit=True) as c:

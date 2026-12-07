@@ -1,6 +1,7 @@
 """S08-08 reliable/ambiguous/absent matter evidence; no first-case guessing."""
 import asyncio
 import copy
+from tests.beni_night.paths import session_root
 from pathlib import Path
 from uuid import uuid4
 import pytest
@@ -19,7 +20,7 @@ def test_case_binding_uses_evidence_or_stays_for_review(solo,monkeypatch,kind):
     from uploaded_doc.extractor import extract
     monkeypatch.setattr(IntakeWorker,'_extract_text',staticmethod(extract))
     if kind=='unidentified':name,mime,raw='unclear.txt','text/plain',b'SYNTHETIC source without reliable case number. Please review this input.'
-    else:name,mime,raw='source.pdf','application/pdf',(Path(__file__).resolve().parents[3]/'runtime/frozen/base/A/E1/digital.pdf').read_bytes()
+    else:name,mime,raw='source.pdf','application/pdf',(session_root()/'runtime/frozen/base/A/E1/digital.pdf').read_bytes()
     r=client.post('/api/smart-intake/documents',headers=A,data={'receipt_ids':str(uuid4())},files=[('files',(name,raw,mime))])
     assert r.status_code==202 and r.json()['rezultati'][0]['ok']
     jid=r.json()['rezultati'][0]['job_id'];url=f'/api/smart-intake/jobs/{jid}'

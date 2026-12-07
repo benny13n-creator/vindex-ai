@@ -3,13 +3,14 @@ A passing node is not the required durable process-crash service proof.
 """
 import asyncio,copy,hashlib,json,time
 from datetime import datetime,timedelta,timezone
+from tests.beni_night.paths import session_root
 from pathlib import Path
 import pytest
 from tests.test_osb002_solo_tok import solo,A,B
 from tests.beni_night.proof_ocr import native_ocr
 from tests.beni_night.support import receipt_storage,reaper_filters
 from tests.beni_night.s09_corpus import reconcile
-ROOT=Path(__file__).resolve().parents[3]
+ROOT=session_root()
 
 def run(client,db,monkeypatch,native_ocr,tag,rows,mixed=False,replay=True):
     from shared.intake_worker import IntakeWorker

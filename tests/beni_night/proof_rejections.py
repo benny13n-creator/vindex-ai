@@ -1,6 +1,7 @@
 """S08-05 per-item outcomes via real HTTP and worker; in-process service doubles."""
 import asyncio
 import copy
+from tests.beni_night.paths import session_root
 from pathlib import Path
 from uuid import uuid4
 import pytest
@@ -10,7 +11,7 @@ from tests.beni_night.support import receipt_storage
 @pytest.mark.parametrize('kind',['empty','unsupported','oversized','wrong_signature'])
 def test_rejected_file_has_visible_reason_and_no_storage_or_job(solo,monkeypatch,kind):
     client,db=solo;calls=receipt_storage(monkeypatch)
-    root=Path(__file__).resolve().parents[3]/'runtime/frozen'
+    root=session_root()/'runtime/frozen'
     name,raw,mime={'empty':('empty.txt',b'','text/plain'),
        'unsupported':('bundle.zip',b'PK\x03\x04SYNTHETIC ZIP','application/zip'),
        'oversized':('too-large.txt',(root/'extra/too-large.txt').read_bytes(),'text/plain'),

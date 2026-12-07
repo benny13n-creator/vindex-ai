@@ -23,10 +23,10 @@ from scripts.beni_office_lab.model_witness import model_witness
 from tests.s08_corpus import build, reconcile
 
 
-def qualify(c, db, rows, sessions, anon, secret, admin_key):
+def qualify(c, db, rows, sessions, anon, secret, admin_key, *, inventory_factory=None, timeout=180, crash_receipts=None):
     assert os.environ.get('R13_CI_LAB')=='1' and os.environ['SUPABASE_URL']=='http://api-gw:8000', 'S08_ASSERT_LINE_27'
     with TemporaryDirectory(prefix='s08-archive-',dir='/tmp') as folder, ExitStack() as stack:
-        folder=Path(folder); inventory=build(folder/'corpus')
+        folder=Path(folder); inventory=(inventory_factory or build)(folder/'corpus')
         # Frozen before the first receive/mandate/model call; no app-derived truth.
         identities={x['event']:{'source_id':str(uuid4()),'event_id':str(uuid4()),'ref':str(uuid4())}
                     for x in inventory['events']}
@@ -61,13 +61,30 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
         endpoint,calls,settings=stack.enter_context(model_witness())
         urls={}; webs={}; headers={label:{'Authorization':'Bearer '+sessions[label]['access_token']} for label in rows}
         common={'R13_CI_LAB':'1','VINDEX_BENI_DOCUMENT_PROVENANCE_ENABLED':'1'}
+        controls={}
+        def control(label):
+            # A large frozen test manifest is passed through an owned file, not
+            # a Linux exec environment string. Production entry/config is unchanged.
+            manifest_path=folder/('sources-'+label+'.json')
+            manifest_path.write_text(json.dumps(manifests[label]))
+            holders=[]
+            url=stack.enter_context(api(folder,rows[label],'http://api-gw:8000',anon,secret,keys[label],{},endpoint,
+                extra_env={**common,'S09_LAB_SOURCE_MANIFEST':str(manifest_path)},
+                entry='tests.s09_control_entry:app',process_holder=holders))
+            controls[label]=holders[0]
+            return url
         for label,row in rows.items():
-            urls[label]=stack.enter_context(api(folder,row,'http://api-gw:8000',anon,secret,keys[label],manifests[label],endpoint,extra_env=common))
+            urls[label]=control(label)
             webs[label]=stack.enter_context(api(folder,row,'http://api-gw:8000',anon,secret,keys[label],{},endpoint,
                 extra_env={**common,'VINDEX_BENI_OFFICE_ENABLED':'0','SUPABASE_SERVICE_KEY':admin_key},entry='tests.s06_reply_web_entry:app'))
         accepted=[]
         for event in inventory['events']:
-            if event['expect']=='rejected':continue
+            if event['expect']=='rejected':
+                label=event['office']
+                rejected=httpx.post(webs[label]+'/api/smart-intake/documents',headers=headers[label],
+                    data={'receipt_ids':str(uuid4())},files=[('files',(event['file'],Path(event['path']).read_bytes(),event['mime']))],timeout=20)
+                assert rejected.status_code==202 and not rejected.json()['rezultati'][0]['ok'],'S09_INVALID_INPUT_NOT_REJECTED'
+                continue
             label=event['office']; row=rows[label]; ident=identities[event['event']]; url=urls[label]; h=headers[label]
             receive=httpx.post(url+'/api/beni/office/sources/'+ident['ref']+'/receive',headers=h,timeout=20)
             assert receive.status_code==200,'S08_RECEIVE_'+event['event'].replace('/','_')+'_'+str(receive.status_code)
@@ -78,6 +95,19 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
             prepared=httpx.post(url+'/api/beni/office/mandates/'+rid+'/prepare',headers=h,json={**body,'expected_revision':1},timeout=20)
             assert prepared.status_code==200,'S08_PREPARE_'+event['event'].replace('/','_')
             accepted.append(ident['source_id'])
+            if crash_receipts and len(accepted)==crash_receipts:
+                import psycopg
+                with psycopg.connect(**db,autocommit=True) as observer:
+                    visible=observer.execute('SELECT count(*),count(*) FILTER (WHERE status IN (\'completed\',\'awaiting_review\')) FROM intake_jobs WHERE id=ANY(%s::uuid[])',(accepted,)).fetchone()
+                assert visible==(crash_receipts,0),'S09_RECEIPT_CHECKPOINT_NOT_DURABLE'
+                previous_pid=controls[label].pid
+                controls[label].kill();controls[label].wait(timeout=10)
+                urls[label]=control(label)
+                assert controls[label].pid!=previous_pid,'S09_RECEIVER_NOT_RESTARTED'
+                readback=httpx.get(urls[label]+'/api/beni/office/sources/'+ident['source_id']+'/result',headers=h,params={'matter_id':row['matter_id']},timeout=20)
+                assert readback.status_code==200 and not readback.json()['ready_for_review'],'S09_RESTART_RECEIPT_READ'
+                print('S09_PHASE_RESULT '+json.dumps({'criterion':'S09_DURABLE_185','outcome':'PASS','durable_accepted_receipts':visible[0],
+                    'completed_at_barrier':visible[1],'receiver_killed':True,'fresh_process_readback':True,'scope':'Office admission/prepare; no browser, processing not started'}),flush=True)
         # The replay uses the same server-side event, not the bytes as a business key.
         ident=identities['A/E1']; url=urls['A'];h=headers['A']
         repeat=httpx.post(url+'/api/beni/office/sources/'+ident['ref']+'/receive',headers=h,timeout=20)
@@ -92,7 +122,9 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
             headers={'Authorization':'Bearer '+sessions['member']['access_token']},timeout=20)
         assert denied.status_code in (403,404),'S08_RESTRICTED_MATTER_ACCEPTED'
         assert len(calls)==before_calls and c.execute('SELECT count(*) FROM intake_jobs').fetchone()[0]==before_jobs, 'S08_ASSERT_LINE_90'
-        processes=[]
+        processes=[]; fair_overlap=False
+        a_sources={identities[e['event']]['source_id'] for e in inventory['events'] if e['office']=='A' and e['expect']!='rejected'}
+        b_sources={identities[e['event']]['source_id'] for e in inventory['events'] if e['office']=='B' and e['expect']!='rejected'}
         try:
             for label,row in rows.items():
                 env={k:os.environ[k] for k in ('PATH','PYTHONPATH','PYTHONUNBUFFERED','TIKTOKEN_CACHE_DIR') if k in os.environ}
@@ -109,10 +141,12 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
                 log=(folder/('worker-'+label+'.log')).open('w+')
                 p=subprocess.Popen([sys.executable,'-m','workers.office_intake'],env=env,stdout=log,stderr=log)
                 processes.append((p,log))
-            deadline=time.monotonic()+180
+            deadline=time.monotonic()+timeout
             while True:
                 states=c.execute('SELECT id::text,status FROM intake_jobs WHERE id=ANY(%s::uuid[])',(accepted,)).fetchall()
-                if len(states)==9 and all(s in ('completed','awaiting_review','failed') for _,s in states):break
+                if any(sid in b_sources and state in ('completed','awaiting_review') for sid,state in states) and any(sid in a_sources and state not in ('completed','awaiting_review','failed') for sid,state in states):
+                    fair_overlap=True
+                if len(states)==len(accepted) and all(s in ('completed','awaiting_review','failed') for _,s in states):break
                 assert all(p.poll() is None for p,_ in processes) and time.monotonic()<deadline,'S08_WORKER_COMPLETION_MISSING'
                 time.sleep(.2)  # readiness observation only, never retry a business action
         finally:
@@ -172,12 +206,29 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
             else:assert not saved['ready_for_review'] and saved['stop_reason'], 'S08_ASSERT_LINE_159'
             observed.append({'event':event['event'],'office':label,'matter':event['matter'],'raw_sha256':hashlib.sha256(original.content).hexdigest(),
                 'job_id':source,'state':saved['state']})
-        assert reconcile(inventory,observed) and len(set(result_ids))==8, 'S08_ASSERT_LINE_162'
+        successful=sum(e['expect'] not in ('failed','rejected') for e in inventory['events'])
+        assert reconcile(inventory,observed) and len(set(result_ids))==successful, 'S08_ASSERT_LINE_162'
         assert len(calls)>0 and all(x['path']=='/v1/chat/completions' for x in calls), 'S08_ASSERT_LINE_163'
-        result={'criterion':'S08_REAL_ARCHIVE','outcome':'PASS','accepted':9,'review_results':8,'failed':1,'rejected':1,
+        result={'criterion':'S08_REAL_ARCHIVE' if inventory_factory is None else 'S09_SCOPED_ARCHIVE_SUPPLEMENT','outcome':'PASS',
+            'inputs':len(inventory['events']),'accepted':len(accepted),'review_results':successful,
+            'failed':sum(e['expect']=='failed' for e in inventory['events']),'rejected':sum(e['expect']=='rejected' for e in inventory['events']),
             'ocr_policy_replay_conflict_denied':True,'replay_same_source':True,'conflict_preserved_original':True,'restricted_matter_new_jobs':0,'original_http_checks':byte_checks,'physical_page_checks':page_checks,'separate_result_ids':len(set(result_ids)),
             'local_model_requests':len(calls),'external_provider_calls':0,'new_spend':0,'ocr':'actual local Tesseract; language quality not qualified',
             'roles':'real GoTrue reader; per-office scoped controller and worker; setup/observer separate',
             'production_activation':False}
+        if inventory_factory:
+            result['effects']=observed
+            result['B_completed_before_A_backlog_empty']=fair_overlap
+            result['finalization_boundary']='Scoped prepared document bound to matter, not legacy case-archive finalizer or downstream Genome'
+            before_replay=len(calls)
+            before_effects=c.execute('SELECT (SELECT count(*) FROM intake_jobs WHERE id=ANY(%s::uuid[])),(SELECT count(*) FROM intake_documents WHERE intake_job_id=ANY(%s::uuid[])),(SELECT count(*) FROM intake_processing_outcomes WHERE intake_job_id=ANY(%s::uuid[]))',(accepted,accepted,accepted)).fetchone()
+            for event in inventory['events']:
+                if event['expect']=='rejected':continue
+                label=event['office'];ident=identities[event['event']]
+                replay=httpx.post(urls[label]+'/api/beni/office/sources/'+ident['ref']+'/receive',headers=headers[label],timeout=20)
+                assert replay.status_code==200 and replay.json()['source_id']==ident['source_id'],'S09_BATCH_REPLAY_CHANGED_SOURCE'
+            after_effects=c.execute('SELECT (SELECT count(*) FROM intake_jobs WHERE id=ANY(%s::uuid[])),(SELECT count(*) FROM intake_documents WHERE intake_job_id=ANY(%s::uuid[])),(SELECT count(*) FROM intake_processing_outcomes WHERE intake_job_id=ANY(%s::uuid[]))',(accepted,accepted,accepted)).fetchone()
+            assert before_effects==after_effects and len(calls)==before_replay,'S09_REPLAY_EXTRA_EFFECT'
+            result.update(replay_effect_change=[b-a for a,b in zip(before_effects,after_effects)],replay_processor_calls=len(calls)-before_replay)
         print('S08_PHASE_RESULT '+json.dumps(result),flush=True)
         return result

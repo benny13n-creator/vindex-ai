@@ -58,7 +58,9 @@ class LocalStore:
             raise ValueError("No provider selected: real connection registration is disabled.")
         for binding in config["bindings"].values():
             rule_binding=(set(binding)=={'confirmed','matter','use_preparation_rules'} and binding.get('use_preparation_rules') is True and isinstance(binding.get('confirmed'),bool) and isinstance(binding.get('matter'),str) and bool(binding['matter']))
-            explicit_binding=(set(binding)=={"confirmed","matter","purpose","task"} and isinstance(binding.get('confirmed'),bool) and binding.get('purpose') in PURPOSES and bool(binding.get('matter')) and isinstance(binding.get('task'),str))
+            explicit_binding=(set(binding) in ({"confirmed","matter","purpose","task"}, {"confirmed","matter","purpose","task","select_source"}) and isinstance(binding.get('confirmed'),bool) and binding.get('purpose') in PURPOSES and bool(binding.get('matter')) and isinstance(binding.get('task'),str))
+            if 'select_source' in binding and (binding['select_source'] is not True or binding.get('purpose') not in {'pregled_nalaza','pregled_sudskog_poziva'}):
+                raise ValueError('Source selection uses the existing E/K preparation contract only.')
             if not (rule_binding or explicit_binding):
                 raise ValueError("Only an explicit supported task binding may be stored, without secrets.")
         with self.db() as db:
@@ -112,7 +114,7 @@ class AppBridge:
     def __init__(self, client, token, pump=None):
         self.client, self.token, self.pump = client, token, pump
     def call(self, method, path, **kw):
-        allowed={"GET":r"^/api/(predmeti/[^/]+|smart-intake/jobs/[^/]+)$", "POST":r"^/api/(smart-intake/documents|smart-intake/jobs/[^/]+/(finalize|review/resolve)|agents/run)$"}
+        allowed={"GET":r"^/api/(predmeti/[^/]+|smart-intake/jobs/[^/]+|staging/[^/]+)$", "POST":r"^/api/(smart-intake/documents|smart-intake/jobs/[^/]+/(finalize|review/resolve)|agents/run)$"}
         if method not in allowed or not re.fullmatch(allowed[method],path):raise RecoveryRequired("outside_ingress_api_contract")
         headers = {"Authorization":"Bearer "+self.token, **kw.pop("headers", {})}
         return self.client.request(method, path, headers=headers, **kw)
@@ -176,6 +178,35 @@ class Ingress:
         with self.store.db() as db:
             db.execute("UPDATE occurrences SET state='READY_FOR_INTAKE' WHERE conn=? AND occurrence=? AND state='NEEDS_REVIEW'",(conn,occurrence))
 
+    def read_preparation(self, conn, occurrence):
+        """Read back canonical state after the lawyer uses the existing question UI.
+
+        This synthetic adapter never supplies an answer or runs a second job.
+        """
+        connection, config = self.store.connection(conn)
+        row = self.store.get(conn, occurrence)
+        binding = config.get('bindings', {}).get(occurrence)
+        if connection['state'] != 'ACTIVE' or not row or not binding or not binding.get('confirmed') or not self.bridge.authorized(config, binding):
+            raise RecoveryRequired('preparation_read_not_authorized')
+        data = json.loads(row['data'])
+        sid = data.get('preparation_id')
+        if not sid:
+            raise RecoveryRequired('preparation_missing')
+        response = self.bridge.call('GET', '/api/staging/' + sid)
+        if response.status_code != 200 or response.json().get('predmet_id') != binding['matter']:
+            raise RecoveryRequired('preparation_read_unconfirmed')
+        return response.json()['preparation']
+
+    def _source_question(self, config, binding, data):
+        req = {'agent':'drafting', 'namena':binding['purpose'], 'task':binding['task'],
+               'predmet_id':binding['matter'], 'sacuvaj_pripremu':True}
+        response = self.bridge.call('POST', '/api/agents/run', json=req,
+                                   headers={'Idempotency-Key':data['draft_key']})
+        if response.status_code != 200 or response.json().get('preparation',{}).get('state') != 'WAITING_INPUT':
+            raise RecoveryRequired('draft_outcome_requires_review')
+        data['preparation_id'] = response.json()['staging_id']
+        data['error_code'] = 'source_selection_required'
+
     @email_guarded
     def step(self, conn, occurrence):
         now=self.clock(); owner=self.store.claim(conn,occurrence,now)
@@ -195,7 +226,7 @@ class Ingress:
             from routers.smart_intake import _MAX_UPLOAD_BYTES
             if len(raw)>_MAX_UPLOAD_BYTES: raise ValueError("mime_too_large")
             message=BytesParser(policy=policy.default).parsebytes(raw)
-            if message.defects or not message.is_multipart():raise ValueError("malformed_mime")
+            if message.defects or (not message.is_multipart() and not binding.get('select_source')):raise ValueError("malformed_mime")
             files=[];body=""
             for part in message.walk():
                 if part.defects:raise ValueError("malformed_mime")
@@ -206,7 +237,16 @@ class Ingress:
                 elif part.get_content_type()=="text/plain":
                     try:body+=payload.decode(part.get_content_charset() or "utf-8",errors="strict")
                     except LookupError as exc:raise ValueError("unknown_charset") from exc
-            if not files or not body.strip():raise ValueError("missing_plain_body_or_attachments")
+            if not body.strip():raise ValueError("missing_plain_body_or_attachments")
+            if not files:
+                if not binding.get('select_source'):raise ValueError('missing_plain_body_or_attachments')
+                message_hash=hashlib.sha256(raw).hexdigest()
+                if data.get('message_sha256') not in (None,message_hash):raise RecoveryRequired('message_changed')
+                data['message_sha256']=message_hash
+                self.store.persist(conn,occurrence,owner,data)
+                self._source_question(config,binding,data)
+                self.store.save(conn,occurrence,owner,'NEEDS_REVIEW',data)
+                return 'NEEDS_REVIEW'
             from routers.smart_intake import _ALLOWED_UPLOAD_SUFFIXES, _POTPIS_SADRZAJA
             for name,blob,mime in files:
                 suffix=PurePosixPath(name).suffix.lower()
@@ -259,6 +299,10 @@ class Ingress:
                     matching=[d["id"] for d in matter["dokumenti"] if d["id"]==authoritative]
                 if len(matching)!=1:raise RecoveryRequired("attachment_lineage_ambiguous")
                 ids.append(matching[0])
+            if binding.get('select_source'):
+                self._source_question(config,binding,data)
+                self.store.save(conn,occurrence,owner,'NEEDS_REVIEW',data)
+                return 'NEEDS_REVIEW'
             if binding.get('use_preparation_rules') is True:
                 req={'task':'','predmet_id':binding['matter'],'prijem_jobovi':list(data['jobs'].values())}
                 # Message is data, never task authority. Only a saved client-reply

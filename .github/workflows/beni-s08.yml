@@ -15,11 +15,13 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.head.ref == 'codex/beni-office-sprint-08'
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 55
     env:
       R13_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       R13_BASE_SHA: ${{ github.event.pull_request.base.sha }}
       R13_S08: '1'
+      R13_S09: '1'
+      R13_S03: '1'
       R13_LAB_SUITE: beni
       PYTHON_DOTENV_DISABLED: '1'
       PYTHONDONTWRITEBYTECODE: '1'
@@ -63,6 +65,16 @@ jobs:
         env:
           S02_SCREENSHOTS: ${{ runner.temp }}/s08-ui
         run: node tests/beni-s08-provenance.mjs
+      - name: Existing source question V2 and actual local API
+        env:
+          S10_BASE: http://127.0.0.1:61751
+          S10_EVIDENCE: ${{ runner.temp }}/s10-question-ui
+        run: |
+          python -m tests.beni_night.s10_question_server --port 61751 --runtime "$RUNNER_TEMP/s10-question-runtime" > "$RUNNER_TEMP/s10-question-private.log" 2>&1 &
+          owned_pid=$!
+          trap 'kill -TERM "$owned_pid" 2>/dev/null; wait "$owned_pid"' EXIT
+          python -c "import urllib.request,time; exec('for _ in range(100):\n try:\n  urllib.request.urlopen(\"http://127.0.0.1:61751/__question/state\",timeout=1); break\n except OSError: time.sleep(.2)\nelse: raise SystemExit(\"S10_SERVER_NOT_READY\")')"
+          node frontend-v2-ng/tests/beni-night-question.mjs
       - name: Synthetic source evidence only
         if: always()
         uses: actions/upload-artifact@v4
@@ -70,7 +82,11 @@ jobs:
           name: s08-synthetic-source-proof
           path: |
             ${{ runner.temp }}/s08-ui/*.png
+            ${{ runner.temp }}/s10-question-ui/*.png
+            ${{ runner.temp }}/s10-question-ui/browser-proof.json
             ${{ runner.temp }}/vindex-r13-ci/results/S08-schema.json
+            ${{ runner.temp }}/vindex-r13-ci/results/source.json
+            ${{ runner.temp }}/vindex-r13-ci/results/S03-*.json
           if-no-files-found: warn
           retention-days: 7
   parser:
@@ -79,7 +95,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.head.ref == 'codex/beni-office-sprint-08'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       PYTHON_DOTENV_DISABLED: '1'
       PYTHONDONTWRITEBYTECODE: '1'
@@ -98,3 +114,21 @@ jobs:
           python -c "import tiktoken; tiktoken.get_encoding('cl100k_base')"
       - name: Exact frozen generated scan PDF PNG JPEG markers
         run: python -m tests.s08_ocr_probe
+      - name: Local night proofs on an owned portable workspace
+        env:
+          BENI_NIGHT_ROOT: ${{ runner.temp }}/beni-night
+          BENI_NIGHT_TESSERACT: /usr/bin/tesseract
+          BENI_NIGHT_NETWORK_EVIDENCE: ${{ runner.temp }}/beni-night/evidence/network.json
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+        run: |
+          python -m pip install -r requirements-dev.txt pytest
+          python -c "from pathlib import Path; import os; from tests.beni_night.corpus import build_night; r=Path(os.environ['BENI_NIGHT_ROOT']); (r/'evidence').mkdir(parents=True); build_night(r/'runtime/frozen')"
+          python -m pytest -p tests.beni_night.offline -p pytest_asyncio.plugin -p anyio.pytest_plugin -q tests/beni_night/proof_inventory.py tests/beni_night/proof_digital.py tests/beni_night/proof_ocr.py tests/beni_night/proof_formats.py tests/beni_night/proof_rejections.py tests/beni_night/proof_original_lifecycle.py tests/beni_night/proof_versions.py tests/beni_night/proof_case_binding.py tests/beni_night/proof_unavailable.py tests/beni_night/proof_s09_manifest.py tests/beni_night/proof_s09_fixture.py tests/beni_night/proof_s09_batch.py tests/beni_night/proof_s09_batch_refresh.py tests/beni_night/proof_s10_flow.py tests/test_s10_source_selection.py --junitxml="$BENI_NIGHT_ROOT/evidence/proofs.xml" --tb=short
+      - name: Portable synthetic proof evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s08-s10-local-proof
+          path: ${{ runner.temp }}/beni-night/evidence/
+          if-no-files-found: error
+          retention-days: 7

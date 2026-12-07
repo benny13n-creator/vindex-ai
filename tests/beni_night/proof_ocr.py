@@ -2,19 +2,21 @@
 import hashlib
 import json
 import os
+from tests.beni_night.paths import session_root
 from pathlib import Path
 import pytest
 
 @pytest.fixture
 def native_ocr(monkeypatch):
     import pytesseract
-    home=Path(__file__).resolve().parents[3]/'runtime/ocr'
-    binary=home/'Library/bin/tesseract.exe'
+    home=session_root()/'runtime/ocr'
+    binary=Path(os.environ['BENI_NIGHT_TESSERACT']) if os.environ.get('BENI_NIGHT_TESSERACT') else home/'Library/bin/tesseract.exe'
     assert binary.is_file(),'LOCAL_TESSERACT_EXECUTABLE_UNAVAILABLE'
     data=next((p for p in (home/'Library/share/tessdata',home/'share/tessdata',home/'Library/bin/tessdata') if (p/'eng.traineddata').is_file()),None)
-    assert data is not None,'LOCAL_ENG_MODEL_UNAVAILABLE'
+    if not os.environ.get('BENI_NIGHT_TESSERACT'):
+        assert data is not None,'LOCAL_ENG_MODEL_UNAVAILABLE'
     monkeypatch.setenv('PATH',str(binary.parent)+os.pathsep+os.environ.get('PATH',''))
-    monkeypatch.setenv('TESSDATA_PREFIX',str(data))
+    if data is not None:monkeypatch.setenv('TESSDATA_PREFIX',str(data))
     monkeypatch.setattr(pytesseract.pytesseract,'tesseract_cmd',str(binary))
     assert pytesseract.get_tesseract_version()
     assert 'eng' in pytesseract.get_languages(config='')
@@ -28,7 +30,7 @@ def native_ocr(monkeypatch):
 def test_real_scan_clear_weak_blank_never_claims_complete(native_ocr):
     from shared.intake_worker import IntakeWorker
     from shared.ocr_language import selected
-    root=Path(__file__).resolve().parents[3]
+    root=session_root()
     manifest=json.loads((root/'runtime/frozen/night-frozen-manifest.json').read_text(encoding='utf-8'))
     source=next(x for x in manifest['extra'] if x['event']=='N/S1')
     path=Path(source['path']);raw=path.read_bytes()
@@ -54,7 +56,7 @@ def test_real_scan_clear_weak_blank_never_claims_complete(native_ocr):
 def test_faint_page_review_is_scoped_and_uniform_blank_stays_blank():
     from shared.ocr_language import selected
     from uploaded_doc.extractor import necitljive_strane_pdf
-    path=Path(__file__).resolve().parents[3]/'runtime/frozen/extra/clear-weak-blank.pdf'
+    path=session_root()/'runtime/frozen/extra/clear-weak-blank.pdf'
     pages=['A sufficiently long already read clear source page.','','']
     assert necitljive_strane_pdf(path,pages)==[]  # unchanged legacy pixel threshold
     with selected('eng'):
@@ -69,7 +71,7 @@ async def test_actual_worker_keeps_faint_native_scan_in_review(native_ocr,monkey
     from shared.office_execution import execution
     from shared import intake_documents,intake_segments
     from shared.intake_worker import IntakeWorker
-    root=Path(__file__).resolve().parents[3]
+    root=session_root()
     raw=(root/'runtime/frozen/extra/clear-weak-blank.pdf').read_bytes()
     jid=str(uuid4());checks=[]
     source=SimpleNamespace(source_id=jid,check=lambda *args:checks.append(args))

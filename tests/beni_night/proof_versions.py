@@ -3,6 +3,7 @@ import asyncio
 import copy
 import hashlib
 import json
+from tests.beni_night.paths import session_root
 from pathlib import Path
 from uuid import uuid4
 from tests.test_osb002_solo_tok import solo,A,_novi_predmet
@@ -13,7 +14,7 @@ def test_replay_same_name_new_delivery_and_changed_source_do_not_overwrite(solo,
     from shared.intake_worker import IntakeWorker
     from uploaded_doc.extractor import extract
     client,db=solo;receipt_storage(monkeypatch);_,pid=_novi_predmet(client,db)
-    root=Path(__file__).resolve().parents[3]
+    root=session_root()
     v1=(root/'runtime/frozen/extra/digital-three-pages.pdf').read_bytes()
     with fitz.open(stream=v1,filetype='pdf') as doc:
         doc[0].insert_text((55,550),'NIGHT APPROVED NEW SOURCE VERSION TWO')

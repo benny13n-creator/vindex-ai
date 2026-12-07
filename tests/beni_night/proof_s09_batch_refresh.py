@@ -1,9 +1,10 @@
 import asyncio,json
+from tests.beni_night.paths import session_root
 from pathlib import Path
 from uuid import uuid4
 from tests.test_osb002_solo_tok import solo,A,_novi_predmet,_pdf,REDOVI
 from tests.beni_night.support import receipt_storage
-ROOT=Path(__file__).resolve().parents[3]
+ROOT=session_root()
 
 def test_existing_batch_coalesces_refresh_and_replay_does_not_duplicate(solo,monkeypatch):
     c,db=solo;receipt_storage(monkeypatch);_,pid=_novi_predmet(c,db)

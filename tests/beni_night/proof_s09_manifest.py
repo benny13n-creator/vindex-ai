@@ -1,8 +1,9 @@
 import copy,hashlib,json
+from tests.beni_night.paths import session_root
 from pathlib import Path
 import pytest
 from tests.beni_night.s09_corpus import build,reconcile
-ROOT=Path(__file__).resolve().parents[3]
+ROOT=session_root()
 
 def test_freeze_500_real_mixed_files():
     m=build(ROOT/'runtime/s09/frozen')
