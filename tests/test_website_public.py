@@ -479,6 +479,9 @@ def test_pozivi_na_akciju_ne_dodaju_novi_kontakt_ili_beta_cta(klijent, ruta):
     telo = _tekst(klijent, ruta)
     ulazi = set(re.findall(r'<a[^>]+class="dugme[^"]*"[^>]+href="([^"]+)"', telo))
     dozvoljeni = {APP_ULAZ, "/app?instaliraj=1", "/funkcionalnosti", "/kako-radi", "/beta", "/za-advokate#primer", "/beni", "#tok"}
+    if ruta == "/beni":
+        dozvoljeni.add("#stanja")
+        assert 'href="#stanja">Upoznajte Benija</a>' in telo
     assert ulazi <= dozvoljeni, f"{ruta}: pozivi na akciju vode na {ulazi}"
     if ruta == "/":
         assert {"/za-advokate#primer", "/funkcionalnosti"} <= ulazi and "/beta" not in ulazi, "homepage CTA contract"
