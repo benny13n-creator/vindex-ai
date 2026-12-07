@@ -101,14 +101,17 @@ def run():
             raw=(ROOT/'docs/v2-execution/S08_DOCUMENT_PROVENANCE_PROPOSAL.sql').read_bytes()
             # Owned LAB drift only. A weakened effective ACL must reject before
             # the additive column/function writes; no production query or grant.
+            # Only the existing privileged LAB setup operator introduces/restores
+            # this deliberate drift. Actual proposal still runs as postgres;
+            # scoped API/worker identities and rights remain unchanged.
             probe="SELECT jsonb_build_object('column_present',EXISTS(SELECT FROM pg_attribute WHERE attrelid='public.intake_documents'::regclass AND attname='source_provenance' AND NOT attisdropped),'body_md5',(SELECT md5(prosrc) FROM pg_proc WHERE oid='public.beni_office_receive(jsonb)'::regprocedure))"
             before=json.loads(lab.compose(s,'exec','-T','db','psql','-U','postgres','-d','postgres','-At','-c',probe).stdout.strip())
-            schema_sql(s,'S08-owned-ACL-negative',"GRANT EXECUTE ON FUNCTION public.beni_office_receive(jsonb) TO PUBLIC;")
+            schema_sql(s,'S08-owned-ACL-negative',"GRANT EXECUTE ON FUNCTION public.beni_office_receive(jsonb) TO PUBLIC;",operator='supabase_admin')
             rejected=lab.compose(s,'exec','-T','db','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-q',data=raw.decode(),check=False)
             after=json.loads(lab.compose(s,'exec','-T','db','psql','-U','postgres','-d','postgres','-At','-c',probe).stdout.strip())
             assert rejected.returncode!=0 and 'S08_FUNCTION_AUTH_REQUIRES_REVIEW' in rejected.stderr,'S08_ACL_DRIFT_NOT_REJECTED'
             assert before==after and not after['column_present'],'S08_REJECTED_PREFLIGHT_CHANGED_SCHEMA'
-            schema_sql(s,'S08-owned-ACL-restoration',"REVOKE EXECUTE ON FUNCTION public.beni_office_receive(jsonb) FROM PUBLIC;")
+            schema_sql(s,'S08-owned-ACL-restoration',"REVOKE EXECUTE ON FUNCTION public.beni_office_receive(jsonb) FROM PUBLIC;",operator='supabase_admin')
             lab.save('S08-preflight-negative.json',{'outcome':'PASS','extra_public_execute_rejected':True,'column_absent_after_rejection':True,'function_body_unchanged':True,'scope':'owned disposable LAB only'})
             schema_sql(s,'S08_DOCUMENT_PROVENANCE_PROPOSAL.sql',raw.decode())
             lab.save('S08-schema.json',{'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'production_applied':False,'prior_migrations_unchanged':True})
