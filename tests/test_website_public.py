@@ -734,7 +734,10 @@ def test_stare_adrese_koje_sada_imaju_stranicu_ne_preusmeravaju(klijent):
 
 def test_urednicki_copy_i_pocetna_demo_prikazi(klijent):
     pocetna = _tekst(klijent, "/")
-    assert "Beni prati dolazne mejlove i promene u predmetima." in _cist_tekst(klijent, "/")
+    tekst_uvoda = _cist_tekst(klijent, "/")
+    assert "Dok ste na ročištu, stigne aneks koji menja jučerašnji nacrt." in tekst_uvoda
+    assert "Benijev automatski tok od mejla do nacrta biće dostupan po aktivaciji." in tekst_uvoda
+    assert pocetna.count("data-hero-frame") == 3
     assert '<title>Vindex — operativna platforma za advokatske kancelarije</title>' in pocetna
     assert 'content="Vindex povezuje dokumente, izvore, obaveze i nacrte u jednom predmetu. Upoznajte Benijev tok od mejla do pregleda advokata."' in pocetna
     assert len(re.findall(r'<figure class="snimak', pocetna)) == 2
