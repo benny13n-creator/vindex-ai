@@ -13,7 +13,7 @@ from uuid import uuid4
 import httpx,psycopg
 from scripts.beni_office_lab.api_process import api
 from tests.beni_night.s09_corpus import build,reconcile
-from shared.vector_identity import verzija_sadrzaja
+from shared.vector_identity import verzija_dokumenta
 from tests.s09_archive_expectations import freeze_archive,expected_archive_keys
 from scripts.beni_office_lab.isolation_observer import denied_observation
 
@@ -156,11 +156,14 @@ def qualify(c,db,rows,sessions,anon,secret,admin):
                     assert {x['id'] for x in visible}==set(documents[mid]),'S09_USER_READBACK_INCOMPLETE'
                     denied(request('GET','/api/predmeti/'+mid,'B' if label=='A' else 'A'),[b'NIGHT BATCH SOURCE'])
                     for did,sha,source,text in docs:
-                        assert source in jobs and text and verzija_sadrzaja(text)==sha,'S09_ARCHIVE_LINEAGE'
-                        expect(request('GET','/api/predmeti/'+mid+'/dokumenti/'+did+'/preview',label),200,'PREVIEW')
+                        assert source in jobs and text and verzija_dokumenta(text)==sha,'S09_ARCHIVE_LINEAGE'
+                        preview=expect(request('GET','/api/predmeti/'+mid+'/dokumenti/'+did+'/preview',label),200,'PREVIEW').json()
+                        assert preview['dostupan'] and preview['tekst']==text.strip(),'S09_PREVIEW_CONTENT_CHANGED'
+                        original=expect(request('GET','/api/predmeti/'+mid+'/dokumenti/'+did+'/download',label),200,'CASE_ORIGINAL')
+                        assert hashlib.sha256(original.content).hexdigest()==source_rows[source]['sha256'],'S09_CASE_ORIGINAL_CHANGED'
+                        denied(request('GET','/api/predmeti/'+mid+'/dokumenti/'+did+'/download','B' if label=='A' else 'A'),[b'NIGHT BATCH SOURCE',original.content])
                         denied(request('GET','/api/predmeti/'+mid+'/dokumenti/'+did+'/preview','B' if label=='A' else 'A'),[b'NIGHT BATCH SOURCE',text.encode()])
                     batch_results.append({'owner':label,'matter':matter,'expected_matter_id':mid,'summary':batch,'document_ids':documents[mid]})
-                source_rows={a['job_id']:r for r,a in zip(events,admissions) if a['job_id']}
                 expected_keys=expected_archive_keys(frozen,mixed)
                 actual_keys=set()
                 for mid,ids in documents.items():

@@ -7207,7 +7207,7 @@ async def predmet_dokument_download(
     # 2. Dokument mora pripadati BAŠ tom predmetu i BAŠ tom korisniku.
     row = await asyncio.to_thread(
         lambda: supa.table("predmet_dokumenti")
-            .select("id,naziv_fajla,storage_path,velicina_kb")
+            .select("id,naziv_fajla,storage_path,velicina_kb,source_intake_job_id")
             .eq("id", dok_id).eq("predmet_id", predmet_id).eq("user_id", uid)
             .maybe_single().execute()
     )
@@ -7244,6 +7244,24 @@ async def predmet_dokument_download(
         logger.warning("[AUDIT] dokument_download log greška (dok=%s): %s", dok_id, _ae)
 
     # 4. Dohvati šifrat i dešifruj.
+    # Smart Intake stores a vector session reference here, not an object path.
+    # Reuse its verified original reader through the canonical source FK. Do
+    # not repoint/delete shared Storage objects or infer a source by filename.
+    source_job = d.get("source_intake_job_id")
+    if put.startswith("session/") and isinstance(source_job, str) and source_job:
+        try:
+            source = await asyncio.to_thread(
+                lambda: supa.table("intake_jobs").select("id")
+                    .eq("id", source_job).eq("uploaded_by", uid)
+                    .eq("predmet_id", predmet_id).maybe_single().execute()
+            )
+        except Exception:
+            raise HTTPException(status_code=503, detail="Original trenutno nije moguce preuzeti.") from None
+        if not source or not source.data:
+            raise HTTPException(status_code=404, detail="Original ovog prijema nije dostupan.")
+        from routers.smart_intake import intake_job_original
+        return await intake_job_original(source_job, request, user=user)
+
     try:
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
         from routers.smart_intake import _STORAGE_BUCKET as _bucket_ime

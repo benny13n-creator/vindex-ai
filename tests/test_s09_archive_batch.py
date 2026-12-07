@@ -54,3 +54,28 @@ def test_explicit_empty_target_never_means_create_new_case(solo,monkeypatch):
     r=c.post('/api/smart-intake/jobs/finalize-batch',headers=A,json={'job_ids':jobs,'predmet_id':''})
     assert r.status_code==422 and not db.tabele['predmet_dokumenti']
     assert {x['id'] for x in db.tabele['predmeti']}==before
+
+
+def test_case_download_reopens_exact_received_original_after_batch(solo,monkeypatch):
+    c,db=solo;p,jobs=prepared(c,db,monkeypatch)
+    saved=c.post('/api/smart-intake/jobs/finalize-batch',headers=A,json={'job_ids':jobs,'predmet_id':p})
+    assert saved.status_code==200 and saved.json()['uspesno_finalizovano']==3
+    doc=db.tabele['predmet_dokumenti'][0];source=doc['source_intake_job_id']
+    original=c.get('/api/smart-intake/jobs/'+source+'/original',headers=A)
+    assert original.status_code==200
+    result=c.get('/api/predmeti/'+p+'/dokumenti/'+doc['id']+'/download',headers=A)
+    assert result.status_code==200 and result.content==original.content,'ARCHIVE_ORIGINAL_NOT_REOPENABLE'
+    assert c.get('/api/predmeti/'+p+'/dokumenti/'+doc['id']+'/download',headers=B).status_code==404
+
+
+def test_case_download_refuses_source_from_another_matter_without_fetch(solo,monkeypatch):
+    c,db=solo;p,jobs=prepared(c,db,monkeypatch)
+    assert c.post('/api/smart-intake/jobs/finalize-batch',headers=A,json={'job_ids':jobs,'predmet_id':p}).json()['uspesno_finalizovano']==3
+    doc=db.tabele['predmet_dokumenti'][0]
+    source=next(j for j in db.tabele['intake_jobs'] if j['id']==doc['source_intake_job_id'])
+    source['predmet_id']='different-matter'
+    from shared.intake_worker import worker
+    async def forbidden(*args):raise AssertionError('WRONG_SOURCE_FETCHED')
+    monkeypatch.setattr(worker,'_download_and_decrypt',forbidden)
+    result=c.get('/api/predmeti/'+p+'/dokumenti/'+doc['id']+'/download',headers=A)
+    assert result.status_code==404 and b'SYNTHETIC S09' not in result.content
