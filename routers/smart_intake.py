@@ -3073,6 +3073,24 @@ async def finalize_intake_jobs_batch(
             )
             _pre_dna = ((_pre_res.data if _pre_res else None) or {}).get("case_dna") or {}
             from services.event_bus import EventType, emit_durable
+            # S09: a lost HTTP confirmation or reordered replay of the same
+            # logical batch must not schedule another expensive case refresh.
+            # Include committed document versions so a repaired partial result
+            # remains a distinct effect; job IDs alone would suppress that work.
+            linked_versions = await asyncio.to_thread(
+                lambda: supa.table("predmet_dokumenti").select("id,content_sha256")
+                    .eq("user_id", uid).eq("predmet_id", predmet_id)
+                    .in_("source_intake_job_id", sorted(set(predmeti_job_ids.get(predmet_id, []))))
+                    .execute()
+            )
+            import json as _json_batch
+            refresh_identity = _json_batch.dumps({
+                "version": 1, "owner": uid, "matter": predmet_id,
+                "jobs": sorted(set(predmeti_job_ids.get(predmet_id, []))),
+                "documents": sorted((str(d["id"]), str(d.get("content_sha256") or ""))
+                                    for d in (linked_versions.data or [])),
+            }, sort_keys=True, separators=(",", ":"))
+            batch_event_id = str(uuid.uuid5(_NS_FINALIZE_DOGADJAJ, "batch-refresh:" + refresh_identity))
             await emit_durable(
                 EventType.DOCUMENT_BATCH_COMPLETED,
                 uid,
@@ -3097,6 +3115,7 @@ async def finalize_intake_jobs_batch(
                     "timeline_opis": f"{dok_count} dokumenata prihvaćeno (batch obrada)" if dok_count != 1 else "Dokument prihvaćen (batch obrada)",
                     "trigger": "smart_intake_finalize_batch",
                 },
+                event_id=batch_event_id,
             )
             refresh_zakazan_za.append(predmet_id)
         except Exception as _ee:

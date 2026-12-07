@@ -15,3 +15,19 @@ def receipt_storage(monkeypatch):
     monkeypatch.setattr(_Kofa,'upload',upload)
     monkeypatch.setattr(_Kofa,'info',info,raising=False)
     return calls
+
+
+def reaper_filters(monkeypatch):
+    """Existing memory adapter lacks PostgREST NOT LIKE; preserve the real reaper."""
+    import re
+    from tests.ns006_fake import _Negacija,Upit6
+    original=Upit6._poklapa
+    def matches(row,op,key,value):
+        if op=='night_not_like':
+            actual=row.get(key)
+            if actual is None:return False  # SQL NULL NOT LIKE is not true
+            pattern=re.escape(str(value)).replace('%','.*').replace('_','.')
+            return re.fullmatch(pattern,str(actual),flags=re.S) is None
+        return original(row,op,key,value)
+    monkeypatch.setattr(_Negacija,'like',lambda self,key,value:self._u._f('night_not_like',key,value),raising=False)
+    monkeypatch.setattr(Upit6,'_poklapa',staticmethod(matches))
