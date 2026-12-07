@@ -8,8 +8,9 @@ DO $$ DECLARE f regprocedure; BEGIN
  OR (SELECT md5(prosrc) FROM pg_proc WHERE oid='public.beni_office_user_result(jsonb)'::regprocedure)<>'83f722f66fc86bed57c4e114bd50d3ba'
  OR (SELECT md5(prosrc) FROM pg_proc WHERE oid='public.beni_office_receive(jsonb)'::regprocedure)<>'2ec10061d1f649d049e443372561d4f2'
  THEN RAISE EXCEPTION 'S08_SCHEMA_PREDECESSOR_REQUIRES_REVIEW'; END IF;
- FOREACH f IN ARRAY ARRAY['public.beni_office_result(text,jsonb)'::regprocedure,'public.beni_office_receive(jsonb)'::regprocedure] LOOP
+ FOREACH f IN ARRAY ARRAY['public.beni_office_result(text,jsonb)'::regprocedure,'public.beni_office_receive(jsonb)'::regprocedure,'public.beni_office_user_result(jsonb)'::regprocedure] LOOP
   IF NOT EXISTS(SELECT FROM pg_proc p WHERE p.oid=f AND p.proowner='beni_office_store'::regrole AND p.prosecdef AND p.proconfig=ARRAY['search_path=""'])
+  OR NOT EXISTS(SELECT FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE p.oid=f AND a.grantee=CASE WHEN f='public.beni_office_result(text,jsonb)'::regprocedure THEN 'beni_office_worker'::regrole ELSE 'beni_office_control'::regrole END AND a.privilege_type='EXECUTE' AND NOT a.is_grantable)
   OR EXISTS(SELECT FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE p.oid=f AND (a.grantee NOT IN ('beni_office_store'::regrole,CASE WHEN f='public.beni_office_result(text,jsonb)'::regprocedure THEN 'beni_office_worker'::regrole ELSE 'beni_office_control'::regrole END) OR a.is_grantable))
   THEN RAISE EXCEPTION 'S08_FUNCTION_AUTH_REQUIRES_REVIEW'; END IF;
  END LOOP;
@@ -35,7 +36,7 @@ BEGIN
   THEN RAISE EXCEPTION 'OFFICE_RESULT_PAYLOAD_DENIED'; END IF;
   IF p ? 'source_provenance' AND (
    jsonb_typeof(p->'source_provenance') IS DISTINCT FROM 'object'
-   OR (p->'source_provenance')-ARRAY['version','source_id','original_sha256','text_sha256','unit','ocr_used','pages']<>'{}'::jsonb
+   OR (p->'source_provenance')-ARRAY['version','source_id','original_sha256','text_sha256','unit','ocr_used','pages','entity_locations']<>'{}'::jsonb
    OR p#>>'{source_provenance,version}' IS DISTINCT FROM '1'
    OR p#>>'{source_provenance,source_id}' IS DISTINCT FROM source.id::text
    OR p#>>'{source_provenance,original_sha256}' IS DISTINCT FROM source.content_sha256
@@ -51,6 +52,21 @@ BEGIN
     OR x->>'number' IS DISTINCT FROM n::text OR coalesce(x->>'text_sha256','')!~'^[0-9a-f]{64}$'
     OR coalesce(x->>'characters','')!~'^[0-9]{1,8}$')
    THEN RAISE EXCEPTION 'S08_PAGE_EVIDENCE_DENIED'; END IF;
+  END IF;
+  IF (p->'source_provenance') ? 'entity_locations' THEN
+   IF jsonb_typeof(p#>'{source_provenance,entity_locations}') IS DISTINCT FROM 'array'
+    OR jsonb_array_length(p#>'{source_provenance,entity_locations}')>64
+    THEN RAISE EXCEPTION 'S08_LOCATION_EVIDENCE_DENIED'; END IF;
+   IF EXISTS(SELECT FROM jsonb_array_elements(p#>'{source_provenance,entity_locations}') x
+    WHERE jsonb_typeof(x) IS DISTINCT FROM 'object'
+    OR x-ARRAY['entity_type','value_sha256','pages','status']<>'{}'::jsonb
+    OR coalesce(x->>'entity_type','') NOT IN ('case_number','judge','plaintiff','defendant','court','deadline','amount','law_cited')
+    OR (x->>'value_sha256' IS NOT NULL AND x->>'value_sha256'!~'^[0-9a-f]{64}$')
+    OR coalesce(x->>'status','') NOT IN ('NO_VALUE','FOUND','AMBIGUOUS','NOT_LOCATED')
+    OR jsonb_typeof(x->'pages') IS DISTINCT FROM 'array'
+    OR EXISTS(SELECT FROM jsonb_array_elements_text(x->'pages') n
+      WHERE n!~'^[0-9]{1,4}$' OR n::int<1 OR n::int>jsonb_array_length(p#>'{source_provenance,pages}')))
+    THEN RAISE EXCEPTION 'S08_LOCATION_EVIDENCE_DENIED'; END IF;
   END IF;
   IF source.result_document_id IS NULL THEN
    IF EXISTS(SELECT FROM public.intake_documents WHERE intake_job_id=source.id) THEN RAISE EXCEPTION 'OFFICE_EXISTING_RESULT_REQUIRES_REVIEW' USING ERRCODE='PT409'; END IF;

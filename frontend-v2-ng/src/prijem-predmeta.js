@@ -431,6 +431,7 @@
           ? "Izvorne PDF strane: " + brojevi.join(", ")
           : (poreklo.unit === "image" ? "Izvor: originalna slika" : "Izvor: dokument bez fizičke numeracije strana");
         var izvor = el("p", "intake__meta", opisPorekla + " · Otisak originala: " + poreklo.original_sha256.slice(0, 12));
+        izvor.style.whiteSpace = "normal"; izvor.style.overflowWrap = "anywhere";
         izvor.dataset.poreklo = "s08";
         li.append(izvor);
       }
@@ -468,6 +469,14 @@
           var dd = el("dd", "intake__value");
           dd.dataset.polje = tekst(e.entity_type);
           dd.append(el("span", null, v || "nije pronađeno"));
+          var lokacija = e.izvorna_lokacija;
+          if (lokacija && Array.isArray(lokacija.pages) && lokacija.pages.length) {
+            dd.append(el("span", "intake__conf", " · izvorne strane " + lokacija.pages.join(", ")
+              + (lokacija.status === "AMBIGUOUS" ? " (više podudaranja; proverite original)" : "")));
+          } else if (lokacija && lokacija.status === "NOT_LOCATED") {
+            dd.append(el("span", "intake__flag", " · tačna lokacija nije potvrđena; proverite original"));
+          }
+
           dd.append(el("span", "intake__conf", v ? " · pouzdanost " + procenat(e.confidence) : ""));
           if (e.corrected) dd.append(el("span", "intake__flag", " · ispravljeno"));
           else if (treba) dd.append(el("span", "intake__flag", " · proverite"));

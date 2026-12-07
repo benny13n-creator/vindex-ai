@@ -36,3 +36,25 @@ def test_original_rechecks_current_case_before_releasing_bytes(solo,revocation):
     denied=client.get(url,headers=A)
     assert denied.status_code==404,denied.text
     assert raw not in denied.content
+
+
+def test_revocation_during_original_download_stops_final_byte_handoff(solo,monkeypatch):
+    client,db=solo
+    _,pid=_novi_predmet(client,db)
+    raw=b'S08 original revoked while decrypting.'
+    response=_otpremi(client,raw,ime='source.txt')
+    jid=response.json()['rezultati'][0]['job_id']
+    next(x for x in db.tabele['intake_jobs'] if x['id']==jid)['predmet_id']=pid
+    case=next(x for x in db.tabele['predmeti'] if x['id']==pid)
+    from shared.intake_worker import worker
+    original=worker._download_and_decrypt
+    calls=[]
+    async def revoke(path):
+        result=await original(path)
+        calls.append(True)
+        case['user_id']='uid-B'
+        return result
+    monkeypatch.setattr(worker,'_download_and_decrypt',revoke)
+    denied=client.get('/api/smart-intake/jobs/'+jid+'/original',headers=A)
+    assert denied.status_code==404 and calls==[True]
+    assert raw not in denied.content

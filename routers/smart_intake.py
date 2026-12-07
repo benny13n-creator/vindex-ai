@@ -547,7 +547,8 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
     entities = all_documents[0]["entities"] if all_documents else []
     review = all_documents[0]["review"] if all_documents else None
 
-    def _entiteti_view(ents: list[dict]) -> list[dict]:
+    from shared.intake_provenance import entity_location
+    def _entiteti_view(ents: list[dict], provenance=None) -> list[dict]:
         return [{
             "entity_id": e["id"],
             "entity_type": e["entity_type"],
@@ -555,9 +556,10 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
             "confidence": e["confidence"],
             "needs_review": (not e["reviewed"]) and e["confidence"] < intake_documents.AUTO_ACCEPT_THRESHOLD,
             "corrected": e["reviewed"],
+            "izvorna_lokacija": entity_location(provenance,e),
         } for e in ents]
 
-    entiteti_view = _entiteti_view(entities)
+    entiteti_view = _entiteti_view(entities,document.get("source_provenance") if document else None)
 
     # NS008 Task 16 — ispravke advokata iz ISTE kancelarije kao deterministički PREDLOG (ADR-0006), samo za
     # institucionalne entitete (sudija, sud). Vrednost se ne menja; pad pregleda ne obara prikaz posla.
@@ -648,7 +650,7 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
             "tip_pouzdanost": d["document"]["classification_confidence"],
             "ocr_koriscen": d["document"]["ocr_used"],
             "poreklo": d["document"].get("source_provenance"),
-            "entiteti": _sa_predlozima(_entiteti_view(d["entities"]), d["entities"]),
+            "entiteti": _sa_predlozima(_entiteti_view(d["entities"],d["document"].get("source_provenance")), d["entities"]),
             "potrebna_provera": {
                 "razlog": d["review"]["reason"],
                 "polja": d["review"]["low_confidence_fields"],

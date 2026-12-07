@@ -432,6 +432,9 @@ class IntakeWorker:
         if len(segments) <= 1:
             classification = await self._classify(text)
             entities = _ocr_entiteti_na_pregled(await self._extract_entities(text), ocr_used)
+            if provenance_on:
+                provenance_args['source_provenance']=intake_provenance.locate_entities(
+                    provenance_args['source_provenance'], entities, text, pages)
 
             document_id = await intake_documents.create_document(
                 job_id,

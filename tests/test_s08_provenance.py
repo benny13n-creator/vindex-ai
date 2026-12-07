@@ -3,7 +3,7 @@ import hashlib
 from pathlib import Path
 import pytest
 from shared.intake_worker import IntakeWorker
-from shared.intake_provenance import evidence, enabled, verify_original
+from shared.intake_provenance import evidence, enabled, verify_original, locate_entities, entity_location
 from tests.s08_corpus import build
 
 
@@ -41,4 +41,26 @@ def test_new_provenance_contract_requires_explicit_flag(monkeypatch,value):
 def test_excessive_page_evidence_never_silently_truncates():
     with pytest.raises(ValueError,match='INTAKE_PAGE_EVIDENCE_LIMIT'):
         evidence({'id':'synthetic','content_sha256':hashlib.sha256(b'x').hexdigest(),
-                  'mime_type':'application/pdf'},b'x','', ['']*2001,False)
+                  'mime_type':'text/plain'},b'x','', ['']*2001,False)
+
+
+@pytest.mark.parametrize('mime,raw', [('application/pdf', b'not PDF'),
+    ('image/png', b'not PNG'), ('image/jpeg', b'not JPEG'),
+    ('text/plain', b'\xff\xfe')])
+def test_wrong_format_or_unreadable_utf8_stops_before_ocr(mime,raw):
+    with pytest.raises((ValueError,UnicodeError)):
+        verify_original({'mime_type':mime,'content_sha256':hashlib.sha256(raw).hexdigest()},raw)
+
+
+def test_literal_excerpt_location_never_guesses_normalized_value_page():
+    entities=[{'entity_type':'amount','value':'18.000 dinara'},
+              {'entity_type':'case_number','value':'P 1/2026'},
+              {'entity_type':'deadline','value':'2026-12-15'}]
+    pages=['P 1/2026, 18.000 dinara','P 1/2026, 15. decembar 2026.']
+    record=locate_entities({},entities,'\n'.join(pages),pages)
+    assert entity_location(record,entities[0])['pages']==[1]
+    assert entity_location(record,entities[1])['status']=='AMBIGUOUS'
+    assert entity_location(record,entities[1])['pages']==[1,2]
+    assert entity_location(record,entities[2])['status']=='NOT_LOCATED'
+    assert entity_location(record,entities[2])['pages']==[]
+    assert '18.000' not in str(record)  # hashes/locations, no duplicated excerpt

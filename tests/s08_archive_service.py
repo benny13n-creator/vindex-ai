@@ -125,6 +125,9 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
             label=event['office']; row=rows[label];source=identities[event['event']]['source_id'];h=headers[label]
             status=httpx.get(urls[label]+'/api/beni/office/sources/'+source+'/result',headers=h,params={'matter_id':row['matter_id']},timeout=20)
             assert status.status_code==200,'S08_READBACK_'+event['event']
+            wrong='B' if label=='A' else 'A'
+            denied_read=httpx.get(urls[wrong]+'/api/beni/office/sources/'+source+'/result',headers=headers[wrong],params={'matter_id':row['matter_id']},timeout=20)
+            assert denied_read.status_code in (403,404),'S08_FOREIGN_RESULT_DISCLOSED'
             saved=status.json()
             independent=c.execute('SELECT j.status,d.id::text,d.source_provenance FROM intake_jobs j LEFT JOIN intake_documents d ON d.intake_job_id=j.id WHERE j.id=%s',(source,)).fetchall()
             assert len(independent)==1 and independent[0][0]==saved['state'],'S08_INDEPENDENT_RESULT'
@@ -137,6 +140,14 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
                 doc=independent[0][1]; evidence=independent[0][2];result_ids.append(doc)
                 assert saved['document']['id']==doc and saved['document']['source_provenance']==evidence
                 assert evidence['source_id']==source and evidence['original_sha256']==event['raw_sha256']
+                from shared.intake_worker import IntakeWorker
+                text,unreadable,ocr,pages,confidence=IntakeWorker._extract_text(Path(event['path']))
+                assert not unreadable and evidence['text_sha256']==hashlib.sha256(text.encode()).hexdigest()
+                for marker in event['markers']:assert marker in text,'S08_SOURCE_MARKER_MISSING_'+event['event']
+                assert evidence['ocr_used']==ocr
+                if pages:
+                    assert [p['text_sha256'] for p in evidence['pages']]==[hashlib.sha256(p.encode()).hexdigest() for p in pages]
+                    for n,marker in enumerate(event['markers']):assert marker in pages[n]
                 if event.get('pages'):
                     assert len(evidence['pages'])==event['pages'] and evidence['unit']=='page';page_checks+=1
                 else:assert evidence['pages']==[] and evidence['unit'] in ('image','document')

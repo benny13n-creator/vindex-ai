@@ -14,6 +14,14 @@ def digest(value):
 def verify_original(job, raw):
     if digest(raw) != job.get('content_sha256'):
         raise ValueError('INTAKE_ORIGINAL_HASH_MISMATCH')
+    mime = job.get('mime_type')
+    signatures = {'application/pdf': b'%PDF-', 'image/png': b'\x89PNG\r\n\x1a\n',
+                  'image/jpeg': b'\xff\xd8\xff',
+                  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': b'PK\x03\x04'}
+    if mime in signatures and not raw.startswith(signatures[mime]):
+        raise ValueError('INTAKE_ORIGINAL_FORMAT_MISMATCH')
+    if mime == 'text/plain':
+        raw.decode('utf-8')  # strict; never discard unreadable original bytes
 
 
 def evidence(job, raw, text, pages, ocr_used):
@@ -32,8 +40,23 @@ def evidence(job, raw, text, pages, ocr_used):
     }
 
 
-def public_evidence(value):
-    """Only a structurally valid persisted record is presented as evidence."""
-    if not isinstance(value, dict) or value.get('version') != 1:
-        return None
-    return value
+def locate_entities(record, entities, text, pages):
+    """Literal matches only. Normalized/absent values never get invented pages."""
+    locations=[]
+    for entity in entities:
+        value=entity.get('value')
+        value=value if isinstance(value,str) and value else None
+        matches=[i+1 for i,p in enumerate(pages or []) if value and value in p]
+        found=bool(value and value in text)
+        locations.append({'entity_type':entity['entity_type'],
+            'value_sha256':digest(value.encode()) if value else None,
+            'pages':matches,
+            'status':'NO_VALUE' if not value else ('AMBIGUOUS' if len(matches)>1 else ('FOUND' if found else 'NOT_LOCATED'))})
+    return {**record,'entity_locations':locations}
+
+
+def entity_location(record,entity):
+    if not isinstance(record,dict):return None
+    value=entity.get('value'); sha=digest(value.encode()) if isinstance(value,str) and value else None
+    matches=[x for x in record.get('entity_locations',[]) if x.get('entity_type')==entity.get('entity_type') and x.get('value_sha256')==sha]
+    return matches[0] if len(matches)==1 else None
