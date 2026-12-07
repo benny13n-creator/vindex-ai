@@ -105,6 +105,23 @@ def run():
         for name in ('156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql','160_beni_office_intake_queue.sql','161_beni_office_worker_reads.sql','162_beni_office_intake_results.sql','163_beni_office_transfer_outcomes.sql','164_beni_office_result_readback.sql','165_beni_office_delegation_provenance.sql'):
             data=(ROOT/'migrations'/name).read_bytes();schema_sql(s,name,data.decode())
             lab.save('s02-'+name+'.json',{'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)})
+        if s09_archive:
+            raw=(ROOT/'docs/v2-execution/S09_INTAKE_FAIRNESS_PROPOSAL.sql').read_bytes()
+            query="SELECT jsonb_build_object('body',md5(prosrc),'owner',proowner::regrole::text,'config',proconfig,'acl',proacl::text) FROM pg_proc WHERE oid='public.claim_intake_job(text,text)'::regprocedure"
+            def claim_state():
+                return json.loads(lab.compose(s,'exec','-T','db','psql','-U','postgres','-d','postgres','-At','-c',query).stdout.strip())
+            before=claim_state()
+            schema_sql(s,'S09-owned-ACL-negative','GRANT EXECUTE ON FUNCTION public.claim_intake_job(text,text) TO PUBLIC;')
+            drift=claim_state()
+            rejected=lab.compose(s,'exec','-T','db','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-q',data=raw.decode(),check=False)
+            assert rejected.returncode!=0 and 'S09_CLAIM_AUTH_REVIEW' in rejected.stderr,'S09_ACL_DRIFT_NOT_REJECTED'
+            assert claim_state()==drift,'S09_REJECTED_DDL_CHANGED_FUNCTION'
+            schema_sql(s,'S09-owned-ACL-restore','REVOKE EXECUTE ON FUNCTION public.claim_intake_job(text,text) FROM PUBLIC;')
+            assert claim_state()==before,'S09_ACL_RESTORE_MISMATCH'
+            schema_sql(s,'S09_INTAKE_FAIRNESS_PROPOSAL.sql',raw.decode())
+            after=claim_state()
+            assert after['body']=='849bf89bb8af131c56badf9892ac2013' and {k:v for k,v in after.items() if k!='body'}=={k:v for k,v in before.items() if k!='body'}
+            lab.save('S09-fairness-proposal.json',{'outcome':'PASS','sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw),'predecessor':before,'candidate':after,'extra_public_execute_rejected_before_ddl':True,'production_applied':False})
         if s08:
             raw=(ROOT/'docs/v2-execution/S08_DOCUMENT_PROVENANCE_PROPOSAL.sql').read_bytes()
             # Owned LAB drift only. A weakened effective ACL must reject before
