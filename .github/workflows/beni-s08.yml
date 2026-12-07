@@ -94,7 +94,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y tesseract-ocr
-          python -c "from pathlib import Path; p=Path('requirements.txt'); Path('/tmp/s08-parser-requirements.txt').write_text('\n'.join(x for x in p.read_text().splitlines() if x.lower().startswith(('pymupdf','pillow','pytesseract','python-docx')))+'\n')"
-          python -m pip install -r /tmp/s08-parser-requirements.txt
+          python -m pip install -r requirements.txt
+          python -c "import tiktoken; tiktoken.get_encoding('cl100k_base')"
       - name: Exact frozen generated scan PDF PNG JPEG markers
         run: python -m tests.s08_ocr_probe
