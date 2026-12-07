@@ -1,0 +1,64 @@
+/* Beni's four app-derived poses, immediately below his introduction. */
+.sajt .vx-beni-karton .atlas-beni-hero-mark{display:block;width:58px;height:71px;object-fit:contain;flex:none}
+.sajt .atlas-beni-status{padding-block:clamp(44px,6.5vw,88px);scroll-margin-top:1rem}
+.sajt .atlas-beni-status .vx-poglavlje__uvod{max-width:65ch}
+.sajt .atlas-beni-poses{list-style:none;margin:clamp(23px,4vw,45px) 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.55vw,22px)}
+.sajt .atlas-beni-poses>li{display:flex;flex-direction:column;min-width:0;background:#fff;border:1px solid #d4d9e4;border-radius:18px;overflow:hidden}
+.sajt .atlas-beni-portrait{margin:0;min-height:145px;height:clamp(145px,14vw,199px);display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 55%,#293447,#10131b 76%)}
+.sajt .atlas-beni-portrait--work{background:radial-gradient(ellipse at 50% 55%,#344560,#141b27 76%)}
+.sajt .atlas-beni-portrait--listen{background:radial-gradient(ellipse at 50% 55%,#e4ebf7,#c8d5eb 81%)}
+.sajt .atlas-beni-portrait--ready{background:radial-gradient(ellipse at 50% 55%,#323949,#131722 80%)}
+.sajt .atlas-beni-portrait img{display:block;height:80%;width:auto;max-width:74%;object-fit:contain}
+.sajt .atlas-beni-state-copy{padding:clamp(13px,1.8vw,23px)}
+.sajt .atlas-beni-state-copy h3{font-size:clamp(1.22rem,2vw,1.5rem);margin:0 0 .42rem;color:#141925;line-height:1.15}
+.sajt .atlas-beni-state-copy p,.sajt .atlas-beni-availability{font-size:1rem;line-height:1.52;color:#3c465a;margin:0}
+.sajt .atlas-beni-availability{margin-top:1.1rem}
+@media(max-width:920px){.sajt .atlas-beni-poses{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.sajt .atlas-beni-poses{grid-template-columns:minmax(0,1fr)}.sajt .atlas-beni-poses>li{display:grid;grid-template-columns:minmax(84px,28%) minmax(0,1fr)}.sajt .atlas-beni-portrait{height:auto;min-height:124px}.sajt .atlas-beni-portrait img{width:min(73%,92px);height:auto;max-width:none}}
+
+/* Editorial showcase: one ink-and-ivory palette, steel for work and gold for readiness. */
+.sajt .atlas-beni-cinematic{isolation:isolate;background:radial-gradient(ellipse at 74% 4%,#dce5f5 0,transparent 50%),linear-gradient(165deg,#fbfbfa 0,#eef1f6 100%);padding-block:clamp(54px,7vw,104px);scroll-margin-top:4.4rem}
+.atlas-beni-cinematic .vx-kicker{display:flex;align-items:center;gap:12px;color:#334c70}
+.atlas-beni-cinematic .vx-kicker::before{content:"";display:block;width:30px;height:2px;background:#4c6389}
+.sajt .atlas-beni-cinematic .atlas-beni-poses>li{--signal:#b4c3df;--spot:#293953;--spot-deep:#0b101b;position:relative;background:#111724;border-color:#33435e;border-radius:20px;box-shadow:0 14px 24px -14px #10192b64;color:#f6f8fc}
+.sajt .atlas-beni-cinematic .atlas-beni-poses>li:nth-child(2){--signal:#aacaff;--spot:#324d77}
+.sajt .atlas-beni-cinematic .atlas-beni-poses>li:nth-child(3){--signal:#c7d8fa;--spot:#3d4b72}
+.sajt .atlas-beni-cinematic .atlas-beni-poses>li:nth-child(4){--signal:#f6d490;--spot:#4e402e;--spot-deep:#151419}
+.sajt .atlas-beni-cinematic .atlas-beni-portrait{position:relative;isolation:isolate;height:clamp(175px,18vw,240px);background:radial-gradient(ellipse at 50% 53%,var(--spot),var(--spot-deep) 78%);border-bottom:1px solid #ffffff24}
+.atlas-beni-cinematic .atlas-beni-portrait::before{position:absolute;inset:0;content:"";z-index:-2;background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px);background-size:22px 22px;mask-image:radial-gradient(ellipse at 50% 56%,black 10%,transparent 70%)}
+.atlas-beni-cinematic .atlas-beni-portrait::after{position:absolute;content:"";z-index:-1;width:64%;aspect-ratio:1;max-width:178px;border:1px solid var(--signal);opacity:.22;border-radius:50%}
+.sajt .atlas-beni-cinematic .atlas-beni-portrait img{height:77%;filter:drop-shadow(0 12px 17px #05070ec0);transform-origin:50% 84%}
+.sajt .atlas-beni-cinematic .atlas-beni-state-copy{padding:20px clamp(14px,1.8vw,24px) 24px}
+.sajt .atlas-beni-cinematic .atlas-beni-state-copy h3{font-size:clamp(1.3rem,2vw,1.65rem);color:#fff}
+.sajt .atlas-beni-cinematic .atlas-beni-state-copy p{color:#e1e7f3}
+.atlas-beni-indicator{position:absolute;top:12px;right:12px;z-index:2;color:var(--signal);display:flex;align-items:center;justify-content:center;gap:3px;width:34px;height:24px;border-radius:6px;background:#0b101bec;border:1px solid #ffffff2b}
+.atlas-beni-indicator i{display:block;width:3px;height:3px;border-radius:9px;background:currentColor}
+.atlas-beni-portrait--idle .atlas-beni-indicator i{width:6px;height:6px}
+.atlas-beni-portrait--listen .atlas-beni-indicator i{height:7px}
+.atlas-beni-portrait--listen .atlas-beni-indicator i:nth-child(even){height:11px}
+.atlas-beni-portrait--listen .atlas-beni-indicator i:nth-child(3){height:14px}
+.atlas-beni-portrait--ready .atlas-beni-indicator i{width:11px;height:6px;border:solid currentColor;border-width:0 0 2px 2px;border-radius:0;background:none;transform:translateY(-1px) rotate(-45deg)}
+.sajt .atlas-beni-cinematic .atlas-beni-availability{margin-top:20px;color:#3c465a}
+@media(max-width:760px){
+ .sajt .atlas-beni-cinematic .atlas-beni-poses>li{grid-template-columns:minmax(100px,31%) minmax(0,1fr);border-radius:14px}
+ .sajt .atlas-beni-cinematic .atlas-beni-portrait{height:auto;min-height:136px;border-bottom:0;border-right:1px solid #ffffff24}
+ .sajt .atlas-beni-cinematic .atlas-beni-portrait img{height:auto;width:min(78%,88px)}
+ .atlas-beni-cinematic .atlas-beni-portrait::after{width:79%}
+ .sajt .atlas-beni-cinematic .atlas-beni-state-copy{padding:14px 13px 15px}
+ .atlas-beni-indicator{top:6px;right:6px;transform:scale(.84);transform-origin:top right}
+}
+@keyframes vx-portrait-idle{0%,100%{transform:none}48%{transform:translateY(-5px) rotate(-2deg)}}
+@keyframes vx-portrait-work{0%,100%{transform:none}33%{transform:translateY(2px) rotate(4deg)}67%{transform:translateY(-3px) rotate(-2deg)}}
+@keyframes vx-portrait-listen{0%,100%{transform:none}44%{transform:translateX(4px) rotate(7deg)}}
+@keyframes vx-portrait-ready{0%,100%{transform:none}36%{transform:translateY(-12px) rotate(-4deg)}62%{transform:translateY(2px) rotate(2deg)}}
+@keyframes vx-portrait-ring{0%,100%{opacity:.22;transform:scale(1)}42%{opacity:.52;transform:scale(1.15)}}
+@keyframes vx-indicator-wave{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.7)}}
+@media(prefers-reduced-motion:no-preference){
+ .atlas-beni-poses>li.is-benijev-pokret .atlas-beni-portrait--idle img{animation:vx-portrait-idle 1650ms ease-in-out both}
+ .atlas-beni-poses>li.is-benijev-pokret .atlas-beni-portrait--work img{animation:vx-portrait-work 1350ms ease-in-out both}
+ .atlas-beni-poses>li.is-benijev-pokret .atlas-beni-portrait--listen img{animation:vx-portrait-listen 1500ms ease-in-out both}
+ .atlas-beni-poses>li.is-benijev-pokret .atlas-beni-portrait--ready img{animation:vx-portrait-ready 1350ms cubic-bezier(.23,.68,.28,1) both}
+ .atlas-beni-poses>li.is-benijev-pokret .atlas-beni-portrait::after{animation:vx-portrait-ring 1300ms ease-in-out both}
+ .atlas-beni-poses>li.is-benijev-pokret :is(.atlas-beni-portrait--listen,.atlas-beni-portrait--work) .atlas-beni-indicator i{animation:vx-indicator-wave 400ms ease-in-out 3}
+ .atlas-beni-poses>li.is-benijev-pokret .atlas-beni-indicator i:nth-child(even){animation-delay:90ms}
+}

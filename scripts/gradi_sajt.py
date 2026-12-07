@@ -186,6 +186,15 @@ def stranica(reg: dict, izvor: str, ruta: str, naslov: str, opis: str) -> str:
     klasa = "" if ruta == "/" else f" atlas-sub atlas-sub--{izvor}"
     v = verzija()
     url = DOMEN + ruta
+    beni_css = beni_js = ""
+    if ruta == "/beni":
+        def asset(ext: str) -> str:
+            name = f"beni-stanja.{ext}"
+            content = (SAJT / "snimci" / "atlas" / name).read_bytes().replace(b"\r\n", b"\n")
+            rev = hashlib.sha256(content).hexdigest()[:10]
+            return f"/v2/site/snimci/atlas/{name}?v={rev}"
+        beni_css = f'\n<link rel="stylesheet" href="{asset("css")}">'
+        beni_js = f'\n<script defer src="{asset("js")}"></script>'
     return f"""<!doctype html>
 <html lang="sr-Latn" data-theme="light">
 <head>
@@ -212,7 +221,7 @@ def stranica(reg: dict, izvor: str, ruta: str, naslov: str, opis: str) -> str:
 <link rel="stylesheet" href="/v2/site/fonts/ibm-plex-sans/400.css">
 <link rel="stylesheet" href="/v2/site/fonts/ibm-plex-sans/500.css">
 <link rel="stylesheet" href="/v2/site/fonts/source-serif-4/500.css">
-<link rel="stylesheet" href="/v2/site/sajt.css?v={v}">
+<link rel="stylesheet" href="/v2/site/sajt.css?v={v}">{beni_css}
 <!-- Generisano: scripts/gradi_sajt.py iz site/_izvor/{izvor}.html i site/funkcije.json. Ne menjati ručno. -->
 </head>
 <body class="sajt{klasa}">
@@ -224,7 +233,7 @@ def stranica(reg: dict, izvor: str, ruta: str, naslov: str, opis: str) -> str:
 </main>
 {PODNOZJE}
 </div>
-<script src="/v2/site/sajt.js?v={v}"></script>
+<script src="/v2/site/sajt.js?v={v}"></script>{beni_js}
 </body>
 </html>
 """
