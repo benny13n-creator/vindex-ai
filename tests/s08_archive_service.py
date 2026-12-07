@@ -37,7 +37,7 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
             item={'source_id':identity['source_id'],'event_id':identity['event_id'],
                 'actor_id':row['actor_id'],'matter_id':row['matter_id'],
                 'content_sha256':event['raw_sha256'],'storage_path':'beni-office/'+row['instance_id']+'/'+identity['source_id'],
-                'classification':'SYNTHETIC','mime_type':event['mime']}
+                'classification':'SYNTHETIC','mime_type':event['mime'],'original_filename':event['file']}
             if event.get('ocr_language'):item['ocr_language']=event['ocr_language']
             metadata[event['event']]=item
             # Unsupported MIME is deliberately offered to the normal manifest validator.
@@ -137,6 +137,7 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
             assert len(independent)==1 and independent[0][0]==saved['state'],'S08_INDEPENDENT_RESULT'
             original=httpx.get(webs[label]+'/api/smart-intake/jobs/'+source+'/original',headers=h,timeout=20)
             assert original.status_code==200 and hashlib.sha256(original.content).hexdigest()==event['raw_sha256'],'S08_ORIGINAL_HTTP'
+            assert event['file'] in original.headers.get('content-disposition',''),'S08_ORIGINAL_FILENAME_LOST'
             byte_checks+=1
             wrong='B' if label=='A' else 'A'
             assert httpx.get(webs[label]+'/api/smart-intake/jobs/'+source+'/original',headers=headers[wrong],timeout=20).status_code==404, 'S08_ASSERT_LINE_138'

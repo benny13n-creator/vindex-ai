@@ -340,7 +340,7 @@ class IntakeWorker:
         provenance_on = bool(protected and intake_provenance.enabled())
         if provenance_on:intake_provenance.verify_original(job, raw_bytes)
 
-        suffix = self._guess_suffix(job.get("original_filename"), job.get("mime_type"))
+        suffix = self._guess_suffix(None if provenance_on else job.get("original_filename"), job.get("mime_type"))
         with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
             tmp.write(raw_bytes)
             tmp_path = Path(tmp.name)

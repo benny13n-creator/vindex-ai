@@ -1365,6 +1365,11 @@ def necitljive_strane_pdf(path: Path, pages: list[str]) -> Optional[list[int]]:
 def upozorenje_jezika_ocr() -> Optional[str]:
     """OCR001 (B2): bez srpskih paketa `_detect_ocr_lang` tiho pada na engleski model. Tekst pročitan tako ne sme da
     izgleda kao pouzdano pročitan srpski dokument; pozivalac ovu poruku prikazuje uz dokument. None = oba paketa tu."""
+    from shared.ocr_language import active as explicit_ocr_language, resolve
+    if explicit_ocr_language():
+        try:resolve()
+        except Exception:return "Izabrani OCR jezik izvora nije potvrđen ili nije dostupan."
+        return None  # confirmed English/Latin sources do not require both Serbian scripts
     try:
         jezici = _detect_ocr_lang().split("+")
     except Exception:

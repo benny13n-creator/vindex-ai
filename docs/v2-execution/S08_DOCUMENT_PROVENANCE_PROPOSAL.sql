@@ -138,16 +138,18 @@ DECLARE inst uuid; office uuid; job public.intake_jobs; source public.beni_proce
 BEGIN
  SELECT c.instance_id,i.kancelarija_id INTO inst,office FROM public.beni_office_credentials c JOIN public.beni_office_instances i ON i.id=c.instance_id
   WHERE c.role_name=public.beni_office_caller() AND c.kind='control';
- IF inst IS NULL OR a-ARRAY['source_id','event_id','actor_id','matter_id','content_sha256','storage_path','classification','mime_type','ocr_language']<>'{}'::jsonb
+ IF inst IS NULL OR a-ARRAY['source_id','event_id','actor_id','matter_id','content_sha256','storage_path','classification','mime_type','ocr_language','original_filename']<>'{}'::jsonb
   OR coalesce(a->>'mime_type','text/plain') NOT IN ('text/plain','image/png','image/jpeg','application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document')
   OR (a->>'ocr_language' IS NOT NULL AND a->>'ocr_language' NOT IN ('eng','srp_latn+eng','srp+eng'))
+  OR (a ? 'original_filename' AND jsonb_typeof(a->'original_filename') NOT IN ('string','null'))
+  OR length(coalesce(a->>'original_filename',''))>180
   OR a->>'classification' IS DISTINCT FROM 'SYNTHETIC' OR coalesce(a->>'content_sha256','')!~'^[0-9a-f]{64}$'
   OR a->>'storage_path' NOT LIKE 'beni-office/'||inst::text||'/%'
   OR NOT public.beni_office_actor((a->>'actor_id')::uuid,(a->>'matter_id')::uuid)
   THEN RAISE EXCEPTION 'OFFICE_RECEIPT_DENIED' USING ERRCODE='42501'; END IF;
  event_key='office:'||inst::text||':'||(a->>'event_id')::uuid::text;
- INSERT INTO public.intake_jobs(id,source,content_sha256,storage_path,uploaded_by,kancelarija_id,predmet_id,idempotency_key,beni_office_instance_id,mime_type)
-  VALUES((a->>'source_id')::uuid,'api',a->>'content_sha256',a->>'storage_path',a->>'actor_id',office::text,a->>'matter_id',event_key,inst,coalesce(a->>'mime_type','text/plain'))
+ INSERT INTO public.intake_jobs(id,source,content_sha256,storage_path,uploaded_by,kancelarija_id,predmet_id,idempotency_key,beni_office_instance_id,mime_type,original_filename)
+  VALUES((a->>'source_id')::uuid,'api',a->>'content_sha256',a->>'storage_path',a->>'actor_id',office::text,a->>'matter_id',event_key,inst,coalesce(a->>'mime_type','text/plain'),a->>'original_filename')
   ON CONFLICT(idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING;
  SELECT * INTO job FROM public.intake_jobs WHERE idempotency_key=event_key;
  IF job.id IS NULL OR job.id<>(a->>'source_id')::uuid OR job.content_sha256<>a->>'content_sha256' OR job.uploaded_by<>a->>'actor_id'

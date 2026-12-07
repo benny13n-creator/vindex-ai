@@ -64,3 +64,11 @@ def test_short_digital_text_is_retained_for_review_if_ocr_policy_unknown(tmp_pat
     monkeypatch.setattr('pytesseract.get_languages',forbidden)
     with selected(None,required=True):text,failed,ocr,pages,confidence=extract(path)
     assert failed and not ocr and 'S08 TEXT PAGE' in text and len(pages)==1
+
+
+def test_confirmed_english_source_does_not_claim_missing_serbian_packs(monkeypatch):
+    from uploaded_doc.extractor import upozorenje_jezika_ocr
+    monkeypatch.setattr('pytesseract.get_languages',lambda **kw:['eng'])
+    assert upozorenje_jezika_ocr() is not None  # legacy contract unchanged
+    with selected('eng'):assert upozorenje_jezika_ocr() is None
+    assert upozorenje_jezika_ocr() is not None

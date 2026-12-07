@@ -38,6 +38,7 @@ class RegisteredSyntheticSource(BaseModel):
     matter_id:UUID
     content_sha256:str=Field(pattern=r'^[0-9a-f]{64}$')
     storage_path:str
+    original_filename:str|None=Field(default=None,max_length=180)
     ocr_language:Literal['eng','srp_latn+eng','srp+eng']|None=None
     classification:Literal['SYNTHETIC']
     mime_type:Literal['text/plain','image/png','image/jpeg','application/pdf',

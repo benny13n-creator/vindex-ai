@@ -94,7 +94,10 @@ async def test_office_bundle_keeps_one_original_and_review_without_legacy_writer
     monkeypatch.setattr(intake_documents,'write_processing_outcome',outcome)
     worker=IntakeWorker()
     monkeypatch.setattr(worker,'_download_and_decrypt',AsyncMock(return_value=raw))
-    monkeypatch.setattr(worker,'_extract_text',lambda _:('first\nsecond',False,False,['first','second'],None))
+    def extracted(path):
+        assert path.suffix=='.pdf'  # caption is not a decoder selector
+        return ('first\nsecond',False,False,['first','second'],None)
+    monkeypatch.setattr(worker,'_extract_text',extracted)
     monkeypatch.setattr(worker,'_nepotpuno_procitano',lambda *args:[])
     monkeypatch.setattr(module,'segment_document',lambda _:[SimpleNamespace(start_page=1,end_page=1),SimpleNamespace(start_page=2,end_page=2)])
     classify=AsyncMock(side_effect=AssertionError('bundle sent to model'))
@@ -105,7 +108,7 @@ async def test_office_bundle_keeps_one_original_and_review_without_legacy_writer
     with execution(source):
         assert await worker._process({'id':jid,'beni_office_instance_id':str(uuid4()),
             'content_sha256':hashlib.sha256(raw).hexdigest(),'storage_path':'beni-office/test',
-            'mime_type':'application/pdf','ocr_language':'eng'}) is True
+            'mime_type':'application/pdf','ocr_language':'eng','original_filename':'caption.txt'}) is True
     assert create.await_count==1 and outcome.await_count==1
     assert review.await_args.args[2]=='segmentation_uncertain'
     assert len(create.await_args.kwargs['source_provenance']['pages'])==2
