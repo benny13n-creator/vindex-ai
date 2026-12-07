@@ -28,3 +28,11 @@ Produkcioni S02–S07 režimi ostaju OFF. Bez produkcionog DDL/DML, novih resurs
 | 12 | Regresije, pregled i kandidat | Tačan commit/tree, izvršeni ciljni CI čvorovi, očuvan RED/cleanup, zasebne granice aktivacije. |
 
 Dokaz i status svakog koraka vode se u [jednom postojećem registru](BENI_REGISTAR_SPRINTOVA.md). Nedostajući dokaz ostaje NOT_RUN/BLOCKED, preskočeni posao nije PASS. Ne aktivirati S09.
+
+## Aditivni LAB ugovor i zaustavljanje
+
+`S08_DOCUMENT_PROVENANCE_PROPOSAL.sql` dodaje samo nullable `intake_documents.source_provenance` i dopunjava postojeće fenced result/receive/readback funkcije. Stare migracije i redovi ostaju netaknuti. Preduslov je tačno poznato telo, vlasnik, SECURITY DEFINER/search_path i efektivni EXECUTE ACL prethodnika; drift se odbija pre DDL-a. Jedna transakcija, lock timeout 5 s / statement timeout 60 s. Nema startup izvršavanja.
+
+`VINDEX_BENI_DOCUMENT_PROVENANCE_ENABLED` mora biti eksplicitno `1` za novi Office zapis porekla; odsutan flag je OFF. Bez nove LAB šeme taj režim ne aktivirati. Safe-stop celog Office rada koristi postojeće isključenje Office režima i uredno gašenje radnika, uz očuvane poslove/originale. Ne brisati kolonu ni rezultate radi povratka. Stari provereni worker ne sme dobiti novi flag niti se predstavljati kao writer porekla. Produkcioni target/operator/DDL/aktivacija nisu odobreni ovim kandidatom.
+
+Lokacija entiteta se zasniva samo na doslovnom podudaranju u pročitanom izvorniku. Više strana znači eksplicitno više kandidata; normalizovan datum/iznos bez doslovnog podudaranja ostaje `NOT_LOCATED`. Nema nagađanja broja strane ili dupliranja punog teksta u metapodacima.

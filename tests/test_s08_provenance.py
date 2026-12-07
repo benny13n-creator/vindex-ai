@@ -64,3 +64,38 @@ def test_literal_excerpt_location_never_guesses_normalized_value_page():
     assert entity_location(record,entities[2])['status']=='NOT_LOCATED'
     assert entity_location(record,entities[2])['pages']==[]
     assert '18.000' not in str(record)  # hashes/locations, no duplicated excerpt
+
+
+@pytest.mark.asyncio
+async def test_office_bundle_keeps_one_original_and_review_without_legacy_writer(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from uuid import uuid4
+    from shared.office_execution import execution
+    from shared import intake_documents,intake_segments
+    import shared.intake_worker as module
+    jid=str(uuid4());raw=b'%PDF-synthetic controlled boundary'
+    monkeypatch.setenv('VINDEX_BENI_DOCUMENT_PROVENANCE_ENABLED','1')
+    monkeypatch.setattr(intake_segments,'get_segments_for_job',AsyncMock(return_value=[]))
+    monkeypatch.setattr(intake_documents,'get_job_result',AsyncMock(return_value={'document':None}))
+    create=AsyncMock(return_value='synthetic-document'); review=AsyncMock(); outcome=AsyncMock()
+    monkeypatch.setattr(intake_documents,'create_document',create)
+    monkeypatch.setattr(intake_documents,'create_review_queue_entry',review)
+    monkeypatch.setattr(intake_documents,'write_processing_outcome',outcome)
+    worker=IntakeWorker()
+    monkeypatch.setattr(worker,'_download_and_decrypt',AsyncMock(return_value=raw))
+    monkeypatch.setattr(worker,'_extract_text',lambda _:('first\nsecond',False,False,['first','second'],None))
+    monkeypatch.setattr(worker,'_nepotpuno_procitano',lambda *args:[])
+    monkeypatch.setattr(module,'segment_document',lambda _:[SimpleNamespace(start_page=1,end_page=1),SimpleNamespace(start_page=2,end_page=2)])
+    classify=AsyncMock(side_effect=AssertionError('bundle sent to model'))
+    legacy=AsyncMock(side_effect=AssertionError('legacy segment writer called'))
+    monkeypatch.setattr(worker,'_classify',classify);monkeypatch.setattr(worker,'_process_segments',legacy)
+    source=SimpleNamespace(source_id=jid)
+    with execution(source):
+        assert await worker._process({'id':jid,'beni_office_instance_id':str(uuid4()),
+            'content_sha256':hashlib.sha256(raw).hexdigest(),'storage_path':'beni-office/test',
+            'mime_type':'application/pdf'}) is True
+    assert create.await_count==1 and outcome.await_count==1
+    assert review.await_args.args[2]=='segmentation_uncertain'
+    assert len(create.await_args.kwargs['source_provenance']['pages'])==2
+    classify.assert_not_awaited();legacy.assert_not_awaited()

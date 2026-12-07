@@ -43,7 +43,7 @@ async function intake(req,url,res){
   if(match&&req.method==='GET'){
     const job=jobs.get(match[1]);assert.ok(job);
     json(res,200,{job:{id:job.id,status:'awaiting_review',attempts:0,last_error:null,original_filename:job.filename,predmet_id:null,prikacivanje:'NIJE_PRIKACENO'},
-      dokument:{tip:'other',tip_pouzdanost:.5,ocr_koriscen:true,poreklo:{version:1,source_id:job.id,original_sha256:'a'.repeat(64),unit:'page',pages:[{number:1},{number:2}]}},entiteti:[{entity_id:'entity-'+job.id,entity_type:'case_number',value:'P 1234/2026',confidence:.95,needs_review:false,corrected:false}],
+      dokument:{tip:'other',tip_pouzdanost:.5,ocr_koriscen:true,poreklo:{version:1,source_id:mode==='wrong-source'?randomUUID():job.id,original_sha256:'a'.repeat(64),unit:mode==='unpaginated'?'document':'page',pages:mode==='unpaginated'?[]:[{number:1},{number:2}]}},entiteti:[{entity_id:'entity-'+job.id,entity_type:'case_number',value:'P 1234/2026',confidence:.95,needs_review:false,corrected:false}],
       potrebna_provera:{razlog:'classification_uncertain',polja:['document_type']},dokumenti:[]});return true;
   }
   return false;
@@ -69,6 +69,11 @@ try{
   check('persisted exact source displays physical page numbers and original hash',await cards().first().locator('[data-poreklo="s08"]').innerText().then(t=>t.includes('1, 2')&&t.includes('aaaaaaaaaaaa')));
   check('one explicit upload, one saved receipt/result card',posts.length===1&&jobs.size===1&&await cards().count()===1);
   check('current case and extracted reference are visible',(await cards().first().innerText()).includes('P 1234/2026'));
+  mode='wrong-source';await page.reload();await cards().first().getByText('Čeka vaš pregled',{exact:true}).waitFor();
+  check('another source identity never displays provenance as this original',await page.locator('[data-poreklo="s08"]').count()===0);
+  mode='unpaginated';await page.reload();await cards().first().getByText('Čeka vaš pregled',{exact:true}).waitFor();
+  check('unpaginated source never invents physical pages',(await cards().first().locator('[data-poreklo="s08"]').innerText()).includes('bez fizičke numeracije'));
+  mode='normal';await page.reload();await cards().first().getByText('Čeka vaš pregled',{exact:true}).waitFor();
   check('review is explicit and no automatic finalize',await cards().first().getByRole('button',{name:'Potvrđujem pregled',exact:true}).isVisible());
   await upload('synthetic-new-delivery.txt');await page.waitForFunction(()=>document.querySelectorAll('#pd-poslovi .intake__state[data-stanje="awaiting_review"]').length===2);
   check('new delivery of same bytes keeps a separate receipt/job',posts.length===2&&posts[0][0]!==posts[1][0]&&jobs.size===2);
