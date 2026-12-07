@@ -850,7 +850,9 @@ body.sajt {
 
 /* Početna: jedan predmet u tri kadra; zajednički znak vraća na početnu. */
 .sajt .zaglavlje .logo{padding:5px 0;min-height:48px;text-decoration:none}
-.sajt .zaglavlje .logo__znak{display:block;flex:none;width:auto;height:50px;max-width:none}
+/* The app palette hides its themed brand images behind a mask. The black website header uses the actual artwork. */
+.sajt .zaglavlje .logo::after{content:none}
+.sajt .zaglavlje .logo__znak{display:block;flex:none;width:auto;height:50px;max-width:none;opacity:1;filter:none}
 .sajt .zaglavlje .logo:focus-visible,.vx-hero-story button:focus-visible{outline:2px solid #b8c8ff;outline-offset:4px}
 .vx-hero-story{min-width:0}
 .vx-hero-story__top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;color:#b8c8ff;font-size:.73rem;font-weight:650;letter-spacing:.13em}
