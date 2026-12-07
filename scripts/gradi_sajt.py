@@ -27,14 +27,16 @@ DOMEN = "https://vindex.rs"
 
 STRANICE = [
     # (izvor, izlaz, ruta, naslov, opis, stavka menija)
-    ("index", "index.html", "/", "Vindex — aplikacija za advokate",
-     "Dokumentacija predmeta, hronologija, rokovi, ročišta i nacrti podnesaka. Pogledajte funkcije i način rada u Vindexu.", None),
+    ("index", "index.html", "/", "Vindex — operativna platforma za advokatske kancelarije",
+     "Vindex povezuje dokumente, izvore, obaveze i nacrte u jednom predmetu. Upoznajte Benijev tok od mejla do pregleda advokata.", None),
+    ("beni", "beni.html", "/beni", "Beni — operativni član kancelarije | Vindex",
+     "Od odobrenog mejla i novih izvora do nacrta, korekcije i odluke advokata. Automatski tok se uključuje po aktivaciji.", "Beni"),
     ("kako-radi", "kako-radi.html", "/kako-radi", "Kako radi — Vindex",
      "Tok rada u Vindexu od otvaranja predmeta do nacrta podneska: šta radi Vindex, šta odlučujete vi i šta je dobro da znate.", "Kako radi"),
     ("funkcionalnosti", "funkcionalnosti.html", "/funkcionalnosti", "Funkcionalnosti — Vindex",
      "Funkcije koje Vindex danas nudi, grupisane po poslu: organizacija predmeta, čitanje dokumenata, dokazi, istraživanje, nacrti, rokovi i zaštita.", "Funkcionalnosti"),
     ("za-advokate", "za-advokate.html", "/za-advokate", "Za advokate — Vindex",
-     "Jedan predmet od prvog dokumenta do nacrta odgovora na tužbu: kako advokat radi u Vindexu, korak po korak, sa izmišljenim okolnostima.", "Za advokate"),
+     "Jedan predmet od prvog dokumenta do nacrta odgovora na tužbu: kako advokat radi u Vindexu, korak po korak, sa izmišljenim okolnostima.", "Primer predmeta"),
     ("bezbednost", "bezbednost.html", "/bezbednost", "Bezbednost i zaštita podataka — Vindex",
      "Ko pristupa podacima, gde se čuvaju, šta se šalje AI modelu, kako se izvoze i brišu — opisano onako kako Vindex stvarno radi.", "Bezbednost"),
     ("beta", "beta.html", "/beta", "Rani pristup — Vindex",
@@ -79,7 +81,8 @@ def verzija() -> str:
 
 
 def zaglavlje(ruta: str) -> str:
-    stavke = [(r, m) for _, _, r, _, _, m in STRANICE if m]
+    nazivi = {r: m for _, _, r, _, _, m in STRANICE if m}
+    stavke = [(r, nazivi[r]) for r in ("/beni", "/za-advokate", "/kako-radi", "/funkcionalnosti", "/bezbednost")]
     def li(r, m):
         tren = ' aria-current="page"' if r == ruta else ""
         return f'<li><a href="{r}"{tren}>{m}</a></li>'
@@ -109,14 +112,15 @@ PODNOZJE = """<footer class="podnozje">
     <div class="podnozje__redovi">
       <div>
         <h2>Vindex</h2>
-        <p>Vindex — aplikacija za rad na advokatskim predmetima.</p>
+        <p>Vindex priprema posao. Advokat odlučuje.</p>
       </div>
       <nav aria-label="Sajt">
         <h2>Sajt</h2>
         <ul>
+          <li><a href="/beni">Beni</a></li>
+          <li><a href="/za-advokate">Primer predmeta</a></li>
           <li><a href="/kako-radi">Kako radi</a></li>
           <li><a href="/funkcionalnosti">Funkcionalnosti</a></li>
-          <li><a href="/za-advokate">Za advokate</a></li>
           <li><a href="/bezbednost">Bezbednost</a></li>
           <li><a href="/app">Prijava u aplikaciju</a></li>
         </ul>
@@ -179,18 +183,19 @@ def stranica(reg: dict, izvor: str, ruta: str, naslov: str, opis: str) -> str:
     if "<!--KATALOG-->" in telo:
         telo = telo.replace("<!--KATALOG-->", katalog(reg))
     telo = telo.replace("<!--CTA-->", CTA)
+    klasa = "" if ruta == "/" else f" atlas-sub atlas-sub--{izvor}"
     v = verzija()
     url = DOMEN + ruta
     return f"""<!doctype html>
-<html lang="sr-Latn">
+<html lang="sr-Latn" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(naslov)}</title>
 <meta name="description" content="{e(opis)}">
 <link rel="canonical" href="{url}">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#141516">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f1eee8">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="sr_RS">
 <meta property="og:site_name" content="Vindex">
@@ -210,7 +215,7 @@ def stranica(reg: dict, izvor: str, ruta: str, naslov: str, opis: str) -> str:
 <link rel="stylesheet" href="/v2/site/sajt.css?v={v}">
 <!-- Generisano: scripts/gradi_sajt.py iz site/_izvor/{izvor}.html i site/funkcije.json. Ne menjati ručno. -->
 </head>
-<body class="sajt">
+<body class="sajt{klasa}">
 <a class="skip" href="#sadrzaj">Preskoči na sadržaj</a>
 <div class="strana">
 {zaglavlje(ruta)}

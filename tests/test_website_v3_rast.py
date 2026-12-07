@@ -60,20 +60,16 @@ def _odeljak(html, id_naslova):
 def test_prvi_ekran_kaze_sta_je_vindex_i_sledeci_korak(k):
     """PR #85: opis realnog rada sa predmetima, bez promotivnog beta CTA."""
     t = k.get("/").text
-    hero = re.search(r'<section class="uvod uvod--glavni".*?</section>', t, flags=re.S).group(0)
-    assert '<h1 id="naslov">Pravo na dohvat ruke</h1>' in hero
-    assert "Vindex je aplikacija za rad na advokatskim predmetima." in hero
-    for posao in ("dokumentaciju", "beleške", "rokove", "ročišta", "pravna pitanja", "nacrte podnesaka"):
+    hero = re.search(r'<section class="atlas-dark atlas-hero".*?</section>', t, flags=re.S).group(0)
+    assert '<h1 id="naslov">Dok ste na ročištu, <em>posao ne stoji.</em></h1>' in hero
+    for posao in ("mejl", "predmet", "priloge", "izvor", "nacrt"):
         assert posao in hero
-    dugmad = re.findall(r'<a class="dugme[^"]*" href="([^"]+)">([^<]+)</a>', hero)
-    assert dugmad == [
-        ("/funkcionalnosti", CTA),
-        ("/app?instaliraj=1", "Dodaj Vindex na uređaj"),
-    ], dugmad
-    assert 'href="/kako-radi">Kako radi</a>' in hero
+    assert 'class="atlas-primary" href="#beni-demo"' in hero
+    assert 'class="atlas-secondary" href="/za-advokate#primer"' in hero
+    assert 'Benijev automatski tok od mejla do nacrta biće dostupan po aktivaciji.' in hero
+    assert 'href="/app?instaliraj=1"' in t
     assert 'href="/beta"' not in hero
-    assert 'class="snimak uvod__snimak' in hero
-    assert "Prikaz sa izmišljenim podacima." in hero
+    assert 'class="atlas-dashboard"' in hero and 'Primer predmeta' in hero
 
 
 @pytest.mark.parametrize("ruta", ["/", "/kako-radi", "/funkcionalnosti", "/za-advokate", "/bezbednost", "/beta"])
@@ -101,13 +97,15 @@ def test_tok_pocetne_vodi_na_katalog_i_pokazuje_stvarne_ekrane(k):
     t = k.get("/").text
     katalog = k.get("/funkcionalnosti").text
     sidra = re.findall(r'href="/funkcionalnosti#([^"]+)"', t)
-    assert sidra == ["dokumenti", "dokazi", "rokovi", "nacrti"], sidra
+    assert set(sidra) == {"dokumenti", "dokazi", "rokovi", "nacrti", "predmeti", "istrazivanje"}, sidra
     for sidro in sidra:
         assert f'id="{sidro}"' in katalog, sidro
-    assert len(re.findall(r'<span class="demo-oznaka">Demonstracioni prikaz</span>', t)) == 3
+    assert t.count("Ekran aplikacije · primer predmeta.") == 2
     assert 'class="istaknuto' not in t
-    assert "Predmeti i dokumentacija" in t and "Rokovi, ročišta i zadaci" in t
-    assert "Pravna pitanja i nacrti podnesaka" in t
+    for korak in ("prijem", "izvori", "obaveze", "nacrt"):
+        assert f'aria-controls="tok-{korak}"' in t
+        assert f'id="tok-{korak}"' in t
+
 
 
 # ═══════════════════════════════════════════════════════════════════════════
