@@ -957,3 +957,27 @@ def test_pwa_service_worker_updates_assets_without_clearing_other_origin_caches(
         assert f'"{ruta}"' in sw
     assert "k !== CACHE_NAME && /^vindex-v[0-9]+$/.test(k)" in sw
     assert "keys.filter(k => k !== CACHE_NAME)" not in sw
+
+
+def test_beni_stanja_i_javni_resursi(klijent):
+    telo = _tekst(klijent, "/beni")
+    sekcija = re.search(r'<section id="stanja".*?</section>', telo, re.S)
+    assert sekcija and telo.index('id="stanja"') < telo.index('id="tok"')
+    sadrzaj = sekcija.group()
+    assert re.findall(r'<h3>(.*?)</h3>', sadrzaj) == ["Miruje", "Radi", "Sluša", "Gotovo"]
+    slike = re.findall(r'<img src="([^"]+)" alt="[^"]+"', sadrzaj)
+    assert len(slike) == len(set(slike)) == 4
+    for put in slike:
+        odgovor = klijent.get(put)
+        assert odgovor.status_code == 200
+        assert odgovor.headers["content-type"].startswith("image/svg+xml")
+        assert "<script" not in odgovor.text.lower()
+    assert "biće dostupan po aktivaciji" in sadrzaj
+    assert "Ništa nije odobreno ni poslato" in sadrzaj
+    for vrsta in ("css", "js"):
+        put = re.search(r'/v2/site/snimci/atlas/beni-stanja\.' + vrsta + r'\?v=[a-f0-9]{10}', telo)
+        assert put
+        odgovor = klijent.get(put[0])
+        assert odgovor.status_code == 200
+        assert "prefers-reduced-motion" in odgovor.text
+        assert put[0] not in _tekst(klijent, "/")

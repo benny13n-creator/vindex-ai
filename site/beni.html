@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="/v2/site/fonts/ibm-plex-sans/500.css">
 <link rel="stylesheet" href="/v2/site/fonts/source-serif-4/500.css">
 <link rel="stylesheet" href="/v2/site/sajt.css?v=79cab633c1">
+<link rel="stylesheet" href="/v2/site/snimci/atlas/beni-stanja.css?v=e78248a91b">
 <!-- Generisano: scripts/gradi_sajt.py iz site/_izvor/beni.html i site/funkcije.json. Ne menjati ručno. -->
 </head>
 <body class="sajt atlas-sub atlas-sub--beni">
@@ -56,16 +57,45 @@
       <h1 id="naslov">Beni počinje posao. Vi donosite odluku.</h1>
       <p class="vodeci">Beni ne čeka da mu zadate posao. Prati odobreno sanduče, promene u predmetima i relevantne propise. Kad novi podatak utiče na vaš rad, pokreće pripremu i dostavlja šta se promenilo, na kom izvoru se zasniva i šta traži vašu odluku.</p>
       <p class="vx-oznaka">Benijev automatski tok od mejla do nacrta biće dostupan po aktivaciji.</p>
-      <div class="akcije"><a class="dugme dugme--istaknuto" href="#tok">Pogledajte kako radi</a><a class="vx-tekst-link" href="#granice">Gde su granice ↓</a></div>
+      <div class="akcije"><a class="dugme dugme--istaknuto" href="#stanja">Upoznajte Benija</a><a class="vx-tekst-link" href="#tok">Pogledajte kako radi</a></div>
     </div>
     <aside class="vx-beni-karton" aria-label="Podela odgovornosti">
-      <div class="atlas-agent"><img src="/v2/site/snimci/atlas/beni-znak.svg" width="50" height="50" alt=""><strong>Beni u kancelariji</strong></div>
+      <div class="atlas-agent"><img class="atlas-beni-hero-mark" src="/v2/site/snimci/atlas/beni-avatar-miruje.svg" width="74" height="90" alt=""><strong>Beni u kancelariji</strong></div>
       <dl>
         <dt>01 / Beni</dt><dd>Prati, razume povod i pokreće pripremu.</dd>
         <dt>02 / Vindex</dt><dd>Izvršava dopuštene korake i čuva izvor, verziju i istoriju rada.</dd>
         <dt>03 / Advokat</dt><dd>Proverava, ispravlja, odlučuje i šalje.</dd>
       </dl>
     </aside>
+  </div>
+</section>
+
+<section id="stanja" class="vx-poglavlje atlas-band--paper atlas-beni-status atlas-beni-cinematic" aria-labelledby="stanja-naslov">
+  <div class="okvir">
+    <header class="vx-poglavlje__uvod">
+      <p class="nadnaslov vx-kicker">Beni u aplikaciji</p>
+      <h2 id="stanja-naslov">Na prvi pogled znate šta Beni radi.</h2>
+      <p>Beni je u uglu aplikacije, dok vi radite na predmetu. Po njegovom stanju vidite da li je posao u toku, da li prima vašu instrukciju ili vas već čeka rezultat za pregled.</p>
+    </header>
+    <ul class="atlas-beni-poses">
+      <li>
+        <figure class="atlas-beni-portrait atlas-beni-portrait--idle"><span class="atlas-beni-indicator" aria-hidden="true"><i></i></span><img src="/v2/site/snimci/atlas/beni-avatar-miruje.svg" alt="Beni u neutralnom, uspravnom položaju" width="162" height="198"></figure>
+        <div class="atlas-beni-state-copy"><h3>Miruje</h3><p>Nema novog zadatka koji traži vašu pažnju. Po aktivaciji toka Beni prati odobrene izvore u pozadini, bez potrebe da ga otvorite.</p></div>
+      </li>
+      <li>
+        <figure class="atlas-beni-portrait atlas-beni-portrait--work"><span class="atlas-beni-indicator" aria-hidden="true"><i></i><i></i><i></i></span><img src="/v2/site/snimci/atlas/beni-avatar-radi.svg" alt="Beni sa naočarima, usredsređen na zadatak" width="162" height="198"></figure>
+        <div class="atlas-beni-state-copy"><h3>Radi</h3><p>Obrađuje novi dokument, poredi izvore ili priprema nacrt. Ne morate da stojite na istom ekranu dok je zadatak u toku.</p></div>
+      </li>
+      <li>
+        <figure class="atlas-beni-portrait atlas-beni-portrait--listen"><span class="atlas-beni-indicator" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><img src="/v2/site/snimci/atlas/beni-avatar-slusa.svg" alt="Beni se naginje dok sluša instrukciju" width="162" height="198"></figure>
+        <div class="atlas-beni-state-copy"><h3>Sluša</h3><p>Prima instrukciju koju ste mu zadali. Na primer: „Ispravi iznos prema aneksu i sačuvaj moju napomenu.“ Prikaz nije signal da je mikrofon uključen.</p></div>
+      </li>
+      <li>
+        <figure class="atlas-beni-portrait atlas-beni-portrait--ready"><span class="atlas-beni-indicator" aria-hidden="true"><i></i></span><img src="/v2/site/snimci/atlas/beni-avatar-gotovo.svg" alt="Zlatne oznake oko Benija pokazuju da je rezultat spreman" width="162" height="198"></figure>
+        <div class="atlas-beni-state-copy"><h3>Gotovo</h3><p>Rezultat je spreman za vaš pregled. Vidite šta je urađeno i na kom izvoru se zasniva. Ništa nije odobreno ni poslato umesto vas.</p></div>
+      </li>
+    </ul>
+    <p class="atlas-beni-availability">Benijev automatski tok od mejla do nacrta biće dostupan po aktivaciji.</p>
   </div>
 </section>
 
@@ -164,5 +194,6 @@
 </footer>
 </div>
 <script src="/v2/site/sajt.js?v=79cab633c1"></script>
+<script defer src="/v2/site/snimci/atlas/beni-stanja.js?v=18a55e2554"></script>
 </body>
 </html>
