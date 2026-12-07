@@ -19,7 +19,7 @@ jobs:
     env:
       PYTHON_DOTENV_DISABLED: '1'
       PYTHONDONTWRITEBYTECODE: '1'
-      BENI_NIGHT_ROOT: ${{ runner.temp }}/s10-client
+      BENI_NIGHT_ROOT: /tmp/beni-s10-client-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
