@@ -82,11 +82,7 @@ jobs:
           name: s08-synthetic-source-proof
           path: |
             ${{ runner.temp }}/s08-ui/*.png
-            ${{ runner.temp }}/s10-question-ui/*.png
-            ${{ runner.temp }}/s10-question-ui/browser-proof.json
             ${{ runner.temp }}/vindex-r13-ci/results/S08-schema.json
-            ${{ runner.temp }}/vindex-r13-ci/results/source.json
-            ${{ runner.temp }}/vindex-r13-ci/results/S03-*.json
           if-no-files-found: warn
           retention-days: 7
   parser:
@@ -124,11 +120,4 @@ jobs:
           python -m pip install -r requirements-dev.txt pytest
           python -c "from pathlib import Path; import os; from tests.beni_night.corpus import build_night; r=Path(os.environ['BENI_NIGHT_ROOT']); (r/'evidence').mkdir(parents=True); build_night(r/'runtime/frozen')"
           python -m pytest -p tests.beni_night.offline -p pytest_asyncio.plugin -p anyio.pytest_plugin -q tests/beni_night/proof_inventory.py tests/beni_night/proof_digital.py tests/beni_night/proof_ocr.py tests/beni_night/proof_formats.py tests/beni_night/proof_rejections.py tests/beni_night/proof_original_lifecycle.py tests/beni_night/proof_versions.py tests/beni_night/proof_case_binding.py tests/beni_night/proof_unavailable.py tests/beni_night/proof_s09_manifest.py tests/beni_night/proof_s09_fixture.py tests/beni_night/proof_s09_batch.py tests/beni_night/proof_s09_batch_refresh.py tests/beni_night/proof_s10_flow.py tests/test_s10_source_selection.py --junitxml="$BENI_NIGHT_ROOT/evidence/proofs.xml" --tb=short
-      - name: Portable synthetic proof evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: s08-s10-local-proof
-          path: ${{ runner.temp }}/beni-night/evidence/
-          if-no-files-found: error
-          retention-days: 7
+          python -c "import os,json,xml.etree.ElementTree as E; from pathlib import Path; r=Path(os.environ['BENI_NIGHT_ROOT']); x=E.parse(r/'evidence/proofs.xml'); print('NIGHT_EXECUTED_NODES '+json.dumps([{'file':n.get('classname'),'name':n.get('name'),'failed':n.find('failure') is not None,'skipped':n.find('skipped') is not None} for n in x.iter('testcase')])); print('NIGHT_NETWORK '+(r/'evidence/network.json').read_text())"
