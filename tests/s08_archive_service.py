@@ -143,6 +143,11 @@ def qualify(c, db, rows, sessions, anon, secret, admin_key):
                 from shared.intake_worker import IntakeWorker
                 text,unreadable,ocr,pages,confidence=IntakeWorker._extract_text(Path(event['path']))
                 assert not unreadable and evidence['text_sha256']==hashlib.sha256(text.encode()).hexdigest(), 'S08_ASSERT_LINE_145'
+                if not all(marker in text for marker in event['markers']):
+                    from uploaded_doc.extractor import _detect_ocr_lang
+                    print('S08_PHASE_RESULT '+json.dumps({'criterion':'S08_GENERATED_MARKER_DIAGNOSTIC',
+                        'file':event['file'],'ocr_language':_detect_ocr_lang(),
+                        'generated_fixture_first_lines':[p.strip().splitlines()[0][:80] if p.strip() else '' for p in (pages or [text])]}),flush=True)
                 for marker in event['markers']:assert marker in text,'S08_SOURCE_MARKER_MISSING_'+event['event'].replace('/','_')
                 assert evidence['ocr_used']==ocr, 'S08_ASSERT_LINE_147'
                 if pages:

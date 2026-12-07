@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from tests.s08_corpus import build
-from uploaded_doc.extractor import extract
+from uploaded_doc.extractor import extract, _detect_ocr_lang
 
 
 def run():
@@ -20,7 +20,7 @@ def run():
             # Only this module's generated, predeclared synthetic source. No
             # user input, account, file argument, private data or raw app log.
             first_lines=[p.strip().splitlines()[0][:80] if p.strip() else '' for p in (pages or [text])]
-            result={'file':event['file'],'ocr_used':ocr,'unreadable':failed,
+            result={'file':event['file'],'ocr_language':_detect_ocr_lang(),'ocr_used':ocr,'unreadable':failed,
                 'markers_found':matches,'page_count':len(pages) if pages else None,
                 'generated_fixture_first_lines':first_lines,'text_sha256':hashlib.sha256(text.encode()).hexdigest()}
             results.append(result)
