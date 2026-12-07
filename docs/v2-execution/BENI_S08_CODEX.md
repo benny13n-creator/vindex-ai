@@ -1,0 +1,30 @@
+# S08 — original, format i proverljivo poreklo izvoda
+
+Osnivač je 7. decembra 2026. odobrio ograničenu kvalifikaciju dva postojeća režima bez dodatnog troška, zatim nastavak S08. Osnovica S08 je aktuelni main `5810bf94cb0e3b27a07949d9c6b66d6f16719fef`, tree `a3a6f75a548e23625d7f4023c5f8d38593317c30`; zasebna grana `codex/beni-office-sprint-08`. Priprema ograničene aktivacije je zaseban PR118, nije skrivena zavisnost ovog sprinta. Raniji WIP i ručne instance ostaju netaknuti.
+
+## Ishod i granice
+
+Za svaki primljeni sintetički fajl advokat nalazi pravi original i proverljivu vezu sa prijemom/predmetom, formatom i dostupnom lokacijom izvoda. PDF koristi stvarne fizičke strane; DOCX/TXT ne dobijaju izmišljen broj strane. Slika je jedan izvor slike, ne izmišljena PDF paginacija. Oštećen/nepodržan fajl ima vidljiv ishod. Nejasna pripadnost ili granica više dokumenata zaustavlja automatsko nastavljanje i ostavlja pregled, sa očuvanim originalom.
+
+Reuse: postojeći upload/receipt, `RegisteredSyntheticSource`, `OfficeQueue`, `IntakeWorker`, `uploaded_doc.extractor`, kanonski intake result writer, `get_job_documents`, segmenti i postojeći V2 prijem. Nema drugog reda ili engine-a. Jedan Office prijem zadržava postojeći jedan poslovni rezultat; ne uvodi se neograničena automatska obrada mešovitog PDF paketa. S09/500 fajlova ostaje zaseban.
+
+Produkcioni S02–S07 režimi ostaju OFF. Bez produkcionog DDL/DML, novih resursa, pravih spisa, Gmail-a, model/voice/push poziva, troška ili pravnih radnji. Model u laboratoriji je eksplicitni lokalni double; OCR mora biti stvaran kada se to tvrdi. Kvalitet stvarnog modela i poverljiva produkciona upotreba nisu kriterijumi koje sintetički PASS zatvara. Eventualni najmanji aditivni SQL ostaje isključivo izolovani LAB predlog, bez startup migracije ili prepisivanja 151–166.
+
+## Redosled i uslov prelaza
+
+| Korak | Provera/isporuka | Uslov |
+| --- | --- | --- |
+| 01 | Osnovica, postojeći izvori i vlasnici izvršavanja | Poznate putanje prijem → zakup → original → ekstrakcija → upis → običan korisnički read. |
+| 02 | Nezavisan sintetički popis pre izmene programa | Fiksni događaji, formati, markeri/strane i očekivani ishodi. Izostavljen ili dupliran rezultat obara popis. |
+| 03 | Neizmenjena osnovica | Izvršen format/original/opoziv/provenance RED ili pošten već postojeći PASS; ne samo pretpostavka. |
+| 04 | Tačan original i aktuelno pravo | Isti raw bajtovi i hash; pogrešan vlasnik/predmet ili opaženi opoziv zaustavljaju predaju pre sadržaja. |
+| 05 | Digitalni PDF po stranama | Redosled i markeri svake strane, bez preskakanja/dupliranja, proverljivo iz originala. |
+| 06 | Skenirani PDF i PNG/JPEG | Stvarni OCR, izmerena pouzdanost i postojeći pregled nepouzdanih vrednosti. Bez lažnog OCR/READY. |
+| 07 | DOCX i TXT | Tekst i tabele očuvani, nema izmišljene fizičke paginacije. |
+| 08 | Oštećen/nepodržan sadržaj i nejasna pripadnost | Konkretan vidljiv ishod; nula neodobrenih procesora ili tihog pogrešnog predmeta. |
+| 09 | Replay, nova dostava, verzija i drugi vlasnik | Stabilni identiteti; nova dostava istih bajtova ne nestaje; original/advokatska istorija se ne prepisuju. |
+| 10 | Stvarni izolovani Auth/PG/Storage/worker/API | Nezavisna očitavanja i običan korisnički read; setup operator nije worker. |
+| 11 | Postojeći V2 prijem i original | Stvarni browser, tačan izvor/lokacija, reload i očuvan postojeći editor; prikaz ne pokreće posao. |
+| 12 | Regresije, pregled i kandidat | Tačan commit/tree, izvršeni ciljni CI čvorovi, očuvan RED/cleanup, zasebne granice aktivacije. |
+
+Dokaz i status svakog koraka vode se u [jednom postojećem registru](BENI_REGISTAR_SPRINTOVA.md). Nedostajući dokaz ostaje NOT_RUN/BLOCKED, preskočeni posao nije PASS. Ne aktivirati S09.

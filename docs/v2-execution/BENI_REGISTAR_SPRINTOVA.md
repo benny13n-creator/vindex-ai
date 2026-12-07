@@ -17,7 +17,8 @@ Koordinator ažurira ovaj registar posle proverenog zadatka ili promene izdanja.
 | 05 | Obaveštavanje i prekid prijema | IN_PROGRESS / ACTIVATION_DECISION_PENDING | S05-01 pregled; S05-02 neutralan SW protokol 8 VM provera PASS. Backend, nezavisni watchdog, stvarni Auth/PG/telefon i izdanje nisu završeni. |
 | 06 | Prvi celovit sintetički predmet | IMPLEMENTED_LAB_VERIFIED / RELEASE_BLOCKED | PR115: stvarni Auth/DB/Storage/worker/V2 tok do istog nacrta i revizije 3; 10 kriterijuma PASS u LAB obimu, stvarni model/stručni kvalitet NOT_RUN, izdanje BLOCKED. Završni presek od 6. decembra je ispod; nije produkcioni PASS. |
 | 07 | Rok i verzija dokaza | ČEKA | Identitet obaveze i važenje odluke u svim kanalima |
-| 08 | Dokumenti i arhiva | ČEKA | Provera strane, originala i nejasne veze |
+| 08 | Dokumenti i arhiva | IN_PROGRESS | Odobren nastavak 7. decembra, main 5810bf94; izvršni ugovor u BENI_S08_CODEX.md, sintetički/izolovano, bez aktivacije i novih troškova. |
+
 | 09 | Mešovit paket od 500 fajlova | ČEKA | Svih 500 ishoda, oporavak i hitan konkurentni posao |
 | 10 | Bojanov samostalni pilot | ČEKA | Prihvatanje na njegovom nalogu i izmerena ušteda |
 | 11 | Praćenje kancelarije | ČEKA | Izostala dopuna, zamena i eskalacija |
@@ -919,3 +920,17 @@ Lokalna reprodukcija neizmenjenog kandidata: `python -m pytest -q tests/test_bu0
 Nova deterministička konkurentna kontrola dovodi oba korisnika do barijere posle pripreme, menja samo A izvor na poslednjoj granici i potvrđuje 0 lokalnih SMTP predaja za A / 1 za zdrav B; request-local dokazi ostaju odvojeni. Auth/DB/SMTP dublovi; stvarnih spoljnih poziva 0. Početni testni setup RED zbog nepostojeće fixture promenljive je sačuvan i ispravljen u testu, bez aplikacionog zaobilaženja.
 
 `python -m pytest -q tests/test_bu001_briefing_schema_contract.py tests/test_lambda008_certification.py tests/test_s067_channel_callers.py tests/test_s07_hearing_boundary.py tests/test_s067_last_handoff.py tests/test_p14_classE_briefing_rokovi.py tests/test_tau002_morning_briefing_context.py --basetemp=../s06-s07-runtime/pr116-briefing-green2` → **144 PASS, 0 FAIL, 0 SKIP, 0 XFAIL**, 20 upozorenja, 11,66 s. Privatni RED/GREEN su `pr116-briefing-red.txt` / `pr116-briefing-green2.txt`. Dva neizmenjena regresiona fajla dodata su u isti S07 target workflow. `git diff --check` prolazi. Ova uska programska delta zahteva novi CI; stari SUCCESS se ne prenosi. Finalni HEAD/tree i rezultati vode se u istom PR116 i privatnom review manifestu bez docs-only ponavljanja CI-ja. Nema merge-a, deploy-a, aktivacije, šeme ili troška.
+
+## S08 — original, formati i lokacija izvoda, 7. decembar
+
+Radni ugovor: [BENI_S08_CODEX.md](BENI_S08_CODEX.md). Osnovica `5810bf94cb0e3b27a07949d9c6b66d6f16719fef` / tree `a3a6f75a548e23625d7f4023c5f8d38593317c30`; nijedna postojeća lokalna Beni S08 grana/worktree ili tačna udaljena grana nisu pronađeni na početnom ograničenom Git pregledu. Nova zasebna radna kopija čuva prethodne worktree-ove.
+
+| Korak | Status | Dokaz / granica |
+| --- | --- | --- |
+| 01 | PASS_CODE_MAP | `routers/office_mandates.py` → postojeći receipt/prepare SQL164 → `OfficeQueue` → `workers.office_intake`/`IntakeWorker._process` → `uploaded_doc.extractor` → fenced SQL162 → autentifikovani readback; redovan V2 koristi postojeći prijem i original rutu. Postojeći normalni upload podržava PDF/DOCX/TXT/PNG/JPEG; Office `RegisteredSyntheticSource` i SQL164 trenutno dozvoljavaju samo PDF/TXT/PNG. Segmenti nose fizički raspon strana, ali korisnički status ga još ne projektuje. To je mapa koda, ne runtime PASS. |
+| 02 | PASS_LOCAL | `tests/fixtures/beni_s08/expectations.json` i `s08_corpus.py` zamrzavaju identitete i originalne bajtove pre servisa; 7 kontrola otkriva izostavljen/dupli/pogrešan ishod. V1 je očuvan. Pre prvog servisnog izvršenja V2 ispravlja očekivani status na obavezan pregled: ovim izvorima nedostaju obavezna polja; ne izmišljamo njihovu sigurnost. Originalni bajtovi nisu menjani. |
+| 03 | PASS_RED_CAPTURED | Četiri RED slučaja pre programske ispravke: Office DOCX/JPEG validacija i dve HTTP kontrole pristupa originalu posle promene vlasnika/tombstone-a. To nije potvrda produkcione eksploatacije. |
+| 04–05 | PASS_LOCAL / LAB_PENDING | Original ostaje nepromenjen; 59 ciljanih Python provera PASS; stvarni digitalni PDF/DOCX/TXT parser čuva markere i fizičke PDF strane. Predlog SQL-a je samo za LAB; nije primenjen u produkciji. |
+| 06–10 | IN_PROGRESS | Stvarni OCR i prava/SQL/upis proverava novi tačno ograničen S08 servisni posao u postojećem izolovanom launcher-u. Do izvršenja nema runtime PASS. |
+| 11 | IN_PROGRESS | Postojeći V2 prijem dobija prikaz zabeleženog porekla/strana i sažetog otiska; novi DOM scenario i postojeći receipt test ostaju odvojeni od Auth/PG dokaza. |
+| 12 | NOT_RUN | Finalni SHA/tree, pregled i CI tek posle stvarnog izvršenja. Merge/deploy/aktivacija nisu izvršeni. |

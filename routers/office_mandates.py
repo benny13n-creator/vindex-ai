@@ -39,7 +39,8 @@ class RegisteredSyntheticSource(BaseModel):
     content_sha256:str=Field(pattern=r'^[0-9a-f]{64}$')
     storage_path:str
     classification:Literal['SYNTHETIC']
-    mime_type:Literal['text/plain','image/png','application/pdf']='text/plain'
+    mime_type:Literal['text/plain','image/png','image/jpeg','application/pdf',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document']='text/plain'
 
 
 def safe_failure(exc,*,issuing=False):

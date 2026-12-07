@@ -422,6 +422,18 @@
         if (dok.ocr_koriscen === true) meta.push("tekst pročitan OCR-om");
         li.append(el("p", "intake__meta", meta.join(" · ")));
       }
+      // S08: only persisted evidence of this exact source, never guessed pages.
+      var poreklo = dok && dok.poreklo;
+      if (poreklo && poreklo.version === 1 && poreklo.source_id === p.id
+          && /^[a-f0-9]{64}$/.test(tekst(poreklo.original_sha256))) {
+        var brojevi = Array.isArray(poreklo.pages) ? poreklo.pages.map(function (q) { return q.number; }) : [];
+        var opisPorekla = poreklo.unit === "page" && brojevi.length
+          ? "Izvorne PDF strane: " + brojevi.join(", ")
+          : (poreklo.unit === "image" ? "Izvor: originalna slika" : "Izvor: dokument bez fizičke numeracije strana");
+        var izvor = el("p", "intake__meta", opisPorekla + " · Otisak originala: " + poreklo.original_sha256.slice(0, 12));
+        izvor.dataset.poreklo = "s08";
+        li.append(izvor);
+      }
       /* QA-02: advokat bira vrstu JEDNOG dokumenta (svaki deo segmentiranog fajla posebno), pre prikačivanja.
        * Šalje se i vrsta koju je video (`prethodna`): novija ispravka iz drugog prozora se ne gazi (409). */
       var vrste = Array.isArray(x.dozvoljene_vrste) ? x.dozvoljene_vrste.map(tekst).filter(Boolean) : [];

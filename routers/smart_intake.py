@@ -483,6 +483,31 @@ async def upload_intake_documents(
     }
 
 
+async def _require_current_intake_case(supa, uid, job, *, refresh=False):
+    """Current case access also governs an uploader's already-linked source.
+
+    Unattached receipts remain readable by their verified uploader. This is
+    the existing case-download ownership/tombstone boundary, not a new role.
+    """
+    try:
+        if refresh:
+            result = await asyncio.to_thread(lambda: supa.table('intake_jobs')
+                .select('id,predmet_id').eq('id',job['id']).eq('uploaded_by',uid).maybe_single().execute())
+            if not result or not result.data:
+                raise HTTPException(404, 'Posao nije pronađen.')
+            job = result.data
+        if not job.get('predmet_id'):
+            return
+        result = await asyncio.to_thread(lambda: supa.table('predmeti')
+            .select('id,brisanje_zapoceto').eq('id',job['predmet_id']).eq('user_id',uid).maybe_single().execute())
+        if not result or not result.data or result.data.get('brisanje_zapoceto'):
+            raise HTTPException(404, 'Predmet nije pronađen.')
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(503, 'Aktuelni pristup predmetu trenutno nije potvrđen.') from None
+
+
 @router.get("/jobs/{job_id}")
 @limiter.limit("60/minute")
 async def intake_job_status(job_id: str, request: Request, user: dict = Depends(get_current_user)):
@@ -504,6 +529,7 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
     if not res or not res.data:
         raise HTTPException(status_code=404, detail="Posao nije pronađen.")
     job = res.data
+    await _require_current_intake_case(_get_supa(), user['user_id'], job)
     # OCR001: `predmet_id` sam po sebi nije dokaz prikačivanja (upisuje se pre dokumenata i ostaje posle
     # delimičnog ishoda). Prikaz čita ovo izvedeno stanje, a interne kolone zauzeća se ne vraćaju.
     job["prikacivanje"] = _stanje_prikacivanja(job)
@@ -580,6 +606,7 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
     def _odredio_advokat(doc_id):
         return None if _vrste_adv is None else doc_id in _vrste_adv
 
+    await _require_current_intake_case(_get_supa(), user['user_id'], job, refresh=True)
     return {
         "job": job,
         "dozvoljene_vrste": list(DOCUMENT_TYPES),
@@ -589,6 +616,7 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
             "tip": document["document_type"] if document else None,
             "tip_pouzdanost": document["classification_confidence"] if document else None,
             "ocr_koriscen": document["ocr_used"] if document else None,
+            "poreklo": document.get("source_provenance"),
             "tip_moze_biti_zastareo": already_finalized,
             "napomena": (
                 "Posao je vec finalizovan -- ovo je poslednja poznata klasifikacija PRE finalizacije, "
@@ -619,6 +647,7 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
             "tip_odredio_advokat": _odredio_advokat(d["document"]["id"]),
             "tip_pouzdanost": d["document"]["classification_confidence"],
             "ocr_koriscen": d["document"]["ocr_used"],
+            "poreklo": d["document"].get("source_provenance"),
             "entiteti": _sa_predlozima(_entiteti_view(d["entities"]), d["entities"]),
             "potrebna_provera": {
                 "razlog": d["review"]["reason"],
@@ -644,7 +673,7 @@ async def intake_job_original(job_id: str, request: Request, user: dict = Depend
     supa = _get_supa()
     result = await asyncio.to_thread(
         lambda: supa.table("intake_jobs")
-            .select("id,uploaded_by,storage_path,original_filename,content_sha256")
+            .select("id,uploaded_by,predmet_id,storage_path,original_filename,content_sha256")
             .eq("id", job_id)
             .eq("uploaded_by", uid)
             .maybe_single()
@@ -654,6 +683,7 @@ async def intake_job_original(job_id: str, request: Request, user: dict = Depend
         raise HTTPException(status_code=404, detail="Posao nije pronađen.")
 
     job = result.data
+    await _require_current_intake_case(supa, uid, job)
     storage_path = job.get("storage_path")
     expected_hash = job.get("content_sha256")
     if not isinstance(storage_path, str) or not storage_path or not isinstance(expected_hash, str) \
@@ -671,6 +701,7 @@ async def intake_job_original(job_id: str, request: Request, user: dict = Depend
         logger.warning("[SMART_INTAKE] original nije dostupan za job=%s (%s)", job_id[:8], type(exc).__name__)
         raise HTTPException(status_code=503, detail="Original trenutno nije moguće preuzeti.")
 
+    await _require_current_intake_case(supa, uid, job, refresh=True)
     name = str(job.get("original_filename") or ("original-" + job_id[:8])).replace("\\", "/").rsplit("/", 1)[-1]
     name = "".join(ch for ch in name if ord(ch) >= 32 and ord(ch) != 127)[:180].strip() or ("original-" + job_id[:8])
     ascii_name = name.encode("ascii", "replace").decode("ascii").replace('"', "").replace("\\", "")

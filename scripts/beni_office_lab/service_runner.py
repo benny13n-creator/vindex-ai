@@ -35,6 +35,10 @@ def run():
     lab.preflight()
     s05=os.environ.get('R13_S05')=='1'
     s06=os.environ.get('R13_S06')=='1'
+    s08=os.environ.get('R13_S08')=='1'
+    if s08:
+        assert os.environ.get('GITHUB_HEAD_REF')=='codex/beni-office-sprint-08','S08_APPROVED_SOURCE_REQUIRED'
+        assert not s05 and not s06 and os.environ.get('R13_S04')!='1','S08_NO_OTHER_ACTIVATION'
     browser_lab=s06 or os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1'
     if s06:
         assert os.environ.get('GITHUB_HEAD_REF')=='codex/beni-office-sprint-06','S06_APPROVED_SOURCE_REQUIRED'
@@ -46,7 +50,7 @@ def run():
     # actual SQL list. No151/152/153 or historical acceptance is run here.
     sources=[(label,text) for label,text in baseline_statements()]
     lab.save('source.json',{'execution_sha':os.environ['GITHUB_SHA'],'head_sha':os.environ['R13_HEAD_SHA'],
-        'base_sha':os.environ['R13_BASE_SHA'],'suite':'S06 Office first draft and instruction' if s06 else (('S04 scoped mailbox admission' if os.environ.get('R13_S04')=='1' else 'S03 durable recovery') if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else 'S02 resources only'),
+        'base_sha':os.environ['R13_BASE_SHA'],'suite':'S08 source archive' if s08 else 'S06 Office first draft and instruction' if s06 else (('S04 scoped mailbox admission' if os.environ.get('R13_S04')=='1' else 'S03 durable recovery') if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else 'S02 resources only'),
         'bootstrap':[{'source':label,'sha256':hashlib.sha256(text.encode()).hexdigest()} for label,text in sources],
         'release_files':['156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql','160_beni_office_intake_queue.sql','161_beni_office_worker_reads.sql','162_beni_office_intake_results.sql','163_beni_office_transfer_outcomes.sql','164_beni_office_result_readback.sql','165_beni_office_delegation_provenance.sql'],
         'new_spend':0,'historical_13_4':'NOT_CLAIMED','cloud_configuration':'NOT_VERIFIED'})
@@ -93,6 +97,10 @@ def run():
         for name in ('156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql','160_beni_office_intake_queue.sql','161_beni_office_worker_reads.sql','162_beni_office_intake_results.sql','163_beni_office_transfer_outcomes.sql','164_beni_office_result_readback.sql','165_beni_office_delegation_provenance.sql'):
             data=(ROOT/'migrations'/name).read_bytes();schema_sql(s,name,data.decode())
             lab.save('s02-'+name+'.json',{'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)})
+        if s08:
+            raw=(ROOT/'docs/v2-execution/S08_DOCUMENT_PROVENANCE_PROPOSAL.sql').read_bytes()
+            schema_sql(s,'S08_DOCUMENT_PROVENANCE_PROPOSAL.sql',raw.decode())
+            lab.save('S08-schema.json',{'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'production_applied':False,'prior_migrations_unchanged':True})
         if s06:
             original=(ROOT/'migrations/152_n06_pending_publication.sql').read_text()
             # Exact existing N06 publisher/guard, explicitly projected LAB
@@ -136,10 +144,10 @@ def run():
             lab.save('S03-producer-ownership.json',{'producer_uid':os.getuid(),'producer_gid':os.getgid(),
                 'control_owner_uid':owner.st_uid,'scope':'new one-shot producer and its future files only',
                 'existing_app_identity_changed':False,'database_role_changed':False,'old_denied_file_accessed':False})
-        result=lab.compose(s,'run','--rm','--no-deps',*(['--user',str(os.getuid())+':'+str(os.getgid())] if browser_lab else []),'app',*(['env','VINDEX_S04_QUALIFICATION=1' if os.environ.get('R13_S04')=='1' else 'VINDEX_S03_QUALIFICATION=1'] if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else []),*(['env','VINDEX_S06_QUALIFICATION=1'] if s06 else []),*(['VINDEX_S05_QUALIFICATION=1'] if s05 else []),'python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=1000 if s05 else 720)
+        result=lab.compose(s,'run','--rm','--no-deps',*(['--user',str(os.getuid())+':'+str(os.getgid())] if browser_lab else []),'app',*(['env','VINDEX_S04_QUALIFICATION=1' if os.environ.get('R13_S04')=='1' else 'VINDEX_S03_QUALIFICATION=1'] if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else []),*(['env','VINDEX_S06_QUALIFICATION=1'] if s06 else []),*(['env','VINDEX_S08_QUALIFICATION=1'] if s08 else []),*(['VINDEX_S05_QUALIFICATION=1'] if s05 else []),'python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=1000 if s05 else 720)
         # Export only prefixed, content-free structured outcomes.
         for line in result.stdout.splitlines():
-            if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ','S02_PHASE_RESULT ','S02_API_START_FAILURE ','S02_API_CONTROL_DIAGNOSTIC ','S03_PHASE_RESULT ','S04_LAB_RPC_DIAGNOSTIC ','S05_PHASE_RESULT ','S06_PHASE_RESULT ')):print(line,flush=True)
+            if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ','S02_PHASE_RESULT ','S02_API_START_FAILURE ','S02_API_CONTROL_DIAGNOSTIC ','S03_PHASE_RESULT ','S04_LAB_RPC_DIAGNOSTIC ','S05_PHASE_RESULT ','S06_PHASE_RESULT ','S08_PHASE_RESULT ')):print(line,flush=True)
         if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1'):
             prefix='S04' if os.environ.get('R13_S04')=='1' else 'S03'
             output=Path(s['folder'])/'control'/(prefix.lower()+'-output')

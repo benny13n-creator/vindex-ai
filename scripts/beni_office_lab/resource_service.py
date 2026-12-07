@@ -119,6 +119,12 @@ def run():
     print('S02_PHASE_RESULT '+json.dumps(delegation),flush=True)
     from shared.office_mandates import OfficeMandates
     for row in rows.values():OfficeMandates(PgRpc(row['control']['database'])).revoke(row['initial_mandate']['id'],1)
+    if os.environ.get('VINDEX_S08_QUALIFICATION')=='1':
+        from tests.s08_archive_service import qualify as qualify_s08
+        with psycopg.connect(**db,autocommit=True) as c:
+            for session in sessions.values():
+                c.execute("INSERT INTO profiles(id,subscription_type) VALUES(%s,'enterprise') ON CONFLICT(id) DO UPDATE SET subscription_type='enterprise'",(session['user']['id'],))
+            return qualify_s08(c,db,rows,sessions,anon,os.environ['SUPABASE_JWT_SECRET'],admin_key)
     if os.environ.get('VINDEX_S06_QUALIFICATION')=='1':
         from tests.s06_reply_service import qualify as qualify_s06
         with psycopg.connect(**db,autocommit=True) as c:

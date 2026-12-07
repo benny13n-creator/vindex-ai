@@ -1,0 +1,159 @@
+"""Real isolated Auth/PG/PostgREST/Storage/AES/parsers/OCR/worker/HTTP.
+
+Only the model transport is an explicit loopback double. No legal quality claim.
+"""
+import base64
+from contextlib import ExitStack
+import hashlib
+import json
+import os
+from pathlib import Path
+import secrets
+import signal
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import time
+from uuid import uuid4
+import httpx
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from scripts.beni_office_lab.api_process import api
+from scripts.beni_office_lab.resource_service import jwt_key
+from scripts.beni_office_lab.model_witness import model_witness
+from tests.s08_corpus import build, reconcile
+
+
+def qualify(c, db, rows, sessions, anon, secret, admin_key):
+    assert os.environ.get('R13_CI_LAB')=='1' and os.environ['SUPABASE_URL']=='http://api-gw:8000'
+    with TemporaryDirectory(prefix='s08-archive-',dir='/tmp') as folder, ExitStack() as stack:
+        folder=Path(folder); inventory=build(folder/'corpus')
+        # Frozen before the first receive/mandate/model call; no app-derived truth.
+        identities={x['event']:{'source_id':str(uuid4()),'event_id':str(uuid4()),'ref':str(uuid4())}
+                    for x in inventory['events']}
+        keys={label:secrets.token_bytes(32) for label in rows}
+        manifests={label:{} for label in rows}; metadata={}
+        for event in inventory['events']:
+            row=rows[event['office']]; identity=identities[event['event']]
+            item={'source_id':identity['source_id'],'event_id':identity['event_id'],
+                'actor_id':row['actor_id'],'matter_id':row['matter_id'],
+                'content_sha256':event['raw_sha256'],'storage_path':'beni-office/'+row['instance_id']+'/'+identity['source_id'],
+                'classification':'SYNTHETIC','mime_type':event['mime']}
+            metadata[event['event']]=item
+            # Unsupported MIME is deliberately offered to the normal manifest validator.
+            if event['expect']=='rejected':continue
+            manifests[event['office']][identity['ref']]=item
+            nonce=secrets.token_bytes(12)
+            wire=base64.urlsafe_b64encode(nonce+AESGCM(keys[event['office']]).encrypt(nonce,Path(event['path']).read_bytes(),None))
+            response=httpx.post('http://api-gw:8000/storage/v1/object/intake-dokumenti/'+item['storage_path'],
+                headers={'apikey':admin_key,'Authorization':'Bearer '+admin_key,'Content-Type':'application/octet-stream'},content=wire,timeout=15)
+            assert response.status_code in (200,201),'S08_FIXTURE_STORAGE_SETUP'
+        conflict_ref=str(uuid4()); excluded_ref=str(uuid4())
+        manifests['A'][conflict_ref]={**metadata['A/E1'],'content_sha256':'0'*64}
+        manifests['A'][excluded_ref]={**metadata['A/E1'],'source_id':str(uuid4()),'event_id':str(uuid4()),
+            'actor_id':rows['A']['member_id'],'matter_id':rows['A']['second_matter_id']}
+        from routers.office_mandates import RegisteredSyntheticSource
+        from pydantic import ValidationError
+        try:RegisteredSyntheticSource.model_validate(metadata['A/E9'])
+        except ValidationError:pass
+        else:raise AssertionError('S08_UNSUPPORTED_ACCEPTED')
+        endpoint,calls,settings=stack.enter_context(model_witness())
+        urls={}; webs={}; headers={label:{'Authorization':'Bearer '+sessions[label]['access_token']} for label in rows}
+        common={'R13_CI_LAB':'1','VINDEX_BENI_DOCUMENT_PROVENANCE_ENABLED':'1'}
+        for label,row in rows.items():
+            urls[label]=stack.enter_context(api(folder,row,'http://api-gw:8000',anon,secret,keys[label],manifests[label],endpoint,extra_env=common))
+            webs[label]=stack.enter_context(api(folder,row,'http://api-gw:8000',anon,secret,keys[label],{},endpoint,
+                extra_env={**common,'VINDEX_BENI_OFFICE_ENABLED':'0','SUPABASE_SERVICE_KEY':admin_key},entry='tests.s06_reply_web_entry:app'))
+        accepted=[]
+        for event in inventory['events']:
+            if event['expect']=='rejected':continue
+            label=event['office']; row=rows[label]; ident=identities[event['event']]; url=urls[label]; h=headers[label]
+            receive=httpx.post(url+'/api/beni/office/sources/'+ident['ref']+'/receive',headers=h,timeout=20)
+            assert receive.status_code==200,'S08_RECEIVE_'+event['event']+'_'+str(receive.status_code)
+            assert receive.json()['source_id']==ident['source_id']
+            rid=str(uuid4());body={'source_id':ident['source_id'],'matter_id':row['matter_id']}
+            issued=httpx.post(url+'/api/beni/office/mandates',headers=h,json={**body,'request_id':rid},timeout=20)
+            assert issued.status_code==200,'S08_ISSUE_'+event['event']
+            prepared=httpx.post(url+'/api/beni/office/mandates/'+rid+'/prepare',headers=h,json={**body,'expected_revision':1},timeout=20)
+            assert prepared.status_code==200,'S08_PREPARE_'+event['event']
+            accepted.append(ident['source_id'])
+        # The replay uses the same server-side event, not the bytes as a business key.
+        ident=identities['A/E1']; url=urls['A'];h=headers['A']
+        repeat=httpx.post(url+'/api/beni/office/sources/'+ident['ref']+'/receive',headers=h,timeout=20)
+        assert repeat.status_code==200 and repeat.json()['source_id']==ident['source_id']
+        before_jobs=c.execute('SELECT count(*) FROM intake_jobs').fetchone()[0]
+        before_calls=len(calls)
+        conflict=httpx.post(url+'/api/beni/office/sources/'+conflict_ref+'/receive',headers=h,timeout=20)
+        assert conflict.status_code==409,'S08_CONFLICT_NOT_VISIBLE_'+str(conflict.status_code)
+        denied=httpx.post(url+'/api/beni/office/sources/'+excluded_ref+'/receive',
+            headers={'Authorization':'Bearer '+sessions['member']['access_token']},timeout=20)
+        assert denied.status_code in (403,404),'S08_RESTRICTED_MATTER_ACCEPTED'
+        assert len(calls)==before_calls and c.execute('SELECT count(*) FROM intake_jobs').fetchone()[0]==before_jobs
+        processes=[]
+        try:
+            for label,row in rows.items():
+                env={k:os.environ[k] for k in ('PATH','PYTHONPATH','PYTHONUNBUFFERED','TIKTOKEN_CACHE_DIR') if k in os.environ}
+                destinations={op:'http://api-gw:8000' for op in ('source_metadata','source_bytes','result_read','result_write')}
+                destinations.update(decrypt='local:aes256gcm',ocr='local:tesseract',model=endpoint)
+                from datetime import datetime,timedelta,timezone
+                env.update(common,SUPABASE_URL='http://api-gw:8000',SUPABASE_ANON_KEY=anon,FOUNDER_EMAILS='none@example.invalid',
+                    FIELD_ENCRYPTION_KEY=base64.urlsafe_b64encode(keys[label]).decode(),OPENAI_API_KEY='ci-disabled',OPENAI_BASE_URL=endpoint,
+                    PYTHON_DOTENV_DISABLED='1',VINDEX_BENI_OFFICE_ENABLED='1',VINDEX_BENI_OFFICE_KIND='worker',
+                    VINDEX_BENI_OFFICE_INSTANCE_ID=row['instance_id'],VINDEX_BENI_OFFICE_ID=row['office_id'],
+                    VINDEX_BENI_OFFICE_TOKEN=jwt_key(secret,row['worker']['role']),
+                    VINDEX_BENI_OFFICE_POLICY_JSON=json.dumps({'operations':list(destinations),'destinations':destinations,
+                    'expires_at':(datetime.now(timezone.utc)+timedelta(minutes=30)).isoformat()}))
+                log=(folder/('worker-'+label+'.log')).open('w+')
+                p=subprocess.Popen([sys.executable,'-m','workers.office_intake'],env=env,stdout=log,stderr=log)
+                processes.append((p,log))
+            deadline=time.monotonic()+180
+            while True:
+                states=c.execute('SELECT id::text,status FROM intake_jobs WHERE id=ANY(%s::uuid[])',(accepted,)).fetchall()
+                if len(states)==9 and all(s in ('completed','awaiting_review','failed') for _,s in states):break
+                assert all(p.poll() is None for p,_ in processes) and time.monotonic()<deadline,'S08_WORKER_COMPLETION_MISSING'
+                time.sleep(.2)  # readiness observation only, never retry a business action
+        finally:
+            for p,log in processes:
+                if p.poll() is None:p.send_signal(signal.SIGTERM)
+                try:p.wait(timeout=25)
+                finally:
+                    if p.poll() is None:p.kill();p.wait(timeout=5)
+                    log.seek(0); logs=log.read();log.close()
+                    assert not any(marker in logs for x in inventory['events'] for marker in x.get('markers',[])),'S08_CONTENT_LOGGED'
+        observed=[]; result_ids=[]; byte_checks=0; page_checks=0
+        for event in inventory['events']:
+            if event['expect']=='rejected':observed.append({'event':event['event'],'state':'rejected'});continue
+            label=event['office']; row=rows[label];source=identities[event['event']]['source_id'];h=headers[label]
+            status=httpx.get(urls[label]+'/api/beni/office/sources/'+source+'/result',headers=h,params={'matter_id':row['matter_id']},timeout=20)
+            assert status.status_code==200,'S08_READBACK_'+event['event']
+            saved=status.json()
+            independent=c.execute('SELECT j.status,d.id::text,d.source_provenance FROM intake_jobs j LEFT JOIN intake_documents d ON d.intake_job_id=j.id WHERE j.id=%s',(source,)).fetchall()
+            assert len(independent)==1 and independent[0][0]==saved['state'],'S08_INDEPENDENT_RESULT'
+            original=httpx.get(webs[label]+'/api/smart-intake/jobs/'+source+'/original',headers=h,timeout=20)
+            assert original.status_code==200 and hashlib.sha256(original.content).hexdigest()==event['raw_sha256'],'S08_ORIGINAL_HTTP'
+            byte_checks+=1
+            wrong='B' if label=='A' else 'A'
+            assert httpx.get(webs[label]+'/api/smart-intake/jobs/'+source+'/original',headers=headers[wrong],timeout=20).status_code==404
+            if event['expect']!='failed':
+                doc=independent[0][1]; evidence=independent[0][2];result_ids.append(doc)
+                assert saved['document']['id']==doc and saved['document']['source_provenance']==evidence
+                assert evidence['source_id']==source and evidence['original_sha256']==event['raw_sha256']
+                if event.get('pages'):
+                    assert len(evidence['pages'])==event['pages'] and evidence['unit']=='page';page_checks+=1
+                else:assert evidence['pages']==[] and evidence['unit'] in ('image','document')
+                if event['file'] in ('scan.pdf','photo.png','photo.jpg'):assert evidence['ocr_used'] is True
+                # Reopening neither generates nor rewrites a result.
+                before=len(calls)
+                again=httpx.get(urls[label]+'/api/beni/office/sources/'+source+'/result',headers=h,params={'matter_id':row['matter_id']},timeout=20)
+                assert again.json()==saved and len(calls)==before
+            else:assert not saved['ready_for_review'] and saved['stop_reason']
+            observed.append({'event':event['event'],'office':label,'matter':event['matter'],'raw_sha256':hashlib.sha256(original.content).hexdigest(),
+                'job_id':source,'state':saved['state']})
+        assert reconcile(inventory,observed) and len(set(result_ids))==8
+        assert len(calls)>0 and all(x['path']=='/v1/chat/completions' for x in calls)
+        result={'criterion':'S08_REAL_ARCHIVE','outcome':'PASS','accepted':9,'review_results':8,'failed':1,'rejected':1,
+            'replay_same_source':True,'conflict_preserved_original':True,'restricted_matter_new_jobs':0,'original_http_checks':byte_checks,'physical_page_checks':page_checks,'separate_result_ids':len(set(result_ids)),
+            'local_model_requests':len(calls),'external_provider_calls':0,'new_spend':0,'ocr':'actual local Tesseract; language quality not qualified',
+            'roles':'real GoTrue reader; per-office scoped controller and worker; setup/observer separate',
+            'production_activation':False}
+        print('S08_PHASE_RESULT '+json.dumps(result),flush=True)
+        return result

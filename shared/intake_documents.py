@@ -39,13 +39,18 @@ async def create_document(
     ocr_confidence: Optional[float] = None,
     ocr_used: bool = False,
     suggested_filename: Optional[str] = None,
+    source_provenance: Optional[dict] = None,
 ) -> str:
     from shared.office_execution import current_source
     if current_source() is not None:
         from shared.office_results import write
-        return await write('document',{'document_type':document_type,'classification_confidence':classification_confidence,
+        payload={'document_type':document_type,'classification_confidence':classification_confidence,
             'classification_method':classification_method,'ocr_confidence':ocr_confidence,'ocr_used':ocr_used,
-            'suggested_filename':suggested_filename},intake_job_id)
+            'suggested_filename':suggested_filename}
+        if source_provenance is not None:payload['source_provenance']=source_provenance
+        return await write('document',payload,intake_job_id)
+    if source_provenance is not None:
+        raise ValueError('INTAKE_PROVENANCE_REQUIRES_SCOPED_WRITER')
     supa = _get_supa()
     res = await asyncio.to_thread(
         lambda: supa.table("intake_documents").insert({
