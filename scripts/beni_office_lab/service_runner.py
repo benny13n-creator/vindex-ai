@@ -39,6 +39,8 @@ def run():
     archive_mode=os.environ.get('R13_S09_ARCHIVE')
     assert archive_mode in (None,'A','B'),'S09_ARCHIVE_INVALID_MODE'
     s09_archive=archive_mode is not None
+    calibration=os.environ.get('R13_S09_ARCHIVE_CALIBRATION')
+    assert calibration in (None,'1') and (calibration is None or s09_archive),'S09_INVALID_CALIBRATION'
     if s09_archive:
         assert os.environ.get('GITHUB_HEAD_REF')=='codex/beni-s09-archive-closure-20261207','S09_ARCHIVE_APPROVED_SOURCE_REQUIRED'
         assert not s08 and not s05 and not s06 and all(os.environ.get(k)!='1' for k in ('R13_S03','R13_S04','R13_S09')),'S09_ARCHIVE_NO_OTHER_ACTIVATION'
@@ -165,7 +167,7 @@ def run():
                 'control_owner_uid':owner.st_uid,'scope':'new one-shot producer and its future files only',
                 'existing_app_identity_changed':False,'database_role_changed':False,'old_denied_file_accessed':False})
         if s09_archive:
-            result=lab.compose(s,'run','--rm','--no-deps','app','env','VINDEX_S09_ARCHIVE_MODE='+os.environ['R13_S09_ARCHIVE'],'python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=2100)
+            result=lab.compose(s,'run','--rm','--no-deps','app','env','VINDEX_S09_ARCHIVE_MODE='+os.environ['R13_S09_ARCHIVE'],*(['VINDEX_S09_ARCHIVE_CALIBRATION=1'] if calibration=='1' else []),'python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=2100)
         else:
             result=lab.compose(s,'run','--rm','--no-deps',*(['--user',str(os.getuid())+':'+str(os.getgid())] if browser_lab else []),'app',*(['env','VINDEX_S04_QUALIFICATION=1' if os.environ.get('R13_S04')=='1' else 'VINDEX_S03_QUALIFICATION=1'] if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else []),*(['env','VINDEX_S06_QUALIFICATION=1'] if s06 else []),*(['env','VINDEX_S08_QUALIFICATION=1'] if s08 else []),*(['env','VINDEX_S09_QUALIFICATION=1'] if os.environ.get('R13_S09')=='1' and s08 else []),*(['VINDEX_S05_QUALIFICATION=1'] if s05 else []),'python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=2100 if s08 and os.environ.get('R13_S09')=='1' else 1000 if s05 else 720)
         # Export only prefixed, content-free structured outcomes.
@@ -200,6 +202,7 @@ def run():
         logs=lab.compose(s,'logs','--no-color','db','rest','storage',check=False,timeout=30)
         assert logs.returncode==0,'S02_LOG_OBSERVER_FAILED'
         markers=['SINTETICKI TEST','SYNTHETIC-A.png','SYNTHETIC-B.png','LEAK_SENTINEL_PRIVATE_MODEL_OUTPUT','P 1234/2026','314159','271828']
+        if s09_archive:markers.extend(['NIGHT BATCH SOURCE','NIGHT CORRUPTED','NIGHT INVALID UTF8'])
         counts={str(i):logs.stdout.count(marker)+logs.stderr.count(marker) for i,marker in enumerate(markers)}
         print('S02_PHASE_RESULT '+json.dumps({'criterion':'S02-09_SERVICE_LOGS','observed_bytes':len(logs.stdout)+len(logs.stderr),
             'content_marker_matches':sum(counts.values()),'outcome':'PASS' if not any(counts.values()) else 'FAIL'}),flush=True)
