@@ -2,7 +2,7 @@
 // real Auth/DB/Storage/worker proof is the separate S02 service acceptance.
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { pokreniFixture, json } from './fixtures/api-fixture.mjs';
@@ -28,7 +28,7 @@ async function intake(req,url,res){
       const file=files[i],rid=ids[i],hash=createHash('sha256').update(Buffer.from(await file.arrayBuffer())).digest('hex');
       const prior=receipts.get(rid);if(prior)assert.equal(prior.hash,hash);
       const id=prior?.id||randomUUID();
-      if(!prior){receipts.set(rid,{id,hash});jobs.set(id,{id,filename:file.name});}
+      if(!prior){receipts.set(rid,{id,hash});jobs.set(id,{id,filename:file.name,hash});}
       results.push({filename:file.name,receipt_id:rid,ishod:'prihvaceno',ok:true,job_id:id,already_submitted:!!prior});
     }
     if(mode==='lost'){
@@ -39,11 +39,17 @@ async function intake(req,url,res){
     }
     json(res,202,{idempotency_mode:mode==='legacy'?'legacy_content':'receipt_v1',rezultati:results,ukupno:results.length,nastavlja:false,preostali_fajlovi:[]});return true;
   }
+  const original=/^\/api\/smart-intake\/jobs\/([0-9a-f-]+)\/original$/.exec(url.pathname);
+  if(original&&req.method==='GET'){
+    assert.ok(jobs.has(original[1]));
+    res.writeHead(200,{'Content-Type':'application/octet-stream','Cache-Control':'no-store','Content-Disposition':'attachment; filename="synthetic-original.txt"'});
+    res.end(Buffer.from('SYNTHETIC SAME ORIGINAL'));return true;
+  }
   const match=/^\/api\/smart-intake\/jobs\/([0-9a-f-]+)$/.exec(url.pathname);
   if(match&&req.method==='GET'){
     const job=jobs.get(match[1]);assert.ok(job);
     json(res,200,{job:{id:job.id,status:'awaiting_review',attempts:0,last_error:null,original_filename:job.filename,predmet_id:null,prikacivanje:'NIJE_PRIKACENO'},
-      dokument:{tip:'other',tip_pouzdanost:.5,ocr_koriscen:true,poreklo:{version:1,source_id:mode==='wrong-source'?randomUUID():job.id,original_sha256:'a'.repeat(64),unit:mode==='unpaginated'?'document':'page',pages:mode==='unpaginated'?[]:[{number:1},{number:2}]}},entiteti:[{entity_id:'entity-'+job.id,entity_type:'case_number',value:'P 1234/2026',confidence:.95,needs_review:false,corrected:false}],
+      dokument:{tip:'other',tip_pouzdanost:.5,ocr_koriscen:true,poreklo:{version:1,source_id:mode==='wrong-source'?randomUUID():job.id,original_sha256:job.hash,unit:mode==='unpaginated'?'document':'page',pages:mode==='unpaginated'?[]:[{number:1},{number:2}]}},entiteti:[{entity_id:'entity-'+job.id,entity_type:'case_number',value:'P 1234/2026',confidence:.95,needs_review:false,corrected:false},{entity_id:'corrected-'+job.id,entity_type:'amount',value:'20.000 dinara',confidence:1,needs_review:false,corrected:true,izvorna_lokacija:{status:'LAWYER_CORRECTED',pages:[]}}],
       potrebna_provera:{razlog:'classification_uncertain',polja:['document_type']},dokumenti:[]});return true;
   }
   return false;
@@ -66,7 +72,13 @@ try{
   };
   const cards=()=>page.locator('#pd-poslovi .intake');
   await upload('synthetic-original.txt');await cards().first().getByText('Čeka vaš pregled',{exact:true}).waitFor();
-  check('persisted exact source displays physical page numbers and original hash',await cards().first().locator('[data-poreklo="s08"]').innerText().then(t=>t.includes('1, 2')&&t.includes('aaaaaaaaaaaa')));
+  check('persisted exact source displays physical page numbers and original hash',await cards().first().locator('[data-poreklo="s08"]').innerText().then(t=>t.includes('1, 2')&&t.includes(createHash('sha256').update('SYNTHETIC SAME ORIGINAL').digest('hex').slice(0,12))));
+  const downloading=page.waitForEvent('download');
+  await cards().first().getByRole('button',{name:'Preuzmi original',exact:true}).click();
+  const downloaded=await downloading;
+  check('original download through actual V2 button preserves exact bytes',
+    (await readFile(await downloaded.path())).equals(Buffer.from('SYNTHETIC SAME ORIGINAL')));
+  check('manual correction never inherits a false source page',(await cards().first().innerText()).includes('ručna ispravka; lokacija nove vrednosti nije potvrđena'));
   check('one explicit upload, one saved receipt/result card',posts.length===1&&jobs.size===1&&await cards().count()===1);
   check('current case and extracted reference are visible',(await cards().first().innerText()).includes('P 1234/2026'));
   mode='wrong-source';await page.reload();await cards().first().getByText('Čeka vaš pregled',{exact:true}).waitFor();

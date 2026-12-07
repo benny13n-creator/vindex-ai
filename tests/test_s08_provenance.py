@@ -64,6 +64,9 @@ def test_literal_excerpt_location_never_guesses_normalized_value_page():
     assert entity_location(record,entities[2])['status']=='NOT_LOCATED'
     assert entity_location(record,entities[2])['pages']==[]
     assert '18.000' not in str(record)  # hashes/locations, no duplicated excerpt
+    corrected={**entities[0],'corrected_value':'20.000 dinara'}
+    assert entity_location(record,corrected)['status']=='LAWYER_CORRECTED'
+    assert entity_location(record,corrected)['pages']==[]
 
 
 @pytest.mark.asyncio

@@ -473,6 +473,8 @@
           if (lokacija && Array.isArray(lokacija.pages) && lokacija.pages.length) {
             dd.append(el("span", "intake__conf", " · izvorne strane " + lokacija.pages.join(", ")
               + (lokacija.status === "AMBIGUOUS" ? " (više podudaranja; proverite original)" : "")));
+          } else if (lokacija && lokacija.status === "LAWYER_CORRECTED") {
+            dd.append(el("span", "intake__flag", " · ručna ispravka; lokacija nove vrednosti nije potvrđena"));
           } else if (lokacija && lokacija.status === "NOT_LOCATED") {
             dd.append(el("span", "intake__flag", " · tačna lokacija nije potvrđena; proverite original"));
           }

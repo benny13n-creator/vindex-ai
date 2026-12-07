@@ -57,6 +57,9 @@ def locate_entities(record, entities, text, pages):
 
 def entity_location(record,entity):
     if not isinstance(record,dict):return None
+    corrected=entity.get('corrected_value')
+    if isinstance(corrected,str) and corrected and corrected!=entity.get('value'):
+        return {'status':'LAWYER_CORRECTED','pages':[]}
     value=entity.get('value'); sha=digest(value.encode()) if isinstance(value,str) and value else None
     matches=[x for x in record.get('entity_locations',[]) if x.get('entity_type')==entity.get('entity_type') and x.get('value_sha256')==sha]
     return matches[0] if len(matches)==1 else None
