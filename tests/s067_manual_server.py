@@ -21,6 +21,7 @@ for key,value in {'OPENAI_API_KEY':'SYNTHETIC_LOCAL_ONLY','SUPABASE_URL':'https:
 for key in ('VINDEX_BENI_OFFICE_READ_ORIGIN','VINDEX_BENI_OFFICE_REPLY_RECIPES','VINDEX_BENI_DRAFT_INSTRUCTION_OFFICE_SOURCE_IDS'):os.environ.pop(key,None)
 import uvicorn
 with patch('uvicorn.run',lambda *args,**kwargs:None):from tests import s07_source_server as s07
+os.environ['VINDEX_BENI_DRAFT_REVISIONS_MATTERS']=json.dumps([s07.PID])
 from fastapi.responses import HTMLResponse
 from fastapi import HTTPException
 from shared.draft_revisions import history

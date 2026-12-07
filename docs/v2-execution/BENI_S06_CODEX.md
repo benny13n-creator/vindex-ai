@@ -1,5 +1,15 @@
 # S06 — isti nacrt, instrukcija i proverljiva revizija
 
+## Dopuna: ograničen produkcioni pregled revizija, 7. decembar
+
+Osnivač je odobrio najpre kvalifikaciju poređenja sačuvanih revizija i S07 zaštite izvora na jednom sintetičkom predmetu, bez dodatnog troška, pa nastavak S08. `VINDEX_BENI_DRAFT_REVISIONS_ENABLED=1` sada zahteva i eksplicitan serverski `VINDEX_BENI_DRAFT_REVISIONS_MATTERS`, JSON niz od 1 do 50 kanonskih UUID predmeta. Prazan, odsutan ili neispravan spisak odbija capability i diff; spisak ne daje pravo čitanja. Vlasništvo i aktuelni pristup predmetu ostaju obavezni. Običan read/edit ne zavisi od ovog spiska. Provera se ponavlja na konačnom pročitanom nacrtu pre odgovora.
+
+Ovo nije uključivanje instrukcija, prvog Office nacrta, modela, push-a ili mailbox-a. S07 zadržava zaseban postojeći `VINDEX_BENI_SOURCE_APPROVAL_MATTERS`; za ograničenu probu oba spiska moraju referencirati isti privatno odobren sintetički predmet. Bez potvrđenog testnog izvora/nacrta i obične korisničke sesije aktivacija ostaje NOT_RUN. Nema novog SQL-a ili infrastrukturnog resursa.
+
+Povratak: najpre ugasiti samo capability poređenja (`VINDEX_BENI_DRAFT_REVISIONS_ENABLED=0`) pre povratka na build koji ne poznaje ovaj spisak. S07 zaštita ne isključuje se kao zamena za safe-stop, jer bi stari odobreni snapshot mogao ponovo postati izvršiv. Istorija, nacrti i izvorni dokumenti se ne brišu.
+
+CI prvog kandidata `8c448bc5`: oba S06 ciljna posla SUCCESS, uključujući stvarni servisni tok. S07 native/HTTP/JS provere SUCCESS, ali njegov završni browser launcher odbio je novu izvornu granu zbog zasebnog starog exact-branch guard-a (`47724792594`, job `146320429133`). Sačuvan RED; dozvoljena je samo ista nova grana i u tom launcher-u, uz očuvanu repository proveru i sve assertions. Lokalni stvarni browser tok sa tim branch kontekstom ponovo PASS; to nije zamena za obnovljen Actions rezultat novog HEAD-a.
+
 Odluka osnivača od 6. decembra dozvoljava razvoj i izolovane testove S06/S07 pre aktivacije S05. Nema novih troškova. S05 nije produkciono zatvoren, fizički iPhone prijem ostaje NOT_RUN. Osnovica ovog odvojenog worktree-a je S05 `b02c4c32c7d328aef55c7c77b5449a0ca7392f1f`, nad main `ae28c6577164eb5fbfc9ae421f7a1ece7d2511a2`. Stari S05 rezultati se ne prepisuju.
 
 ## Zatečeni ugovor i stvarna praznina
