@@ -1333,6 +1333,8 @@ def _dpi_uzorka_potpunosti(strana) -> int:
 def necitljive_strane_pdf(path: Path, pages: list[str]) -> Optional[list[int]]:
     """Strane (1-indeksirano) bez pročitanog teksta, a sa vidljivim sadržajem. None = nije moguće izmeriti (PDF se
     ne može rasterizovati); pozivalac tada NE tvrdi ni da je strana pročitana ni da nije."""
+    from shared.ocr_language import active as explicit_source_policy
+    strict_source = explicit_source_policy()
     kandidati = [i for i, t in enumerate(pages or []) if len((t or "").strip()) < PRAG_KRATKE_STRANE]
     if not kandidati:
         return []
@@ -1352,7 +1354,12 @@ def necitljive_strane_pdf(path: Path, pages: list[str]) -> Optional[list[int]]:
                     uzorak = strana.get_pixmap(dpi=dpi, colorspace=fitz.csGRAY).samples
                     _oslobodi_kes_rasterizacije()
                     tamnih = len(uzorak) - len(uzorak.translate(None, bytes(range(128))))
-                    if uzorak and tamnih / len(uzorak) >= PRAG_VIDLJIVOG_SADRZAJA:
+                    # Explicit S08 sources must not confuse faint unrecognized content
+                    # with a verified blank page. Uniform white/gray stays blank;
+                    # nonuniform raster without readable text requires review.
+                    # Legacy mode retains its measured dark-pixel threshold.
+                    if uzorak and (tamnih / len(uzorak) >= PRAG_VIDLJIVOG_SADRZAJA
+                                   or (strict_source and min(uzorak) != max(uzorak))):
                         necitljive.append(i + 1)
                 return necitljive
             finally:

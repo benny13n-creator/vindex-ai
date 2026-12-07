@@ -60,19 +60,8 @@ def test_physical_source_oracle_rejects_wrong_return(tmp_path,damage):
 
 def test_regular_authenticated_original_http_is_exact_same_pdf(solo,tmp_path,monkeypatch):
     client,db=solo
-    # Reuse the existing S07 receipt-v1 Storage fake contract; legacy _Kofa lacks info().
-    from tests.ns005_harness import _Kofa
-    original=_Kofa.upload;metadata={}
-    def upload(self,path,file,file_options=None):
-        result=original(self,path,file,file_options)
-        metadata[(self._ime,path)]=dict((file_options or {}).get('metadata') or {})
-        return result
-    def info(self,path):
-        if (self._ime,path) not in self._s:
-            exc=RuntimeError('synthetic not found');exc.status=404;raise exc
-        return {'metadata':metadata.get((self._ime,path),{})}
-    monkeypatch.setattr(_Kofa,'upload',upload)
-    monkeypatch.setattr(_Kofa,'info',info,raising=False)
+    from tests.beni_night.support import receipt_storage
+    receipt_storage(monkeypatch)
     row,job,raw,text,pages,record,entities=parsed(tmp_path)
     receipt=str(uuid4())
     response=client.post('/api/smart-intake/documents',headers=A,

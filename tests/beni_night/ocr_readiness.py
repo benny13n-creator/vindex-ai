@@ -1,5 +1,6 @@
 """Bounded real local engine readiness. BLOCKED is exit 2, never SKIP or PASS."""
 import json
+import os
 from pathlib import Path
 import shutil
 import sys
@@ -8,13 +9,19 @@ from tests.beni_night import offline
 
 def main():
     import pytesseract
-    candidates=[Path('C:/Program Files/Tesseract-OCR/tesseract.exe'),
+    candidates=[Path(__file__).resolve().parents[3]/'runtime/ocr/Library/bin/tesseract.exe',
+                Path('C:/Program Files/Tesseract-OCR/tesseract.exe'),
                 Path('C:/Users/Benny/AppData/Local/Programs/Tesseract-OCR/tesseract.exe'),
                 Path(sys.prefix)/'Library/bin/tesseract.exe']
     found=shutil.which('tesseract')
     if not found:
         found=next((str(p) for p in candidates if p.is_file()),None)
-    if found:pytesseract.pytesseract.tesseract_cmd=found
+    if found:
+        pytesseract.pytesseract.tesseract_cmd=found
+        binary=Path(found)
+        os.environ['PATH']=str(binary.parent)+os.pathsep+os.environ.get('PATH','')
+        data=binary.parents[2]/'share/tessdata'
+        if (data/'eng.traineddata').is_file():os.environ['TESSDATA_PREFIX']=str(data)
     result={'id':'S08-03','outcome':'BLOCKED','real_ocr':'NOT_RUN',
             'engine_probe_attempts':0,'engine_probe_succeeded':False,
             'configured_engine_found':bool(found),
