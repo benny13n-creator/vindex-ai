@@ -12,4 +12,11 @@ assert not path.is_symlink() and path.stat().st_size<1000000
 data=json.loads(path.read_text())
 assert isinstance(data,dict)
 os.environ['VINDEX_BENI_OFFICE_SYNTHETIC_SOURCES']=json.dumps(data)
+clock=None
+if os.environ.get('S09_LAB_RATE_CLOCK'):
+    from tests.s09_rate_clock import install
+    clock=install(os.environ['S09_LAB_RATE_CLOCK'])
 from api import app
+if clock is not None:
+    import api
+    api._time=clock
