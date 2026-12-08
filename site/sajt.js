@@ -177,3 +177,61 @@
   section.classList.add("atlas-ready");
   activate(0,false);
 })();
+
+/* Početna — tri kadra, istim redom i bez JavaScripta. */
+(function () {
+  "use strict";
+  const story = document.querySelector("[data-hero-story]");
+  if (!story) return;
+  const controls = story.querySelector("[data-hero-controls]");
+  const toggle = story.querySelector("[data-hero-pause]");
+  const frames = Array.from(story.querySelectorAll("[data-hero-frame]"));
+  const buttons = Array.from(controls.querySelectorAll("button"));
+  if (frames.length < 2 || frames.length !== buttons.length) return;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let index = 0;
+  let playing = !reduce.matches;
+  let held = false;
+  let timer;
+  function select(next) {
+    index = (next + frames.length) % frames.length;
+    frames.forEach((frame, i) => {
+      frame.classList.toggle("is-active", i === index);
+      frame.setAttribute("aria-hidden", String(i !== index));
+      buttons[i].setAttribute("aria-pressed", String(i === index));
+    });
+  }
+  function schedule() {
+    window.clearTimeout(timer);
+    if (!playing || held || reduce.matches || document.hidden) return;
+    timer = window.setTimeout(() => { select(index + 1); schedule(); }, 10000);
+  }
+  function setPlaying(value) {
+    playing = value;
+    toggle.textContent = value ? "Pauziraj slajdove" : "Pokreni slajdove";
+    schedule();
+  }
+  buttons.forEach((button, i) => button.addEventListener("click", () => {
+    select(i);
+    setPlaying(false);
+  }));
+  toggle.addEventListener("click", () => setPlaying(!playing));
+  story.addEventListener("focusin", (event) => {
+    if (event.target !== toggle) setPlaying(false);
+  });
+  story.addEventListener("pointerenter", (event) => {
+    if (event.pointerType === "mouse") { held = true; schedule(); }
+  });
+  story.addEventListener("pointerleave", () => { held = false; schedule(); });
+  document.addEventListener("visibilitychange", schedule);
+  function motionChanged() {
+    toggle.hidden = reduce.matches;
+    if (reduce.matches) setPlaying(false);
+  }
+  if (reduce.addEventListener) reduce.addEventListener("change", motionChanged);
+  select(0);
+  story.classList.add("is-enhanced");
+  controls.hidden = false;
+  motionChanged();
+  schedule();
+})();

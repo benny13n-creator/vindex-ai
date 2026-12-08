@@ -692,8 +692,8 @@ def test_naslovi_i_opisi_su_jedinstveni_a_canonical_tacan(klijent):
 
 def test_pocetna_copy_ne_sadrzi_neodobrene_promotivne_tvrdnje(klijent):
     pocetna = _cist_tekst(klijent, "/")
-    assert re.search(r"<h1[^>]*>Dok ste na ročištu, <em>posao ne stoji.</em></h1>", _tekst(klijent, "/"))
-    assert pocetna.count("posao ne stoji.") == 1
+    assert re.search(r"<h1[^>]*>Sa ročišta <em>pravo na odluku.</em></h1>", _tekst(klijent, "/"))
+    assert pocetna.count("Sa ročišta") == 1
     zabranjeno = re.compile(r"\b(beta|rani pristup|early access|waitlist|uskoro dostupno|coming soon)\b", re.I)
     assert not zabranjeno.search(pocetna), "homepage ne treba da promoviše rani pristup"
 
@@ -734,7 +734,10 @@ def test_stare_adrese_koje_sada_imaju_stranicu_ne_preusmeravaju(klijent):
 
 def test_urednicki_copy_i_pocetna_demo_prikazi(klijent):
     pocetna = _tekst(klijent, "/")
-    assert "Beni prati dolazne mejlove i promene u predmetima." in _cist_tekst(klijent, "/")
+    tekst_uvoda = _cist_tekst(klijent, "/")
+    assert "Dok ste na ročištu, stigne aneks koji menja jučerašnji nacrt." in tekst_uvoda
+    assert "Benijev automatski tok od mejla do nacrta biće dostupan po aktivaciji." in tekst_uvoda
+    assert pocetna.count("data-hero-frame") == 3
     assert '<title>Vindex — operativna platforma za advokatske kancelarije</title>' in pocetna
     assert 'content="Vindex povezuje dokumente, izvore, obaveze i nacrte u jednom predmetu. Upoznajte Benijev tok od mejla do pregleda advokata."' in pocetna
     assert len(re.findall(r'<figure class="snimak', pocetna)) == 2

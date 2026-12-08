@@ -89,7 +89,7 @@ def zaglavlje(ruta: str) -> str:
     meni = "".join(li(r, m) for r, m in stavke)
     return f"""<header class="zaglavlje">
   <div class="okvir zaglavlje__unutrasnji">
-    <a class="logo" href="/" aria-label="Vindex — početna"><img src="/v2/site/brand/vindex-logo-final-tamna.png" alt="" width="398" height="287"></a>
+    <a class="logo" href="/" aria-label="Vindex — početna"{' aria-current="page"' if ruta == "/" else ""}><img class="logo__znak" src="/v2/site/brand/vindex-logo-final-tamna.png" alt="" width="398" height="287"></a>
     <nav aria-label="Glavna navigacija"><ul class="meni">{meni}</ul></nav>
     <div class="zaglavlje__akcije">
       <a class="dugme dugme--sporedno dugme--malo" href="/app">Prijava</a>
