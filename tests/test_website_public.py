@@ -736,7 +736,7 @@ def test_urednicki_copy_i_pocetna_demo_prikazi(klijent):
     tekst_uvoda = _cist_tekst(klijent, "/")
     assert "Vindex je radni prostor za advokatske kancelarije." in tekst_uvoda
     assert "Predmet treba da pamti svoj tok." in tekst_uvoda
-    assert "Beni počinje posao." not in tekst_uvoda
+    assert "Beni radi posao." not in tekst_uvoda
     assert "Benijev automatski tok" not in tekst_uvoda
     assert 'id="beni-demo"' not in pocetna
     assert pocetna.count("data-hero-frame") == 3
@@ -759,7 +759,7 @@ def test_urednicki_copy_i_pocetna_demo_prikazi(klijent):
                    "Rokovi, ročišta i zadaci", "Pristup i obrada podataka"):
         assert naslov in funkcije, naslov
     ocekivano = {
-        "/beni": ("Beni počinje posao. Vi donosite odluku.", "Beni je AI saradnik u Vindexu čiji je posao da bude korak ispred advokata."),
+        "/beni": ("Beni radi posao. Vi donosite odluku.", "Beni je AI saradnik u Vindexu čiji je posao da bude korak ispred advokata."),
         "/kako-radi": ("Od prijema spisa do odluke advokata.", "Dokumenti ulaze u predmet, izvori ostaju uz navode, a rokovi i nacrti stižu na pregled."),
         "/funkcionalnosti": ("Ceo predmet. Jedan radni prostor.", "Opisi su grupisani po poslu: predmeti i klijenti, dokumenti, analiza, pravna pitanja, nacrti, rokovi i naplata."),
         "/za-advokate": ("Od tužbe do odgovora, sa izvorima pred vama.", "U predmetu naknade štete dva dokumenta navode različite datume povrede."),
