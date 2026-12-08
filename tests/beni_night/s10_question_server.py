@@ -18,6 +18,7 @@ import uvicorn
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--port',type=int,required=True);parser.add_argument('--runtime',required=True)
+    parser.add_argument('--client',action='store_true',help='C missing attachment instead of the preserved E fixture')
     args=parser.parse_args();assert 1024<=args.port<=65535
     folder=Path(args.runtime).resolve();folder.mkdir(parents=True,exist_ok=True)
     mp=pytest.MonkeyPatch();client,db=postavi_solo(mp)
@@ -26,21 +27,41 @@ def main():
     from shared import beni
     create_schema(folder/'beni.sqlite');repo=SQLiteRepository(folder/'beni.sqlite')
     mp.setenv('VINDEX_BENI_ENABLED','1');mp.setattr(beni,'repository',lambda supa:repo)
-    conn,pid,engine=connect(test_lab)
-    _,config=store.connection(conn);config['id']+='-selection';config['bindings']['o1']['select_source']=True
-    store.register(config);conn=config['id'];event=signal();provider.messages[event['message_id']]=mime()
-    engine.notify(conn,event,provider.proof(conn,event))
-    assert engine.step(conn,'o1')=='NEEDS_REVIEW'
-    review_and_resume(test_lab,conn,engine);assert engine.step(conn,'o1')=='NEEDS_REVIEW'
+    client_state=None
+    if args.client:
+        from tests.beni_night.s10_fixture import setup,SOURCE
+        from uuid import uuid4
+        client_state=setup(test_lab,mp,folder/'frozen',missing=True,select_source=True)
+        conn,pid,engine=client_state['conn'],client_state['matter'],client_state['engine']
+        assert engine.step(conn,'o1')=='NEEDS_REVIEW'
+        # A later synthetic source is supplied by the ordinary authenticated
+        # upload/worker/review/finalize routes. The lawyer still selects it in V2.
+        _,config=store.connection(conn)
+        uploaded=engine.bridge.upload(config,[('later-source.txt',SOURCE.encode(),'text/plain')],[str(uuid4())])
+        assert uploaded.status_code==202,uploaded.text
+        pump();job=uploaded.json()['rezultati'][0]['job_id']
+        if k.get('/api/smart-intake/jobs/'+job,headers=A).json()['job']['status']=='awaiting_review':
+            assert k.post('/api/smart-intake/jobs/'+job+'/review/resolve',headers=A).status_code==200
+        saved=k.post('/api/smart-intake/jobs/'+job+'/finalize',headers={**A,'Idempotency-Key':str(uuid4())},json={'predmet_id':pid,'use_preparation_rules':False})
+        assert saved.status_code==200,saved.text
+        selected=next(d['id'] for d in db.tabele['predmet_dokumenti'] if d.get('source_intake_job_id')==job)
+    else:
+        conn,pid,engine=connect(test_lab)
+        _,config=store.connection(conn);config['id']+='-selection';config['bindings']['o1']['select_source']=True
+        store.register(config);conn=config['id'];event=signal();provider.messages[event['message_id']]=mime()
+        engine.notify(conn,event,provider.proof(conn,event))
+        assert engine.step(conn,'o1')=='NEEDS_REVIEW'
+        review_and_resume(test_lab,conn,engine);assert engine.step(conn,'o1')=='NEEDS_REVIEW'
+        from tests.test_sprint05_expert_vertical import REPORT
+        selected=next(d['id'] for d in db.tabele['predmet_dokumenti'] if d['predmet_id']==pid and REPORT in d['tekst_sadrzaj'])
     sid=json.loads(store.get(conn,'o1')['data'])['preparation_id']
-    from tests.test_sprint05_expert_vertical import REPORT
-    selected=next(d['id'] for d in db.tabele['predmet_dokumenti'] if d['predmet_id']==pid and REPORT in d['tekst_sadrzaj'])
     import api
     @api.app.get('/__question/state',include_in_schema=False)
     def observed():
         prep=engine.read_preparation(conn,'o1')
         return {'matter':pid,'preparation_id':sid,'preparation':prep,'selected_source':selected,
-            'draft_calls':len(calls),'staging_count':len(db.tabele['staging_memory']),
+            'draft_calls':len(client_state['transport']) if client_state else len(calls),'staging_count':len(db.tabele['staging_memory']),
+            'question_field':'prilog_klijenta_id' if args.client else 'nalaz_id',
             'beni':k.get('/api/beni',headers=A).json(),'smtp_attempts':db.s07_effects['smtp_attempts'],
             'network':offline.snapshot(),'scope':'actual local API/V2, synthetic Auth/DB/model, SQLite projection'}
     @api.app.get('/__question',response_class=HTMLResponse,include_in_schema=False)

@@ -1072,7 +1072,8 @@ async def _n06_pregledane_korekcije(supa, uid: str, predmet_id: str, dokumenti: 
 
 
 async def _kontekst_predmeta(supa, uid: str, predmet_id: Optional[str], zahtev: str = "", procesno: bool = False,
-                             n06_snimak: bool = False, pomocni_kontekst: bool = True) -> tuple:
+                             n06_snimak: bool = False, pomocni_kontekst: bool = True,
+                             obavezni_dokument_id: Optional[str] = None) -> tuple:
     """Kontekst predmeta za savetnika: `(tekst, predmet_verifikovan, izvori_predmeta)`. JEDAN izvor za /run,
     /run-parallel i /pipeline (VCR002 T05): vlasništvo (`predmeti.user_id`), dokumenti u granici poverenja (T3),
     Genome sažetak. Nedostupan ili tuđ predmet daje `("", False, None)` — pozivalac to izričito vraća, nikad tiho kao
@@ -1146,7 +1147,13 @@ async def _kontekst_predmeta(supa, uid: str, predmet_id: Optional[str], zahtev: 
                 # ne bira dokumente; granice priznaje prompt_guard samo ako ih je kod registrovao u ovom zahtevu.
                 from security.prompt_guard import razdvoji_po_poreklu as _t2
                 trazeni_rb, nepostojeci = _trazeni_iz_zahteva(_t2(zahtev or "")[0], meta)
+                # A lawyer's explicit UUID selection is a stable source reference,
+                # not a filename/model instruction. Keep the existing owner-filtered
+                # reader, budgets, wrapping and source snapshot.
+                obavezni = [d for d in meta if str(d.get('id')) == obavezni_dokument_id]
+                trazeni_rb.update(d.get('redni_broj') for d in obavezni if isinstance(d.get('redni_broj'),int))
                 trazeni = sorted((d for d in meta if d.get("redni_broj") in trazeni_rb), key=lambda d: d["redni_broj"])
+                trazeni = obavezni + [d for d in trazeni if d not in obavezni]
                 ostali = [d for d in meta if d.get("redni_broj") not in trazeni_rb]
                 kandidati = (trazeni + ostali)[:_MAKS_DOK_U_KONTEKSTU]
                 tekstovi: dict = {}
@@ -1460,6 +1467,9 @@ class AgentReq(BaseModel):
     radnja_nalaza: str = "pregled"
     oslonci_nalaza: list[ExpertAnchor] = Field(default_factory=list)
     poruka_klijenta: Optional[str] = Field(default=None, max_length=10000)
+    # Explicit prerequisite only. Ordinary C messages need not have attachments.
+    prilog_klijenta_potreban: bool = False
+    prilog_klijenta_id: Optional[UUID] = None
     # Optional explicit N09 personal profile; never selected implicitly.
     profil_stila_odgovora_id: Optional[UUID] = None
     office_profile_id: Optional[UUID] = None
@@ -1485,6 +1495,8 @@ async def run_agent(req: AgentReq, request: Request, user=Depends(PermissionServ
     """Pokreće izabrani agent ili automatski bira najprikladniji."""
     supa = _get_supa()
     uid  = user["user_id"]
+    if (req.prilog_klijenta_potreban or req.prilog_klijenta_id) and req.namena != 'odgovor_klijentu':
+        raise HTTPException(422,'Prilog poruke klijenta zahteva namenu odgovora klijentu.')
     if (req.sacuvaj_pripremu or req.nastavak_id or req.prijem_jobovi) and background_tasks is None:
         raise HTTPException(503,'Priprema zahteva postojeći pozadinski HTTP izvršni kontekst; posao nije pokrenut.')
     if req.sacuvaj_pripremu or req.nastavak_id:
@@ -1518,6 +1530,8 @@ async def run_agent(req: AgentReq, request: Request, user=Depends(PermissionServ
             raise HTTPException(status_code=422, detail="Odgovor klijentu zahteva izabranog savetnika za pisanje i konkretan predmet.")
         if not isinstance(req.poruka_klijenta, str) or not req.poruka_klijenta.strip():
             raise HTTPException(status_code=422, detail="Unesite poruku klijenta koju advokat traži da pripremi.")
+        if req.prilog_klijenta_potreban and not req.prilog_klijenta_id:
+            raise HTTPException(422,'Izaberite potreban prilog pre pripreme nacrta.')
 
     if req.office_profile_id and not n06_odgovor:raise HTTPException(422,"OFFICE profil zahteva podržanu eksplicitnu namenu.")
     from shared import office_style_profile as office_style
@@ -1548,17 +1562,22 @@ async def run_agent(req: AgentReq, request: Request, user=Depends(PermissionServ
     agent_cfg = _AGENTS[agent_id]
 
     # ── Dohvati kontekst predmeta (VCR002 T05: zajednički sa /run-parallel) ──
+    _client_source = ({'obavezni_dokument_id':str(req.prilog_klijenta_id)} if req.prilog_klijenta_id else {})
     predmet_ctx, predmet_verifikovan, izvori_predmeta = await _kontekst_predmeta(
         supa, uid, req.predmet_id,
         # N06 client text is untrusted input data; only the lawyer's explicit
         # task may select an existing DOK reference from the matter.
         zahtev=((req.task or "") + " " + (req.kontekst or "")),
         procesno=(agent_id in ("drafting", "litigation") and bool(req.predmet_id) and not n06_odgovor),
-        n06_snimak=n06_odgovor, pomocni_kontekst=not n06_odgovor)
+        n06_snimak=n06_odgovor, pomocni_kontekst=not n06_odgovor, **_client_source)
     if req.predmet_id and not predmet_verifikovan:
         raise HTTPException(status_code=404, detail="Predmet nije pronađen.")
     if n06_odgovor:
         _n06_snapshot = (izvori_predmeta or {}).get("_n06_source_snapshot")
+        if req.prilog_klijenta_id:
+            selected = [d for d in (_n06_snapshot if isinstance(_n06_snapshot,dict) else {}).get('dokumenti',[]) if d.get('dokument_id') == str(req.prilog_klijenta_id)]
+            if len(selected)!=1 or selected[0].get('status')!='DOSTAVLJEN' or selected[0].get('potpun') is not True:
+                raise HTTPException(409,'Potreban prilog nije potpuno dostupan. Nacrt nije pokrenut; proverite izvor.')
         if not isinstance(_n06_snapshot, dict) or _n06_snapshot.get("korekcije_pouzdano_proverene") is not True:
             raise HTTPException(status_code=503, detail=(
                 "Nacrt nije pokrenut: poreklo ispravki izdvojenih podataka nije moglo pouzdano da se proveri. "
@@ -1789,7 +1808,7 @@ async def run_agent(req: AgentReq, request: Request, user=Depends(PermissionServ
             _, _n06_matter_still_owned, _n06_current_sources = await _kontekst_predmeta(
                 supa, uid, req.predmet_id,
                 zahtev=((req.task or "") + " " + (req.kontekst or "")),
-                procesno=False, n06_snimak=True, pomocni_kontekst=False)
+                procesno=False, n06_snimak=True, pomocni_kontekst=False, **_client_source)
             _n06_current_snapshot = (_n06_current_sources or {}).get("_n06_source_snapshot")
             _n06_initial_snapshot = (izvori_predmeta or {}).get("_n06_source_snapshot")
             _n06_current_canonical = json.dumps(

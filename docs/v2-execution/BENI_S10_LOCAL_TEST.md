@@ -28,7 +28,24 @@ Otvorite http://127.0.0.1:61750/__night . Kliknite **Udi u sinteticku sesiju**, 
 5. Proverite uzak viewport, ako zelite. To nije fizicki iPhone niti dokaz prijema obavestenja.
 6. Vratite nalaz: da li ste samostalno otvorili pravi izvor/nacrt, koje nedostatke ste uocili pre ispravke, sta ste promenili, da li su napomena i ranija verzija ostale i da li je bilo odstupanja. Vreme testera unosi tester; automatski izvestaj ga ne izmislja.
 
-Ako nesto odstupi, stanite i sacuvajte lokalni snimak pre ponovnog starta. Ne pokusavajte stvarni OAuth, slanje ili naplatu. U ovom lokalnom adapteru nejasan scope i nedostajuci prilog zaustavljaju rad, ali Beni lista cekanja i potpun autorizovan nastavak tih slucajeva jos nisu kvalifikovani. Ne predstavljaju se kao zavrsena funkcija.
+Ako nesto odstupi, stanite i sacuvajte lokalni snimak pre ponovnog starta. Ne pokusavajte stvarni OAuth, slanje ili naplatu. Nejasan scope ne daje dozvolu za obradu. Za izricito potreban nedostajuci prilog postoji odvojena proba u nastavku; to nije automatsko pogadjanje svrhe ili potrebnih priloga iz teksta mejla.
+
+## Dopuna poznate poruke klijenta potrebnim prilogom
+
+Iz istog korena i sa istim lokalnim cache/TEMP podesavanjima:
+
+```powershell
+python -X utf8 -m tests.beni_night.s10_question_server --client --port 61754 --runtime ../runtime/s10-client-user
+```
+
+Spreman start ispisuje `S10_QUESTION_READY 61754`. Otvorite http://127.0.0.1:61754/__question, kliknite **Sinteticka sesija**, zatim **Otvori sacuvano pitanje**. Pocetno stanje je pitanje, bez nacrta i bez modelskog poziva. Poznata poruka i potvrdeni zadatak ostaju sacuvani. Naknadni sinteticni dokument je pripremljen normalnim upload/worker/review/finalize putem; nije unapred upisan nacrt.
+
+1. Proverite da pitanje trazi potreban dokument, a ne ponovno kucanje poruke. Osvezite stranicu: ista priprema mora ostati.
+2. Otvorite izvor u istom predmetu. U pitanju izaberite taj dokument i kliknite **Sacuvaj dopunu i nastavi** samo jednom.
+3. Posle obrade kliknite **Proveri sacuvano stanje** ili osvezite stranicu. Otvara se povezani interni nacrt na pregled; ne novi predmet ili pravno odobrenje.
+4. Ponovo osvezite i proverite isti rezultat. Nista se ne salje. Za proveru spornih podataka koristite samostalni prolaz iznad, bez kljuca odgovora u ovom vodicu.
+
+Ovde su Auth/DB/model i mailbox eksplicitni lokalni dvojnici, a projekcija je SQLite. Nije dokaz stvarnog Gmail-a, produkcione trajnosti C/E/K callback-a, strucnog kvaliteta ili ljudske slepe probe. Podrazumevani C tok bez izricitog zahteva za prilog ostaje kompatibilan. Postojeci E/K izbor izvora ostaje odvojen.
 
 ## Zaustavljanje i cist pocetak
 
