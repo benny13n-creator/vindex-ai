@@ -61,12 +61,13 @@ def test_prvi_ekran_kaze_sta_je_vindex_i_sledeci_korak(k):
     """PR #85: opis realnog rada sa predmetima, bez promotivnog beta CTA."""
     t = k.get("/").text
     hero = re.search(r'<section class="atlas-dark atlas-hero".*?</section>', t, flags=re.S).group(0)
-    assert '<h1 id="naslov">Sa ročišta <em>pravo na odluku.</em></h1>' in hero
-    for posao in ("mejl", "predmet", "priloge", "izvor", "nacrt"):
+    assert '<h1 id="naslov">Vodite ceo predmet. <em>Zadržite kontrolu.</em></h1>' in hero
+    for posao in ("radni prostor", "predmet", "dokaze", "rokove", "nacrte"):
         assert posao in hero
-    assert 'class="atlas-primary" href="#beni-demo"' in hero
+    assert 'class="atlas-primary" href="#tok-rada"' in hero
     assert 'class="atlas-secondary" href="/za-advokate#primer"' in hero
-    assert 'Benijev automatski tok od mejla do nacrta biće dostupan po aktivaciji.' in hero
+    assert 'Benijev automatski tok' not in hero
+    assert 'href="/beni"' in t
     assert 'href="/app?instaliraj=1"' in t
     assert 'href="/beta"' not in hero
     assert 'class="atlas-dashboard"' in hero and 'Primer predmeta' in hero

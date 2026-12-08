@@ -139,13 +139,18 @@ def test_granice_iz_nezavisnog_pregleda_ostaju_vidljive(k):
 
 
 def test_pocetna_predstavlja_odobreni_tok_i_vodi_u_katalog(k):
-    """PR #85: naslov i sedam informativnih odeljaka; tri prikaza i bez beta promocije."""
+    """Početna uvodi Vindex, a namenski opis Benija pripada samo stranici /beni."""
     t = k.get("/").text
     main = re.search(r"<main\b[^>]*>(.*?)</main>", t, re.S).group(1)
     sekcije = re.findall(r'<section\b[^>]*aria-labelledby="([^"]+)"', main)
     assert sekcije == [
-        "naslov", "beni-poziv", "tok-naslov", "prostor-naslov", "odgovornost-naslov", "zavrsetak-naslov",
+        "naslov", "zamisao-naslov", "tok-naslov", "prostor-naslov", "odgovornost-naslov", "zavrsetak-naslov",
     ]
+    assert 'id="beni-demo"' not in main
+    assert "Beni je AI saradnik u Vindexu" not in main
+    beni = k.get("/beni")
+    assert beni.status_code == 200
+    assert "Beni je AI saradnik u Vindexu" in _povrsine(beni.text)
     assert len(re.findall(r'<figure class="snimak', t)) == 2
     assert 'class="stavka' not in t
     assert 'href="/funkcionalnosti">Pogledajte sve funkcionalnosti' in t
