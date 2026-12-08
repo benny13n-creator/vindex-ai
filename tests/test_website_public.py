@@ -485,7 +485,7 @@ def test_pozivi_na_akciju_ne_dodaju_novi_kontakt_ili_beta_cta(klijent, ruta):
     assert ulazi <= dozvoljeni, f"{ruta}: pozivi na akciju vode na {ulazi}"
     if ruta == "/":
         assert {"/za-advokate#primer", "/funkcionalnosti"} <= ulazi and "/beta" not in ulazi, "homepage CTA contract"
-        assert 'class="atlas-primary" href="#beni-demo"' in telo
+        assert 'class="atlas-primary" href="#tok-rada"' in telo
     vidljivo = _vidljivi_tekst(klijent, ruta).lower()
     for izraz in ("besplatno", "odmah dobijate nalog", "automatski nalog"):
         assert izraz not in vidljivo, f"početna obećava nalog: {izraz!r}"
@@ -615,8 +615,7 @@ def test_planovi_razvoja_nisu_javni(klijent):
         assert not re.search(r"uskoro|roadmap|\bsprint\b|za dve nedelje|S0[1-9]", t, re.I), ruta
         if ruta not in ("/", "/beni"):
             assert not re.search(r"\bu razvoju\b|planirano", t, re.I), ruta
-    for ruta in ("/", "/beni"):
-        assert "Benijev automatski tok od mejla do nacrta biće dostupan po aktivaciji." in _cist_tekst(klijent, ruta)
+    assert "Benijev automatski tok od mejla do nacrta biće dostupan po aktivaciji." in _cist_tekst(klijent, "/beni")
     assert 'href="/beni"' in _tekst(klijent, "/")
     # Registar se ne servira kao javni fajl.
     for put in ("/site/funkcije.json", "/v2/site/funkcije.json", "/funkcije.json"):
@@ -692,8 +691,8 @@ def test_naslovi_i_opisi_su_jedinstveni_a_canonical_tacan(klijent):
 
 def test_pocetna_copy_ne_sadrzi_neodobrene_promotivne_tvrdnje(klijent):
     pocetna = _cist_tekst(klijent, "/")
-    assert re.search(r"<h1[^>]*>Sa ročišta <em>pravo na odluku.</em></h1>", _tekst(klijent, "/"))
-    assert pocetna.count("Sa ročišta") == 1
+    assert re.search(r"<h1[^>]*>Vodite ceo predmet. <em>Zadržite kontrolu.</em></h1>", _tekst(klijent, "/"))
+    assert pocetna.count("Vodite ceo predmet.") == 1
     zabranjeno = re.compile(r"\b(beta|rani pristup|early access|waitlist|uskoro dostupno|coming soon)\b", re.I)
     assert not zabranjeno.search(pocetna), "homepage ne treba da promoviše rani pristup"
 
@@ -735,18 +734,21 @@ def test_stare_adrese_koje_sada_imaju_stranicu_ne_preusmeravaju(klijent):
 def test_urednicki_copy_i_pocetna_demo_prikazi(klijent):
     pocetna = _tekst(klijent, "/")
     tekst_uvoda = _cist_tekst(klijent, "/")
-    assert "Dok ste na ročištu, stigne aneks koji menja jučerašnji nacrt." in tekst_uvoda
-    assert "Benijev automatski tok od mejla do nacrta biće dostupan po aktivaciji." in tekst_uvoda
+    assert "Vindex je radni prostor za advokatske kancelarije." in tekst_uvoda
+    assert "Predmet treba da pamti svoj tok." in tekst_uvoda
+    assert "Beni počinje posao." not in tekst_uvoda
+    assert "Benijev automatski tok" not in tekst_uvoda
+    assert 'id="beni-demo"' not in pocetna
     assert pocetna.count("data-hero-frame") == 3
     assert '<title>Vindex — operativna platforma za advokatske kancelarije</title>' in pocetna
-    assert 'content="Vindex povezuje dokumente, izvore, obaveze i nacrte u jednom predmetu. Upoznajte Benijev tok od mejla do pregleda advokata."' in pocetna
+    assert 'content="Vindex je radni prostor za advokatske kancelarije. Povezuje spise, dokaze, rokove i nacrte kako biste u svakom predmetu znali na čemu ste i šta sledi."' in pocetna
     assert len(re.findall(r'<figure class="snimak', pocetna)) == 2
     assert pocetna.count("Ekran aplikacije · primer predmeta.") == 2
     assert 'href="/funkcionalnosti#dokumenti"' in pocetna
     assert 'href="/funkcionalnosti#dokazi"' in pocetna
     assert 'href="/funkcionalnosti#rokovi"' in pocetna
     assert 'href="/za-advokate#primer"' in pocetna
-    assert "Prikaz toka rada na primeru predmeta." in pocetna
+    assert "JEDAN PREDMET. TRI POGLEDA." in pocetna
     assert "Izvoz nije slanje sudu ili klijentu." in pocetna
     for korak in ("prijem", "izvori", "obaveze", "nacrt"):
         assert f'aria-controls="tok-{korak}"' in pocetna
@@ -757,7 +759,7 @@ def test_urednicki_copy_i_pocetna_demo_prikazi(klijent):
                    "Rokovi, ročišta i zadaci", "Pristup i obrada podataka"):
         assert naslov in funkcije, naslov
     ocekivano = {
-        "/beni": ("Beni počinje posao. Vi donosite odluku.", "Beni ne čeka da mu zadate posao."),
+        "/beni": ("Beni počinje posao. Vi donosite odluku.", "Beni je AI saradnik u Vindexu čiji je posao da bude korak ispred advokata."),
         "/kako-radi": ("Od prijema spisa do odluke advokata.", "Dokumenti ulaze u predmet, izvori ostaju uz navode, a rokovi i nacrti stižu na pregled."),
         "/funkcionalnosti": ("Ceo predmet. Jedan radni prostor.", "Opisi su grupisani po poslu: predmeti i klijenti, dokumenti, analiza, pravna pitanja, nacrti, rokovi i naplata."),
         "/za-advokate": ("Od tužbe do odgovora, sa izvorima pred vama.", "U predmetu naknade štete dva dokumenta navode različite datume povrede."),

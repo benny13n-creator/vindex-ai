@@ -28,7 +28,7 @@ DOMEN = "https://vindex.rs"
 STRANICE = [
     # (izvor, izlaz, ruta, naslov, opis, stavka menija)
     ("index", "index.html", "/", "Vindex — operativna platforma za advokatske kancelarije",
-     "Vindex povezuje dokumente, izvore, obaveze i nacrte u jednom predmetu. Upoznajte Benijev tok od mejla do pregleda advokata.", None),
+     "Vindex je radni prostor za advokatske kancelarije. Povezuje spise, dokaze, rokove i nacrte kako biste u svakom predmetu znali na čemu ste i šta sledi.", None),
     ("beni", "beni.html", "/beni", "Beni — operativni član kancelarije | Vindex",
      "Od odobrenog mejla i novih izvora do nacrta, korekcije i odluke advokata. Automatski tok se uključuje po aktivaciji.", "Beni"),
     ("kako-radi", "kako-radi.html", "/kako-radi", "Kako radi — Vindex",
