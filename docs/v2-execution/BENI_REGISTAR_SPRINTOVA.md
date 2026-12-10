@@ -22,7 +22,7 @@ Koordinator ažurira ovaj registar posle proverenog zadatka ili promene izdanja.
 | 08 | Dokumenti i arhiva | IN_PROGRESS | Odobren nastavak 7. decembra, main 5810bf94; izvršni ugovor u BENI_S08_CODEX.md, sintetički/izolovano, bez aktivacije i novih troškova. |
 | 09 | Mešovit paket od 500 fajlova | ČEKA | Svih 500 ishoda, oporavak i hitan konkurentni posao |
 | 10 | Bojanov samostalni pilot | ČEKA | Prihvatanje na njegovom nalogu i izmerena ušteda |
-| 11 | Praćenje kancelarije | OTVORENO — lokalni delimični dokazi | S11 izdvajanje od 10. decembra ispod: javne objave proverene lokalno; propuštena dopuna, odsustvo i zamena imaju zasebne istorijske dokaze i otvorenu integraciju. |
+| 11 | Praćenje kancelarije | S11_PASS_LOCAL / NOT_DEPLOYED | Tri kanonske lokalne kapije izvršene redom na sintetičkim podacima: dopuna/restart, evidentirano odsustvo + ovlašćena zamena, evidentiran rad van aplikacije. Stvarni Auth/PG/RLS, službeni izvor, UI/politika odsustva, fizička dostava, udaljeni CI i aktivacija nisu ovim prihvaćeni. |
 | 12 | Stručna priprema | ČEKA | Nezavisno proverene činjenice, iznosi i citati |
 | 13 | Naplata, izveštaji i ručni koraci | ČEKA | Popis pokrivenih poslova i razlog za svaki izuzetak |
 | 14 | Druga kancelarija | ČEKA | Odvojeni predmeti, uređaji, podaci i rezultati |
@@ -1785,3 +1785,60 @@ Komanda: `python -X utf8 ../runtime/run.py canonical-s11-k2 python -X utf8 -m py
 **24 PASS, 0 SKIP/XFAIL, exit 0**, spoljne konekcije i neočekivani pokušaji 0.
 K1 je ponovo izvršen u ovom skupu jer je K2 dodao proveru aktuelnog vlasnika
 i odvajanje nepovezanih legacy događaja. K3 ovde još NOT_RUN.
+
+**K3 / promena stanja i rad van aplikacije — PASS_LOCAL.** Posle proverenog
+K2 checkpoint-a `a6e948db` dodat je samo izvršivi dokaz nad postojećim task
+status/comment API-jem; nije dodat drugi pisac ili način završavanja posla.
+`canonical-s11/k3-outside-work.json` čuva presek otvorene radnje, zapis ljudskog
+završetka i završnu istu radnju sa statusom `closed`. Task ID, action ID,
+predmet i poreklo ostaju isti; napomena o radu van aplikacije i `zavrseno_u`
+ostaju sačuvani. Neovlašćeni korisnik dobija 404 bez promene; zastareli
+`if_updated_at` pokušaj dobija 409 bez prepisivanja. Običan GET završenih
+zadataka vraća isti task/napomenu, a Case Actions nema lažno otvorenu stavku.
+Dva nova procesa posle toga čuvaju isti zatvoreni red, bez nove kopije ili
+ponovnog otvaranja. Predmetni redovi nisu promenjeni; nema slanja.
+
+Komanda: `python -X utf8 ../runtime/run.py canonical-s11-k3 python -X utf8 -m pytest -p tests.beni_night.offline -p anyio.pytest_plugin -q tests/test_s11_external_completion.py tests/test_s11_expected_supplement.py tests/test_s11_canonical_restart.py --basetemp ../runtime/k3 --junitxml ../evidence/canonical-s11-k3.xml`.
+**8 PASS, 0 SKIP/XFAIL, exit 0**, merene spoljne konekcije 0.
+
+#### Završna lokalna odluka
+
+**S11_PASS_LOCAL** za tri kapije ovog naloga, sa eksplicitno evidentiranim
+sintetičkim očekivanjima/odsustvom, normalnim ASGI rutama i postojećim
+Event Bus/Case Actions/task piscima. Novi procesi i SQLite commit/readback
+su stvarni; Auth i NS006 Supabase operacije su testni dvojnici. Nema tvrdnje
+da su dokazani produkcioni SQL/CAS/RLS, automatski prijem dopune iz Gmail-a,
+pravni rok ili fizička dostava. Zamena nije novi vlasnik: odgovorni vlasnik i
+ovlašćeni izvršilac su odvojeno prikazani i sačuvani u dokazima.
+
+Integraciona provera `canonical-s11-integration` izvršila je **105 PASS**,
+0 SKIP/XFAIL: svih 15 kanonskih S11 slučajeva + 90 relevantnih testova
+delegacije, Case Actions/evolution, worklist/workspace, postojećeg notification
+projekcionog puta i sintetičke prijave objave na interni pregled. Lokalni
+Semgrep `canonical-s11-static`: **65 pravila / 291 Python fajl, 0 nalaza,
+0 grešaka/timeout-a, exit 0**; ista lokalna verzija/rule snapshot i razlika
+prema istorijskom CI-ju kao gore. Posle ove evidencije relevantni regresioni
+skup se ponovo izvršava na tačnom završnom HEAD-u, bez naknadne izmene koda;
+stvarni SHA/tree, JUnit, komanda i rezultat su u privatnom
+`CANONICAL_S11_FINAL.json`. Nepostojeći ili neuspešan završni dokaz ne računa se
+kao PASS. Prethodni `FINAL.json` i svi RED dokazi ostaju neizmenjeni.
+
+Ponovljiva završna komanda:
+
+```text
+python -X utf8 ../runtime/run.py canonical-s11-final python -X utf8 -m pytest -p tests.beni_night.offline -p anyio.pytest_plugin -q tests/test_s11_expected_supplement.py tests/test_s11_canonical_restart.py tests/test_s11_substitution.py tests/test_s11_responsibility.py tests/test_s11_external_completion.py tests/test_enterprise_delegation.py tests/test_ns006_t8_case_actions.py tests/test_omega_sprint003_action_engine.py tests/test_case_evolution.py tests/test_ns007_t14_workspace.py tests/test_omega_sprint004_workspace.py tests/test_omega_sprint005_full_chain_to_workspace.py tests/test_omega_sprint007_project_notifications.py tests/test_beni_legal_followup_local.py --basetemp ../runtime/canonical-final --junitxml ../evidence/canonical-s11-final.xml
+git diff --check 9c3a743 HEAD
+```
+
+Arhivski crash dokaz nije ponavljan: svih devet preuzetih arhivskih/parser/test
+blob-ova ostaje jednako 9c3a743, a raniji `s11-target/archive-restart.json`
+jednak je sačuvanom zapisu u prethodnom FINAL manifestu. To potvrđuje
+`CANONICAL_ARCHIVE_PRESERVATION.json`; stari dokaz ne predstavlja novo izvršavanje.
+Regresiona sintetička objava na pregled ponovljena je jer deli izmenjeni Event
+Bus/Case Actions put; nije ponovljen arhivski nasilni prekid.
+
+Otvoreno za sledeće zasebne odluke: dozvoljen/iscrpan službeni izvor, realni
+Auth/PG/RLS i produkciono vezivanje instance, kanonski writer/UI i vremenska
+politika odsustva (ovde unapred evidentiran administratorov sintetički zapis),
+fizički uređaj/kanal, udaljeni CI, pregled i aktivacija. Ovaj nalog ne uključuje
+S12, push, merge, deploy, produkciju, stvarne spise, novi servis ili trošak.
