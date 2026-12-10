@@ -32,6 +32,9 @@ def schema_sql(s,name,text,*,operator="postgres"):
 
 
 def run():
+    if os.environ.get('R13_S09_ARCHIVE') is not None:
+        from scripts.beni_office_lab.ci_identity import s09_source
+        s09_source()
     lab.preflight()
     s05=os.environ.get('R13_S05')=='1'
     s06=os.environ.get('R13_S06')=='1'

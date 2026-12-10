@@ -1554,3 +1554,23 @@ scenarija i scope/gate čvorovi na konačnom dokumentovanom HEAD-u. Širi rezult
 Završni read-only main je i dalje 88b7b71c; udaljeni CI i novi stvarni
 PostgreSQL/Auth/Storage servisni skupovi ostaju NOT_RUN, a merge/deploy nisu
 izvršeni niti proglašeni odobrenim. Lokalni sintetički PASS nije model validation.
+
+#### S09/S10 lokalno zatvaranje dva CI nalaza — 10. decembar 2026.
+
+Osnovica je `d5f006147ad9119e13421c5b10286fc3d0dd39e0`, referentni tree
+`ee734750650c0147b8804fd663c2d636f25a9dca`. Zasebna lokalna grana
+`codex/beni-s09-s10-ci-identity-local-20261210` čuva starog kandidata i dokaze.
+Za eventualnu buduću CI predaju i dalje važe samo dve već dozvoljene source
+grane workflow-a; lokalna izolaciona grana nije tiho dodata allowlist-i.
+
+Stavka 1 završena pre stavke 2: `source-RED` na starom runneru ima **17 FAIL /
+2 PASS**, jer neispravni event metapodaci stižu do kontrolisane LAB barijere.
+Minimalni CI-only helper sada proverava GitHub pull_request event, odredišni
+repo i base repo, izvorni head repo, tačno dozvoljenu head granu, base main i
+saglasnost odgovarajućih environment referenci. Nedostajući/malformed event,
+fork, drugi repo, nedozvoljena ili neusaglašena grana i drugi event odbijaju se
+pre `lab.preflight()`. `source-GREEN`: **25 PASS**, exit 0, bez SKIP/XFAIL,
+0 neočekivanih ili dozvoljenih spoljnih konekcija. Proverava se stvarni `run()`
+sa sintetičkim metapodacima i kontrolisanim LAB stubovima, bez Docker/DB/provider
+izvršavanja. Named source test je dodat postojećem client-source poslu.
+Identitet checkout-a i source manifest u ovom checkpoint-u još nisu popravljeni.
