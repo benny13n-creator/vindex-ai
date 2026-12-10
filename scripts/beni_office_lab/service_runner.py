@@ -36,6 +36,14 @@ def run():
     s05=os.environ.get('R13_S05')=='1'
     s06=os.environ.get('R13_S06')=='1'
     s08=os.environ.get('R13_S08')=='1'
+    archive_mode=os.environ.get('R13_S09_ARCHIVE')
+    assert archive_mode in (None,'A','B'),'S09_ARCHIVE_INVALID_MODE'
+    s09_archive=archive_mode is not None
+    calibration=os.environ.get('R13_S09_ARCHIVE_CALIBRATION')
+    assert calibration in (None,'1') and (calibration is None or s09_archive),'S09_INVALID_CALIBRATION'
+    if s09_archive:
+        assert os.environ.get('GITHUB_HEAD_REF') in ('codex/beni-s09-archive-closure-20261207','codex/beni-s09-s10-review-local-20261210'),'S09_ARCHIVE_APPROVED_SOURCE_REQUIRED'
+        assert not s08 and not s05 and not s06 and all(os.environ.get(k)!='1' for k in ('R13_S03','R13_S04','R13_S09')),'S09_ARCHIVE_NO_OTHER_ACTIVATION'
     if s08:
         assert os.environ.get('GITHUB_HEAD_REF')=='codex/beni-office-sprint-08','S08_APPROVED_SOURCE_REQUIRED'
         assert not s05 and not s06 and os.environ.get('R13_S04')!='1','S08_NO_OTHER_ACTIVATION'
@@ -50,7 +58,7 @@ def run():
     # actual SQL list. No151/152/153 or historical acceptance is run here.
     sources=[(label,text) for label,text in baseline_statements()]
     lab.save('source.json',{'execution_sha':os.environ['GITHUB_SHA'],'head_sha':os.environ['R13_HEAD_SHA'],
-        'base_sha':os.environ['R13_BASE_SHA'],'suite':'S08 source archive' if s08 else 'S06 Office first draft and instruction' if s06 else (('S04 scoped mailbox admission' if os.environ.get('R13_S04')=='1' else 'S03 durable recovery') if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else 'S02 resources only'),
+        'base_sha':os.environ['R13_BASE_SHA'],'suite':'S09 actual legacy archive' if s09_archive else 'S08 source archive' if s08 else 'S06 Office first draft and instruction' if s06 else (('S04 scoped mailbox admission' if os.environ.get('R13_S04')=='1' else 'S03 durable recovery') if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else 'S02 resources only'),
         'bootstrap':[{'source':label,'sha256':hashlib.sha256(text.encode()).hexdigest()} for label,text in sources],
         'release_files':['156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql','160_beni_office_intake_queue.sql','161_beni_office_worker_reads.sql','162_beni_office_intake_results.sql','163_beni_office_transfer_outcomes.sql','164_beni_office_result_readback.sql','165_beni_office_delegation_provenance.sql'],
         'new_spend':0,'historical_13_4':'NOT_CLAIMED','cloud_configuration':'NOT_VERIFIED'})
@@ -97,6 +105,23 @@ def run():
         for name in ('156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql','160_beni_office_intake_queue.sql','161_beni_office_worker_reads.sql','162_beni_office_intake_results.sql','163_beni_office_transfer_outcomes.sql','164_beni_office_result_readback.sql','165_beni_office_delegation_provenance.sql'):
             data=(ROOT/'migrations'/name).read_bytes();schema_sql(s,name,data.decode())
             lab.save('s02-'+name+'.json',{'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)})
+        if s09_archive:
+            raw=(ROOT/'docs/v2-execution/S09_INTAKE_FAIRNESS_PROPOSAL.sql').read_bytes()
+            query="SELECT jsonb_build_object('body',md5(prosrc),'owner',proowner::regrole::text,'config',proconfig,'acl',proacl::text) FROM pg_proc WHERE oid='public.claim_intake_job(text,text)'::regprocedure"
+            def claim_state():
+                return json.loads(lab.compose(s,'exec','-T','db','psql','-U','postgres','-d','postgres','-At','-c',query).stdout.strip())
+            before=claim_state()
+            schema_sql(s,'S09-owned-ACL-negative','GRANT EXECUTE ON FUNCTION public.claim_intake_job(text,text) TO PUBLIC;')
+            drift=claim_state()
+            rejected=lab.compose(s,'exec','-T','db','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-q',data=raw.decode(),check=False)
+            assert rejected.returncode!=0 and 'S09_CLAIM_AUTH_REVIEW' in rejected.stderr,'S09_ACL_DRIFT_NOT_REJECTED'
+            assert claim_state()==drift,'S09_REJECTED_DDL_CHANGED_FUNCTION'
+            schema_sql(s,'S09-owned-ACL-restore','REVOKE EXECUTE ON FUNCTION public.claim_intake_job(text,text) FROM PUBLIC;')
+            assert claim_state()==before,'S09_ACL_RESTORE_MISMATCH'
+            schema_sql(s,'S09_INTAKE_FAIRNESS_PROPOSAL.sql',raw.decode())
+            after=claim_state()
+            assert after['body']=='849bf89bb8af131c56badf9892ac2013' and {k:v for k,v in after.items() if k!='body'}=={k:v for k,v in before.items() if k!='body'}
+            lab.save('S09-fairness-proposal.json',{'outcome':'PASS','sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw),'predecessor':before,'candidate':after,'extra_public_execute_rejected_before_ddl':True,'production_applied':False})
         if s08:
             raw=(ROOT/'docs/v2-execution/S08_DOCUMENT_PROVENANCE_PROPOSAL.sql').read_bytes()
             # Owned LAB drift only. A weakened effective ACL must reject before
@@ -158,10 +183,13 @@ def run():
             lab.save('S03-producer-ownership.json',{'producer_uid':os.getuid(),'producer_gid':os.getgid(),
                 'control_owner_uid':owner.st_uid,'scope':'new one-shot producer and its future files only',
                 'existing_app_identity_changed':False,'database_role_changed':False,'old_denied_file_accessed':False})
-        result=lab.compose(s,'run','--rm','--no-deps',*(['--user',str(os.getuid())+':'+str(os.getgid())] if browser_lab else []),'app',*(['env','VINDEX_S04_QUALIFICATION=1' if os.environ.get('R13_S04')=='1' else 'VINDEX_S03_QUALIFICATION=1'] if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else []),*(['env','VINDEX_S06_QUALIFICATION=1'] if s06 else []),*(['env','VINDEX_S08_QUALIFICATION=1'] if s08 else []),*(['env','VINDEX_S09_QUALIFICATION=1'] if os.environ.get('R13_S09')=='1' and s08 else []),*(['VINDEX_S05_QUALIFICATION=1'] if s05 else []),'python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=2100 if s08 and os.environ.get('R13_S09')=='1' else 1000 if s05 else 720)
+        if s09_archive:
+            result=lab.compose(s,'run','--rm','--no-deps','app','env','VINDEX_S09_ARCHIVE_MODE='+os.environ['R13_S09_ARCHIVE'],*(['VINDEX_S09_ARCHIVE_CALIBRATION=1'] if calibration=='1' else []),'python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=2100)
+        else:
+            result=lab.compose(s,'run','--rm','--no-deps',*(['--user',str(os.getuid())+':'+str(os.getgid())] if browser_lab else []),'app',*(['env','VINDEX_S04_QUALIFICATION=1' if os.environ.get('R13_S04')=='1' else 'VINDEX_S03_QUALIFICATION=1'] if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else []),*(['env','VINDEX_S06_QUALIFICATION=1'] if s06 else []),*(['env','VINDEX_S08_QUALIFICATION=1'] if s08 else []),*(['env','VINDEX_S09_QUALIFICATION=1'] if os.environ.get('R13_S09')=='1' and s08 else []),*(['VINDEX_S05_QUALIFICATION=1'] if s05 else []),'python','-m','scripts.beni_office_lab.resource_service',check=False,timeout=2100 if s08 and os.environ.get('R13_S09')=='1' else 1000 if s05 else 720)
         # Export only prefixed, content-free structured outcomes.
         for line in result.stdout.splitlines():
-            if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ','S02_PHASE_RESULT ','S02_API_START_FAILURE ','S02_API_CONTROL_DIAGNOSTIC ','S03_PHASE_RESULT ','S04_LAB_RPC_DIAGNOSTIC ','S05_PHASE_RESULT ','S06_PHASE_RESULT ','S08_PHASE_RESULT ','S09_PHASE_RESULT ')):print(line,flush=True)
+            if line.startswith(('S02_SERVICE_RESULT ','S02_SERVICE_FAILURE ','S02_PROBE_FAILURE ','S02_PHASE_RESULT ','S02_API_START_FAILURE ','S02_API_CONTROL_DIAGNOSTIC ','S03_PHASE_RESULT ','S04_LAB_RPC_DIAGNOSTIC ','S05_PHASE_RESULT ','S06_PHASE_RESULT ','S08_PHASE_RESULT ','S09_PHASE_RESULT ','S09_ARCHIVE_PHASE ')):print(line,flush=True)
         if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1'):
             prefix='S04' if os.environ.get('R13_S04')=='1' else 'S03'
             output=Path(s['folder'])/'control'/(prefix.lower()+'-output')
@@ -191,6 +219,7 @@ def run():
         logs=lab.compose(s,'logs','--no-color','db','rest','storage',check=False,timeout=30)
         assert logs.returncode==0,'S02_LOG_OBSERVER_FAILED'
         markers=['SINTETICKI TEST','SYNTHETIC-A.png','SYNTHETIC-B.png','LEAK_SENTINEL_PRIVATE_MODEL_OUTPUT','P 1234/2026','314159','271828']
+        if s09_archive:markers.extend(['NIGHT BATCH SOURCE','NIGHT CORRUPTED','NIGHT INVALID UTF8'])
         counts={str(i):logs.stdout.count(marker)+logs.stderr.count(marker) for i,marker in enumerate(markers)}
         print('S02_PHASE_RESULT '+json.dumps({'criterion':'S02-09_SERVICE_LOGS','observed_bytes':len(logs.stdout)+len(logs.stderr),
             'content_marker_matches':sum(counts.values()),'outcome':'PASS' if not any(counts.values()) else 'FAIL'}),flush=True)

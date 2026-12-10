@@ -87,7 +87,8 @@ def _fake_openai_client():
     return MagicMock(return_value=client)
 
 
-def _supa_upload_succeeds(predmet_id: str = "pred-1", inserted_rows: list = None):
+def _supa_upload_succeeds(predmet_id: str = "pred-1", inserted_rows: list = None,
+                          inserted_events: list = None):
     """predmeti ownership check succeeds; predmet_dokumenti SELECT (redni_broj
     lookup) succeeds empty; predmet_dokumenti INSERT captured for inspection;
     storage.from_(...).upload(...) returns the pinned SDK acknowledgement."""
@@ -95,6 +96,16 @@ def _supa_upload_succeeds(predmet_id: str = "pred-1", inserted_rows: list = None
         inserted_rows = []
 
     def _table(name):
+        if name == "events" and inserted_events is not None:
+            c = MagicMock()
+            def _capture_event(payload):
+                inserted_events.append(payload)
+                result = MagicMock()
+                result.data = [dict(payload)]
+                c.execute.return_value = result
+                return c
+            c.insert = MagicMock(side_effect=_capture_event)
+            return c
         if name == "predmeti":
             c = MagicMock()
             c.select.return_value = c
@@ -134,10 +145,12 @@ def _supa_upload_succeeds(predmet_id: str = "pred-1", inserted_rows: list = None
 @pytest.mark.anyio
 async def test_upload_stores_original_file_and_writes_real_storage_path():
     inserted_rows = []
-    supa = _supa_upload_succeeds(inserted_rows=inserted_rows)
+    inserted_events = []
+    supa = _supa_upload_succeeds(inserted_rows=inserted_rows, inserted_events=inserted_events)
 
     with patch("api._require_auth", return_value=_fake_user("user-42")), \
          patch("api._get_supa", return_value=supa), \
+         patch("shared.deps._get_supa", return_value=supa), \
          patch("api.PermissionService.require", return_value=_fake_permission_dependency), \
          patch("shared.kancelarija_utils.get_kancelarija_id", new=AsyncMock(return_value=None)), \
          patch("uploaded_doc.extractor.extract", return_value=("Sadržaj dokumenta.", False, False, None, None)), \
@@ -166,6 +179,12 @@ async def test_upload_stores_original_file_and_writes_real_storage_path():
     assert storage_path.startswith("user-42/pred-1/")
     assert storage_path.endswith(".pdf")
     assert not storage_path.startswith("session/")  # not the old non-dereferenceable label
+    assert {event["event_type"] for event in inserted_events} == {
+        "NewEvidenceRegistered", "DocumentAccepted",
+    }
+    assert len(inserted_events) == 2
+    assert all(event["user_id"] == "user-42" and event["predmet_id"] == "pred-1"
+               for event in inserted_events)
 
 
 @pytest.mark.anyio

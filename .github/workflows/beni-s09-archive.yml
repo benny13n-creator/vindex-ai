@@ -1,0 +1,159 @@
+name: Beni S09 actual archive closure
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+concurrency:
+  group: beni-s09-archive-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  client-source:
+    if: >-
+      github.repository == 'benny13n-creator/vindex-ai' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.head.ref == 'codex/beni-s09-archive-closure-20261207' || github.event.pull_request.head.ref == 'codex/beni-s09-s10-review-local-20261210')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PYTHON_DOTENV_DISABLED: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      BENI_NIGHT_ROOT: /tmp/beni-s10-client-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Existing dependencies and public tokenizer
+        run: |
+          python -m pip install -r requirements.txt -r requirements-dev.txt pytest
+          python -c "import tiktoken; tiktoken.get_encoding('cl100k_base')"
+          mkdir -p "$BENI_NIGHT_ROOT/evidence"
+      - name: Actual named C question and closest existing contracts
+        env:
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+          BENI_NIGHT_NETWORK_EVIDENCE: ${{ env.BENI_NIGHT_ROOT }}/evidence/network.json
+        run: |
+          python -m pytest -p tests.beni_night.offline -p pytest_asyncio.plugin -p anyio.pytest_plugin -q tests/test_s10_instruction_scope.py tests/test_s09_s10_review_ci_gate.py tests/test_s10_client_source_question.py tests/test_s10_source_selection.py tests/test_sprint14_continuation.py tests/test_n06_client_reply.py tests/test_n07_decision_integrity.py tests/test_vcr002_t03_visedokumentni_predmet.py tests/beni_night/proof_s10_flow.py --junitxml="$BENI_NIGHT_ROOT/evidence/nodes.xml" --tb=short
+          python -c "import os,json,xml.etree.ElementTree as E; from pathlib import Path; p=Path(os.environ['BENI_NIGHT_ROOT'])/'evidence'; rows=[{'file':n.get('classname'),'name':n.get('name'),'failed':n.find('failure') is not None,'skipped':n.find('skipped') is not None} for n in E.parse(p/'nodes.xml').iter('testcase')]; assert rows and not any(r['failed'] or r['skipped'] for r in rows); print('S10_EXECUTED_NODES '+json.dumps(rows)); print('S10_NETWORK '+(p/'network.json').read_text())"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+      - name: Existing locked V2 browser
+        working-directory: frontend-v2-ng
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: C selection and preserved E selection through actual V2 and local API
+        run: |
+          for purpose in client expert; do
+            flag=()
+            if [ "$purpose" = client ]; then flag=(--client); fi
+            python -m tests.beni_night.s10_question_server "${flag[@]}" --port 61752 --runtime "$BENI_NIGHT_ROOT/$purpose" > "$BENI_NIGHT_ROOT/evidence/$purpose-private.log" 2>&1 &
+            owned_pid=$!
+            cleanup() {
+              test_status=$?
+              trap - EXIT
+              server_status=0
+              kill -TERM "$owned_pid" 2>/dev/null || true
+              wait "$owned_pid" || server_status=$?
+              if [ "$test_status" -eq 0 ] && [ "$server_status" -ne 0 ] && [ "$server_status" -ne 143 ]; then test_status=$server_status; fi
+              exit "$test_status"
+            }
+            trap cleanup EXIT
+            python -c "import urllib.request,time; exec('for _ in range(100):\n try:\n  urllib.request.urlopen(\"http://127.0.0.1:61752/__question/state\",timeout=1); break\n except OSError: time.sleep(.2)\nelse: raise SystemExit(\"S10_SERVER_NOT_READY\")')"
+            S10_BASE=http://127.0.0.1:61752 S10_EVIDENCE="$BENI_NIGHT_ROOT/evidence/$purpose-ui" node frontend-v2-ng/tests/beni-night-question.mjs
+            kill -TERM "$owned_pid"
+            server_status=0
+            wait "$owned_pid" || server_status=$?
+            if [ "$server_status" -ne 0 ] && [ "$server_status" -ne 143 ]; then exit "$server_status"; fi
+            trap - EXIT
+          done
+      - name: Amount-only and separate appendix instruction through actual V2 and local API
+        run: |
+          for scenario in amount-only appendix-only; do
+            python -m tests.beni_night.s10_instruction_server --port 61753 --runtime "$BENI_NIGHT_ROOT/instruction-$scenario" --scenario "$scenario" > "$BENI_NIGHT_ROOT/evidence/instruction-$scenario-private.log" 2>&1 &
+            owned_pid=$!
+            cleanup() {
+              test_status=$?
+              trap - EXIT
+              server_status=0
+              kill -TERM "$owned_pid" 2>/dev/null || true
+              wait "$owned_pid" || server_status=$?
+              if [ "$test_status" -eq 0 ] && [ "$server_status" -ne 0 ] && [ "$server_status" -ne 143 ]; then test_status=$server_status; fi
+              exit "$test_status"
+            }
+            trap cleanup EXIT
+            python -c "import urllib.request,time; exec('for _ in range(100):\n try:\n  urllib.request.urlopen(\"http://127.0.0.1:61753/__instruction/state\",timeout=1); break\n except OSError: time.sleep(.2)\nelse: raise SystemExit(\"S10_INSTRUCTION_SERVER_NOT_READY\")')"
+            S10_BASE=http://127.0.0.1:61753 S10_EVIDENCE="$BENI_NIGHT_ROOT/evidence/instruction-$scenario-ui" node frontend-v2-ng/tests/beni-s10-instruction-scope.mjs
+            kill -TERM "$owned_pid"
+            server_status=0
+            wait "$owned_pid" || server_status=$?
+            if [ "$server_status" -ne 0 ] && [ "$server_status" -ne 143 ]; then exit "$server_status"; fi
+            trap - EXIT
+          done
+  calibration:
+    if: >-
+      github.repository == 'benny13n-creator/vindex-ai' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.head.ref == 'codex/beni-s09-archive-closure-20261207' || github.event.pull_request.head.ref == 'codex/beni-s09-s10-review-local-20261210')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      R13_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      R13_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      R13_S09_ARCHIVE: A
+      R13_S09_ARCHIVE_CALIBRATION: '1'
+      R13_LAB_SUITE: beni
+      PYTHON_DOTENV_DISABLED: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Existing launcher dependency
+        run: python -m pip install PyYAML==6.0.3 'psycopg[binary]==3.3.4'
+      - name: Frozen12 calibration through the same complete path
+        run: python -m scripts.beni_office_lab.service_runner
+      - name: Exact owned cleanup
+        if: always()
+        run: python scripts/r13_ci_lab/runner.py cleanup
+  archive:
+    needs: calibration
+    if: >-
+      github.repository == 'benny13n-creator/vindex-ai' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.head.ref == 'codex/beni-s09-archive-closure-20261207' || github.event.pull_request.head.ref == 'codex/beni-s09-s10-review-local-20261210')
+    strategy:
+      fail-fast: false
+      matrix:
+        corpus: [A, B]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      R13_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      R13_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      R13_S09_ARCHIVE: ${{ matrix.corpus }}
+      R13_LAB_SUITE: beni
+      PYTHON_DOTENV_DISABLED: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Existing launcher dependency
+        run: python -m pip install PyYAML==6.0.3 'psycopg[binary]==3.3.4'
+      - name: Frozen500 normal API worker archive and readback
+        run: python -m scripts.beni_office_lab.service_runner
+      - name: Exact owned cleanup
+        if: always()
+        run: python scripts/r13_ci_lab/runner.py cleanup

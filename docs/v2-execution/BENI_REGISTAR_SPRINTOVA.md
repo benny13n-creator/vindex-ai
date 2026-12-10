@@ -1328,3 +1328,197 @@ Aktuelna matrica zahteva (stari redovi su istorija, nisu obrisani):
 Zato je odluka o kandidatu **CODE_OFF ONLY**, nakon zelenog CI-ja za zavrsni HEAD. Nije tvrdnja da su sva tri originalna sprinta funkcionalno zatvorena: ostaju realni legacy finalization/fairness gate S09 i opsta C dopuna/ljudski pilot S10. Nisu dokazani kao nepostojanje koda niti potajno proglaseni PASS. Odlozena aktivacija i stvarni podaci i dalje cekaju zasebne uslove. Produkcioni SQL, flagovi, tajne, plan i infrastruktura ostaju netaknuti.
 
 Dopunska bezbedna runtime potvrda starog LIVE main-a:07:04:12UTC javni `/openapi.json` HTTP200, **0 Office ruta**,0 procitanih privatnih redova. Ovo odvojeno potvrdjuje runtime registraciju OFF, bez produkcionog Shell-a, sadrzajne rute ili ponavljanja odbijenih pristupa. Render auto-deploy OFF; postojeci Hobby/Starter ukljuceni build minuti imaju dodatni spend limit0USD. Ako build limit zaustavi objavu, ne kupuje se dopuna.
+
+
+### Noćna lokalna integracija S09/S10 → S11/S12 → spremnost — 10. decembar 2026.
+
+Mandat je lokalni: bez push-a, udaljenog CI-ja, merge-a na main, deploy-a, produkcione konfiguracije/SQL-a, stvarnih izvora/modela/poruka i novog troška. Stroge kapije važe redom; niži blok ne počinje dok sve obavezne provere prethodnog nisu PASS.
+
+- Blok 1 / zadatak 1.1: aktuelni main `88b7b71c63242e2a6c3a16c196b0fe65d938ed9d`; PR119 je već spojen (`96c48afc`), PR120 ostaje Draft na `57227069896f28824af203555a0a4456eb163c6a`. Integracija je regularni lokalni merge PR120 u izdvojeni worktree. #126/#127 i četiri novija main commit-a su očuvani. Očekivanje: samo preostala delta PR120, Office default-OFF i običan prijem ne menjaju semantiku. Kontra-primer: batch ili original pod pogrešnim predmetom, ili vraćen stari sajt, moraju oboriti proveru.
+- Istorijski udaljeni CI ponovo je samo pročitan: PR119 target i redovni skupovi SUCCESS; PR120 ima četiri primenljiva workflow-a SUCCESS; PR125 Security FAILURE. Ovo nisu novi lokalni ili CI rezultati integrisanog kandidata.
+- Privatni manifest ove sesije je `beni-three-blocks-20261210/evidence/INITIAL.json` i naknadni checkpoint dokazi. Raniji S11 XML/arhivski WIP u zasebnom worktree-u sačuvan je neizmenjen. Blokovi 2 i 3 trenutno NOT_RUN.
+
+Blok 1 / zadatak 1.2: novi lokalni skup arhive/originala/restarta/sajta/cache identiteta daje **247 PASS**, 0 SKIP/XFAIL (`block1-archive-regressions-green.xml`). Sačuvan RED: 246 PASS + 1 FAIL, jer test običnog upload-a nije zamenio DB zavisnost trajnog Event Bus-a; offline guard je blokirao jedan DNS pokušaj, stvarno dopuštenih spoljnih konekcija 0. Dopunjen je samo test istim DB dvojnikom i jačim assertions za dva kanonska događaja i njihovog vlasnika/predmet. Zaseban prvi pokušaj te datoteke imao je collection ERROR bez test-only OpenAI bootstrap vrednosti; owned runner sada koristi postojeću eksplicitnu test vrednost, uz zadržan fail-fast guard. Ciljana datoteka potom 5 PASS, ceo skup 247 PASS.
+
+`SERVICE-EQUIVALENCE.json` dokazuje identičan API/radnik/servisni harness i fairness SQL sa PR120 `57227069`; #126/#127 su očuvani. Stvarni istorijski servisni target `47804216033`, provereni poslovi 4/4 SUCCESS, ostaje dokaz njegovih originala, oporavka i vidljivog B/URGENT uz A backlog. Nije ponovljen 500 uvoz, niti je novi commit proglašen 15/15 CI. Lokalni Docker nije dostupan; novi stvarni Auth/PG/Storage run je NOT_RUN, a lokalni regresioni API/Storage/Auth su eksplicitni dvojnici. Posle ovog checkpoint-a sledi zadatak 1.3, novi spojeni C pitanje→nacrt→napomena→instrukcija kroz V2/API.
+
+Blok 1 / zadatak 1.3: očekivanje je jedno sačuvano C pitanje bez nacrta pre dopune, zatim jedan rezultat sa izabranim izvorom i istim ID-em kroz revizije. Kontra-primer je nova izrada pri refresh-u, izgubljena napomena ili zamena potrebnog priloga drugim predmetom. Postojeća proizvodna putanja već radi; dopunjen je samo privatni testni server opcijom `--revision-proof` i kontrolisanim revision transportom iz postojećeg S06 protokola. Kanonski staging writer se poziva neizmenjen; tek njegov potvrđeni sintetički ID dobija testni grant za instrukciju. Nema novog writer-a, dozvole na produkciji ili produktnog UI-ja.
+
+`block1-source-regressions.xml`: **47 PASS**, bez SKIP/XFAIL. `block1-client-browser/browser-proof.json`: stvarni loopback V2/API, nedostajući prilog→pitanje koje preživi reload→jedan izbor→jedan nacrt sa izvorom→ručna napomena rev2→instrukcija rev3→isti ID/diff/napomena posle reload-a; 1 prvi model double + 1 revision double, 0 SMTP i 0 spoljnih zahteva. Postojeći E scenario takođe PASS (`block1-expert-browser/browser-proof.json`). Desktop1440 i mobile390 snimci pregledani. Auth/DB/model su dvojnici, Beni projekcija SQLite; nije produkciona trajnost C/E/K ili ljudski prihvat. Sledeći korak je završna kapija 1 na komitovanom kandidatu i odvojena čista ručna instanca; blokovi 2/3 još NOT_RUN.
+
+
+### S09 nastavak: obicni prijem i arhiva, 7. decembar 2026.
+
+Osnovica je aktuelni main `96c48afcdcf6b54c42e8a552cd37d7faf49328d4`, tree `64f343ccf83542a86594bd8c889e9d9bf136a9a8`; izolovana grana `codex/beni-s09-archive-closure-20261207`. Prethodni PR119 je objavljen CODE_OFF; njegovi scoped Office dokazi ostaju istorijski vazeci, ne dokaz legacy arhive. Novi nastavak ne menja produkciju niti podrazumevanu aktivaciju. Prvo se kvalifikuje S09 arhiva, zatim legacy fairness, pa preostala C dopuna S10; nema novog sprinta.
+
+| Kriterijum | Pocetni nalaz i izvrseni dokaz | Trenutno stanje / granica |
+| --- | --- | --- |
+| Izabrani predmet batch finalizacije | Na neizmenjenom programu dve stvarne lokalne API probe FAIL: `BatchFinalizeReq` je odbacio `predmet_id`, zatim finalizer pravio nove sopstvene predmete. To nije dokaz pristupa tudjem predmetu. Prvi setup KeyError nije programski RED; sacuvan zasebno. | Uzak fix prosledjuje eksplicitni predmet kroz postojeci pojedinacni writer; prazan cilj 422. Posle odbijenog tudjeg cilja legitimni pokusaj uspeva. |
+| Regresije finalizacije | `python -X utf8 ../runtime/check.py archive-reviewed tests/test_s09_archive_batch.py tests/test_s09_archive_expectations.py tests/test_ocr001_finalizacija.py tests/test_sprint006_finalize_assimilation.py tests/beni_night/proof_s09_batch_refresh.py`: **25 PASS**, bez skip/xfail. Merena offline zastita: 0 prosledjenih spoljnih poziva. | Auth/DB/Storage/model dvojnici za ovaj skup. Postojeci async analytics fixture je dopunjen svojim nedostajucim DB dvojnikom nakon 4 blokirana offline pokusaja; assertion-i nisu oslabljeni. Teardown coroutine warning ostaje zabelezen. |
+| Nezavisna ocekivanja arhive | Pre inputa zamrzava se svih 500 stvarnih fajlova i unapred odredjen redosled advokatske batch potvrde; cross-case content duplicate sledi taj unapred poznat redosled, ne rezultat aplikacije. Oracle kontrola prolazi. | Nije izveden popis iz sacuvanih dokumenata. Servisni identiteti/rezultati jos NOT_RUN. |
+| Dva puna legacy ciklusa | Pripremljeni stvarni GoTrue/PG/PostgREST/Storage/API/IntakeWorker/finalizer i svezi korisnicki API readback; originalni bajtovi, dokumenti, replay i tudja citanja mere se odvojeno. | **NOT_RUN** na novom tree-u; kompajliranje nije servisni PASS. Postojeci launcher, dva izolovana skupa A/B, samo lokalni model/embedding/vector transporti i LAB rate clock. |
+| Prekid na 185 | Pripremljena procesna barijera posle claim-a, nezavisni PG observer, nasilno gasenje sopstvenog radnika i novi proces nad istom bazom. | NOT_RUN; bez produkcionog crash testa. |
+| Fairness legacy puta | Ponovljen dijagnosticki kontra-primer: B ceka svih 20 A poslova, uz B own200 i foreign404. | **FAIL_LEGACY**; memorijski dokaz, stvarna PG korekcija i full backlog proba tek slede. |
+
+Privatni RED/GREEN artefakti u novoj S09 sesiji: `batch-target-red-02.xml`, `batch-target-green.xml`, `batch-target-green-02.xml`, `archive-reviewed.xml` i pripadajuci network/console dokazi; raniji dokazi i manual instance ostaju netaknuti. Novi review kandidat ne sadrzi tajne ili stvarne spise. Lokalni Docker nije dostupan: servisni dokaz koristi postojecu besplatnu izolovanu Actions laboratoriju, isti launcher i standardni runner, bez novog cloud resursa ili placenih poziva. Draft review/CI nije merge/deploy odobrenje. SQL istorija, prava i produkciona konfiguracija nisu menjani.
+
+Servisni RED na `4dc932dd`, [archive run47785145812](https://github.com/benny13n-creator/vindex-ai/actions/runs/47785145812): A pada pre claim barijere, B pre zavrsene obrade; oba sopstvena stack-a ociscena (0 preostalih containers/networks/volumes). U pripremi novog legacy child procesa nedostajao je obavezni `FOUNDER_EMAILS`; stvarni import lokalno reprodukuje RuntimeError u `shared/deps.py:45`. Dopunjen je iskljucivo LAB env sa nepostojecim fixture emailom (bez founder prava), ne aplikaciona autentifikacija. Ponovljen import stvarnog worker modula PASS_LOCAL_ONLY, oba egress canary-ja odbijena,0 vector efekata. Dodata sadrzajno bezbedna dijagnostika tipa i stack lokacije; egress guard sada prethodi i importima. Nije naslepi rerun starog SHA-a. Servisni PASS jos nije dat.
+
+U istom harness-u merenje je prosireno pojedinacnim batch ishodima i potvrdjenim `(predmet_id, assimilation_complete)` stanjem, trajnim vremenima/pokusajima i izmerenim replay deltama. Cross-case duplicate po postojecem ugovoru moze imati odrediste uz `assimilation_complete=false`; nije izmisljeno da svaki neuspeh mora imati NULL odrediste. Nijedan kriterijum aplikacije nije oslabljen.
+
+Drugi servisni kandidat `e0a86cba1a460104bbc65abe6d95cef6646f4413`, tree `eb86b23eef9f637ffbbb57ea58f7793e42e8eafb`: [47785964611](https://github.com/benny13n-creator/vindex-ai/actions/runs/47785964611) oba ciklusa FAIL na `S09_ARCHIVE_LINEAGE`. Pre toga stvarni worker je zavrsio pripremu i batch upis je nezavisno procitan. **185 crash PASS**: PG185/1/0 (svi/preuzet/zavrseni),196 fizickih ulaza, killPID230/freshPID232, stvarni DB cas. To nije puni arhivski PASS. Uzrok pogresnog merenja: test je koristio `verzija_sadrzaja`, ali autoritativni writer upisuje `verzija_dokumenta` (`e1|kanonski_tekst`). Ispravljeno je samo poredjenje prema postojecem ugovoru, bez izmene sadrzaja/hash-a u aplikaciji. Oba LAB stack-a stvarno su ociscena.
+
+Dodatni konkretni app RED: posle batch upisa GET originala prijema200, GET originala dokumenta predmeta500 (`archive-download-RED.xml`). Finalizer upisuje `session/<id>` vektorsku referencu; download ju je tretirao kao Storage objekat. Minimalna ispravka u postojecoj download ruti ponovo koristi postojeci provereni intake original reader preko `source_intake_job_id`, uz proveru tacnog predmeta/vlasnika izvornog posla. Ne izvodi izvor iz naziva, ne prepisuje storage_path, ne menja brisanje ili deljene Storage objekte. Negativna kontrola odbija izvor iz drugog predmeta pre fetch-a. Lokalna komanda `python -X utf8 ../runtime/check.py archive-finalizer-source tests/test_s09_archive_batch.py tests/test_s09_archive_expectations.py tests/test_z014_download_spisa.py tests/test_ocr001_finalizacija.py tests/test_sprint006_finalize_assimilation.py tests/beni_night/proof_s09_batch_refresh.py tests/test_id01_vector_identity.py`: **66 PASS**,0 skip/xfail,0 dozvoljenih spoljnih konekcija. Jedan pokusaj primene ispravke pao je na lokalnom podrazumevanom cp1252 pre izmene fajla; njegov63PASS/1FAIL ostaje sacuvan, UTF-8 ispravka potom daje66PASS. Servisni test dodatno zahteva sadrzaj preview-a i raw hash pri downloadu direktno iz predmeta. Novi SHA mora proci novi CI. Bez produkcionog DDL/config/aktivacije ili placanja.
+
+Treci servisni kandidat `05486a31dda11a2d82a5dd3f8669b42b892f0da9`, tree `11dccc0a3afb1824fbe889c4b6d5ce24bcb4171d`, [47789168781](https://github.com/benny13n-creator/vindex-ai/actions/runs/47789168781): oba ciklusa FAIL tek pri pokretanju sveze API instance, posle arhivskog poredjenja, preview-a i preuzimanja originala iz predmeta. Lokalna promenljiva `key` u oracle petlji zasenila je AES bajtove koje hvata `start_web`; zato TypeError u api_process.py:25. Ispravljeni su nazivi `encryption_key`/`archive_key`, bez promene kljuca, prava ili aplikacije. 185 crash ponovo PASS; puni reopen/replay jos nisu PASS. Stari resursi stvarno ocisceni. Security6/6 i build/boot na tom kandidatu SUCCESS, puna Python3.11 baterija SUCCESS; ostali rezultati proveravaju se zasebno, ne pretvaraju se u servisni PASS.
+
+Da se greske pokretaca otkriju pre ponovnog punog opterecenja, ista servisna putanja sada prvo izvrsava zamrznutu kalibraciju od12 stvarnih datoteka: svi podrzani formati, nova dostava istih bajtova i prazno odbijanje. Tek njen PASS omogucava oba Frozen500 posla na istom SHA-u. Kalibracija se jasno broji12, nije oznacena500 niti crash dokaz. Puni skupovi i originalne kontrole ostaju nepromenjeni. Dopunjeni su timestamp nezavisnog PG posmatraca, fazni checkpoint pre API restarta, identicno poslovno stanje svakog posla posle replay-a, neprazan kontrolni skup svih SQL160 Office markera i konkretni source markeri u stvarno procitanim LAB logovima. To su preciznije mere, ne novi produktni engine, globalni egress dokaz ili prosirenje produkcije. Registarski tekst je jezicki uskladjen na srpski bez promene istorijskih ishoda.
+
+**S09 stvarna arhiva PASS na `1b3f2f736a74c5be70eb100e27916c731fb9a680`, tree `678e694c1933163b354c89e54189f1ea566a29a2`.** [47792411336](https://github.com/benny13n-creator/vindex-ai/actions/runs/47792411336): kalibracija12/12 PASS (11 prijema,10 razlicitih dokumenata), zatim oba puna servisna posla PASS. A500/500:470 accepted,20 failed,30 rejected,440 razlicitih arhivskih dokumenata. B500/500:470 accepted,20 failed,30 rejected,417 razlicitih dokumenata; razlika odgovara unapred popisanim nepovezanim stavkama i duplikatima. Sve veze i identiteti usaglaseni sa manifestom pre ulaza, kroz stvarne GoTrue/PG/PostgREST/Storage/API/worker/finalizer. Svez API proces ponovo cita iste dokumente; preview i original iz predmeta provereni,470 prijema po skupu nije predstavljeno kao500 uspesnih obrada.
+
+A prekid:185 trajnih prihvacenih pri196 fizickih ulaza; nezavisni PG185/1/0, DB vreme09:45:38.659521UTC, pocetni claim09:45:38.564946UTC, kill218/fresh220. Nastavak bez browsera, stvarni DB cas i postojece ograniceno cekanje. Oba replay-a: merene job/document/event/outcome/review/chronology delte0/0/0/0/0/0, poslovna stanja svih poslova ista, bez dodatnog procesorskog poziva. A:450 classification+450 entity lokalnih model poziva,440 embedding/vector upisa; B450+450 i417. To nisu placeni/model-quality pozivi. Oba imaju0 nedozvoljenih izlaznih pokusaja u Python guardu, dodatno izolovanu internu Docker mrezu; nije globalni OS saobracajni audit. Tri pozitivno prisutna Office kontrolna posla ostaju nepromenjena. Merena tudja sadrzina0 bajtova kroz1821/1780 HTTP odbijanja; nije zakljuceno samo iz statusa ili praznog loga.
+
+Po109.451.960 ulaznih bajtova i250 definisanih PDF strana. A prijem18,794s / terminalna obrada521,280s / arhiva+readback693,192s / ceo tok704,871s; B17,299s /535,588s /722,704s /735,639s. Postojeci backoff nije preskocen. Produkciona cena/SLA NIJE MERENA. Oba own stack-a ociscena (0 containers/networks/volumes); procitani servisni logovi5.680.021/5.620.657 bajtova imaju0 konkretnih source markera. Privatni kompletan artifact `CI-1b3-archive-VERIFIED.json` cuva zamrznute ulaze, stvarne identitete/ishode i vremena. Raniji parcijalni upis evidence fajla nije ovaj verifikovani artifact.
+
+S09 legacy fairness je i dalje **OPEN/FAIL_COUNTEREXAMPLE** i sada sledeca jedina aktivna kapija. Ovaj arhivski PASS ne zatvara taj zahtev niti aktivira produkciju/S02/S03, P ili Bojanov pilot. Svi programski S09 novi unit cvorovi zaista PASS u oba Python CI posla; istorijski wave10 lokalni cluster startup SKIP-ovi u opstoj bateriji ostaju vidljivi, nisu S09 servisni dokaz. Preostala mala ispravka statistike kalibracionog podskupa i uzorkovanja reda menja samo LAB merenje i ceka sledeci checkpoint, ne tvrdi se da je bila u ovom SHA-u.
+
+Sledeca S09 fairness kapija: stvarni lokalni PostgreSQL17 na neizmenjenom SQL160 potvrduje RED (`S09-fairness-native-RED.json`):21 stvarni RPC claim,20 A pre B,0 spremnih A pri B. Prvi sandbox initdb pokusaj nije testni RED: Windows restricted-token87, sacuvan startup nalaz; isti postojeci lokalni pokretac uz dozvoljeno izvrsavanje van sandbox tokena radi, vezan samo za127.0.0.1, bez instaliranja servisa. Koristi se isti provereni privremeni cluster helper; svaki cluster stvarno ugasen.
+
+Najmanji SQL predlog `docs/v2-execution/S09_INTAKE_FAIRNESS_PROPOSAL.sql`:2.995 Git-kandidatskih UTF-8/LF bajtova, SHA-256 `44c820d8445da609c887f5c9dba6d5532b46ade7a4423b38c6479d327211e4b9`. Menja samo telo postojeceg `claim_intake_job(text,text)`: poslednje posluzeno autoritativno kancelarijsko polje (solo fallback uploader), pa FIFO unutar tog opsega; ostaju svi Office marker filteri i atomski UPDATE/FOR UPDATE SKIP LOCKED. Bez nove tabele, queue-a, index-a, privilegija, izmene prethodnih migracija ili startup primene. Postoji puna history agregacija; kvalifikacija je za bounded LAB, nije obecanje produkcionog SLA.
+
+`python -X utf8 -m tests.s09_fairness_native --runtime ../runtime/fairness-office --evidence ../evidence/S09-fairness-native-office-GREEN.json --proposal` sa postojecim PG_BINDIR17: **PASS**. B21->2,19 A jos spremno; isto i kada dva uploader-a dele jednu kancelariju. Dva stvarna procesa iste LOGIN uloge bez superuser/BYPASSRLS nad jednim spremnim poslom:1 pobednik, drugi NULL dok prvi drzi sopstvenu transakciju, nezavisan observer vidi received pre commit-a/preprocessing posle. Sledeci legitimni posao prolazi. Backoff blokira claim i attempts2 ostaju2; authenticated RPC42501. Nepoznat PUBLIC EXECUTE i service grant-option odbijeni pre DDL-a uz nepromenjeno telo/owner/config/ACL; efektivni ACL koristi COALESCE(proacl,acldefault).21 raniji red ocuvan. Vracanje poznatog SQL160 ne menja redove ali vraca RED21: to NIJE kvalifikovan fairness rollback. Predlog zahteva zaseban ciljni release/preflight i safe-stop odluku; produkcija nije koriscena ni izmenjena.
+
+Novi servisni kandidat treba da primeni predlog samo u vec odobrenoj izolovanoj LAB grani: prvo stvarni ACL negativni preflight, kalibracija12, zatim oba puna skupa. U A je unapred popisan dodatni B/URGENT PDF, istih bajtova/posla kao A/I0000 ali zasebnog vlasnika, predmeta i dostave; ubacuje se tek tokom aktivnog A zaostatka. Zahteva sacuvan i korisnicki citljiv B dokument dok A jos ima **spremne**, ne samo retry-odlozene poslove. Jezgro ostaje500/500, ekstra ulaz broji se zasebno kao501/471/441 gde odgovara manifestu. Ovaj puni worker/API dokaz novog rasporeda je jos **NOT_RUN**; lokalni queue/role PASS nije zamena.
+
+#### Izvrseno zatvaranje S09 razvojne kapije
+
+Na `9ca2edaae948ab58dad282e9248286916eee6661`, tree `783694e22447717dbcb7f1ebeb4fc8391a6bbb8c`, [servisni CI 47798439458](https://github.com/benny13n-creator/vindex-ai/actions/runs/47798439458) zavrsava **3/3 SUCCESS**: kalibracija, A i B. Ovo dopunjuje prethodni NOT_RUN, ne brise ranije RED rezultate. Predlog SQL-a primenjen je samo u praznoj izolovanoj laboratoriji nakon negativne ACL kontrole i pre/postuslova. Produkcija nije menjana.
+
+| ID / granica | Novi izvrseni dokaz | Status i ogranicenje |
+| --- | --- | --- |
+| S09-01/02/03 | Zamrznuti fizicki ulazi, posebna kalibracija12, isti regularni put | PASS_SERVICE; oracle nije izveden iz rezultata |
+| S09-04 | A500/500 objasnjeno:470 accepted,20 failed,30 rejected,440 kanonskih dokumenata | PASS_SERVICE_LEGACY; nije500 lazno uspesnih obrada |
+| S09-05 | B500/500:470 accepted,20 failed,30 rejected,417 dokumenata prema unapred popisanim predmetima/izuzecima/duplikatima | PASS_SERVICE_LEGACY; nezavisno pocetno stanje |
+| S09-06 | A:185 trajnih prihvacenih pri196 fizickih ulaza, PG185/1/0, DB10:22:45.143951UTC, kill228/fresh230, postojece stale5s/backoff | PASS_PROCESS; nasilno gasenje sopstvenog stvarnog IntakeWorker-a, bez browsera |
+| S09-07 | Svezi API proces i normalna korisnicka sesija vracaju isti skup dokumenata; preview/raw original/hash provereni; replay delte0/0/0/0/0/0 u oba skupa | PASS_SERVICE; isti source/job/case/result identiteti, bez dodatnog procesorskog poziva |
+| S09-08 | B/URGENT zaseban dodatni834-bajtni PDF iste vrste kao A/I0000; A vec ima66 zavrsenih i400 spremnih. B sacuvan i korisnicki citljiv za0,451s dok397 A ostaje spremno | PASS_SERVICE_FAIRNESS; isti stvarni legacy worker. Zbir je501/501,471 accepted,441 dokumenata, ne prebrojavanje dodatka unutar500 |
+| S09-09 | A prijem21,191s / terminalna obrada524,703s / arhiva+readback705,658s / ukupno717,460s; B18,408s /537,707s /727,608s /740,827s. Posmatrani ready max400/470 | PASS_BOUNDED_METRICS; originalni backoff, uzorkovanje po prijemu/poll-u, ne kontinuirani maksimum niti produkcioni SLA |
+| S09-10 | A451+451 lokalnih classification/entity poziva i441 embedding/vector; B450+450 i417; replay0 dodatnih | PASS_SCOPED; raniji odvojeni dispatcher/Genome dokaz ostaje u svom memorijskom opsegu; ovde nije aktiviran stvarni downstream dispatcher |
+| S09-11 | Oracle, uredni originali, stvarni arhivski writer, fresh readback, process recovery i fairness usaglaseni | S09_LOCAL_LAB_VERIFIED; nova produkciona claim definicija NOT_APPLIED |
+
+A ukupno109.452.794 bajtova/251 PDF strana sa ekstra B; jezgro oba skupa109.451.960/250. LAB rate-window dvojnik je posle sigurnog429 bez upisa simulirao172.848/176.449s cekanja pri48/49 odbijanja; to nije stvarno trajanje, iskljucen limiter ili merena produkciona propusnost. Tri stvarno prisutna Office kontrolna posla ostaju ista. Merena tudja sadrzina0 bajtova, business replay delte0,0 nedozvoljenih provider poziva. Svaki own stack zavrsava sa0 containers/networks/volumes. Privatni kompletni dokaz `CI-9ca-archive-VERIFIED.json`:1.318.287 bajtova, SHA-256 `d09b4078612d7521a81f53b1a70452b38248685aeca799e25438e44138c2b841`.
+
+Na istom9ca [Test Suite47798439459](https://github.com/benny13n-creator/vindex-ai/actions/runs/47798439459) ima po15.025 PASS/189 SKIP/2 XFAIL na3.11/3.13. [Runtime47798439349](https://github.com/benny13n-creator/vindex-ai/actions/runs/47798439349):3/3 SUCCESS,15.138 PASS/86 SKIP/2 XFAIL i zasebnih67 OCR PASS. [Security47798439348](https://github.com/benny13n-creator/vindex-ai/actions/runs/47798439348):6/6 SUCCESS; istorijski nalazi/timeout ogranicenja nisu proglaseni nepostojecim. Sve14 primenljivih poslova zeleno; gate-preskoceni drugi sprint workflow-i nisu PASS. Kasniji S10 kod zahteva novi CI, ovaj presek mu se ne pripisuje.
+
+#### S10 dopuna: poznata poruka, izricito potreban ili nejasan prilog
+
+Programski checkpoint `7c629c4655cbc54e44a9511d50c9ce3a90327587`, tree `b350b1b4d1ee030a8788d0eb007a962063f60477`, nad9ca. Bez nove seme, queue-a, provajdera ili troska. Novi opcioni C ugovor ne proglasava svaki klijentski mejl obavezno vezanim za prilog i ne pogadja potrebu iz nepoverljivog teksta.
+
+| Kriterijum | Pocetni nalaz / uska promena / komanda | Izvrseni ishod i granica |
+| --- | --- | --- |
+| C izricito zahteva prilog | `s10-client-source-RED`: normalni `/agents/run` ignorise nepoznati preduslov i stvara READY umesto WAITING_INPUT | Sacuvan1 FAIL nad neizmenjenim programom; nije stvarni mailbox/model ili produkciona tvrdnja |
+| S10-04 pitanje i nastavak | `AgentReq` ima default-false `prilog_klijenta_potreban` i opcioni UUID; postojece staging pitanje cuva poznatu poruku/zadatak. Odgovor proverava owner/case dokument pre CAS-a; postojece N06 citanje prioritizuje taj ID i zahteva ceo dostavljen tekst | PASS_LOCAL_API: nedostajuci prilog naknadno ide kroz obican upload/worker/review/finalize; dva nejasna priloga cekaju eksplicitan izbor. Ista priprema vodi jednom nacrtu |
+| S10-04 prava i svezina | Tudj korisnik/predmet/nepostojeci ID, prazan/nepotpun tekst, promena izvora tokom generisanja i pogresna E/K namena | PASS_LOCAL_NEGATIVE; nema nove objave na zabranjenoj granici, ne trosi se pitanje pri nevalidnom izboru, normalni N06 reread/publication ostaje autoritet |
+| S10-03/06/07 regresije | Normalni prvi C nacrt i poznate namerne greske; isti nacrt rev1/2/3, diff i napomena; stari request key bez novih opcionih polja | PASS_API_DOUBLE; nema backfill-a, drugog nacrta ili slanja; nije Bojanov strucni sud |
+| S10-05 V2 | `node frontend-v2-ng/tests/beni-night-question.mjs` uz S10_BASE61752 za C i61753 za E | Oba PASS: desktop1440/mobile390, WAIT nakon reload-a, jedan POST, poznata poruka ostaje, jedan model-double poziv,2 staging reda, isti rezultat nakon reload-a. Snimci pregledani;0 browser spoljnih zahteva,0 Python external permitted |
+| Regresioni skup | `python -X utf8 ../runtime/check.py s10-client-reviewed tests/test_s10_client_source_question.py tests/test_s10_source_selection.py tests/test_sprint14_continuation.py tests/test_n06_client_reply.py tests/test_n07_decision_integrity.py tests/test_vcr002_t03_visedokumentni_predmet.py tests/beni_night/proof_s10_flow.py tests/test_z015_v2_sw_izolacija.py` | **56 PASS**,0 skip/xfail, merena offline zastita. Raniji greskom pretpostavljen marker i kolizija fixture klijenta sacuvani kao test-harness FAIL; ispravljeni stvarnim SOURCE_MARKER i drugim sinteticnim predmetom, bez slabljenja kriterijuma |
+| S10-09 privatna predaja | Dopunjen postojeci `BENI_S10_LOCAL_TEST.md`; nova61754 ostavljena WAITING_INPUT,0 model poziva,1 priprema. Automatizovane61752/61753 zaustavljene nakon cuvanja stanja | PASS_PREPARED / HUMAN_NOT_RUN. Stare61740/61741/61750 netaknute. Novi CI posao `client-source` eksplicitno izvrsava named nodes i oba V2 scenarija |
+
+S10-01/02/08/10 ostaju dokazani samo u ranije navedenom lokalnom sintetickom ugovoru; nema stvarnog OAuth-a, vremena/ocene Bojana, fizickog iPhone-a ili obrade klijentskih spisa. S10 razvojna praznina C dopune je zatvorena lokalno; zavrsni review CI novog kandidata jos je PENDING u ovom zapisu. Genericni C/E/K FastAPI callback nije ovim pretvoren u trajni Office recovery engine. N07, R13.4, N12, P, Gmail autonomija i beta prihvat nisu zatvoreni.
+
+Produkcioni status nastavka: **NOT_MERGED / NOT_DEPLOYED / NOT_ACTIVATED**. Poslednji ovde potvrden LIVE bio je main96c48af sa CODE_OFF konfiguracijom; ovaj nastavak nije menjao produkciju i ne pretpostavlja status tudje kasnije objave. Fairness SQL je iskljucivo LAB predlog sa zasebnom ciljnom semom/preflight/operator/safe-stop odlukom pre stvarne primene; stari SQL160 vraca nepravedni red i nije funkcionalni fairness rollback. Draft PR120 cuva jednu razvojnu predaju; nema novog troska, tajni, migracija na udaljenoj bazi ili izmene prihvacenog voice/avatar-a.
+
+Zavrsna provera drifta nalazi nov main `478f6e9d60c331851cabb9a2159ab2b3a428658f` (10:39:25UTC, zaseban PR121 javnog sajta). Svih28 fajlova su javni sajt/generator/njegovi testovi i dve aditivne registracije `/beni`/sitemap u `api.py`; nema izmene intake/worker/C source ugovora, SQL-a ili service-worker cache-a. Sacuvane obe istorije regularnim lokalnim merge-om `3386af9860491d33e5a06839650ca310712c6282`, tree `ef77f61cfb861b8df240b993ce735018e98b4cd9`, bez konflikta ili prepisivanja sajta. S09/S10 razlika se predaje prema novom main-u; prethodni servisni rezultat ostaje dokaz9ca, dok objedinjeni kandidat ponovo prolazi svoj CI. Lokalni release-identity5 PASS na S10 programskom commitu; cache je u istom commitu povecan174->175. Ne koristi se stari uspeh kao lazni novi CI.
+
+Zavrsni review push `b68d9c4a7bd4ff7823b037106e74d674e5152eeb` ima poseban [workflow-validation FAIL47803754951](https://github.com/benny13n-creator/vindex-ai/actions/runs/47803754951): ciljni workflow ima0 pokrenutih poslova, pa nije PASS ili SKIPPED. PyYAML sintaksa je prosla, ali `jobs.client-source.env` je pogresno koristio `runner.temp`; [GitHub context ugovor](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability) na tom nivou ne dozvoljava runner. Ispravljena je samo putanja u jedinstveni sopstveni `/tmp/beni-s10-client-<run>-<attempt>` pomocu dozvoljenog github konteksta. Step-level runner.temp za network evidence ostaje dozvoljen. Programska S10 logika i SQL ne menjaju se; novi ciljni posao mora stvarno da se izvrsi na sledecem HEAD-u. Nije slepi rerun niti brisanje neuspeha.
+
+Pri zavrsnom citanju te CI-only delte writer i reader network dokaza uskladjeni su na isti `BENI_NIGHT_ROOT` (step-level env kontekst). Privremeni `21ddc69c` nije proglasen kvalifikovanim ciljnim rezultatom; putanja se ne popravlja izmisljanjem praznog network dokaza. Nema promene aplikacije, testnih ocekivanja ili SQL-a.
+
+#### S10 lokalna korekcija testnog dvojnika — 10. decembar 2026.
+
+Osnovica je tačno `f2f9455ef9793940a0981356a229e6da9cdbc368`, tree
+`12f96b846936a243e855308faab691f5663821d1`. Zasebna lokalna grana
+`codex/beni-s10-instruction-scope-local-20261210` čuva stari rad. Promena obuhvata
+samo testni dvojnik, fixture, ciljane API/browser testove i ova dva zapisa;
+produkcioni kod, konfiguracija i šema ostaju neizmenjeni.
+
+| Provera | Izvršeni dokaz | Status / granica |
+| --- | --- | --- |
+| Stara proba 61765 | Autentifikovani GET rezultata i diff revizija 2→3; sačuvan `61765-preserved.json`, SHA-256 `83f62f276eec8e04f96db175e77b493301247b4c13990c397110a775b63f9ca1` | PRESERVED, bez reseta/upisa. Stara instrukcija za iznos dobila je i neželjenu rečenicu o Prilogu B od dvojnika |
+| Neizmenjeni dvojnik | `tests/test_s10_instruction_scope.py`, `instruction-scope-RED`: 2 FAIL / 1 PASS, exit 1 | Amount-only pada na jednakosti celog sačuvanog teksta; B-only ne radi bez zahteva za iznos. Eksplicitni kombinovani zahtev prolazi |
+| Najmanja korekcija | `s10_revision_fixture.py` sada bira izmenu iznosa i dodatak B odvojeno prema eksplicitnim kontrolisanim instrukcijama | Testni adapter; nema novog produkcionog semantic guard-a ili opšteg razumevanja instrukcija |
+| API / revizije | `instruction-scope-GREEN`: 14 PASS; tri nova scenarija plus postojeći C tok | Ceo tekst jednak očekivanom, isti ID, napomena, tačno jedna nova revizija, stara istorija očuvana; replay bez nove revizije/poziva |
+| Pogođene regresije | `instruction-scope-regressions-GREEN`: 43 PASS, 0 SKIP/XFAIL, exit 0 | S10 scope, S06 instruction/route, diff i C pitanje. Prvi guard run 40 PASS / 3 FAIL sačuvan: blokirao je postojeće lokalne SDK HTTP servere, nije pokazao aplikacionu regresiju |
+| Mrežna granica regresija | Privatni plugin dozvoljava samo konkretan port koji svaki od tri postojeća SDK testa sam otvori na 127.0.0.1 | Tri stvarna lokalna HTTP zahteva; 0 dozvoljenih spoljnih konekcija i 0 neočekivanih pokušaja. Ostali pozivi ostaju blokirani; nije OS firewall dokaz |
+| V2 / reload | `beni-s10-instruction-scope.mjs`, dve odvojene instance | Oba PASS_SYNTHETIC: ceo sačuvani tekst i editor posle reload-a, isti ID, rev2→3, jedna instrukcija, napomena; B-only ostavlja 18.000. Sačuvani observed JSON i snimci |
+| Čista ručna predaja | Dve manifestovane edit-only instance, rev2 sa napomenom i 0 revision-double poziva | READY / HUMAN_NOT_RUN. Stara 61765 netaknuta; uputstvo u `BENI_S10_LOCAL_TEST.md` |
+
+Ponovljiva regresiona komanda preko privatnog offline pokretača:
+`python -X utf8 ../runtime/run.py instruction-scope-final python -m pytest -p tests.beni_night.offline -p loopback_scope -p pytest_asyncio.plugin -p anyio.pytest_plugin -q tests/test_s10_instruction_scope.py tests/test_s06_instruction.py tests/test_s06_revision_route.py tests/test_draft_revision_diff.py tests/test_s10_client_source_question.py --basetemp ../runtime/instruction-scope-final --junitxml ../evidence/instruction-scope-final.xml --tb=short`.
+Browser komande su `python -X utf8 ../runtime/probe.py auto amount-only verified`
+i ista za `appendix-only`; privatni execution manifest vezuje ih za tačan lokalni HEAD.
+Završni commit/tree i izlazi čuvaju se u jednom privatnom `INSTRUCTION_SCOPE_HANDOFF.json`.
+
+Ovo je **sintetički tok sa Auth/DB/modelskim dvojnicima** kroz postojeći API i
+kanonski writer. Stvarni model i produkciona trajnost/izolacija nisu provereni.
+Nema push-a, udaljenog CI-ja, merge-a, deploy-a, produkcionih poziva ili troška.
+Raniji S10 PASS ne proširuje se na semantičku vernost stvarnog modela.
+
+#### Lokalni S09/S10 review kandidat i Benjaminov ciljani prihvat — 10. decembar 2026.
+
+Benjamin je u ovom razgovoru izričito potvrdio **ciljani ručni S10 PASS na
+`62cef75ab6366653820d88e23ccf260b605eecf5`**. Obuhvat su odvojena izmena samo
+iznosa i dodatak Priloga B, uz isti nacrt, napomenu i jednu novu reviziju.
+Ovo dopunjava prethodni HUMAN_NOT_RUN samo za taj kandidat i taj ručni obim.
+Nije potvrda stvarnog modela, Bojanov stručni prihvat ili ručna proba novog SHA-a.
+Privatni potpis porekla odluke je `BENJAMIN_TARGETED_MANUAL_PASS.json`; izvor je
+lična potvrda korisnika, a ne agentsko popunjavanje tuđeg pregleda.
+
+Read-only GitHub potvrda nalazi main `88b7b71c63242e2a6c3a16c196b0fe65d938ed9d`,
+tree `d8fa8c42861940a1cd437b2fef6da8a3338dce23`. #119 je spojen kao
+`96c48afcdcf6b54c42e8a552cd37d7faf49328d4` i njegovih 67 fajlova već pripada
+osnovici. Zato se ponovo ne prenosi njegov S08/scoped S09/S10 kod. Preostala
+razlika main→`d08f85879ceb10f8232d8734b704c81b18f10bf2` ima 30 fajlova:
+legacy batch/pripadnost predmetu, ponovni pristup originalu, LAB fairness predlog,
+servisni dokazi i C pitanje za nedostajući prilog sa istim nacrtom/revizijama.
+Prvo izdvojeno stablo potpuno je jednako d08 Git tree-u, provereno preko
+`git write-tree`; CRLF radne kopije nije pogrešno proglašen sadržinskom razlikom.
+
+Zasebna lokalna grana je `codex/beni-s09-s10-review-local-20261210`, direktno
+iz aktuelnog main-a, bez merge komande. Preneto je pet testnih fajlova iz
+`62cef75a` i njegova dokumentaciona dopuna. Kasniji S11/S12 commitovi, mrežni
+adapteri, registar propisa i readiness mehanizmi nisu preneti. Svi produkcioni
+fajlovi preostale delte moraju biti blob-identični d08; samo testovi i uski CI
+source gate imaju novu korekciju. Raniji radni worktree-ovi i aktivne ručne
+probe ostaju netaknuti.
+
+CI rizik je reprodukovan: `ci-gate-RED` daje **5 FAIL**, jer tri S09 posla i
+runner prihvataju samo staru granu, a novi instruction testovi nisu pozvani.
+Najmanja dopuna dopušta i tačno ovu novu granu u istom repozitorijumu i runneru;
+fork i proizvoljna grana ostaju odbijeni. `client-source` eksplicitno izvršava
+nove scope/gate čvorove i oba odvojena V2 scenarija. Kalibracija i dva puna
+skupa A/B ostaju odvojeni, archive zavisi od kalibracije, prava/runner i cleanup
+nisu prošireni. Redovni Test Suite, Production Runtime Parity i Security imaju
+PR base `main`, bez head-branch/path filtera za ove provere. Specijalizovani S08
+posao i dalje pripada svojoj staroj grani; njegov SKIPPED nije novi PASS.
+
+| Lokalni dokaz | Izvršeni rezultat / obuhvat | Granica |
+| --- | --- | --- |
+| `review-targeted-WIP` | 66 PASS, 0 SKIP/XFAIL; S09 batch/original/finalizer, S10 instrukcije, S06 revizije, diff, CI gate | Sintetički Auth/DB i kontrolisani transporti. Sačuvan teardown RuntimeWarning za `_track_event`; nije prikriven kao produkcioni kvar |
+| `source-contracts-WIP` | 64 PASS, 0 SKIP/XFAIL; C/E/K dopuna, N06/N07 nepromenjene granice, izvori i SW izolacija | Nije realni provider ili trajni backend dokaz |
+| Završni skupovi | Iste ponovljive komande sa `*-final` labelom, plus jedan dodatni gate test redovnih workflow-a | JUnit i execution JSON moraju vezati stvarni izlaz za konačni commit/tree |
+| Dva završna V2 scenarija | `python -X utf8 ../runtime/probe.py auto amount-only verified` i `appendix-only verified` | Novi procesi, ceo sačuvani tekst i editor posle reload-a, rev2→3, ID, napomena i prethodne revizije; bez izmene starih ručnih instanci |
+
+Pre merge-a još moraju stvarno proći **na novom kandidatu i važećoj osnovici**:
+redovni Test Suite 3.11/3.13, Production Runtime Parity, Security sa sačuvanim
+nalazima/ograničenjima, client-source i puna S09 servisna kalibracija/A/B.
+Nasleđeni CI za #119 ili 9ca ne predstavlja novi CI. Potreban je review tačne
+izdvojene delte i zasebno ovlašćenje za udaljenu predaju; ovde je udaljeni CI
+NOT_RUN, review nije tuđe formalno odobrenje i nije dat merge/deploy GO.
+LAB fairness SQL ostaje predlog u docs, bez startup/produkcione migracije ili
+aktivacije. CODE_OFF izdanje i aktivna obrada imaju odvojene release uslove.
+
+Tačan završni SHA/tree, spisak svih fajlova, komande, JUnit, snimci i hash-evi
+nalaze se u privatnom `S09_S10_LOCAL_CANDIDATE.json` uz ovaj worktree. To je
+manifest dokaza, dok ovaj registar ostaje autoritet statusa. Nema push-a, novog
+PR-a, udaljenog CI-ja, merge-a, deploy-a, produkcionih izmena ili novog troška.

@@ -59,7 +59,7 @@ class LocalStore:
         for binding in config["bindings"].values():
             rule_binding=(set(binding)=={'confirmed','matter','use_preparation_rules'} and binding.get('use_preparation_rules') is True and isinstance(binding.get('confirmed'),bool) and isinstance(binding.get('matter'),str) and bool(binding['matter']))
             explicit_binding=(set(binding) in ({"confirmed","matter","purpose","task"}, {"confirmed","matter","purpose","task","select_source"}) and isinstance(binding.get('confirmed'),bool) and binding.get('purpose') in PURPOSES and bool(binding.get('matter')) and isinstance(binding.get('task'),str))
-            if 'select_source' in binding and (binding['select_source'] is not True or binding.get('purpose') not in {'pregled_nalaza','pregled_sudskog_poziva'}):
+            if 'select_source' in binding and (binding['select_source'] is not True or binding.get('purpose') not in PURPOSES):
                 raise ValueError('Source selection uses the existing E/K preparation contract only.')
             if not (rule_binding or explicit_binding):
                 raise ValueError("Only an explicit supported task binding may be stored, without secrets.")
@@ -197,9 +197,11 @@ class Ingress:
             raise RecoveryRequired('preparation_read_unconfirmed')
         return response.json()['preparation']
 
-    def _source_question(self, config, binding, data):
+    def _source_question(self, config, binding, data, body):
         req = {'agent':'drafting', 'namena':binding['purpose'], 'task':binding['task'],
                'predmet_id':binding['matter'], 'sacuvaj_pripremu':True}
+        if binding['purpose']=='odgovor_klijentu':
+            req.update(poruka_klijenta=body,prilog_klijenta_potreban=True)
         response = self.bridge.call('POST', '/api/agents/run', json=req,
                                    headers={'Idempotency-Key':data['draft_key']})
         if response.status_code != 200 or response.json().get('preparation',{}).get('state') != 'WAITING_INPUT':
@@ -244,7 +246,7 @@ class Ingress:
                 if data.get('message_sha256') not in (None,message_hash):raise RecoveryRequired('message_changed')
                 data['message_sha256']=message_hash
                 self.store.persist(conn,occurrence,owner,data)
-                self._source_question(config,binding,data)
+                self._source_question(config,binding,data,body)
                 self.store.save(conn,occurrence,owner,'NEEDS_REVIEW',data)
                 return 'NEEDS_REVIEW'
             from routers.smart_intake import _ALLOWED_UPLOAD_SUFFIXES, _POTPIS_SADRZAJA
@@ -300,7 +302,7 @@ class Ingress:
                 if len(matching)!=1:raise RecoveryRequired("attachment_lineage_ambiguous")
                 ids.append(matching[0])
             if binding.get('select_source'):
-                self._source_question(config,binding,data)
+                self._source_question(config,binding,data,body)
                 self.store.save(conn,occurrence,owner,'NEEDS_REVIEW',data)
                 return 'NEEDS_REVIEW'
             if binding.get('use_preparation_rules') is True:
