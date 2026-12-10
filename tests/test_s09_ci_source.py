@@ -17,6 +17,9 @@ class LabReached(Exception):
 def admission(monkeypatch,tmp_path):
     monkeypatch.setenv('RUNNER_TEMP',str(tmp_path/'owned'))
     runner=importlib.import_module('scripts.beni_office_lab.service_runner')
+    # This file tests source admission independently of the separately tested Git gate.
+    from scripts.beni_office_lab import ci_identity
+    monkeypatch.setattr(ci_identity,'s09_checkout',lambda *a,**kw:None)
     calls=[]
     def reached():
         calls.append('preflight')

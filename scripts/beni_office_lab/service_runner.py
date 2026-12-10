@@ -32,9 +32,11 @@ def schema_sql(s,name,text,*,operator="postgres"):
 
 
 def run():
+    checkout=None
     if os.environ.get('R13_S09_ARCHIVE') is not None:
-        from scripts.beni_office_lab.ci_identity import s09_source
+        from scripts.beni_office_lab.ci_identity import s09_source,s09_checkout
         s09_source()
+        checkout=s09_checkout(ROOT)
     lab.preflight()
     s05=os.environ.get('R13_S05')=='1'
     s06=os.environ.get('R13_S06')=='1'
@@ -60,11 +62,17 @@ def run():
     # Replace inherited historical-suite inventory with this execution's
     # actual SQL list. No151/152/153 or historical acceptance is run here.
     sources=[(label,text) for label,text in baseline_statements()]
-    lab.save('source.json',{'execution_sha':os.environ['GITHUB_SHA'],'head_sha':os.environ['R13_HEAD_SHA'],
+    source=json.loads((lab.RESULTS/'source.json').read_text(encoding='utf-8'))
+    if not isinstance(source,dict):raise ValueError('S09_CI_CHECKOUT_SOURCE_INVALID')
+    if checkout and any(source.get(k)!=checkout[k] for k in ('execution_sha','tree')):
+        raise ValueError('S09_CI_CHECKOUT_PREFLIGHT_DRIFT')
+    source.update({'execution_sha':os.environ['GITHUB_SHA'],'head_sha':os.environ['R13_HEAD_SHA'],
         'base_sha':os.environ['R13_BASE_SHA'],'suite':'S09 actual legacy archive' if s09_archive else 'S08 source archive' if s08 else 'S06 Office first draft and instruction' if s06 else (('S04 scoped mailbox admission' if os.environ.get('R13_S04')=='1' else 'S03 durable recovery') if (os.environ.get('R13_S03')=='1' or os.environ.get('R13_S04')=='1') else 'S02 resources only'),
         'bootstrap':[{'source':label,'sha256':hashlib.sha256(text.encode()).hexdigest()} for label,text in sources],
         'release_files':['156_beni_office_mandates.sql','157_beni_office_resources.sql','158_beni_office_controls.sql','159_beni_office_operation_guard.sql','160_beni_office_intake_queue.sql','161_beni_office_worker_reads.sql','162_beni_office_intake_results.sql','163_beni_office_transfer_outcomes.sql','164_beni_office_result_readback.sql','165_beni_office_delegation_provenance.sql'],
         'new_spend':0,'historical_13_4':'NOT_CLAIMED','cloud_configuration':'NOT_VERIFIED'})
+    if checkout:source.update(checkout)
+    lab.save('source.json',source)
     if os.environ.get('R13_S04')=='1':
         lab.save('S04-additive-schema.json',{'files':[
             {'path':'migrations/'+name,'bytes':len((ROOT/'migrations'/name).read_bytes()),

@@ -17,6 +17,8 @@ def workflow():
 
 @pytest.mark.parametrize('job',['client-source','calibration','archive'])
 def test_named_review_jobs_admit_exact_source_and_deny_forks(job):
+    from scripts.beni_office_lab.ci_identity import REPOSITORY,S09_BRANCHES
+    assert REPOSITORY==REPO and set(S09_BRANCHES)=={BRANCH,OLD}
     gate=workflow()['jobs'][job]['if']
     def allowed(branch,repository=REPO,head_repo=REPO):
         values={'github.repository':repository,'github.event.pull_request.head.repo.full_name':head_repo,
@@ -46,6 +48,7 @@ def test_client_job_executes_scope_nodes_and_both_browser_scenarios():
     steps=workflow()['jobs']['client-source']['steps']
     run='\n'.join(s.get('run','') for s in steps)
     assert 'tests/test_s10_instruction_scope.py' in run and 'tests/test_s09_s10_review_ci_gate.py' in run
+    assert 'tests/test_s09_ci_source.py' in run and 'tests/test_s09_ci_checkout.py' in run
     assert 'for scenario in amount-only appendix-only' in run
     assert 'tests.beni_night.s10_instruction_server' in run
     assert 'frontend-v2-ng/tests/beni-s10-instruction-scope.mjs' in run

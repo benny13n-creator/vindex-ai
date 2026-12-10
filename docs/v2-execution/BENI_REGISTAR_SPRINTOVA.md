@@ -1574,3 +1574,55 @@ pre `lab.preflight()`. `source-GREEN`: **25 PASS**, exit 0, bez SKIP/XFAIL,
 sa sintetičkim metapodacima i kontrolisanim LAB stubovima, bez Docker/DB/provider
 izvršavanja. Named source test je dodat postojećem client-source poslu.
 Identitet checkout-a i source manifest u ovom checkpoint-u još nisu popravljeni.
+
+Prvi checkpoint `51d3e7c2a02ee2190170da7f7264da6b4939b03e` je zatim ponovio
+`source-checkpoint`: 25 PASS pre početka druge stavke. Druga stavka ima sačuvan
+`checkout-RED` (21 FAIL na starom identity/manifest ugovoru). Jedan naredni
+pokušaj ima 25 PASS / 22 fixture ERROR: Windows text-mode stdin dodao je CR u
+ime fajla Git stabla. To je odvojen kvar probe, ne aplikacije; Git fixture sada
+prosleđuje tačne UTF-8 bajtove. Nije oslabljen nijedan kriterijum.
+
+CI-only helper sada iz lokalnog Git objekta čita stvarni HEAD SHA, tip objekta,
+tree i oba merge roditelja. Zahteva odgovarajući PR broj i `refs/pull/N/merge`,
+jednake event/environment head/base reference i redosled roditelja base→head.
+Pogrešan checkout ili nekomitovana izmena zaustavlja rad pre `lab.preflight()`.
+Raw commit header čuva roditelje i u shallow checkout-u; prethodni tree ee7347
+služi samo kao referenca d5f0061, nije ugrađen u očekivanje novog kandidata.
+
+`source.json` se dopunjava iz uspešnog preflight zapisa, umesto zamene celog
+zapisa. Ostaju tree, source lock i dependency projection; dodaju se provereni
+checkout SHA/ref/roditelji i poreklo. Neslaganje preflight SHA/tree se odbija
+pre download/prepare/SQL, umesto prepisivanja u lažni uspeh. Dve kontrole to
+posebno proveravaju. `ci-identity-reviewed`: **49 PASS**, exit 0, bez
+SKIP/XFAIL i 0 neočekivanih/dozvoljenih spoljnih konekcija. Samo lokalni Git
+objekti i sintetički event-i; stvarni LAB/Docker/DB/provider nisu izvršavani.
+Pravi runner je pozvan, a njegove spoljne/LAB operacije zamenjene barijerama.
+
+Završna komanda na komitovanom kandidatu:
+`python -X utf8 ../runtime/run.py ci-identity-final python -m pytest -p tests.beni_night.offline -q tests/test_s09_ci_source.py tests/test_s09_ci_checkout.py tests/test_s09_s10_review_ci_gate.py --basetemp ../runtime/ci-identity-final --junitxml ../evidence/ci-identity-final.xml --tb=short`.
+Očekuje se stvarno izvršenih 49 čvorova, ne SKIPPED workflow ili samo discovery.
+`client-source` eksplicitno poziva oba nova testna fajla; statička kontrola
+verifikuje isti repo/branch allowlist helper-a i workflow-a.
+
+Mapa budućih 15 CI poslova za jedan checkout M:
+
+| Workflow | Obavezni stvarno izvršeni poslovi |
+| --- | --- |
+| Test Suite | pytest Python 3.11 i Python 3.13 (2) |
+| Production Runtime Parity | compile-on-production-python, import-and-test-on-production-python, production-docker-build (3) |
+| Security Checks | secret-scan, sast-core, sast-full, dependency-scan, semgrep-core, semgrep-full (6); informativni nalazi ostaju za pregled |
+| Beni S09 actual archive closure | client-source (1), calibration (1), archive A i archive B (2) |
+
+M mora biti stvarni GitHub PR merge checkout za tačan konačni head H i potvrđeni
+base B, sa dokazanim SHA/tree i roditeljima B,H. Njegov budući SHA je UNKNOWN
+dok GitHub ne napravi taj checkout. Head H je novi konačni lokalni kandidat,
+ne d5f0061; base drifta zahteva novu potvrdu. Za ovu buduću predaju izvorna grana
+mora biti već dozvoljena `codex/beni-s09-s10-review-local-20261210`; lokalna
+izolaciona grana nije proširila dozvole. Bez push-a ili pokretanja sada.
+
+Tačan novi HEAD/tree, minimalni patch prema d5f0061, JUnit i posmatrani završni
+source manifesti čuvaju se privatno u `CI_IDENTITY_HANDOFF.json` uz ovaj worktree.
+Izmenjeni su samo CI/LAB ugovor, njegovi testovi, named test komanda i ovaj
+registar. Aplikacioni kod, S11/S12, S10 ručne probe, produkcija i konfiguracija
+ostaju netaknuti. Udaljeni CI NOT_RUN; dozvoljen zaključak je samo GO_ZA_CI ili
+NO_GO. Nema push-a, merge-a, deploy-a, novih servisa ili troška.
