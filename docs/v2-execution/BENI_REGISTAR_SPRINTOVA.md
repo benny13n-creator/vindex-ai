@@ -1534,3 +1534,23 @@ Prenosi se samo taj testni blob, identičan f2, bez kasnije S11/S12 istorije i b
 slabljenja assertions ili mrežnog guarda. To je neophodna testna zavisnost pri
 sastavljanju regresija, odvojeno manifestovana u `UPLOAD_TRANSPORT_DEPENDENCY.json`.
 Novi kandidat ponavlja isti objedinjeni skup; prethodni FAIL ostaje vidljiv.
+
+Na programskom checkpoint-u `ea82d17da8ad46c191d2d5085cf14515ccbaa9f7`, tree
+`4e08b802254dadda3e6b8cdad3e70c3643f215c3`, `review-final-GREEN` daje
+**117 PASS, 0 FAIL/SKIP/XFAIL, exit 0**, Python 3.13.12. Mrežni dokaz ima
+0 neočekivanih pokušaja i 0 dozvoljenih spoljnih konekcija; tri fizička HTTP
+zahteva pripadaju samo postojećim SDK testovima i njihovim lokalnim serverima.
+RuntimeWarning za nevezanu `_track_event` korutinu i deprecation upozorenja
+ostaju u sačuvanom stderr-u; nisu potisnuti niti predstavljeni kao nov curenje.
+Oba `auto-*-candidate` browser scenarija PASS na istom programskom HEAD-u:
+ceo tekst sačuvan tačno prema jedinoj dozvoljenoj izmeni, editor isti posle
+reload-a, isti ID, napomena, revizija 2→3 i jedan poziv revision dvojniku.
+Novi testovi se ne oslanjaju na ranije prisustvo Priloga B u očekivanom tekstu.
+
+Ova završna dopuna je samo dokumentacija. Nakon nje se proverava jednakost
+svih programskih blob-ova sa ea82 i još jednom izvršavaju oba tražena browser
+scenarija i scope/gate čvorovi na konačnom dokumentovanom HEAD-u. Širi rezultat
+117 ostaje vezan za ea82 i prenosi se samo uz dokaz identičnog programa.
+Završni read-only main je i dalje 88b7b71c; udaljeni CI i novi stvarni
+PostgreSQL/Auth/Storage servisni skupovi ostaju NOT_RUN, a merge/deploy nisu
+izvršeni niti proglašeni odobrenim. Lokalni sintetički PASS nije model validation.
