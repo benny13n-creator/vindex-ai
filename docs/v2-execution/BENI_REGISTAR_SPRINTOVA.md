@@ -1522,3 +1522,15 @@ Tačan završni SHA/tree, spisak svih fajlova, komande, JUnit, snimci i hash-evi
 nalaze se u privatnom `S09_S10_LOCAL_CANDIDATE.json` uz ovaj worktree. To je
 manifest dokaza, dok ovaj registar ostaje autoritet statusa. Nema push-a, novog
 PR-a, udaljenog CI-ja, merge-a, deploy-a, produkcionih izmena ili novog troška.
+
+Završni objedinjeni `review-final` na prvom lokalnom checkpoint-u `cf9f6320`
+ima 117 pytest PASS, ali **ukupan FAIL / exit 1**: offline guard beleži jedan
+neočekivani blokirani pokušaj, 0 dozvoljenih spoljnih konekcija. To nije CI PASS
+ili stvarni spoljni poziv. Sačuvani su JUnit, stderr sa teardown upozorenjem i
+mrežni brojači. Snapshot `62cef75a` već sadrži usku ispravku iste
+`test_intake_original_file_storage.py` fixture iz `f2f9455e`: eksplicitna audit
+barijera i čekanje pozadinskih zadataka dok DB/cleanup dvojnici još važe.
+Prenosi se samo taj testni blob, identičan f2, bez kasnije S11/S12 istorije i bez
+slabljenja assertions ili mrežnog guarda. To je neophodna testna zavisnost pri
+sastavljanju regresija, odvojeno manifestovana u `UPLOAD_TRANSPORT_DEPENDENCY.json`.
+Novi kandidat ponavlja isti objedinjeni skup; prethodni FAIL ostaje vidljiv.

@@ -29,6 +29,7 @@ upload-pipeline mocking pattern.
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+import asyncio
 import io
 import types
 import pytest
@@ -147,10 +148,28 @@ async def test_upload_stores_original_file_and_writes_real_storage_path():
     inserted_rows = []
     inserted_events = []
     supa = _supa_upload_succeeds(inserted_rows=inserted_rows, inserted_events=inserted_events)
+    from shared.audit_immutable import log_action as actual_audit
+    release_audit = asyncio.Event()
+    audit_completed = []
+    audit_started = []
+    cleanup_index = MagicMock()
+    cleanup_index.describe_index_stats.return_value = {"namespaces": {}}
+
+    async def controlled_audit(*args, **kwargs):
+        # Force the request's background audit to outlive the HTTP function.
+        # Its DB double must stay installed until the audit actually finishes.
+        action = args[0] if args else kwargs['action']
+        audit_started.append(action)
+        await release_audit.wait()
+        result = await actual_audit(*args, **kwargs)
+        audit_completed.append(action)
+        return result
 
     with patch("api._require_auth", return_value=_fake_user("user-42")), \
          patch("api._get_supa", return_value=supa), \
          patch("shared.deps._get_supa", return_value=supa), \
+         patch("shared.audit_immutable.log_action", new=controlled_audit), \
+         patch("uploaded_doc.cleanup._get_pinecone_index", return_value=cleanup_index), \
          patch("api.PermissionService.require", return_value=_fake_permission_dependency), \
          patch("shared.kancelarija_utils.get_kancelarija_id", new=AsyncMock(return_value=None)), \
          patch("uploaded_doc.extractor.extract", return_value=("Sadržaj dokumenta.", False, False, None, None)), \
@@ -160,11 +179,19 @@ async def test_upload_stores_original_file_and_writes_real_storage_path():
          patch("routers.smart_intake._encrypt", return_value=b"ENCRYPTED-BLOB") as mock_encrypt, \
          patch("openai.OpenAI", new=_fake_openai_client()), \
          patch("api.UsageService.consume", new=AsyncMock()):
+        before_tasks = asyncio.all_tasks()
         result = await api.predmet_upload_auto_analyze(
             "pred-1", _fake_request(),
             _upload_file("tuzba.pdf", "application/pdf", content=b"original raw pdf bytes"),
             authorization="Bearer test-token",
         )
+        assert audit_completed == []
+        release_audit.set()
+        await asyncio.gather(*(asyncio.all_tasks() - before_tasks))
+        assert sorted(audit_completed) == sorted(audit_started)
+        assert audit_completed.count('dokument_upload') == 1
+        cleanup_index.describe_index_stats.assert_called_once()
+        cleanup_index.delete.assert_not_called()
 
     assert result["original_preserved"] is True  # Final Beta Gate F7 disclosure field
     mock_encrypt.assert_called_once_with(b"original raw pdf bytes")
