@@ -94,3 +94,15 @@ def test_source_change_before_publication_is_rejected(setup,monkeypatch):
     with pytest.raises(RuntimeError,match='FOLLOWUP_SOURCE_CHANGED'):
         asyncio.run(beni_followup.assert_current(db,PA,'uid-A',action))
     assert not db.tabele['case_actions']
+
+
+def test_unrelated_event_preserves_expectation_and_existing_channels_ignore_it(setup,monkeypatch):
+    _,db,_=setup
+    tick(monkeypatch,'2030-03-16');original=followups(db)[0]['id']
+    from services.case_evolution import _consequence_refresh_case_actions,_consequence_project_case_actions_to_notifications
+    from services.event_bus import Event,EventType
+    event=Event(type=EventType.SOURCE_INVALIDATED,user_id='uid-A',predmet_id=PA,payload={})
+    asyncio.run(_consequence_refresh_case_actions(event))
+    asyncio.run(_consequence_project_case_actions_to_notifications(event))
+    assert [a['id'] for a in followups(db)]==[original]
+    assert not db.tabele.get('notifications',[]) and not db.tabele.get('proactive_alerts',[])

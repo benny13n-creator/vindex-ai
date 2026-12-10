@@ -1762,3 +1762,26 @@ je izolovani wrapper isključio autoload i nije učitao postojeći anyio plugin;
 taj dokaz ostaje sačuvan kao `canonical-s11-k1`. Ispravljena je samo komanda.
 Merene spoljne konekcije i neočekivani izlazni pokušaji su 0. K2/K3 još NOT_RUN
 u ovom checkpoint-u; kasniji zapisi ne brišu ovaj redosled.
+
+**K2 / odsustvo i ovlašćena zamena — PASS_LOCAL pre početka K3.** Posle K1
+checkpoint-a `0457d429` preneta je postojeća uska kapija iz `186f1536`, bez
+novog writer-a ili globalnog RBAC-a. Završni readback prava ostaje na oba
+postojeća Case Actions GET-a. Projekcija navodi `accountable_owner_id` i
+`acting_user_id`: vlasnik A ostaje odgovoran; B je ovlašćena operativna zamena,
+ne novi vlasnik ili automatski primalac zadatka. Samo odsustvo, samo članstvo,
+nevažeća delegacija ili opoziv ne otvaraju zamenski prikaz. Promena vlasnika,
+izdavaoca, kancelarije, intervala ili tombstone takođe uskraćuje sadržaj/brojila.
+
+`canonical-s11/k2-responsibility.json` čuva nezavisne SQLite preseke pre/posle
+normalnog POST-a delegacije, oba vlasnička GET-a i GET zamene: isti action ID,
+isti otvoren posao i isti dodeljeni task, 0 kopija; opoziv sakriva zamenski
+prikaz, a ne rešava obavezu. Kontrola nema registrovan push uređaj. Nema
+notification/delivery upisa niti transportnog poziva, pa ostaje `NOT_REQUESTED`,
+nikad `DELIVERED`. To nije fizička proba offline telefona niti nova S05 integracija.
+Odsustvo je eksplicitno početno sintetičko stanje postojećih office settings;
+kanonski UI/writer odsustva i produkciona politika ostaju van ovog lokalnog dokaza.
+
+Komanda: `python -X utf8 ../runtime/run.py canonical-s11-k2 python -X utf8 -m pytest -p tests.beni_night.offline -p anyio.pytest_plugin -q tests/test_s11_substitution.py tests/test_s11_responsibility.py tests/test_s11_expected_supplement.py tests/test_s11_canonical_restart.py tests/test_enterprise_delegation.py --basetemp ../runtime/k2 --junitxml ../evidence/canonical-s11-k2.xml`.
+**24 PASS, 0 SKIP/XFAIL, exit 0**, spoljne konekcije i neočekivani pokušaji 0.
+K1 je ponovo izvršen u ovom skupu jer je K2 dodao proveru aktuelnog vlasnika
+i odvajanje nepovezanih legacy događaja. K3 ovde još NOT_RUN.

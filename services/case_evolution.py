@@ -1080,8 +1080,6 @@ async def _compute_target_actions(predmet_id: str) -> list[dict]:
 
     actions: list[dict] = []
     today = date.today()
-    from shared import beni_followup
-    actions.extend(await beni_followup.targets(supa,predmet_id,pred_data.get('user_id'),today))
 
     # Rule 1 -- deadline (per rociste, sourced directly from `rocista`,
     # never a GPT guess). Mission's own worked example:
@@ -1399,9 +1397,11 @@ async def _consequence_refresh_case_actions(event: Event) -> str:
     followup_only = event.type == EventType.INTERNAL_EXPECTATION_CHECK
     if followup_only:
         from shared.constants import TERMINALNI_STATUSI_PREDMETA
-        owner_r = await asyncio.to_thread(lambda: supa.table('predmeti').select('user_id,status').eq('id', predmet_id).maybe_single().execute())
+        owner_r = await asyncio.to_thread(lambda: supa.table('predmeti').select('user_id,status,brisanje_zapoceto').eq('id', predmet_id).maybe_single().execute())
         if not owner_r.data or owner_r.data.get('user_id') != uid:
             raise RuntimeError('FOLLOWUP_OWNER_CHANGED')
+        if owner_r.data.get('brisanje_zapoceto'):
+            return 'skipped_deleted_matter'
         if owner_r.data.get('status') in TERMINALNI_STATUSI_PREDMETA:
             return 'skipped_terminal_matter'
         target = await beni_followup.targets(supa, predmet_id, uid, beni_followup.today())
@@ -1439,6 +1439,10 @@ async def _consequence_refresh_case_actions(event: Event) -> str:
     existing_rows = (existing_res.data if existing_res else None) or []
     if followup_only:
         existing_rows = [r for r in existing_rows if beni_followup.is_followup(r)]
+    else:
+        # The recorded expectation has its own time/source readback above;
+        # an unrelated legacy event must not resolve it by omission.
+        existing_rows = [r for r in existing_rows if not beni_followup.is_followup(r)]
     existing_by_key = {r["dedupe_key"]: {**r, "updated_at": r.get("updated_at")} for r in existing_rows}
 
     created, updated, closed = 0, 0, 0
