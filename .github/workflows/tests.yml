@@ -56,7 +56,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt -r requirements-dev.txt
+          python scripts/install_dependencies.py -r requirements.txt -r requirements-dev.txt
 
       # Izolovan TEST PostgreSQL kroz kanonski scripts/test_db.py (loopback, sistemski temp, --auth=trust samo na
       # 127.0.0.1) i fail-closed `verify` PRE testova. Bez ovoga su dokazi nad pravom bazom (naplata, migracije,

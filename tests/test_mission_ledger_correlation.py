@@ -145,6 +145,7 @@ class TestEventBusCorrelation:
                 }]
                 r = MagicMock(); r.data = rows
                 chain.select.return_value = chain
+                chain.neq.return_value = chain
                 chain.is_.return_value = chain
                 chain.order.return_value = chain
                 chain.limit.return_value = chain

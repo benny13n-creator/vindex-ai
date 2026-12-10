@@ -11,7 +11,9 @@ RUN tesseract --list-langs 2>&1 || true
 
 # Instaliraj zavisnosti
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements-excluded-native.txt .
+COPY scripts/install_dependencies.py scripts/verify_json_backend.py ./scripts/
+RUN python scripts/install_dependencies.py
 
 # Kopiraj kod
 COPY . .

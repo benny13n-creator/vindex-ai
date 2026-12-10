@@ -1,0 +1,4 @@
+# Installation replacement only: the upstream native engine is not installed.
+# Existing SDK imports are served by the pinned, verified meteorjson compatibility
+# package. This file is never passed to pip-audit and hides no installed package.
+orjson

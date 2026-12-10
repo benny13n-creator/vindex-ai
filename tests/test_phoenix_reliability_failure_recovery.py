@@ -118,6 +118,7 @@ class TestEventBusRetryDetection:
                 }]
                 r = MagicMock(); r.data = rows
                 c.select.return_value = c
+                c.neq.return_value = c
                 c.is_.return_value = c
                 c.order.return_value = c
                 c.limit.return_value = c
@@ -173,6 +174,7 @@ class TestEventBusRetryDetection:
                 }]
                 r = MagicMock(); r.data = rows
                 c.select.return_value = c
+                c.neq.return_value = c
                 c.is_.return_value = c
                 c.order.return_value = c
                 c.limit.return_value = c
@@ -216,6 +218,7 @@ class TestEventBusRetryDetection:
                 }]
                 r = MagicMock(); r.data = rows
                 c.select.return_value = c
+                c.neq.return_value = c
                 c.is_.return_value = c
                 c.order.return_value = c
                 c.limit.return_value = c
@@ -346,6 +349,7 @@ class TestNightlyAlertRetry:
             c = MagicMock()
             if name == "profiles":
                 c.select.return_value = c
+                c.neq.return_value = c
                 c.not_.is_.return_value = c
                 c.limit.return_value = c
                 c.execute = MagicMock(return_value=MagicMock(data=[{"id": "u1", "email": "a@b.rs"}]))
@@ -403,6 +407,7 @@ class TestNightlyAlertRetry:
             c = MagicMock()
             if name == "profiles":
                 c.select.return_value = c
+                c.neq.return_value = c
                 c.not_.is_.return_value = c
                 c.limit.return_value = c
                 c.execute = MagicMock(return_value=MagicMock(data=[{"id": "u1", "email": "a@b.rs"}]))
@@ -525,12 +530,14 @@ class TestPredmetKlijentiRaceHandling:
             c = MagicMock()
             if name == "klijenti":
                 c.select.return_value = c
+                c.neq.return_value = c
                 c.eq.return_value = c
                 c.or_.return_value = c
                 c.limit.return_value = c
                 c.execute = MagicMock(return_value=MagicMock(data=[{"id": "kl-1", "ime": "Petar", "prezime": "Petrovic", "firma": ""}]))
             elif name == "predmet_klijenti":
                 c.select.return_value = c
+                c.neq.return_value = c
                 c.eq.return_value = c
                 # Pre-check: not yet linked (the race window)
                 c.execute = MagicMock(return_value=MagicMock(data=[]))

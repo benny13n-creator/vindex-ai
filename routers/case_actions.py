@@ -83,10 +83,25 @@ async def get_worklist(request: Request, user: dict = Depends(get_current_user))
             .not_.in_("status", list(_TERMINALNI_STATUSI)).execute()
     )
     predmeti_rows = list(predmeti_r.data or [])
+    from shared import beni_followup
+    try:
+        substitute = await beni_followup.substitute_cases(supa, uid)
+    except Exception:
+        raise HTTPException(status_code=503, detail="Ovlašćena zamena trenutno nije proverljiva.") from None
+    own_ids = {p['id'] for p in predmeti_rows}
+    predmeti_rows.extend(p for mid,p in substitute.items() if mid not in own_ids)
     predmet_naziv = {p["id"]: p.get("naziv") or p["id"] for p in predmeti_rows}
     predmet_ids = list(predmet_naziv.keys())
 
     actions = await _fetch_open_actions(supa, predmet_ids)
+    if substitute:
+        try:
+            substitute = await beni_followup.substitute_cases(supa, uid)
+        except Exception:
+            raise HTTPException(status_code=503, detail="Ovlašćena zamena trenutno nije proverljiva.") from None
+        actions = [a for a in actions if a['predmet_id'] in own_ids or a['predmet_id'] in substitute]
+    actions = [a for a in actions if a['predmet_id'] in own_ids] + beni_followup.substitute_actions(
+        [a for a in actions if a['predmet_id'] not in own_ids], substitute, uid)
 
     by_predmet: dict[str, list[dict]] = {}
     for a in actions:
@@ -136,9 +151,24 @@ async def get_predmet_actions(predmet_id: str, request: Request, user: dict = De
     own_r = await asyncio.to_thread(
         lambda: supa.table("predmeti").select("id").eq("id", predmet_id).eq("user_id", uid).maybe_single().execute()
     )
-    if not (own_r and own_r.data):
-        raise HTTPException(status_code=404, detail="Predmet nije pronađen")
+    delegated = not (own_r and own_r.data)
+    if delegated:
+        from shared import beni_followup
+        try:
+            allowed = await beni_followup.substitute_cases(supa, uid)
+        except Exception:
+            raise HTTPException(status_code=503, detail="Ovlašćena zamena trenutno nije proverljiva.") from None
+        if predmet_id not in allowed:
+            raise HTTPException(status_code=404, detail="Predmet nije pronađen")
 
     actions = await _fetch_open_actions(supa, [predmet_id])
+    if delegated:
+        try:
+            allowed = await beni_followup.substitute_cases(supa, uid)
+        except Exception:
+            raise HTTPException(status_code=503, detail="Ovlašćena zamena trenutno nije proverljiva.") from None
+        if predmet_id not in allowed:
+            raise HTTPException(status_code=404, detail="Predmet nije pronađen")
+        actions = beni_followup.substitute_actions(actions, allowed, uid)
     actions.sort(key=_sort_key)
     return {"predmet_id": predmet_id, "broj_akcija": len(actions), "akcije": actions}

@@ -22,7 +22,7 @@ Koordinator ažurira ovaj registar posle proverenog zadatka ili promene izdanja.
 | 08 | Dokumenti i arhiva | IN_PROGRESS | Odobren nastavak 7. decembra, main 5810bf94; izvršni ugovor u BENI_S08_CODEX.md, sintetički/izolovano, bez aktivacije i novih troškova. |
 | 09 | Mešovit paket od 500 fajlova | ČEKA | Svih 500 ishoda, oporavak i hitan konkurentni posao |
 | 10 | Bojanov samostalni pilot | ČEKA | Prihvatanje na njegovom nalogu i izmerena ušteda |
-| 11 | Praćenje kancelarije | ČEKA | Izostala dopuna, zamena i eskalacija |
+| 11 | Praćenje kancelarije | S11_PASS_LOCAL / NOT_DEPLOYED | Tri kanonske lokalne kapije izvršene redom na sintetičkim podacima: dopuna/restart, evidentirano odsustvo + ovlašćena zamena, evidentiran rad van aplikacije. Stvarni Auth/PG/RLS, službeni izvor, UI/politika odsustva, fizička dostava, udaljeni CI i aktivacija nisu ovim prihvaćeni. |
 | 12 | Stručna priprema | ČEKA | Nezavisno proverene činjenice, iznosi i citati |
 | 13 | Naplata, izveštaji i ručni koraci | ČEKA | Popis pokrivenih poslova i razlog za svaki izuzetak |
 | 14 | Druga kancelarija | ČEKA | Odvojeni predmeti, uređaji, podaci i rezultati |
@@ -1626,3 +1626,382 @@ Izmenjeni su samo CI/LAB ugovor, njegovi testovi, named test komanda i ovaj
 registar. Aplikacioni kod, S11/S12, S10 ručne probe, produkcija i konfiguracija
 ostaju netaknuti. Udaljeni CI NOT_RUN; dozvoljen zaključak je samo GO_ZA_CI ili
 NO_GO. Nema push-a, merge-a, deploy-a, novih servisa ili troška.
+
+## S11 — izdvojen lokalni kandidat na objavljenoj osnovici, 10. decembar 2026.
+
+Ovaj presek dopunjuje istoriju, ne proglašava ceo S11 završenim. Osnovica je
+`5f720fe2646fecf92c8577a4122b277d1a14a1ef` (main ponovo pročitan preko GitHub-a).
+PR125 ostaje zaseban Draft na `84cf365813495ad57ddd09e7429c7bc7e5f7ddda`;
+izvor lokalne dopune je `c5e10210c4fdc9d10b659d0bf6719c7dad980b8e`.
+Programski checkpoint ovog izdvajanja je
+`b18f6cbc2ee5d7a557becd767a45c432a6cbe5b9`, tree
+`9b1150f7c35859ce2d6df14266cdae102396bed7`, direktan roditelj je osnovica.
+Završna dopuna menja samo ovaj registar; identitet konačnog kandidata čuva
+privatni `FINAL.json`, uz poređenje svih programskih blob-ova sa checkpoint-om.
+
+Preneto je samo devet S11 fajlova: dva `BENI_S11_PUBLIC_FEED_*.md`,
+`shared/beni_legal_feed.py`, `shared/beni_legal_coverage.py`, četiri
+`tests/test_beni_legal_*.py` i `tests/beni_night/s11_recovery_worker.py`.
+Sadržaj svakog prenetog fajla jednak je blob-u iz c5e10210. Nisu preneti njegovi
+S09/S10 workflow-i, runner, aplikacione ili website izmene, niti S12.
+Postojeći XML WIP i starija radna stabla nisu resetovani ili menjani.
+
+### Izvršeno na ovom programskom sadržaju
+
+| Granica | Status i stvarni dokaz | Ograničenje |
+| --- | --- | --- |
+| XML/RSS ugovor | PASS_LOCAL: 64 prijema = 61 različita + 3 ponovljena; namespace/escape, strogi UTF-8, 2 MiB pre parsera, DTD zabrana i tačni razlozi greške | Sintetički bajtovi, bez čitanja pravog izvora |
+| Prekid procesa | PASS_LOCAL: nezavisna SQLite konekcija vidi broj 101 pre nasilnog gašenja; nov PID dobavlja samo 102; sledeći restart ne dobavlja ništa; trajni transportni svedok ima tačno dva poziva, po jedan za 101/102 | `test_two_issues_same_day_resume_only_missing_issue_after_killed_process`; nije PostgreSQL ili produkcioni worker |
+| Arhivska promena bez RSS opažanja | PASS_LOCAL: proširenje, smanjenje, zamena i povlačenje na prazan popis otvaraju trajni konflikt; nov proces vidi prazninu; stare potvrde/članovi ostaju; replay ne zatvara konflikt | Nema kvalifikovanog službenog inventara niti automatskog rešavanja konflikta |
+| Nedostajući inventar, pogrešni bajtovi, atomskost | PASS_LOCAL: ne postaju prazan/potpun dan; neuspešan conflict upis se vraća; konkurentni replay čuva jedan konflikt | Lokalni SQLite ugovor |
+| Poznata objava → interni nacrt | PASS_LOCAL: unapred vezani sintetički predmet, postojeći ingress/rule/N06 writer, jedan rezultat pri replay-u; nova verzija ne menja ranije odbijanje i napomenu; drugi predmet nepromenjen; 0 SMTP | Auth/DB/model/transport dvojnici; nije procena pravne primenljivosti ili propuštena dopuna |
+
+Komande iz korena izdvojenog repozitorijuma:
+
+```text
+python -X utf8 ../runtime/run.py s11-target python -X utf8 -m pytest -p tests.beni_night.offline -q tests/test_beni_legal_feed.py tests/test_beni_legal_coverage.py tests/test_beni_legal_archive_recovery.py tests/test_beni_legal_followup_local.py --basetemp ../runtime/pytest-target --junitxml ../evidence/s11-target.xml
+python -X utf8 ../runtime/run.py s11-regression python -X utf8 -m pytest -p tests.beni_night.offline -q tests/test_s10_client_source_question.py tests/test_n06_client_reply.py tests/test_sprint15_rules.py tests/test_sprint15_ingress.py tests/test_sprint15_fences.py --basetemp ../runtime/pytest-regression --junitxml ../evidence/s11-regression.xml
+git diff --cached --check
+```
+
+Python **3.13.12**, defusedxml **0.7.1**: **32 PASS + 44 PASS**, 0 SKIP/XFAIL,
+oba izlazna koda 0. `s11-target*`, `s11-regression*`,
+`s11-target/archive-restart.json` i `s11-target/followup.json` su u privatnom
+`beni-s11-review-local-20261210/evidence`. Mereni DNS/TCP čuvar: 0 neočekivanih
+izlaznih pokušaja i 0 dozvoljenih spoljnih konekcija; stdlib socketpair je
+zasebno brojan. Ovo nije globalni OS egress dokaz. Python 3.11 i udaljeni CI
+za novi kandidat su NOT_RUN; stari CI nije prenet kao novi PASS.
+
+### Semgrep: uzrok, kontrola i preostala granica
+
+Istorijski [Security run 47951011078](https://github.com/benny13n-creator/vindex-ai/actions/runs/47951011078),
+job `147088781423`, ima jedan blokirajući nalaz
+`python.lang.security.use-defused-xml.use-defused-xml` na standardnom importu
+`Element, ParseError` u `shared/beni_legal_feed.py:12`. Stvarni parser je i tada
+bio defusedxml: nalaz importa sam po sebi nije dokaz iskorišćenog XXE curenja.
+Preuzeta uska ispravka iz c5e10210 uklanja taj import/anotaciju i hvata
+`ElementTree.ParseError` iz već uvezenog defusedxml; redosled izuzetaka, granica,
+strogo dekodiranje i sve tri `forbid_*` zaštite ostaju. Nema skener izuzetka,
+novog parsera, zavisnosti, izmene api.py ili workflow-a.
+
+Lokalno: stari Git blob + izdvojeno originalno XML pravilo daju **1 nalaz / exit 1**;
+isti rule bytes na novom fajlu daju **0 / exit 0**. Puni workflow opseg
+`api.py main.py routers/ shared/ security/ services/ app/` daje **65 pravila,
+290 Python fajlova, 0 nalaza, 0 grešaka/timeout-a, exit 0**. Oba nova S11 modula
+su u `paths.scanned`; XML pravilo je učitano. Ranije timeout kombinacije
+`dangerous-subprocess-use-tainted-env-args` i
+`dangerous-system-call-tainted-env-args` nad istim api.py su završene, bez nalaza;
+njihova merena vremena i otisak api.py sačuvani su u `SEMGR_RULE_PROOF.json`.
+
+Upotrebljen je postojeći lokalni Semgrep **1.171.0** i sačuvani javni snapshot
+94 raw pravila / 65 Python pravila, SHA-256
+`0123b1b2c7df6daf1f135027d7204863f90b482f286ce3e50c605409aa44bc12`.
+Komanda: `python -X utf8 ../runtime/semgrep_run.py s11-semgrep-core scan --config=../evidence/workflow-rules.json --no-rewrite-rule-ids --severity=ERROR --error --metrics=off --json --time --timeout=30 -j 1 --output=../evidence/s11-semgrep-core.json api.py main.py routers/ shared/ security/ services/ app/`.
+Skener je lokalno pokrenut van sandbox-a samo zbog nedostupnog Windows javnog
+X509 store-a; taj početni neuspeh je sačuvan. Telemetrija/provera verzije su OFF,
+pravila su lokalna, nema instalacije ili učitavanja privatnih kredencijala.
+Razlika prema istorijskom CI Semgrep-u **1.188.0** i nepinujućim registry paketima
+ostaje eksplicitna; identitet tadašnjih rule bytes je UNKNOWN. Ovo nije CI_PASS.
+
+### Kanonski S11: dokazano nije isto što i integrisano
+
+| Zahtev plana | Dokazano i gde | Stanje na ovom kandidatu / otvoreno |
+| --- | --- | --- |
+| Propuštena očekivana dopuna | HISTORICAL_PROVEN_LOCAL na `972012f4ac105d9b5aef5041378d456a1f867acd`: redovan sintetički POST/PATCH zadatka → postojeći Event Bus/Case Actions; pre/na datum 0, posle 1, replay isti ID, na vreme završena dopuna 0; `first-final.xml`: 39 PASS | IMPLEMENTED_LOCAL_NOT_IN_THIS_CANDIDATE: `shared/beni_followup.py` i promene Case Evolution/Event Bus-a nisu deo PR125/c5e10210 izdvajanja. Prenos i provera na ovoj osnovici NOT_RUN; nije pravni rok niti dostava obaveštenja |
+| Evidentirano odsustvo | HISTORICAL_PROVEN_LOCAL na `186f1536dcd9a0648735b5973468db4f7328e946`: unapred postavljen sintetički zapis `kancelarije.settings.beni_absences`; istekao/nevažeći interval ne daje zamenski prikaz | OPEN: taj zapis nije kanonski writer/UI odsustva ni potvrđena poslovna politika/vremenska zona. Nije prenet u ovaj kandidat |
+| Ovlašćena zamena | HISTORICAL_PROVEN_LOCAL na istom 186f1536: obična delegacija + aktuelna prava; isti ID akcije, 0 kopija; opoziv/promena vlasnika/izdavaoca/druga kancelarija/tombstone uskraćuju prikaz. `reviewed-final.xml`: 93 PASS, od toga 12 S11 | OPEN: Auth/DB dvojnici, ne realni Auth/PG/RLS/browser dokaz na ovom tree-u; iz činjenice odsustva ne nastaje pravo |
+| Dostava / neradni uređaj | U ranijim probama `NOT_REQUESTED`, bez notification/proactive redova | NOT_RUN, nikad DELIVERED. Rad bez browsera/dostava do fizičkog uređaja nisu dokazani javnim ledger-om |
+
+Izvor istorijskih tvrdnji je očuvani registar grane `codex/beni-office-sprint-11`
+na `9306b5d7d5d05883f405bbfcc8181f46067bdf85` i privatni
+`beni-s11-20261207/evidence/first-final*`, `reviewed-final*`; XML i mrežni brojači
+ponovo su pročitani, ne ponovo izvršeni i ne predstavljaju proveru novog tree-a.
+Istorijskih sedam šireg offline regresionog FAIL-ova ostaje otvorena granica
+tog starog skupa, ne prećutni PASS. S10 potrebni prilog koristi već objavljeni
+postojeći nastavak; ovde nije dodat drugi mehanizam za isti posao.
+
+**Jedan sledeći izvršni zadatak:** izdvojiti prvu kapiju očekivane dopune iz
+`972012f4` na ovu osnovicu, ponovo koristiti postojeći task/Event Bus/Case Actions
+writer i na redovnom sintetičkom API putu dokazati četiri uslova (0 pre datuma,
+1 posle, replay bez duplikata, dopuna na vreme sprečava radnju). Tek nakon tog
+dokaza preći na kanonski unos odsustva i ovlašćenu zamenu. Bez pravnog roka ili
+spoljnog slanja; nema zaobilaženja S10.
+
+Odluka: **S11_PUBLIC_ADMISSION_RECOVERY_LOCAL_VERIFIED_SCOPED**. Kvalifikacija
+dozvoljenog službenog arhivskog izvora/potpunosti ostaje BLOCKED bez izdavačevog
+odobrenog kanala i nezavisnog popisa; ne implementira se pravi adapter u ovom
+nalogu. Celokupan kanonski S11 ostaje OTVOREN. Bez S12, push-a, udaljenog CI-ja,
+merge-a, deploy-a, aktivacije, produkcionih upita, stvarnih spisa i dodatnog troška.
+
+### Kanonski S11 — redom izvršene lokalne kapije na 9c3a743, 10. decembar
+
+Novi nalog polazi od `9c3a74384ff99e4d82e39808a400c730a5cb331f`, osnovica
+ostaje `5f720fe`. Prethodni arhivski program i svi njegovi dokazi ostaju sačuvani.
+Nema zahteva stvarnom službenom izvoru, aktivacije ili novog troška.
+
+**K1 / propuštena dopuna — PASS_LOCAL pre početka K2.** Preneta je samo kapija
+`972012f4` u postojeći Event Bus i jedinog Case Actions pisca, uz
+`shared/beni_followup.py` i postojeće testove. Početni test na neizmenjenom
+9c3a743 zaista pada: posle datuma 0 umesto 1 radnje (`canonical-s11-k1-RED`).
+Novi dokaz `tests/test_s11_canonical_restart.py` izvršava obične ASGI task rute
+i stvarni dispatch. Testni NS006 adapter trajno čuva uspešne upise/RPC ishode
+u zasebnom SQLite fajlu pre povratka poziva; nezavisna konekcija i dva nova
+Python procesa čitaju isto stanje. To nije stvarni PostgreSQL, Supabase Auth
+ili RLS dokaz, niti novi produkcioni repository/queue.
+
+Sa kontrolisanim datumom: pre/na 15. mart 2030. nema radnje; 16. marta postoji
+tačno jedna otvorena radnja na PA, vezana za pravi task, `rok=null`,
+`legal_deadline=false`. Restart istog dana i sledećeg dana čuva isti action ID
+i ukupno jedan red. Drugo očekivanje završeno pre datuma ne dobija eskalaciju.
+`canonical-s11/k1-restart.json` čuva stvarno stanje pre/posle, PID-eve i korisnički
+GET. Nema obaveštenja ili slanja; notification stanje je `NOT_REQUESTED`.
+
+Komanda: `python -X utf8 ../runtime/run.py canonical-s11-k1-green python -X utf8 -m pytest -p tests.beni_night.offline -p anyio.pytest_plugin -q tests/test_s11_expected_supplement.py tests/test_s11_canonical_restart.py tests/test_ns006_t8_case_actions.py tests/test_omega_sprint003_action_engine.py --basetemp ../runtime/k1-green --junitxml ../evidence/canonical-s11-k1-green.xml`.
+**40 PASS, 0 SKIP/XFAIL, exit 0**. Prvi pokretač imao je 23 PASS / 17 FAIL jer
+je izolovani wrapper isključio autoload i nije učitao postojeći anyio plugin;
+taj dokaz ostaje sačuvan kao `canonical-s11-k1`. Ispravljena je samo komanda.
+Merene spoljne konekcije i neočekivani izlazni pokušaji su 0. K2/K3 još NOT_RUN
+u ovom checkpoint-u; kasniji zapisi ne brišu ovaj redosled.
+
+**K2 / odsustvo i ovlašćena zamena — PASS_LOCAL pre početka K3.** Posle K1
+checkpoint-a `0457d429` preneta je postojeća uska kapija iz `186f1536`, bez
+novog writer-a ili globalnog RBAC-a. Završni readback prava ostaje na oba
+postojeća Case Actions GET-a. Projekcija navodi `accountable_owner_id` i
+`acting_user_id`: vlasnik A ostaje odgovoran; B je ovlašćena operativna zamena,
+ne novi vlasnik ili automatski primalac zadatka. Samo odsustvo, samo članstvo,
+nevažeća delegacija ili opoziv ne otvaraju zamenski prikaz. Promena vlasnika,
+izdavaoca, kancelarije, intervala ili tombstone takođe uskraćuje sadržaj/brojila.
+
+`canonical-s11/k2-responsibility.json` čuva nezavisne SQLite preseke pre/posle
+normalnog POST-a delegacije, oba vlasnička GET-a i GET zamene: isti action ID,
+isti otvoren posao i isti dodeljeni task, 0 kopija; opoziv sakriva zamenski
+prikaz, a ne rešava obavezu. Kontrola nema registrovan push uređaj. Nema
+notification/delivery upisa niti transportnog poziva, pa ostaje `NOT_REQUESTED`,
+nikad `DELIVERED`. To nije fizička proba offline telefona niti nova S05 integracija.
+Odsustvo je eksplicitno početno sintetičko stanje postojećih office settings;
+kanonski UI/writer odsustva i produkciona politika ostaju van ovog lokalnog dokaza.
+
+Komanda: `python -X utf8 ../runtime/run.py canonical-s11-k2 python -X utf8 -m pytest -p tests.beni_night.offline -p anyio.pytest_plugin -q tests/test_s11_substitution.py tests/test_s11_responsibility.py tests/test_s11_expected_supplement.py tests/test_s11_canonical_restart.py tests/test_enterprise_delegation.py --basetemp ../runtime/k2 --junitxml ../evidence/canonical-s11-k2.xml`.
+**24 PASS, 0 SKIP/XFAIL, exit 0**, spoljne konekcije i neočekivani pokušaji 0.
+K1 je ponovo izvršen u ovom skupu jer je K2 dodao proveru aktuelnog vlasnika
+i odvajanje nepovezanih legacy događaja. K3 ovde još NOT_RUN.
+
+**K3 / promena stanja i rad van aplikacije — PASS_LOCAL.** Posle proverenog
+K2 checkpoint-a `a6e948db` dodat je samo izvršivi dokaz nad postojećim task
+status/comment API-jem; nije dodat drugi pisac ili način završavanja posla.
+`canonical-s11/k3-outside-work.json` čuva presek otvorene radnje, zapis ljudskog
+završetka i završnu istu radnju sa statusom `closed`. Task ID, action ID,
+predmet i poreklo ostaju isti; napomena o radu van aplikacije i `zavrseno_u`
+ostaju sačuvani. Neovlašćeni korisnik dobija 404 bez promene; zastareli
+`if_updated_at` pokušaj dobija 409 bez prepisivanja. Običan GET završenih
+zadataka vraća isti task/napomenu, a Case Actions nema lažno otvorenu stavku.
+Dva nova procesa posle toga čuvaju isti zatvoreni red, bez nove kopije ili
+ponovnog otvaranja. Predmetni redovi nisu promenjeni; nema slanja.
+
+Komanda: `python -X utf8 ../runtime/run.py canonical-s11-k3 python -X utf8 -m pytest -p tests.beni_night.offline -p anyio.pytest_plugin -q tests/test_s11_external_completion.py tests/test_s11_expected_supplement.py tests/test_s11_canonical_restart.py --basetemp ../runtime/k3 --junitxml ../evidence/canonical-s11-k3.xml`.
+**8 PASS, 0 SKIP/XFAIL, exit 0**, merene spoljne konekcije 0.
+
+#### Završna lokalna odluka
+
+**S11_PASS_LOCAL** za tri kapije ovog naloga, sa eksplicitno evidentiranim
+sintetičkim očekivanjima/odsustvom, normalnim ASGI rutama i postojećim
+Event Bus/Case Actions/task piscima. Novi procesi i SQLite commit/readback
+su stvarni; Auth i NS006 Supabase operacije su testni dvojnici. Nema tvrdnje
+da su dokazani produkcioni SQL/CAS/RLS, automatski prijem dopune iz Gmail-a,
+pravni rok ili fizička dostava. Zamena nije novi vlasnik: odgovorni vlasnik i
+ovlašćeni izvršilac su odvojeno prikazani i sačuvani u dokazima.
+
+Integraciona provera `canonical-s11-integration` izvršila je **105 PASS**,
+0 SKIP/XFAIL: svih 15 kanonskih S11 slučajeva + 90 relevantnih testova
+delegacije, Case Actions/evolution, worklist/workspace, postojećeg notification
+projekcionog puta i sintetičke prijave objave na interni pregled. Lokalni
+Semgrep `canonical-s11-static`: **65 pravila / 291 Python fajl, 0 nalaza,
+0 grešaka/timeout-a, exit 0**; ista lokalna verzija/rule snapshot i razlika
+prema istorijskom CI-ju kao gore. Posle ove evidencije relevantni regresioni
+skup se ponovo izvršava na tačnom završnom HEAD-u, bez naknadne izmene koda;
+stvarni SHA/tree, JUnit, komanda i rezultat su u privatnom
+`CANONICAL_S11_FINAL.json`. Nepostojeći ili neuspešan završni dokaz ne računa se
+kao PASS. Prethodni `FINAL.json` i svi RED dokazi ostaju neizmenjeni.
+
+Ponovljiva završna komanda:
+
+```text
+python -X utf8 ../runtime/run.py canonical-s11-final python -X utf8 -m pytest -p tests.beni_night.offline -p anyio.pytest_plugin -q tests/test_s11_expected_supplement.py tests/test_s11_canonical_restart.py tests/test_s11_substitution.py tests/test_s11_responsibility.py tests/test_s11_external_completion.py tests/test_enterprise_delegation.py tests/test_ns006_t8_case_actions.py tests/test_omega_sprint003_action_engine.py tests/test_case_evolution.py tests/test_ns007_t14_workspace.py tests/test_omega_sprint004_workspace.py tests/test_omega_sprint005_full_chain_to_workspace.py tests/test_omega_sprint007_project_notifications.py tests/test_beni_legal_followup_local.py --basetemp ../runtime/canonical-final --junitxml ../evidence/canonical-s11-final.xml
+git diff --check 9c3a743 HEAD
+```
+
+Arhivski crash dokaz nije ponavljan: svih devet preuzetih arhivskih/parser/test
+blob-ova ostaje jednako 9c3a743, a raniji `s11-target/archive-restart.json`
+jednak je sačuvanom zapisu u prethodnom FINAL manifestu. To potvrđuje
+`CANONICAL_ARCHIVE_PRESERVATION.json`; stari dokaz ne predstavlja novo izvršavanje.
+Regresiona sintetička objava na pregled ponovljena je jer deli izmenjeni Event
+Bus/Case Actions put; nije ponovljen arhivski nasilni prekid.
+
+Otvoreno za sledeće zasebne odluke: dozvoljen/iscrpan službeni izvor, realni
+Auth/PG/RLS i produkciono vezivanje instance, kanonski writer/UI i vremenska
+politika odsustva (ovde unapred evidentiran administratorov sintetički zapis),
+fizički uređaj/kanal, udaljeni CI, pregled i aktivacija. Ovaj nalog ne uključuje
+S12, push, merge, deploy, produkciju, stvarne spise, novi servis ili trošak.
+
+### S11 / lokalna OFF zaštita sačuvanog outbox-a — 10. decembar 2026.
+
+Polazište je tačan `66f8deaa667e0c6ef17bcb3d684377c85382ccdc`, tree
+`b6ed561cfc722601fddee1f31ddb4193323452fa`, nad osnovicom `5f720fe`.
+Raniji K1–K3 PASS i arhivski dokazi ostaju sačuvani. Naknadni CODE_OFF
+pregled zaustavio je izdanje PRE push-a: pending `InternalExpectationCheck`
+je uz OFF čitao izvore i dobio completed/dispatched oznake. To je lokalno
+reprodukovan kvar, ne potvrđena produkciona radnja. Privatni dokaz
+`S11_RELEASE_OFF_PENDING_EVENT.json` i `s11-release-code-off.xml` ostaju.
+
+Uska izmena koristi postojeći Event Bus/Case Actions, bez SQL-a, novih
+kolona, reda ili konfiguracije. `shared/beni_followup.py` centralizuje
+postojeću zastavicu i tipiziranu pauzu; dispatcher i handler odbijaju OFF
+pre S11 izvršenja. Pauza nije uspeh, neuspešan pokušaj ili dead-letter.
+Ako je posledica već preuzeta, ostaje pending umesto failed/completed.
+RPC put zadržava postojeći zakup; rezervni SELECT put isključuje pauzirani
+tip PRE LIMIT-a. Tako puna OFF grupa ne potiskuje običan GenomeUpdated.
+Provere u assert_current/assert_closable ostaju pre poslovne mutacije.
+
+OFF ne obećava odsustvo SVIH DB upisa: postojeći opšti claim/heartbeat
+može izmeniti tehnički zakup outbox reda. Izvor, payload, pokušaji i razlog
+ostaju sačuvani, događaj ostaje nedispečovan, bez novog S11 poslovnog efekta.
+ON oporavak čeka postojeći zakup: 120 s za outbox, odnosno 300 s za već
+preuzetu posledicu. Nije uvedeno trenutno nasilno preuzimanje. Periodični
+ON pregled može imati svoj drugi, deterministički event ID; poslovna radnja
+za isto očekivanje i dalje ostaje jedna. Nema tvrdnje da je zbir svih
+periodičnih događaja ili svih njihovih posledica jedan red.
+
+| Kapija | Izvršen dokaz | Ishod i granica |
+|---|---|---|
+| Početni OFF kvar | `s11-off-fix-RED.xml`, `s11-off-fix-RED/first-off.json` | 1 FAIL na assertion-u o neželjenoj posledici, pre programske ispravke. Wrapper je posebno prijavio dirty WIP; to ne zamenjuje stvarni pytest RED. |
+| OFF, restart, ON, ponovni restart | `tests/test_s11_off_recovery.py`, `off-restart-on-replay.json` | OFF: 0 S11 source reads/poslovnih radnji/novih retry pokušaja; isti sačuvani događaj. Novi ON proces i replay: isti jedan action ID na pravom predmetu, vidljiv kroz normalni ASGI GET. |
+| Pauza posle consequence claim-a | `pause-after-claim.json` | Pending posledica ostaje sačuvana, nema lažnog failed/completed. Posle postojećeg isteka novi proces dovršava; replay ne pravi kopiju. |
+| Ostali događaji uz punu OFF grupu | `ordinary-progress-claim.json`, `ordinary-progress-fallback.json` | Pravi registrovani GenomeUpdated handler dolazi jednom do lokalnog audit transporta; sva 3 S11 reda ostaju pending. RPC i missing-RPC put zasebno provereni. |
+| Rezervni put pre ispravke | `s11-off-fallback-RED.xml` | 1 PASS / 1 FAIL: dva SELECT ciklusa bez filtera nisu stigla do običnog događaja. Sačuvan RED; očekivanje nije ublaženo. |
+| Direktni ulazi | Handler / executor / publish_async, OFF i odsutna zastavica | 6 PASS: tipizirana pauza bez čitanja izvora ili promene sačuvanog stanja. |
+| Pogođene regresije | `s11-off-integrated-green.xml` | 167 PASS, 0 SKIP/XFAIL, exit 0. Uključuje 10 novih OFF slučajeva, K1–K3, delegaciju, Case Actions/workspace, notification projekciju, dispatch provenance i GenomeUpdated. |
+| Lokalni Semgrep | `s11-off-static.json`, `s11-off-static-source.json` | 65 Python pravila / 291 fajl, 0 nalaza, grešaka i timeout-a, exit 0. Sve tri izmenjene programske datoteke analizirane. |
+
+Prvi širi regresioni rezultat (`s11-off-regression.xml`) ostaje 153 PASS / 4
+FAIL zbog testnih query dvojnika bez podrške za `neq`. Dopunjeni su samo
+dvojnici; originalni assertions ostaju. Sledeći rezultat
+`s11-off-integrated.xml` ostaje 166 PASS / 1 FAIL: stari dispatch test nije
+izolovao audit DB klijent. Python mrežna zaštita blokirala je njegov pokušaj
+pre izlaza. Test sada vezuje pravi audit writer za lokalni DB dvojnik;
+zaštita nije uklonjena. Završni integracioni prolaz ima 0 neočekivanih
+mrežnih pokušaja i 0 dozvoljenih spoljnih konekcija.
+
+Semgrep je postojeći lokalni 1.171.0 sa sačuvanim javnim rule snapshot-om
+SHA-256 `0123b1b2c7df6daf1f135027d7204863f90b482f286ce3e50c605409aa44bc12`;
+istorijski CI 1.188.0 nije novo izvršavanje. Ne menjaju se workflow,
+skener, izuzeci ili raniji nalazi. Privatni završni manifest povezuje
+analizirane Git blob-ove sa završnim commitom.
+
+Pre lokalnog commit-a: **OFF_RECOVERY_PASS_LOCAL**, posle pregleda ove
+uske delte i `git diff --check`. Na novom, čistom HEAD-u obavezno se ponavlja
+isti regresioni skup uz prvobitnu privatnu release OFF probu. Tačni SHA/tree,
+komanda, JUnit, broj provera, nepromenjenost izvora i sačuvani arhivski
+otisci su u `S11_OFF_FIX_FINAL.json`; bez tog uspešnog readback-a nema
+završnog PASS-a. To je dokaz sintetičkog toka: pravi novi Python procesi i
+nezavisne SQLite konekcije, Auth/Supabase operacije su testni dvojnici.
+Nativni Auth/PostgreSQL/RLS dokaz ostaje BLOCKED ranije navedenim okruženjem;
+nisu dokazani produkcioni SQL/CAS, fizička dostava ili kvalifikovan službeni
+izvor. Arhivski kod/dokazi nisu menjani; nasilni arhivski crash nije ponavljan.
+Bez S12, push-a, udaljenog CI-ja, merge-a, deploy-a, aktivacije ili troška.
+
+**Dopuna iste OFF korekcije / rani ON povratak.** Checkpoint `c9d2dff4`
+imao je 168 PASS na čistom SHA-u (`s11-off-final.xml`), ali taj skup nije
+proveravao ON poll pre isteka unutrašnjeg zakupa sa već korišćenim retry
+budžetom. Nova proba na tom kodu daje 2 FAIL (`s11-off-lease-budget-RED.xml`).
+Nezavisni SQLite readback u `s11-off-lease-budget-RED-states.json` potvrđuje
+povećanje 0→1, odnosno 4→5 i DEAD_LETTER, dok posledica još ima zakup.
+Izlaz radničkog procesa bio je neuspešan jer postojeći testni tick odbija
+dispatch grešku; dokaz stanja pročitan je posle tog izlaza, nije pretpostavljen.
+
+Samo za S11 pending posledicu čekanje postojećeg zakupa sada vraća
+tipiziranu pauzu. Stvarne greške i retry/dead-letter ugovor ostalih događaja
+nisu menjani. `s11-off-budget-green.xml`: **12 PASS**, bez SKIP/XFAIL,
+0 neočekivanih izlaznih pokušaja i 0 spoljnih konekcija. To obuhvata 11 OFF
+čvorova i prvobitnu release probu; slučajevi sa 0 i 4 prethodna pokušaja
+zadržavaju taj broj na ranom ON poll-u, pa dovršavaju isti događaj nakon
+isteka, bez dupliranja radnje. Novi dokazi su `waiting-lease-0.json`,
+`waiting-lease-4.json`, `pause-after-claim-0.json` i `pause-after-claim-4.json`.
+Završni skup na novom čistom SHA-u ima oznaku `s11-off-final-v2`; Semgrep
+se zbog ove programske delte ponavlja kao `s11-off-static-v2`.
+Tačan stvarni rezultat i novi identitet ostaju u `S11_OFF_FIX_FINAL.json`;
+prethodni 168 PASS nije prenet na izmenjeni kandidat. Sve gore navedene
+granice lokalnog dokaza, ovlašćenja i nultog troška ostaju nepromenjene.
+
+### S11 / PR #129 — korekcije stvarnog udaljenog CI-ja
+
+Kandidat `e708a914`, merge checkout `cca8755be584a2cc932aaff6bcab4edb3a6cd7eb`
+(isti tree `831a4b479979facbd991404ff1d3b9ca4b8281d2`), nije dobio release PASS.
+Test Suite 3.11: 16 FAIL / 15.158 PASS / 188 SKIP / 2 XFAIL; 3.13:
+16 FAIL / 15.157 PASS / 189 SKIP / 2 XFAIL. Imena i izvorni rezultati ostaju
+u privatnom `pr129-full-suite-RED-summary.json`. Istorijski SKIP/XFAIL nisu
+nova odobrenja za S11; obavezni novi čvorovi moraju biti izvršeni.
+
+Uzrok 13 pogođenih tokova je nedostajuća `neq` operacija starih testnih
+query dvojnika na rezervnom dispatch putu. Dodata je podrška operaciji;
+u restart fixture-u filter se stvarno primenjuje pre LIMIT-a. Preostale
+provere zahtevaju eksplicitno evidentiranje novog člana enum-a, tačan
+skup registry ključeva i njegov opis u `docs/delta/CASE_EVOLUTION_REGISTRY.md`.
+Stari tačni skup nije zamenjen slabijom proverom podskupa: zadržan je tačan
+skup uz novi S11 član, a pin ukupnog enum-a je 24. Poslovni assertions,
+retry, dead-letter i korelacija nisu ublaženi.
+
+`s11-ci-regressions.xml`: 95 PASS / 2 FAIL pre poslednje dopune dokumenta
+i izolacije postojećeg email DB poziva. Mrežna zaštita je taj poziv odbila;
+nema spoljnog slanja. Dvojnik sada obuhvata i taj postojeći DB ulaz.
+`s11-ci-regressions-green.xml`: **97 PASS, 0 SKIP/XFAIL**, exit 0,
+0 neočekivanih mrežnih pokušaja i 0 spoljnih konekcija.
+
+CODE_OFF je dodatno pregledan kroz prijavljenu Render konzolu samo čitanjem:
+nema S11 zastavice/admission liste, povezanih environment grupa ili secret
+fajlova. `S11_OFF_CONFIGURATION.json` čuva samo brojeve i booleane. Nema
+promene konfiguracije ili aktivacije. Zaseban Security dependency-scan FAIL
+za orjson ostaje otvoren do izvršene kvalifikacije stvarne zamene; nema
+novog izuzetka, menjanja otisaka ili tvrdnje da je produkcija eksploatisana.
+
+
+### S11 / PR #129 — orjson korekcija bez novog izuzetka
+
+Polazni dependency-scan `48666236724/149580015315` je na `e708a914`
+prijavio četiri orjson nalaza: PYSEC-2026-4403, 4404, 4405 i 4406.
+Prema pregledanom CERT/CC VU#691395 i objavi izdavača nema popravljene
+upstream verzije. Nije dodat ignore, downgrade ili promena pravila skenera.
+Paket je uklonjen iz izvršnog okruženja; tačno zakucani `meteorjson 3.13.0`
+i zvanični `meteorjson-orjson 0.1.0` adapter koriste se u njegovim postojećim
+SDK importima. Detalji i granica održavanja 31.05.2027. su u
+`docs/security/ORJSON_REPLACEMENT.md`. Postojeći SDK metadata i dalje navodi
+orjson; generički pip-check zato nije dokaz čistog metadata ugovora.
+
+Jedini instalacioni override odbija dodatne stavke. Docker i postojeći
+backend CI koriste isti proveravani installer; uslovi grane/porekla, izbor
+poslova i runtime flagovi nisu menjani. U svežem procesu proveravaju se
+odsustvo ranjive distribucije, tačne verzije i funkcije stvarnog SDK-a.
+Dependency-scan sada pregleda sve instalirane pakete izolovanog runtime-a
+sa `pip_audit --local --strict`. Instalacioni override nije ulaz skenera.
+Dva ranije odobrena ignore ID-a i njihov rok ostaju nepromenjeni.
+
+Izvršeno lokalno, Python 3.13.12, u zasebnom venv-u:
+
+- `json-upstream-red.xml`: 1 očekivani FAIL na zadržanoj staroj distribuciji.
+- `json-full-install.json`: stvarni zajednički installer sa requirements i
+  dev requirements, exit 0; svež proces potvrđuje novi engine i odsustvo starog.
+- `json-full-install-2.log`: stvarni audit svih instaliranih paketa, exit 0,
+  bez poznatih nepokrivenih ranjivosti; 3 alias nalaza pokrivena isključivo
+  istim dvema ranijim odlukama. Nema novog izuzetka za orjson.
+- `s11-json-final-wip.xml`: 299 PASS / 1 FAIL: nova testna provera pogrešno
+  je tražila `langsmith.client.orjson`; stvarni serializer koristi `_orjson`.
+  Ispravljen je test prema pregledanom SDK-u, bez promene SDK-a ili slabljenja
+  provere identiteta funkcija. Dodata je i proba stvarnog `_dumps_json`.
+- `json-sdk-green.xml`: 35 PASS; `s11-json-qualified.xml`: **301 PASS,
+  0 SKIP/XFAIL**, exit 0. Sačuvane su stvarne komande, JUnit i pre/post
+  identiteti u privatnoj evidenciji. Nula neočekivanih mrežnih pokušaja i
+  nula spoljnih konekcija u tim testovima.
+
+Ovo je lokalna kvalifikacija nove programske delte iz `33e15db3`; novi CI
+mora testirati njen tačan GitHub merge checkout. Stari CI RED ostaje sačuvan,
+S11 stvarni Auth/PostgreSQL/RLS i aktivacija nisu dokazani ovim testovima.
+Nema migracija, produkcione konfiguracije, aktivacije, S12 ili novog troška.

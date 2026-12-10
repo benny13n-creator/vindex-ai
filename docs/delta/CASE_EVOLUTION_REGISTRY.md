@@ -197,11 +197,27 @@ Evolution's domain, listed here so "100% match" means something precise rather t
 | `MANUAL_CORRECTION_APPLIED` | `routers/rok_odluka.py` → Case Evolution registry (VCR001 T03) | Wired: refresh_case_actions + project_notifications |
 
 **Result: registry is accurate.** Every `EventType` with a genuine, currently-needed reactive consequence
-(9 of 23) is wired to `handle_case_changed` and documented above. No registry entry names a consequence that
+(11 of 24, including VCR001 and Beni S11) is wired to `handle_case_changed` and documented here. No registry entry names a consequence that
 doesn't exist in code, and no wired consequence in code is undocumented (enforced by
 `tests/test_delta_sprint004_certification.py::test_registry_100_percent_matches_event_bus_wiring` and
 `tests/test_delta_sprint003_full_convergence.py::test_every_consequence_registry_event_documented_in_case_evolution_registry_md`,
 both of which fail on future drift).
+
+## INTERNAL_EXPECTATION_CHECK — WIRED (Beni S11, CODE_OFF)
+
+The existing periodic Event Bus dispatcher emits a durable check for an explicitly
+admitted, already-recorded supplement expectation. Its date is operational, not a
+legal deadline. The sole consequence owner is `handle_case_changed`, with only
+`refresh_case_actions`; no model, external source reader or notification transport
+is invoked by this event. `VINDEX_BENI_FOLLOWUP_ENABLED` defaults OFF.
+
+While OFF, already-saved events remain pending without S11 source reads or false
+completion. Generic outbox claim/heartbeat metadata may change. ON recovery reuses
+the existing 120s outbox and 300s consequence leases; waiting for a pending S11
+consequence does not consume retry budget. Replay preserves one business action
+per expectation. Access and source state are rechecked before business changes.
+`NOT_REQUESTED` does not assert delivery. The exact canonical lifecycle, synthetic
+admission and remaining activation boundaries are in `BENI_REGISTAR_SPRINTOVA.md`.
 
 ## Task 3 finding, historical: scattered "what happens next" call sites, ALL NOW MIGRATED
 

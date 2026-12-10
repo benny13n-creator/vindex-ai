@@ -82,9 +82,11 @@ def test_izuzetak_se_ne_sme_tiho_prosiriti_ni_ukloniti():
 
 
 def test_pip_audit_nije_oslabljen_i_kontrola_ide_pre_njega():
-    """Isti pip-audit poziv (blokira, -r requirements.txt, tačno dva ignore-a) i provera roka u ISTOM poslu, pre njega."""
+    """Audit all installed runtime packages, blocking, with the same two reviewed exceptions."""
     posao = WF[WF.index("  dependency-scan:"):WF.index("  semgrep-core:")]
-    assert "pip-audit -r requirements.txt" in posao
+    assert 'scripts/install_dependencies.py -r requirements.txt' in posao
+    assert '-m pip_audit --local --strict' in posao
+    assert 'python -m venv "$RUNNER_TEMP/dependency-audit"' in posao
     assert sorted(__import__("re").findall(r"--ignore-vuln\s+(\S+)", posao)) == ["CVE-2026-85394", "PYSEC-2026-1325"]
     assert "continue-on-error" not in posao
-    assert posao.index("security/izuzeci_ranjivosti.py") < posao.index("pip-audit -r requirements.txt")
+    assert posao.index("security/izuzeci_ranjivosti.py") < posao.index('-m pip_audit --local --strict')

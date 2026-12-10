@@ -129,6 +129,7 @@ class TestDeadLetterWriteUsesSharedMarker:
                 }]
                 r = MagicMock(); r.data = rows
                 c.select.return_value = c
+                c.neq.return_value = c
                 c.is_.return_value = c
                 c.order.return_value = c
                 c.limit.return_value = c
