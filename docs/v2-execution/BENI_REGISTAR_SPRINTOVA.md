@@ -1732,3 +1732,33 @@ dozvoljenog službenog arhivskog izvora/potpunosti ostaje BLOCKED bez izdavačev
 odobrenog kanala i nezavisnog popisa; ne implementira se pravi adapter u ovom
 nalogu. Celokupan kanonski S11 ostaje OTVOREN. Bez S12, push-a, udaljenog CI-ja,
 merge-a, deploy-a, aktivacije, produkcionih upita, stvarnih spisa i dodatnog troška.
+
+### Kanonski S11 — redom izvršene lokalne kapije na 9c3a743, 10. decembar
+
+Novi nalog polazi od `9c3a74384ff99e4d82e39808a400c730a5cb331f`, osnovica
+ostaje `5f720fe`. Prethodni arhivski program i svi njegovi dokazi ostaju sačuvani.
+Nema zahteva stvarnom službenom izvoru, aktivacije ili novog troška.
+
+**K1 / propuštena dopuna — PASS_LOCAL pre početka K2.** Preneta je samo kapija
+`972012f4` u postojeći Event Bus i jedinog Case Actions pisca, uz
+`shared/beni_followup.py` i postojeće testove. Početni test na neizmenjenom
+9c3a743 zaista pada: posle datuma 0 umesto 1 radnje (`canonical-s11-k1-RED`).
+Novi dokaz `tests/test_s11_canonical_restart.py` izvršava obične ASGI task rute
+i stvarni dispatch. Testni NS006 adapter trajno čuva uspešne upise/RPC ishode
+u zasebnom SQLite fajlu pre povratka poziva; nezavisna konekcija i dva nova
+Python procesa čitaju isto stanje. To nije stvarni PostgreSQL, Supabase Auth
+ili RLS dokaz, niti novi produkcioni repository/queue.
+
+Sa kontrolisanim datumom: pre/na 15. mart 2030. nema radnje; 16. marta postoji
+tačno jedna otvorena radnja na PA, vezana za pravi task, `rok=null`,
+`legal_deadline=false`. Restart istog dana i sledećeg dana čuva isti action ID
+i ukupno jedan red. Drugo očekivanje završeno pre datuma ne dobija eskalaciju.
+`canonical-s11/k1-restart.json` čuva stvarno stanje pre/posle, PID-eve i korisnički
+GET. Nema obaveštenja ili slanja; notification stanje je `NOT_REQUESTED`.
+
+Komanda: `python -X utf8 ../runtime/run.py canonical-s11-k1-green python -X utf8 -m pytest -p tests.beni_night.offline -p anyio.pytest_plugin -q tests/test_s11_expected_supplement.py tests/test_s11_canonical_restart.py tests/test_ns006_t8_case_actions.py tests/test_omega_sprint003_action_engine.py --basetemp ../runtime/k1-green --junitxml ../evidence/canonical-s11-k1-green.xml`.
+**40 PASS, 0 SKIP/XFAIL, exit 0**. Prvi pokretač imao je 23 PASS / 17 FAIL jer
+je izolovani wrapper isključio autoload i nije učitao postojeći anyio plugin;
+taj dokaz ostaje sačuvan kao `canonical-s11-k1`. Ispravljena je samo komanda.
+Merene spoljne konekcije i neočekivani izlazni pokušaji su 0. K2/K3 još NOT_RUN
+u ovom checkpoint-u; kasniji zapisi ne brišu ovaj redosled.

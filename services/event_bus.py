@@ -94,6 +94,7 @@ class EventType(str, Enum):
     # source-id -> action-id deletion. See emit_source_invalidated() below
     # for the single emission point all 3 delete endpoints share.
     SOURCE_INVALIDATED          = "SourceInvalidated"
+    INTERNAL_EXPECTATION_CHECK  = "InternalExpectationCheck"  # S11: existing task date, not a legal deadline
 
 
 # ─── Event dataclass ──────────────────────────────────────────────────────────
@@ -406,6 +407,7 @@ class EventBus:
         self.subscribe(EventType.MATTER_BECAME_TERMINAL,   handle_case_changed)
         # Wave 2, Task 2D — see SOURCE_INVALIDATED's own docstring above.
         self.subscribe(EventType.SOURCE_INVALIDATED,        handle_case_changed)
+        self.subscribe(EventType.INTERNAL_EXPECTATION_CHECK, handle_case_changed)
         # VCR001 T03 — odluka advokata o roku (routers/rok_odluka.py) → refresh_case_actions (CONSEQUENCE_REGISTRY).
         self.subscribe(EventType.MANUAL_CORRECTION_APPLIED, handle_case_changed)
 
@@ -974,6 +976,11 @@ async def dispatch_pending_events(batch_size: int = DISPATCH_BATCH_SIZE) -> dict
 
     supa = _get_supa()
     claimed = True
+    # Default OFF. Reuse this existing periodic dispatch loop and durable outbox.
+    # A failed new source must not prevent unrelated existing events from dispatching.
+    from shared import beni_followup
+    try:await beni_followup.enqueue_checks(supa)
+    except Exception as exc:logger.warning('[S11] expectation check unavailable: %s',type(exc).__name__)
     try:
         res = await asyncio.to_thread(
             lambda: supa.rpc(

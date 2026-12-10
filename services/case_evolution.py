@@ -1080,6 +1080,8 @@ async def _compute_target_actions(predmet_id: str) -> list[dict]:
 
     actions: list[dict] = []
     today = date.today()
+    from shared import beni_followup
+    actions.extend(await beni_followup.targets(supa,predmet_id,pred_data.get('user_id'),today))
 
     # Rule 1 -- deadline (per rociste, sourced directly from `rocista`,
     # never a GPT guess). Mission's own worked example:
@@ -1393,7 +1395,18 @@ async def _consequence_refresh_case_actions(event: Event) -> str:
     _now_iso = _dt.now(_tz.utc).isoformat()
 
     supa = _get_supa()
-    target = await _compute_target_actions(predmet_id)
+    from shared import beni_followup
+    followup_only = event.type == EventType.INTERNAL_EXPECTATION_CHECK
+    if followup_only:
+        from shared.constants import TERMINALNI_STATUSI_PREDMETA
+        owner_r = await asyncio.to_thread(lambda: supa.table('predmeti').select('user_id,status').eq('id', predmet_id).maybe_single().execute())
+        if not owner_r.data or owner_r.data.get('user_id') != uid:
+            raise RuntimeError('FOLLOWUP_OWNER_CHANGED')
+        if owner_r.data.get('status') in TERMINALNI_STATUSI_PREDMETA:
+            return 'skipped_terminal_matter'
+        target = await beni_followup.targets(supa, predmet_id, uid, beni_followup.today())
+    else:
+        target = await _compute_target_actions(predmet_id)
     target_by_key = {a["dedupe_key"]: a for a in target}
 
     # Operation Singular Intelligence, Mission 002 (Team 8, Cross-Module Concurrency, reproduced
@@ -1424,6 +1437,8 @@ async def _consequence_refresh_case_actions(event: Event) -> str:
             .eq("predmet_id", predmet_id).eq("status", "open").execute()
     )
     existing_rows = (existing_res.data if existing_res else None) or []
+    if followup_only:
+        existing_rows = [r for r in existing_rows if beni_followup.is_followup(r)]
     existing_by_key = {r["dedupe_key"]: {**r, "updated_at": r.get("updated_at")} for r in existing_rows}
 
     created, updated, closed = 0, 0, 0
@@ -1440,6 +1455,9 @@ async def _consequence_refresh_case_actions(event: Event) -> str:
     closed_entries: list[dict] = []
 
     for key, action in target_by_key.items():
+        from shared import beni_followup
+        if beni_followup.is_followup(action):
+            await beni_followup.assert_current(supa,predmet_id,uid,action)
         row = {
             "predmet_id": predmet_id,
             "tip": action["tip"],
@@ -1491,6 +1509,11 @@ async def _consequence_refresh_case_actions(event: Event) -> str:
     _v2_odluke: dict = {}
     for key, existing in existing_by_key.items():
         if key not in target_by_key:
+            from shared import beni_followup
+            if beni_followup.is_followup(existing) and (existing.get('dokaz') or {}).get('task_id') not in beni_followup.admitted():
+                continue  # safe-stop preserves the recorded obligation, never a fake completion
+            if beni_followup.is_followup(existing):
+                await beni_followup.assert_closable(supa,predmet_id,uid,existing)
             if _povlacenje:
                 _polje = veza_sa_izvorom(existing, _src_type, _src_id)
                 if not _polje:
@@ -1864,6 +1887,9 @@ CONSEQUENCE_REGISTRY: dict[EventType, list[ConsequenceDef]] = {
         ConsequenceDef(name="project_notifications", executor=_consequence_project_case_actions_to_notifications),
     ],
     EventType.SOURCE_INVALIDATED: [
+        ConsequenceDef(name="refresh_case_actions", executor=_consequence_refresh_case_actions),
+    ],
+    EventType.INTERNAL_EXPECTATION_CHECK: [
         ConsequenceDef(name="refresh_case_actions", executor=_consequence_refresh_case_actions),
     ],
 }
