@@ -1962,3 +1962,46 @@ fajlova. `S11_OFF_CONFIGURATION.json` čuva samo brojeve i booleane. Nema
 promene konfiguracije ili aktivacije. Zaseban Security dependency-scan FAIL
 za orjson ostaje otvoren do izvršene kvalifikacije stvarne zamene; nema
 novog izuzetka, menjanja otisaka ili tvrdnje da je produkcija eksploatisana.
+
+
+### S11 / PR #129 — orjson korekcija bez novog izuzetka
+
+Polazni dependency-scan `48666236724/149580015315` je na `e708a914`
+prijavio četiri orjson nalaza: PYSEC-2026-4403, 4404, 4405 i 4406.
+Prema pregledanom CERT/CC VU#691395 i objavi izdavača nema popravljene
+upstream verzije. Nije dodat ignore, downgrade ili promena pravila skenera.
+Paket je uklonjen iz izvršnog okruženja; tačno zakucani `meteorjson 3.13.0`
+i zvanični `meteorjson-orjson 0.1.0` adapter koriste se u njegovim postojećim
+SDK importima. Detalji i granica održavanja 31.05.2027. su u
+`docs/security/ORJSON_REPLACEMENT.md`. Postojeći SDK metadata i dalje navodi
+orjson; generički pip-check zato nije dokaz čistog metadata ugovora.
+
+Jedini instalacioni override odbija dodatne stavke. Docker i postojeći
+backend CI koriste isti proveravani installer; uslovi grane/porekla, izbor
+poslova i runtime flagovi nisu menjani. U svežem procesu proveravaju se
+odsustvo ranjive distribucije, tačne verzije i funkcije stvarnog SDK-a.
+Dependency-scan sada pregleda sve instalirane pakete izolovanog runtime-a
+sa `pip_audit --local --strict`. Instalacioni override nije ulaz skenera.
+Dva ranije odobrena ignore ID-a i njihov rok ostaju nepromenjeni.
+
+Izvršeno lokalno, Python 3.13.12, u zasebnom venv-u:
+
+- `json-upstream-red.xml`: 1 očekivani FAIL na zadržanoj staroj distribuciji.
+- `json-full-install.json`: stvarni zajednički installer sa requirements i
+  dev requirements, exit 0; svež proces potvrđuje novi engine i odsustvo starog.
+- `json-full-install-2.log`: stvarni audit svih instaliranih paketa, exit 0,
+  bez poznatih nepokrivenih ranjivosti; 3 alias nalaza pokrivena isključivo
+  istim dvema ranijim odlukama. Nema novog izuzetka za orjson.
+- `s11-json-final-wip.xml`: 299 PASS / 1 FAIL: nova testna provera pogrešno
+  je tražila `langsmith.client.orjson`; stvarni serializer koristi `_orjson`.
+  Ispravljen je test prema pregledanom SDK-u, bez promene SDK-a ili slabljenja
+  provere identiteta funkcija. Dodata je i proba stvarnog `_dumps_json`.
+- `json-sdk-green.xml`: 35 PASS; `s11-json-qualified.xml`: **301 PASS,
+  0 SKIP/XFAIL**, exit 0. Sačuvane su stvarne komande, JUnit i pre/post
+  identiteti u privatnoj evidenciji. Nula neočekivanih mrežnih pokušaja i
+  nula spoljnih konekcija u tim testovima.
+
+Ovo je lokalna kvalifikacija nove programske delte iz `33e15db3`; novi CI
+mora testirati njen tačan GitHub merge checkout. Stari CI RED ostaje sačuvan,
+S11 stvarni Auth/PostgreSQL/RLS i aktivacija nisu dokazani ovim testovima.
+Nema migracija, produkcione konfiguracije, aktivacije, S12 ili novog troška.

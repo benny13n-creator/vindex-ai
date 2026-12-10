@@ -137,7 +137,12 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install pip-audit
-        run: pip install pip-audit
+        # Audit the actual isolated runtime. Re-resolving requirements.txt with
+        # pip would reinstall the upstream orjson engine being replaced.
+        run: |
+          python -m venv "$RUNNER_TEMP/dependency-audit"
+          "$RUNNER_TEMP/dependency-audit/bin/python" -m pip install --upgrade pip pip-audit==2.10.1
+          "$RUNNER_TEMP/dependency-audit/bin/python" scripts/install_dependencies.py -r requirements.txt
       # JRC001: odobreni izuzetak CVE-2026-85394 važi samo za python-jose==3.5.0 i najkasnije do 2027-01-09
       # (security/izuzeci_ranjivosti.json). Posle roka, uz drugu verziju paketa, neispravan zapis ili nov ignore ID
       # ovaj korak pada — produženje traži novo izričito odobrenje osnivača. Ništa ne potiskuje.
@@ -145,7 +150,7 @@ jobs:
         run: python security/izuzeci_ranjivosti.py
       - name: pip-audit — dependency vulnerabilities (blocking, 2 documented exceptions)
         run: |
-          pip-audit -r requirements.txt \
+          "$RUNNER_TEMP/dependency-audit/bin/python" -m pip_audit --local --strict \
             --ignore-vuln PYSEC-2026-1325 \
             --ignore-vuln CVE-2026-85394
 
