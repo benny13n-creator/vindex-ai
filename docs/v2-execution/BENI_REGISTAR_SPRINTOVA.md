@@ -1931,3 +1931,34 @@ se zbog ove programske delte ponavlja kao `s11-off-static-v2`.
 Tačan stvarni rezultat i novi identitet ostaju u `S11_OFF_FIX_FINAL.json`;
 prethodni 168 PASS nije prenet na izmenjeni kandidat. Sve gore navedene
 granice lokalnog dokaza, ovlašćenja i nultog troška ostaju nepromenjene.
+
+### S11 / PR #129 — korekcije stvarnog udaljenog CI-ja
+
+Kandidat `e708a914`, merge checkout `cca8755be584a2cc932aaff6bcab4edb3a6cd7eb`
+(isti tree `831a4b479979facbd991404ff1d3b9ca4b8281d2`), nije dobio release PASS.
+Test Suite 3.11: 16 FAIL / 15.158 PASS / 188 SKIP / 2 XFAIL; 3.13:
+16 FAIL / 15.157 PASS / 189 SKIP / 2 XFAIL. Imena i izvorni rezultati ostaju
+u privatnom `pr129-full-suite-RED-summary.json`. Istorijski SKIP/XFAIL nisu
+nova odobrenja za S11; obavezni novi čvorovi moraju biti izvršeni.
+
+Uzrok 13 pogođenih tokova je nedostajuća `neq` operacija starih testnih
+query dvojnika na rezervnom dispatch putu. Dodata je podrška operaciji;
+u restart fixture-u filter se stvarno primenjuje pre LIMIT-a. Preostale
+provere zahtevaju eksplicitno evidentiranje novog člana enum-a, tačan
+skup registry ključeva i njegov opis u `docs/delta/CASE_EVOLUTION_REGISTRY.md`.
+Stari tačni skup nije zamenjen slabijom proverom podskupa: zadržan je tačan
+skup uz novi S11 član, a pin ukupnog enum-a je 24. Poslovni assertions,
+retry, dead-letter i korelacija nisu ublaženi.
+
+`s11-ci-regressions.xml`: 95 PASS / 2 FAIL pre poslednje dopune dokumenta
+i izolacije postojećeg email DB poziva. Mrežna zaštita je taj poziv odbila;
+nema spoljnog slanja. Dvojnik sada obuhvata i taj postojeći DB ulaz.
+`s11-ci-regressions-green.xml`: **97 PASS, 0 SKIP/XFAIL**, exit 0,
+0 neočekivanih mrežnih pokušaja i 0 spoljnih konekcija.
+
+CODE_OFF je dodatno pregledan kroz prijavljenu Render konzolu samo čitanjem:
+nema S11 zastavice/admission liste, povezanih environment grupa ili secret
+fajlova. `S11_OFF_CONFIGURATION.json` čuva samo brojeve i booleane. Nema
+promene konfiguracije ili aktivacije. Zaseban Security dependency-scan FAIL
+za orjson ostaje otvoren do izvršene kvalifikacije stvarne zamene; nema
+novog izuzetka, menjanja otisaka ili tvrdnje da je produkcija eksploatisana.

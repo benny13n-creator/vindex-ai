@@ -81,6 +81,7 @@ class TestEventBusAtomicClaim:
             table_calls.append(name)
             chain = MagicMock()
             chain.select.return_value = chain
+            chain.neq.return_value = chain
             chain.is_.return_value = chain
             chain.order.return_value = chain
             chain.limit.return_value = chain
@@ -125,6 +126,7 @@ class TestEventBusAtomicClaim:
             chain = MagicMock()
             if name == "events":
                 chain.select.return_value = chain
+                chain.neq.return_value = chain
                 chain.is_.return_value = chain
                 chain.order.return_value = chain
                 chain.limit.return_value = chain

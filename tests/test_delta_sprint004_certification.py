@@ -50,7 +50,9 @@ def _make_full_chain_supa(existing_consequence_rows=None, verzija_start=3):
             res = MagicMock()
             res.data = [r for r in events_rows if r["id"] not in dispatched_ids]
             return res
-        chain = t.select.return_value.is_.return_value.order.return_value.limit.return_value
+        selected = t.select.return_value.is_.return_value
+        selected.neq.return_value = selected
+        chain = selected.order.return_value.limit.return_value
         chain.execute.side_effect = _select_execute
 
         def _update_chain(payload):
@@ -352,10 +354,11 @@ def test_event_type_total_member_count_matches_documentation():
     (2026-08-06) added a 21st member (DOCUMENT_BATCH_COMPLETED). VINDEX-V1-
     EXECUTION-CONTRACT.md Wave 2 Task 2B (2026-09-19) added a 22nd
     (MATTER_BECAME_TERMINAL), and Task 2D (same day) a 23rd
-    (SOURCE_INVALIDATED). This test pins the true count so it can never
+    (SOURCE_INVALIDATED). Beni S11 adds the 24th member,
+    INTERNAL_EXPECTATION_CHECK. This test pins the true count so it can never
     silently drift again without a documentation update being forced to
     keep pace."""
-    assert len(list(EventType)) == 23
+    assert len(list(EventType)) == 24
 
 
 def test_registry_100_percent_matches_event_bus_wiring():

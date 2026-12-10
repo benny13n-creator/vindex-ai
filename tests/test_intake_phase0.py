@@ -22,7 +22,7 @@ def anyio_backend():
 
 def _make_chain(data):
     chain = MagicMock()
-    for attr in ["select", "eq", "update", "insert", "upsert", "order", "limit", "is_", "in_", "lt", "maybe_single"]:
+    for attr in ["select", "eq", "neq", "update", "insert", "upsert", "order", "limit", "is_", "in_", "lt", "maybe_single"]:
         setattr(chain, attr, MagicMock(return_value=chain))
     chain.execute = MagicMock(return_value=MagicMock(data=data))
     chain.not_=chain

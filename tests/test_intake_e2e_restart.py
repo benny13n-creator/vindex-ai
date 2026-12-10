@@ -174,6 +174,9 @@ def _wire_fake_supa(fake: FakeIntakeDB):
         def _in_(field, values):
             state["in_status"] = values
             return chain
+        def _neq(field, value):
+            state.setdefault('neq', {})[field] = value
+            return chain
         def _lt(field, value):
             state["lt_value"] = value
             return chain
@@ -210,6 +213,7 @@ def _wire_fake_supa(fake: FakeIntakeDB):
             return chain
 
         chain.eq = MagicMock(side_effect=_eq)
+        chain.neq = MagicMock(side_effect=_neq)
         chain.in_ = MagicMock(side_effect=_in_)
         chain.lt = MagicMock(side_effect=_lt)
         chain.select = MagicMock(side_effect=_select)
@@ -232,7 +236,9 @@ def _wire_fake_supa(fake: FakeIntakeDB):
                 if state.get('exclude_office'):
                     data=[r for r in data if not fake.jobs[r['id']]['storage_path'].startswith('beni-office/')]
             elif name == "events" and state.get("limit") is not None:
-                data = fake.select_undispatched_events(state["limit"])
+                data = fake.select_undispatched_events(len(fake.events))
+                data = [row for row in data if all(row.get(k) != v for k,v in state.get('neq', {}).items())]
+                data = data[:state["limit"]]
             elif name == "intake_jobs" and "id" in state["filters"]:
                 job = fake.jobs.get(state["filters"]["id"])
                 data = [job] if job else []

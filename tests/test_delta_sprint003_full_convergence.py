@@ -103,6 +103,8 @@ def test_registry_covers_exactly_the_6_events_wired_through_sprint_003():
         EventType.DOCUMENT_BATCH_COMPLETED, EventType.MATTER_BECAME_TERMINAL, EventType.SOURCE_INVALIDATED,
         # VCR001 T03: odluka o roku (potvrda/odbijanje) → refresh_case_actions + projekcija obaveštenja.
         EventType.MANUAL_CORRECTION_APPLIED,
+        # S11: recorded supplement expectation; same sole consequence writer.
+        EventType.INTERNAL_EXPECTATION_CHECK,
     }
 
 
@@ -330,6 +332,7 @@ async def test_rociste_zakazano_reuses_genome_refresh_executor_end_to_end():
 
     with patch("services.case_evolution._get_supa", return_value=supa), \
          patch("routers.case_dna._run_genome_background", new=AsyncMock()), \
+         patch("routers.email_notif._get_supa", return_value=supa), \
          patch("shared.audit_immutable.log_action", new=AsyncMock()):
         await handle_case_changed(event)
         await handle_case_changed(event)  # replay -- must not re-run
