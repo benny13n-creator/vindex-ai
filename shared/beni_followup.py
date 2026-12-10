@@ -7,8 +7,21 @@ import asyncio,json,os,uuid
 from datetime import date
 
 
+class FollowupPaused(RuntimeError):
+    """Feature stop, not a failed attempt or a completed business operation."""
+
+
+def enabled():
+    return os.getenv('VINDEX_BENI_FOLLOWUP_ENABLED') == '1'
+
+
+def require_enabled():
+    if not enabled():
+        raise FollowupPaused('FOLLOWUP_PAUSED_DISABLED')
+
+
 def admitted():
-    if os.getenv('VINDEX_BENI_FOLLOWUP_ENABLED')!='1':return []
+    if not enabled():return []
     try:
         values=json.loads(os.environ['VINDEX_BENI_FOLLOWUP_SYNTHETIC_TASK_IDS'])
         if not isinstance(values,list) or not values or len(values)>50:raise ValueError()
@@ -45,6 +58,7 @@ async def targets(supa,matter,owner,day):
 
 
 async def assert_current(supa,matter,owner,action):
+    require_enabled()
     proof=action['dokaz']
     if proof['task_id'] not in admitted():raise RuntimeError('FOLLOWUP_DISABLED_OR_SCOPE_CHANGED')
     current=await asyncio.to_thread(lambda:supa.table('predmeti').select('id,brisanje_zapoceto').eq('id',matter).eq('user_id',owner).maybe_single().execute())
@@ -58,6 +72,7 @@ async def assert_current(supa,matter,owner,action):
 
 async def assert_closable(supa,matter,owner,action):
     """Missing evidence is not evidence that the obligation was completed."""
+    require_enabled()
     proof=action['dokaz']
     found=await asyncio.to_thread(lambda:supa.table('zadaci').select('id,status,rok_datum').eq('id',proof['task_id']).eq('predmet_id',matter).eq('kreirao_uid',owner).maybe_single().execute())
     task=found.data

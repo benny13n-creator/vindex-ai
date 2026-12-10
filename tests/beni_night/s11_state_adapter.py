@@ -72,3 +72,21 @@ def snapshot(path):
     return copy.deepcopy({name: tables.get(name, []) for name in (
         'zadaci', 'predmeti', 'case_actions', 'events', 'case_evolution_consequences',
         'predmet_delegiranja', 'kancelarije', 'kancelarija_clanovi', 'proactive_alerts')})
+
+
+def install_clock(monkeypatch, iso):
+    """Control existing outbox/consequence lease clocks in this DB double only."""
+    from datetime import datetime, timezone
+    from services import event_bus, case_evolution
+    from tests import ns005_harness
+    current = [datetime.fromisoformat(iso)]
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return current[0].astimezone(tz) if tz else current[0].replace(tzinfo=None)
+
+    assert current[0].tzinfo == timezone.utc
+    for module in (fake, ns005_harness, event_bus, case_evolution):
+        monkeypatch.setattr(module, 'datetime', Clock)
+    return current

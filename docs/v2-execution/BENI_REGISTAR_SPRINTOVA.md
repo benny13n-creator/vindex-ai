@@ -1842,3 +1842,69 @@ Auth/PG/RLS i produkciono vezivanje instance, kanonski writer/UI i vremenska
 politika odsustva (ovde unapred evidentiran administratorov sintetički zapis),
 fizički uređaj/kanal, udaljeni CI, pregled i aktivacija. Ovaj nalog ne uključuje
 S12, push, merge, deploy, produkciju, stvarne spise, novi servis ili trošak.
+
+### S11 / lokalna OFF zaštita sačuvanog outbox-a — 10. decembar 2026.
+
+Polazište je tačan `66f8deaa667e0c6ef17bcb3d684377c85382ccdc`, tree
+`b6ed561cfc722601fddee1f31ddb4193323452fa`, nad osnovicom `5f720fe`.
+Raniji K1–K3 PASS i arhivski dokazi ostaju sačuvani. Naknadni CODE_OFF
+pregled zaustavio je izdanje PRE push-a: pending `InternalExpectationCheck`
+je uz OFF čitao izvore i dobio completed/dispatched oznake. To je lokalno
+reprodukovan kvar, ne potvrđena produkciona radnja. Privatni dokaz
+`S11_RELEASE_OFF_PENDING_EVENT.json` i `s11-release-code-off.xml` ostaju.
+
+Uska izmena koristi postojeći Event Bus/Case Actions, bez SQL-a, novih
+kolona, reda ili konfiguracije. `shared/beni_followup.py` centralizuje
+postojeću zastavicu i tipiziranu pauzu; dispatcher i handler odbijaju OFF
+pre S11 izvršenja. Pauza nije uspeh, neuspešan pokušaj ili dead-letter.
+Ako je posledica već preuzeta, ostaje pending umesto failed/completed.
+RPC put zadržava postojeći zakup; rezervni SELECT put isključuje pauzirani
+tip PRE LIMIT-a. Tako puna OFF grupa ne potiskuje običan GenomeUpdated.
+Provere u assert_current/assert_closable ostaju pre poslovne mutacije.
+
+OFF ne obećava odsustvo SVIH DB upisa: postojeći opšti claim/heartbeat
+može izmeniti tehnički zakup outbox reda. Izvor, payload, pokušaji i razlog
+ostaju sačuvani, događaj ostaje nedispečovan, bez novog S11 poslovnog efekta.
+ON oporavak čeka postojeći zakup: 120 s za outbox, odnosno 300 s za već
+preuzetu posledicu. Nije uvedeno trenutno nasilno preuzimanje. Periodični
+ON pregled može imati svoj drugi, deterministički event ID; poslovna radnja
+za isto očekivanje i dalje ostaje jedna. Nema tvrdnje da je zbir svih
+periodičnih događaja ili svih njihovih posledica jedan red.
+
+| Kapija | Izvršen dokaz | Ishod i granica |
+|---|---|---|
+| Početni OFF kvar | `s11-off-fix-RED.xml`, `s11-off-fix-RED/first-off.json` | 1 FAIL na assertion-u o neželjenoj posledici, pre programske ispravke. Wrapper je posebno prijavio dirty WIP; to ne zamenjuje stvarni pytest RED. |
+| OFF, restart, ON, ponovni restart | `tests/test_s11_off_recovery.py`, `off-restart-on-replay.json` | OFF: 0 S11 source reads/poslovnih radnji/novih retry pokušaja; isti sačuvani događaj. Novi ON proces i replay: isti jedan action ID na pravom predmetu, vidljiv kroz normalni ASGI GET. |
+| Pauza posle consequence claim-a | `pause-after-claim.json` | Pending posledica ostaje sačuvana, nema lažnog failed/completed. Posle postojećeg isteka novi proces dovršava; replay ne pravi kopiju. |
+| Ostali događaji uz punu OFF grupu | `ordinary-progress-claim.json`, `ordinary-progress-fallback.json` | Pravi registrovani GenomeUpdated handler dolazi jednom do lokalnog audit transporta; sva 3 S11 reda ostaju pending. RPC i missing-RPC put zasebno provereni. |
+| Rezervni put pre ispravke | `s11-off-fallback-RED.xml` | 1 PASS / 1 FAIL: dva SELECT ciklusa bez filtera nisu stigla do običnog događaja. Sačuvan RED; očekivanje nije ublaženo. |
+| Direktni ulazi | Handler / executor / publish_async, OFF i odsutna zastavica | 6 PASS: tipizirana pauza bez čitanja izvora ili promene sačuvanog stanja. |
+| Pogođene regresije | `s11-off-integrated-green.xml` | 167 PASS, 0 SKIP/XFAIL, exit 0. Uključuje 10 novih OFF slučajeva, K1–K3, delegaciju, Case Actions/workspace, notification projekciju, dispatch provenance i GenomeUpdated. |
+| Lokalni Semgrep | `s11-off-static.json`, `s11-off-static-source.json` | 65 Python pravila / 291 fajl, 0 nalaza, grešaka i timeout-a, exit 0. Sve tri izmenjene programske datoteke analizirane. |
+
+Prvi širi regresioni rezultat (`s11-off-regression.xml`) ostaje 153 PASS / 4
+FAIL zbog testnih query dvojnika bez podrške za `neq`. Dopunjeni su samo
+dvojnici; originalni assertions ostaju. Sledeći rezultat
+`s11-off-integrated.xml` ostaje 166 PASS / 1 FAIL: stari dispatch test nije
+izolovao audit DB klijent. Python mrežna zaštita blokirala je njegov pokušaj
+pre izlaza. Test sada vezuje pravi audit writer za lokalni DB dvojnik;
+zaštita nije uklonjena. Završni integracioni prolaz ima 0 neočekivanih
+mrežnih pokušaja i 0 dozvoljenih spoljnih konekcija.
+
+Semgrep je postojeći lokalni 1.171.0 sa sačuvanim javnim rule snapshot-om
+SHA-256 `0123b1b2c7df6daf1f135027d7204863f90b482f286ce3e50c605409aa44bc12`;
+istorijski CI 1.188.0 nije novo izvršavanje. Ne menjaju se workflow,
+skener, izuzeci ili raniji nalazi. Privatni završni manifest povezuje
+analizirane Git blob-ove sa završnim commitom.
+
+Pre lokalnog commit-a: **OFF_RECOVERY_PASS_LOCAL**, posle pregleda ove
+uske delte i `git diff --check`. Na novom, čistom HEAD-u obavezno se ponavlja
+isti regresioni skup uz prvobitnu privatnu release OFF probu. Tačni SHA/tree,
+komanda, JUnit, broj provera, nepromenjenost izvora i sačuvani arhivski
+otisci su u `S11_OFF_FIX_FINAL.json`; bez tog uspešnog readback-a nema
+završnog PASS-a. To je dokaz sintetičkog toka: pravi novi Python procesi i
+nezavisne SQLite konekcije, Auth/Supabase operacije su testni dvojnici.
+Nativni Auth/PostgreSQL/RLS dokaz ostaje BLOCKED ranije navedenim okruženjem;
+nisu dokazani produkcioni SQL/CAS, fizička dostava ili kvalifikovan službeni
+izvor. Arhivski kod/dokazi nisu menjani; nasilni arhivski crash nije ponavljan.
+Bez S12, push-a, udaljenog CI-ja, merge-a, deploy-a, aktivacije ili troška.

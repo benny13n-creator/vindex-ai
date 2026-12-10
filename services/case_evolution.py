@@ -1392,9 +1392,11 @@ async def _consequence_refresh_case_actions(event: Event) -> str:
     from datetime import datetime as _dt, timezone as _tz
     _now_iso = _dt.now(_tz.utc).isoformat()
 
-    supa = _get_supa()
     from shared import beni_followup
     followup_only = event.type == EventType.INTERNAL_EXPECTATION_CHECK
+    if followup_only:
+        beni_followup.require_enabled()
+    supa = _get_supa()
     if followup_only:
         from shared.constants import TERMINALNI_STATUSI_PREDMETA
         owner_r = await asyncio.to_thread(lambda: supa.table('predmeti').select('user_id,status,brisanje_zapoceto').eq('id', predmet_id).maybe_single().execute())
@@ -1921,6 +1923,9 @@ async def handle_case_changed(event: Event) -> None:
         )
         raise RuntimeError(f"case_evolution: event {event.type} has no durable event_id, cannot guarantee idempotency")
 
+    from shared import beni_followup
+    if event.type == EventType.INTERNAL_EXPECTATION_CHECK:
+        beni_followup.require_enabled()
     consequences = CONSEQUENCE_REGISTRY.get(event.type, [])
     if not consequences:
         return
@@ -1990,6 +1995,10 @@ async def handle_case_changed(event: Event) -> None:
 
         try:
             result_ref = await c.executor(event)
+        except beni_followup.FollowupPaused:
+            # Preserve a claimed consequence as pending, governed by its
+            # existing 300s lease. OFF must not record failed/completed work.
+            raise
         except Exception as exc:
             logger.error("[CASE_EVOLUTION] event=%s posledica=%s neuspešna: %s", event.event_id[:8], c.name, exc)
             await _mark_failed(event.event_id, c.name, exc)

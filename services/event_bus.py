@@ -1004,13 +1004,16 @@ async def dispatch_pending_events(batch_size: int = DISPATCH_BATCH_SIZE) -> dict
         if not _is_missing_function_error(_rpc_exc):
             raise
         claimed = False
+        def _pending_without_claim():
+            query = supa.table("events").select("*").is_("dispatched_at", "null")
+            if not beni_followup.enabled():
+                # The legacy SELECT path has no lease to move paused rows out
+                # of the next batch. Filter before LIMIT so ordinary work can
+                # progress, while preserving every saved S11 event.
+                query = query.neq("event_type", EventType.INTERNAL_EXPECTATION_CHECK.value)
+            return query.order("created_at").limit(batch_size).execute()
         res = await asyncio.to_thread(
-            lambda: supa.table("events")
-                .select("*")
-                .is_("dispatched_at", "null")
-                .order("created_at")
-                .limit(batch_size)
-                .execute()
+            _pending_without_claim
         )
     rows = res.data or []
     dispatched, errored, unknown_type, dead_lettered = 0, 0, 0, 0
@@ -1044,6 +1047,13 @@ async def dispatch_pending_events(batch_size: int = DISPATCH_BATCH_SIZE) -> dict
         row_id = row["id"]
         if row_id in remaining_ids:
             remaining_ids.remove(row_id)
+        if (row.get('event_type') == EventType.INTERNAL_EXPECTATION_CHECK.value
+                and not beni_followup.enabled()):
+            # Keep the durable event and existing claim lease. Releasing it here
+            # would let an OFF backlog monopolize every next batch. Do not run
+            # handlers, read S11 sources, consume retry budget or mark success.
+            logger.info('[S11] expectation event paused while feature is disabled')
+            continue
         # BLACKSWAN-EVT-001 fix (Operation Black Swan, Mission 001): the heartbeat above
         # only ever refreshes claimed_at for rows still QUEUED (`remaining_ids`) -- the
         # row about to be processed right here was just removed from that set, so its OWN
@@ -1098,6 +1108,10 @@ async def dispatch_pending_events(batch_size: int = DISPATCH_BATCH_SIZE) -> dict
                 await bus.publish_async(event)
             await _mark_dispatched(supa, row_id)
             dispatched += 1
+        except beni_followup.FollowupPaused:
+            # OFF may have been observed after claim/before the handler. Its
+            # existing lease expires normally; no failed attempt or false ACK.
+            logger.info('[S11] expectation event paused before completion')
         except Exception as exc:
             errored += 1
             attempts = (row.get("dispatch_attempts") or 0) + 1

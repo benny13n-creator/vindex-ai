@@ -23,7 +23,7 @@ def anyio_backend():
 
 def _make_chain(data):
     chain = MagicMock()
-    for attr in ["select", "eq", "update", "insert", "upsert", "order", "limit", "is_", "in_", "lt", "single", "maybe_single"]:
+    for attr in ["select", "eq", "neq", "update", "insert", "upsert", "order", "limit", "is_", "in_", "lt", "single", "maybe_single"]:
         setattr(chain, attr, MagicMock(return_value=chain))
     chain.execute = MagicMock(return_value=MagicMock(data=data))
     return chain
@@ -101,9 +101,8 @@ def test_genome_updated_event_type_value_is_stable():
 async def test_dispatch_pending_events_recognizes_genome_updated_type():
     """Posle 1.2 postoji registrovan handler (on_genome_updated) za ovaj tip —
     ovaj test ne proverava handler logiku samu (to radi test ispod), samo da
-    dispatch prepoznaje tip (ne pada u 'nepoznat_tip') i markira dispecovanim
-    cak i ako handler-ov sopstveni DB poziv (audit_immutable insert) nije
-    mock-ovan ovde (log_action sam guta svoje greske, videti shared/audit_immutable.py)."""
+    dispatch prepoznaje tip (ne pada u 'nepoznat_tip') i markira dispecovanim.
+    Audit writer radi preko istog lokalnog DB dvojnika, bez mrežnog poziva."""
     from services import event_bus as eb
 
     row = {"id": "evt-genome-1", "event_type": "GenomeUpdated", "user_id": "u-1",
@@ -126,7 +125,8 @@ async def test_dispatch_pending_events_recognizes_genome_updated_type():
     # plain-select path this test's mock actually sets up.
     supa.rpc = MagicMock(side_effect=Exception("PGRST202: Could not find the function public.claim_pending_events"))
 
-    with patch("shared.deps._get_supa", return_value=supa):
+    with patch("shared.deps._get_supa", return_value=supa), \
+         patch("api._get_supa", return_value=supa):
         result = await eb.dispatch_pending_events()
 
     assert result["nepoznat_tip"] == 0

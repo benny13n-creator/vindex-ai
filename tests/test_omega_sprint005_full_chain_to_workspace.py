@@ -92,6 +92,10 @@ class _FakeQuery:
         self._filtered = [r for r in self._filtered if r.get(col) == val]
         return self
 
+    def neq(self, col, val):
+        self._filtered = [r for r in self._filtered if r.get(col) != val]
+        return self
+
     def in_(self, col, vals):
         vals = set(vals)
         self._filtered = [r for r in self._filtered if r.get(col) in vals]
