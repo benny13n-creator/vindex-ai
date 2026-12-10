@@ -1982,6 +1982,12 @@ async def handle_case_changed(event: Event) -> None:
                     event.event_id[:8], c.name,
                 )
                 continue
+            if (event.type == EventType.INTERNAL_EXPECTATION_CHECK
+                    and existing and existing.get("status") == "pending"):
+                # Resume after OFF may reach this event before its existing
+                # inner lease expires. Waiting is not a failed S11 attempt;
+                # preserve even an already-used retry budget and the outbox.
+                raise beni_followup.FollowupPaused('FOLLOWUP_WAITING_FOR_CONSEQUENCE_LEASE')
             logger.warning(
                 "[CASE_EVOLUTION] event=%s posledica=%s nije završena a claim nije osvojen "
                 "(status=%s) -- tražim spoljni retry umesto tihog trajnog gubitka.",

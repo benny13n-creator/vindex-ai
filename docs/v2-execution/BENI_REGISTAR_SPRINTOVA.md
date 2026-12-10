@@ -1908,3 +1908,26 @@ Nativni Auth/PostgreSQL/RLS dokaz ostaje BLOCKED ranije navedenim okruženjem;
 nisu dokazani produkcioni SQL/CAS, fizička dostava ili kvalifikovan službeni
 izvor. Arhivski kod/dokazi nisu menjani; nasilni arhivski crash nije ponavljan.
 Bez S12, push-a, udaljenog CI-ja, merge-a, deploy-a, aktivacije ili troška.
+
+**Dopuna iste OFF korekcije / rani ON povratak.** Checkpoint `c9d2dff4`
+imao je 168 PASS na čistom SHA-u (`s11-off-final.xml`), ali taj skup nije
+proveravao ON poll pre isteka unutrašnjeg zakupa sa već korišćenim retry
+budžetom. Nova proba na tom kodu daje 2 FAIL (`s11-off-lease-budget-RED.xml`).
+Nezavisni SQLite readback u `s11-off-lease-budget-RED-states.json` potvrđuje
+povećanje 0→1, odnosno 4→5 i DEAD_LETTER, dok posledica još ima zakup.
+Izlaz radničkog procesa bio je neuspešan jer postojeći testni tick odbija
+dispatch grešku; dokaz stanja pročitan je posle tog izlaza, nije pretpostavljen.
+
+Samo za S11 pending posledicu čekanje postojećeg zakupa sada vraća
+tipiziranu pauzu. Stvarne greške i retry/dead-letter ugovor ostalih događaja
+nisu menjani. `s11-off-budget-green.xml`: **12 PASS**, bez SKIP/XFAIL,
+0 neočekivanih izlaznih pokušaja i 0 spoljnih konekcija. To obuhvata 11 OFF
+čvorova i prvobitnu release probu; slučajevi sa 0 i 4 prethodna pokušaja
+zadržavaju taj broj na ranom ON poll-u, pa dovršavaju isti događaj nakon
+isteka, bez dupliranja radnje. Novi dokazi su `waiting-lease-0.json`,
+`waiting-lease-4.json`, `pause-after-claim-0.json` i `pause-after-claim-4.json`.
+Završni skup na novom čistom SHA-u ima oznaku `s11-off-final-v2`; Semgrep
+se zbog ove programske delte ponavlja kao `s11-off-static-v2`.
+Tačan stvarni rezultat i novi identitet ostaju u `S11_OFF_FIX_FINAL.json`;
+prethodni 168 PASS nije prenet na izmenjeni kandidat. Sve gore navedene
+granice lokalnog dokaza, ovlašćenja i nultog troška ostaju nepromenjene.

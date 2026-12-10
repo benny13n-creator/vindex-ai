@@ -8,7 +8,7 @@ from datetime import date
 
 
 class FollowupPaused(RuntimeError):
-    """Feature stop, not a failed attempt or a completed business operation."""
+    """OFF or existing-lease pause, never failure or completed business work."""
 
 
 def enabled():

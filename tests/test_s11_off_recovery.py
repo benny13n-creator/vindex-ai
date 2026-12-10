@@ -163,8 +163,10 @@ def test_direct_entrypoints_refuse_off_before_source_or_consequence(saved, monke
     assert not database.dnevnik[start_io:]
 
 
-def test_off_observed_after_consequence_claim_is_not_failure_or_completion(saved, monkeypatch):
+@pytest.mark.parametrize('prior_attempts', [0, 4])
+def test_off_observed_after_consequence_claim_is_not_failure_or_completion(saved, monkeypatch, prior_attempts):
     _, database, path, task, identity, clock = saved
+    database.table('events').update({'dispatch_attempts': prior_attempts}).eq('id', identity).execute()
     from services import case_evolution
     original = case_evolution._try_claim_consequence
     after_disable = []
@@ -177,16 +179,24 @@ def test_off_observed_after_consequence_claim_is_not_failure_or_completion(saved
     tick(monkeypatch, '2030-03-16')
     paused = snapshot(path)
     assert event(paused, identity)['dispatched_at'] is None
-    assert event(paused, identity)['dispatch_attempts'] == 0
+    assert event(paused, identity)['dispatch_attempts'] == prior_attempts
     effects = [e for e in paused['case_evolution_consequences'] if e['event_id'] == identity]
     assert len(effects) == 1 and effects[0]['status'] == 'pending'
     assert not paused['case_actions'] and not source_reads(database.dnevnik[after_disable[-1]:])
+    # Automatic ON polling can occur before the inner 300s lease expires.
+    # Waiting must not exhaust an already-used retry budget or ACK the event.
+    clock[0] += timedelta(seconds=121)
+    waiting = restart(path, task, clock[0])
+    proof('waiting-lease-' + str(prior_attempts), waiting)
+    assert event(waiting['state'], identity)['dispatched_at'] is None
+    assert event(waiting['state'], identity)['dispatch_attempts'] == prior_attempts
     # Reuse the existing 300s consequence lease; no guessed or weakened timeout.
-    clock[0] += timedelta(seconds=301)
+    clock[0] += timedelta(seconds=180)
     resumed = restart(path, task, clock[0])
     replay = restart(path, task, clock[0])
     assert event(resumed['state'], identity)['dispatched_at']
     assert len(resumed['state']['case_actions']) == 1
     assert replay['state']['case_actions'] == resumed['state']['case_actions']
     assert [e['status'] for e in resumed['state']['case_evolution_consequences'] if e['event_id'] == identity] == ['completed']
-    proof('pause-after-claim', {'paused': paused, 'resumed': resumed, 'replay': replay})
+    proof('pause-after-claim-' + str(prior_attempts),
+          {'paused': paused, 'waiting': waiting, 'resumed': resumed, 'replay': replay})
