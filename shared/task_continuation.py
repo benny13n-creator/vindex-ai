@@ -30,6 +30,8 @@ async def read(supa,uid,sid):
 def questions(req,answers):
     if req['namena']=='odgovor_klijentu' and not (req.get('poruka_klijenta') or '').strip():
         return [{'field':'poruka_klijenta','text':'Koja tačna poruka klijenta pripada ovom predmetu?'}]
+    if req['namena']=='odgovor_klijentu' and req.get('prilog_klijenta_potreban') and not req.get('prilog_klijenta_id'):
+        return [{'field':'prilog_klijenta_id','text':'Koji dostavljeni dokument je potreban prilog ovoj poruci klijenta?'}]
     if req['namena']=='pregled_nalaza':
         if not req.get('nalaz_id'):return [{'field':'nalaz_id','text':'Koji dostavljeni dokument je nalaz za ovaj zadatak?'}]
         if req.get('radnja_nalaza')=='primedbe' and len(req.get('oslonci_nalaza') or [])<2:
@@ -110,6 +112,13 @@ async def handle(req,request,user,supa,background_tasks,rule_reference=None):
         changed={**meta['request'],**{k:v for k,v in values.items() if k!='dostava_nepoznata'}}
         try:changed=ma.AgentReq.model_validate(changed).model_dump(mode='json')
         except ValueError:raise HTTPException(422,'Dopuna nema potrebnu strukturu.') from None
+        if 'prilog_klijenta_id' in values:
+            # Validate the selected reference before consuming the question/CAS.
+            # Model context and its current revision are checked again by run_agent.
+            try:
+                source=await asyncio.to_thread(lambda:supa.table('predmet_dokumenti').select('id').eq('id',changed['prilog_klijenta_id']).eq('predmet_id',changed['predmet_id']).eq('user_id',uid).maybe_single().execute())
+            except Exception:raise HTTPException(503,'Izvor trenutno nije dostupan. Dopuna nije sačuvana.') from None
+            if not source.data:raise HTTPException(404,'Izabrani prilog nije dostupan u ovom predmetu.')
         additions=[{'field':k,'value':v,'origin':'LAWYER_SUPPLEMENT','at':now(),'matter_id':changed['predmet_id']} for k,v in values.items()]
         meta.update(request=changed,answers=meta['answers']+additions,accepted_rev=meta['rev'],answer_sha256=fingerprint,rev=meta['rev']+1)
         meta['questions']=questions(changed,meta['answers'])
@@ -128,7 +137,9 @@ async def handle(req,request,user,supa,background_tasks,rule_reference=None):
         meta['questions']=questions(stored,[]);meta['state']='WAITING_INPUT' if meta['questions'] else 'PROCESSING'
         existing=await asyncio.to_thread(lambda:supa.table('staging_memory').select('*').eq('id',sid).eq('user_id',uid).maybe_single().execute())
         if existing.data:
-            if existing.data.get('tip')!=TIP or existing.data['quality_detail']['preparation']['original_request']!=stored:raise HTTPException(409,'Identitet zahteva je već upotrebljen za drugi zadatak.')
+            original=existing.data.get('quality_detail',{}).get('preparation',{}).get('original_request',{})
+            original={'prilog_klijenta_potreban':False,'prilog_klijenta_id':None,**original}
+            if existing.data.get('tip')!=TIP or original!=stored:raise HTTPException(409,'Identitet zahteva je već upotrebljen za drugi zadatak.')
             return public(existing.data)
         row={'id':sid,'user_id':uid,'predmet_id':req.predmet_id,'tip':TIP,'naziv':'Dopuna / '+req.namena,'tekst':'\n'.join(q['text'] for q in meta['questions']) or 'Priprema potvrđenog zadatka.','status':'pending','quality_detail':{'preparation':meta,'continuation_rev':1}}
         saved=await asyncio.to_thread(lambda:supa.table('staging_memory').insert(row).execute())
