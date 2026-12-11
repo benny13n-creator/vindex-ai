@@ -49,3 +49,12 @@ def test_oracle_rejects_missing_evidence_observation():
     observed=copy.deepcopy(manifest()['expected']);observed.pop('missing_evidence')
     with pytest.raises(AssertionError,match='missing/extra'):
         assert_expected_observation(observed)
+
+
+
+def test_frozen_input_bytes_survive_windows_git_checkout():
+    import subprocess
+    for item in manifest()['inputs']:
+        path = 'tests/fixtures/beni_s12/' + item['file']
+        raw = subprocess.check_output(['git', '-c', 'core.autocrlf=true', 'cat-file', '--filters', 'HEAD:'+path])
+        assert hashlib.sha256(raw).hexdigest() == item['sha256'], item['file']

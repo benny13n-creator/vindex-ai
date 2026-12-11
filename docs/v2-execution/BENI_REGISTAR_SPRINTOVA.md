@@ -2059,3 +2059,11 @@ još nije potvrđena. To nije finansijski PASS niti dozvola za produkcionu zamen
 | 4 — S13 rad/odluka/naplata | NOT_RUN | tek posle S12_PASS_LOCAL |
 | 5 — S13 izolovana finansijska proba | NOT_RUN | samo postojeća identifikovana odobrena postavka |
 | 6 — S13 izveštaj/vertikalna proba | NOT_RUN | zavisi od 5 |
+
+
+Dopuna kapije 0: simuliran Windows Git checkout je stvarno promenio LF u CRLF
+pa fiksni bajtni otisak ulaza nije važio (`s12-step0-checkout-RED.xml`, 1 FAIL).
+Dodato je samo usko pravilo LF za ovu fixture fasciklu u .gitattributes; manifest
+ni očekivani otisci nisu promenjeni. `s12-step0-checkout-green.xml`: 13 PASS,
+0 SKIP/XFAIL, uključujući stvarni Git checkout filter svih zamrznutih ulaza.
+Završni čisti checkpoint ponavlja istih 13 kao `s12-step0-final` pre koraka 1.

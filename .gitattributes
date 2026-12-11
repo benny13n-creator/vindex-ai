@@ -4,3 +4,6 @@ migrations/152_n06_pending_publication.sql text eol=lf
 migrations/153_beni_speech_monthly_budget.sql text eol=lf
 migrations/154_beni_mailbox_connections.sql text eol=lf
 migrations/166_beni_office_mailbox_admission.sql text eol=lf
+
+# S12 frozen synthetic input hashes are invariant across Windows/Linux checkouts.
+tests/fixtures/beni_s12/* text eol=lf
