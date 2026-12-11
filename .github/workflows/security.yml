@@ -81,6 +81,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: S12/S13 actual checkout before execution
+        run: python scripts/s12_s13_ci.py identity --optional --phase before
+
       - name: Gitleaks
         uses: gitleaks/gitleaks-action@v2
         env:
@@ -94,10 +97,20 @@ jobs:
           # ne "latest", da rezultat ne zavisi od dana pokretanja.
           GITLEAKS_VERSION: "8.30.1"
 
+
+      - name: S12/S13 actual checkout after execution
+        if: ${{ always() }}
+        run: python scripts/s12_s13_ci.py identity --optional --phase after
+
   sast-core:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: S12/S13 actual checkout before execution
+        run: python scripts/s12_s13_ci.py identity --optional --phase before
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -108,11 +121,21 @@ jobs:
           bandit -r api.py main.py routers/ shared/ security/ services/ app/ \
             -lll -iii -f txt
 
+
+      - name: S12/S13 actual checkout after execution
+        if: ${{ always() }}
+        run: python scripts/s12_s13_ci.py identity --optional --phase after
+
   sast-full:
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: S12/S13 actual checkout before execution
+        run: python scripts/s12_s13_ci.py identity --optional --phase before
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -129,10 +152,20 @@ jobs:
           name: bandit-full-report
           path: bandit-full-report.json
 
+
+      - name: S12/S13 actual checkout after execution
+        if: ${{ always() }}
+        run: python scripts/s12_s13_ci.py identity --optional --phase after
+
   dependency-scan:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: S12/S13 actual checkout before execution
+        run: python scripts/s12_s13_ci.py identity --optional --phase before
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -154,10 +187,20 @@ jobs:
             --ignore-vuln PYSEC-2026-1325 \
             --ignore-vuln CVE-2026-85394
 
+
+      - name: S12/S13 actual checkout after execution
+        if: ${{ always() }}
+        run: python scripts/s12_s13_ci.py identity --optional --phase after
+
   semgrep-core:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: S12/S13 actual checkout before execution
+        run: python scripts/s12_s13_ci.py identity --optional --phase before
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -169,11 +212,21 @@ jobs:
             --severity=ERROR --error \
             api.py main.py routers/ shared/ security/ services/ app/
 
+
+      - name: S12/S13 actual checkout after execution
+        if: ${{ always() }}
+        run: python scripts/s12_s13_ci.py identity --optional --phase after
+
   semgrep-full:
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: S12/S13 actual checkout before execution
+        run: python scripts/s12_s13_ci.py identity --optional --phase before
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -189,3 +242,7 @@ jobs:
         with:
           name: semgrep-full-report
           path: semgrep-full-report.json
+
+      - name: S12/S13 actual checkout after execution
+        if: ${{ always() }}
+        run: python scripts/s12_s13_ci.py identity --optional --phase after

@@ -2005,3 +2005,520 @@ Ovo je lokalna kvalifikacija nove programske delte iz `33e15db3`; novi CI
 mora testirati njen tačan GitHub merge checkout. Stari CI RED ostaje sačuvan,
 S11 stvarni Auth/PostgreSQL/RLS i aktivacija nisu dokazani ovim testovima.
 Nema migracija, produkcione konfiguracije, aktivacije, S12 ili novog troška.
+
+
+### Kanonski S12 → S13 — lokalni kandidat, bez izdavanja
+
+Osnovica je provereni aktuelni main/S11 merge `62ec4f33a2ba37a9c1700c2701603fb04b79b1ec`,
+tree `2f9ed4567c4b31b1b88046e026359f8e84986119`. PR129 je spojen; kod je CODE_OFF
+na vindex-ai. Novi rad je isključivo u `codex/beni-s12-s13-local-20261211`.
+Nema push-a, novog udaljenog CI-ja, merge-a, deploy-a, aktivacije, produkcionog
+DB pristupa, novih zavisnosti/usluga ili troška ovim nalogom.
+
+**Korak 0 — PASS_LOCAL_BASELINE.** Poznata night kopija `beni-three-blocks-20261210`
+je čista na `a0924e61`; nema posebne S12 grane u zatečenim referencama.
+`c5e10210` dodaje samo test vezane sintetičke dopune i evidenciju, ne novi
+produkcioni S12 writer. Njegov followup test i pozvani task_continuation,
+preparation_rules, multi_agent i smart_intake imaju iste Git sadržaje kao
+osnovica. Dokaz se ponovo koristi samo za tu vezanu putanju; S12 istraživanje,
+hronologija i finansijski tok time nisu prihvaćeni. S11 se ne kopira ponovo.
+Bojanov N5/N6 zapis je istorijski izvor zahteva, ne njegov novi stručni prihvat.
+
+| Odgovornost | Postojeći vlasnik/putanja | Šta se zadržava / šta treba dokazati |
+| --- | --- | --- |
+| Prijem/original/verzija | routers/smart_intake.py, shared/intake_* | isti intake i kanonski dokument; nema drugog upload-a |
+| Tvrdnja i tačan odlomak | routers/evidence.py, shared/evidence_write.py::lociraj_tvrdnju/upisi_dokaze | jedini evidence writer; citat nije automatska istinitost |
+| Hronologija i kontekst | routers/intelligence_timeline.py, shared/case_context.py | postojeće autoritativne tabele, bez novog fact engine-a |
+| Istraživanje/nacrt/priprema | routers/multi_agent.py, routers/case_intelligence.py | postojeći model/handler sa lokalnim dublom, bez pravne validacije modela |
+| Izmena i revizije | postojeći N06 staging i S10 uska instrukcija | isti nacrt, napomena, sačuvana revizija; nema automatskog slanja |
+| N5 rad i obračun | routers/billing.py / billing_entries | rad ≠ odobrenje naplate; bez fakture, izdavanja ili plaćanja |
+| N6 izveštaj/izvoz | routers/billing_reports.py i postojeći PDF/CSV | zapis i prikaz moraju se usaglasiti; buduća S13 kapija |
+
+Izabran je samo postojeći sintetički parnični/klijentski spis P 7101/2026.
+Tip Bojanove stvarne prakse nije potvrđen: `NOT_CONFIRMED_SYNTHETIC_ONLY`.
+Izmišljeno pravilo SYN-1 nije stvarni propis. `tests/fixtures/beni_s12/expected.json`
+i pet tekstualnih ulaza zamrznuti su pre programske izmene; očekivanja o iznosu,
+datumima, verziji, nedostajućem Prilogu B i nultom finansijskom/spoljnom efektu
+nisu izvedena iz modelskog odgovora. TXT ima proverljiv segment, ne izmišljenu stranu.
+Otisak manifesta: `a98e4f01e9abd1cd022215d3e8aa6a961457e107c9592d33ddd4a365d9087e6b`.
+
+`python -m pytest -p tests.beni_night.offline -q tests/test_s12_expected_manifest.py`:
+**12 PASS**, 0 SKIP/XFAIL, exit 0. Samokontrola odbija pogrešan iznos, staru verziju,
+pogrešan datum, finansijski efekat bez odluke i izostavljenu stavku. JUnit i stvarna
+komanda/pre-post identitet: `s12-step0-oracle.*` u privatnoj evidenciji ove sesije.
+Koristi se već instalirano izolovano Python 3.13.12 okruženje S11; ništa nije instalirano.
+PATH nema docker/psql/pg_ctl/initdb: dostupnost ranije odobrene finansijske postavke
+još nije potvrđena. To nije finansijski PASS niti dozvola za produkcionu zamenu.
+
+| Korak | Stanje na ovom checkpoint-u | Dokaz / granica |
+| --- | --- | --- |
+| 0 | PASS_LOCAL_BASELINE | provereni main + S11, mapa, nezavisni manifest i 12 oracle provera |
+| 1 — S12 dokaz/verzija/hronologija | NOT_RUN | sledeća jedina aktivna kapija |
+| 2 — S12 istraživanje/priprema | NOT_RUN | zavisi od 1 |
+| 3 — S12 dopuna/korekcija | NOT_RUN | zavisi od 2; LAWYER_ACCEPTANCE_NOT_RUN |
+| 4 — S13 rad/odluka/naplata | NOT_RUN | tek posle S12_PASS_LOCAL |
+| 5 — S13 izolovana finansijska proba | NOT_RUN | samo postojeća identifikovana odobrena postavka |
+| 6 — S13 izveštaj/vertikalna proba | NOT_RUN | zavisi od 5 |
+
+
+Dopuna kapije 0: simuliran Windows Git checkout je stvarno promenio LF u CRLF
+pa fiksni bajtni otisak ulaza nije važio (`s12-step0-checkout-RED.xml`, 1 FAIL).
+Dodato je samo usko pravilo LF za ovu fixture fasciklu u .gitattributes; manifest
+ni očekivani otisci nisu promenjeni. `s12-step0-checkout-green.xml`: 13 PASS,
+0 SKIP/XFAIL, uključujući stvarni Git checkout filter svih zamrznutih ulaza.
+Završni čisti checkpoint ponavlja istih 13 kao `s12-step0-final` pre koraka 1.
+
+#### S12 / 1 — izvor, verzija, odlomak i hronologija
+
+`PASS_LOCAL_ASGI_SCOPED`: postojeća putanja već zadovoljava provereni ugovor;
+aplikacioni kod nije menjan. Merodavan V2 potrošač je
+`/api/predmeti/{id}/genome-v2` (`shared/genome_contract.py` i evidence_graph),
+ne stariji sirovi Evidence odgovor. Početna proba tražila je novo polje `poreklo`
+u starijem odgovoru i pala (`s12-step1-RED.xml`); to nije dokaz produktnog kvara.
+Test je preusmeren na postojeći ugovor, bez dodavanja paralelne projekcije.
+
+Tri nove ASGI probe prolaze: stvarni Smart Intake → IntakeWorker → finalize →
+Event Bus → kanonski evidence writer → V2 čitanje. Provereni su tačan citat i
+offset u čitanom dokumentu, dokument/posao, postojeća verzija izvedenog teksta
+(`verzija_dokumenta`, nije sirovi hash), ponovo preuzeti original i njegov raw
+hash prema nezavisnom manifestu. Pogrešan ID ili offset obara proveru. TXT nema
+fizičku stranu; postojeće `strana_procena` ostaje izričito procena.
+
+Isti naziv uz nove bajtove čuva dva različita dokumenta/verzije i oba originala.
+Navod tužioca od 18.000 i zapisnik od 20.000 ostaju zasebni citati; jedna trajna
+V2 protivrečnost je predlog za pregled, nije potvrđena odluka. Hronologija čuva
+oba različita datuma i njihove dokumente, uz poreklo AI_ANALYSIS. Nedostajući
+Prilog B ostaje vidljiv; ništa nije izmišljeno kao dostavljen dokaz. Ponovno
+čitanje zadržava iste tvrdnje, tuđ korisnik dobija 404, nema billing/faktura upisa.
+
+Komanda: `python -m pytest -p tests.beni_night.offline -p anyio.pytest_plugin -q
+tests/test_s12_source_evidence.py tests/test_ns006_t3_genome_contract.py
+tests/test_ns006_t4_evidence_graph.py tests/test_ns006_t5_contradictions.py
+tests/test_n7_azuriranje_predmeta.py` — **41 PASS**, 0 SKIP/XFAIL, exit 0.
+Dokaz `s12-step1-green.*`; mrežni guard beleži 0 neočekivanih spoljnih pokušaja.
+Sačuvani su i neuspeli međukoraci izbora srpskog navoda u dvojniku; očekivanja
+nisu menjana. Auth, DB, Storage i modeli su lokalni dvojnici: ovo nije PostgreSQL/RLS,
+produkcioni niti stručni PASS. Istinitost navoda ne sledi iz SOURCE_FACT:
+oznaka znači da je citat pronađen u dokumentu. Korak 2 je sledeća jedina kapija;
+S12_PASS_LOCAL još nije dodeljen. Pre prelaska se isti skup izvršava na čistom
+checkpoint-u (`s12-step1-final`).
+
+#### S12 / 2 — sintetička priprema za pregled
+
+Korak 1 je na čistom `dd7c83ff33bc39c0f5b010340a6c0c14e80b0152`
+(tree `2f0894435adcb7ca2a7ba86686901d0f79872796`) prošao **54/54** uključujući
+13 oracle provera. Korak 2 koristi isti API/izvore/predmet: research za istraživanje,
+litigation za materijal za ročište i drafting/N06 za sačuvani interni odgovor.
+Nema novog research/assistant engine-a. Nacrt se ponovo čita kroz `/api/staging/{id}`,
+sa istim tekstom, revizijom 1 i statusom pending; nema odobrenja, naplatne stavke ili
+fakture. Research/litigation odgovor je izlaz postojećeg savetnika, ne novi trajni
+pravni proizvod; trajno čuvanje ovde dokazuje N06 nacrt.
+
+`tests/test_s12_legal_preparation.py`: 8 provera. Pozitivan odgovor ima iznos iz
+nezavisnog manifesta, tačan citat postojećeg izvora, sporan navod druge strane,
+nedostajući Prilog B i SYN-2030-v1 za sintetički datum 2030-11-20. Dvojnik retrieval-a
+zaista predaje samo v1, ne v2. Četiri negativne kontrole odbijaju pogrešan iznos,
+drugu verziju, prikriven nedostajući dokaz i izmišljeni citat. Tri dodatna stvarna
+ASGI/N06 slučaja čuvaju namerno pogrešan odgovor samo kao pending, bez ljudskog
+odobrenja; rubrika ga obara. Provera **nije** automatska semantička validacija u
+aplikaciji: nije dokazano da će model ili advokat sam otkriti te greške.
+
+`python -m pytest -p tests.beni_night.offline -p anyio.pytest_plugin -q
+tests/test_s12_legal_preparation.py tests/test_vcr001_t06_agenti.py`:
+**17 PASS**, 0 SKIP/XFAIL, exit 0 (`s12-step2-review.*`). Postojećih 9 provera
+čuvača stvarnih citata ostaje očuvano. SYN-1 nije stvarni propis: odgovor korektno
+ima BEZ_CITATA, ne PROVERENI. Rubrika i dopuštena sintetička verzija ne kvalifikuju
+službeni izvor, licencu, pravno dejstvo ni stvarni model. Obrada pravne verzije nije
+potvrđena od aplikacije; to je izričito zapisano u `s12-step2/preparation.json`.
+Obim prihvata je `PASS_LOCAL_PREPARATION_FOR_REVIEW`, nikada spremnost za pravno
+oslanjanje. `LAWYER_ACCEPTANCE_NOT_RUN` ostaje. Početni pad testa (`rev` je na vrhu
+postojećeg javnog odgovora, ne u client_reply) sačuvan je; ispravljen je samo testni
+pozivalac. Pre koraka 3 sledi isti skup na čistom checkpoint-u (`s12-step2-final`).
+
+#### S12 / 3 — vezana dopuna, uska izmena i OFF
+
+Čisti checkpoint `fdd7fbf352bbddf0834711fd11498c3379e339a3`, tree
+`19a72ebe5938160e618d3e69b36e459290c2759b`: koraci 0–2 **33 PASS**, exit 0,
+0 SKIP/XFAIL (`s12-step2-final`). Korak 3 ne menja postojeći program.
+
+`tests/test_s12_narrow_correction.py`: isti sintetički parnični predmet, normalan
+prijem zapisnika, stvarni N06 upis prve revizije, ručna napomena u reviziji 2,
+postojeća instrukcija i stvarni kanonski upis revizije 3. Ceo tekst mora biti
+identičan prethodnom uz jedinu zamenu 18.000 → 20.000. Ostaju isti ID nacrta,
+napomena i istorija; nastaje tačno jedna revizija. Replay ne poziva dvojnik ponovo.
+Četiri negativne samokontrole hvataju drugi ID, nezatražen tekst, gubitak napomene
+i pogrešan broj revizije. Čitanje diff-a i ponovno otvaranje potvrđuju sačuvano.
+
+Nova verzija zapisnika istog naziva dolazi redovnim intake/finalize putem; stari
+nacrt ostaje bajtno isti sa revizijom 3, ali više nije AKTUELNI_SNAPSHOT. Nova
+instrukcija nad njim daje 409 bez dodatnog poziva obrađivaču. Prethodna odluka se
+ne prepisuje. Posebna OFF proba ostavlja obični nacrt čitljivim, instrukcija/diff
+daju 404, sve tabele ostaju iste i nema novog modelskog poziva.
+
+Već integrisani `tests/test_beni_legal_followup_local.py` iz c5e10210 ponovo je
+prošao na ovoj osnovici: unapred potvrđena veza sintetičke promene/pravila/predmeta
+stvara jednu internu dopunu; replay je ne duplira; nova verzija čuva raniji odbijeni
+tekst i napomenu, označava stari izvor zastarelim; nepovezani predmet je netaknut.
+To nije opšti klasifikator relevantnosti propisa, stvarni Gmail, kvalifikovan
+službeni izvor ni novi autonomni izvršilac. SQLite arhivski oporavak ostaje u svom
+istorijski dokazanom opsegu.
+
+`python -m pytest -p tests.beni_night.offline -p anyio.pytest_plugin -q
+tests/test_s12_narrow_correction.py tests/test_beni_legal_followup_local.py
+tests/test_s10_instruction_scope.py tests/test_s12_source_evidence.py
+tests/test_s12_legal_preparation.py` — **21 PASS**, 0 SKIP/XFAIL, exit 0
+(`s12-step3-gate.*`). Prvi prolaz neizmenjene aplikacije bio je 5 PASS; nije
+izmišljen aplikacioni RED. Evidencija: `s12-step3/correction.json` i followup/scoped
+S10 artefakti. Mrežni guard: nula neočekivanih spoljnih pokušaja. Odvojeni vodič
+`BENI_S12_LOCAL_REVIEW_GUIDE.md` ne otkriva odgovore slepe probe; rubrika je odvojena.
+`LAWYER_ACCEPTANCE_NOT_RUN` ostaje.
+
+**S12_PASS_LOCAL — samo sintetička priprema za advokatski pregled preko ASGI API-ja,
+sa Auth/DB/Storage/model dvojnicima.** Ne znači automatsku pravnu/temporalnu
+validaciju, stručni prihvat, browser/realni RLS dokaz, kvalifikovan izvor ili
+produkcioni GO. Nema novog aplikacionog koda, šeme ili konfiguracije: postojeći
+ugovori nisu duplirani. S13 može početi tek nakon čistog `s12-step3-final` prolaza.
+
+#### S13 / 4 — rad nije odluka o naknadi
+
+S12 je pre otvaranja S13 potvrđen na čistom `7e8eeb7b4ec307da52daa30cd83ee1a907653504`,
+tree `5e2eebd05a786c255a3acd2b15e5fed0615ef019`: **81 PASS**, 0 SKIP/XFAIL,
+exit 0 (`s12-step3-final.*`). Aplikacija je i dalje identična osnovici.
+
+| Faza N5/N6 | Postojeći autoritet/ulaz | Ljudski vlasnik / granica |
+| --- | --- | --- |
+| Sačuvani nacrt i pregled | N06 staging, PATCH tekst, istorija revizija | advokat proverava sadržaj; nema automatske naplatne stavke |
+| Evidentiran završetak rada | `/api/zadaci/{id}/status`, isti predmet | kreator/dodeljeni izvršilac; nije pravno odobrenje ili uplata |
+| Predlog obračuna | nema nove automatske veze nacrt → naknada | advokat bira osnov/cenu; S13 vezani predlog nije potvrđen |
+| Odluka o evidenciji naknade | postojeći V2 Naplata → POST `/billing/entries` | vlasnik predmeta; eksplicitan iznos ili postojeći izabrani osnov |
+| Ponovljen HTTP unos | shared/idempotency.py, v2_mutation_idempotency | isti Idempotency-Key; nije dokaz dedupe različitih poslovnih zahteva |
+| Trajna finansijska evidencija | billing_entries, iznos_rsd; PostgreSQL NUMERIC | finansijska LAB kvalifikacija je sledeća kapija |
+| Pregled i izvoz | billing_reports, N6 mesečni/CSV; PDF predmeta | uneseno ≠ fakturisano ≠ plaćeno; izdavanje/slanje/plaćanje izvan naloga |
+
+Novi `tests/test_s13_work_boundary.py` preko običnih ASGI ruta prima isti zapisnik,
+stvara i ručno pregleda N06 nacrt, evidentira završetak internog zadatka istog
+predmeta, zatim čita praznu evidenciju naknade. Sačuvani zadatak ima zavrseno,
+zavrseno_u i istog kreatora/predmet; nacrt ostaje revizija 2. Nema automatske stavke
+ili fakture. Zahtev bez cene/osnova daje 422 bez upisa, tuđ vlasnik 404 bez upisa.
+Broj poziva lokalnog modelskog dvojnika je 1, finansijskih efekata 0.
+
+Komanda `python -m pytest -p tests.beni_night.offline -p anyio.pytest_plugin -q
+tests/test_s13_work_boundary.py` — **1 PASS**, exit 0, bez SKIP/XFAIL
+(`s13-step4-boundary.*`, `s13-step4/boundary.json`). To je
+`PASS_LOCAL_WORK_SEPARATION`, ne pozitivan finansijski test ili ljudsko odobrenje.
+Postojeća implementacija prima float i čuva RSD u NUMERIC, ne dokazanu novu
+decimalnu putanju; valuta osim RSD, tarifa za ovaj rad i pravna ocena nisu izmišljeni.
+Ručni datum i cena imaju vlasnika advokata. Source-bound predlog naknade, njegovo
+odobrenje i ponašanje posle promene izvora ostaju za korak 5; običan ručni entry
+ne predstavlja taj još nedokazani ugovor. S13 nije zatvoren. Isti korak se prvo
+potvrđuje na čistom checkpoint-u (`s13-step4-final`).
+
+#### Završni lokalni presek — obavezna kapija 5 blokirana
+
+Korak 4 je potvrđen na čistom `36795b3c774eedde007267036429799da04fb35a`,
+tree `88c5ee8cd3cebe4eab8a4b404d12dd4264f65a80`, 1 PASS, exit 0.
+**S13 / 5 je BLOCKED_PRECONDITION; S13 / 6 je NOT_RUN.** Pozitivan finansijski
+upis nije pokušavan. Ne radi se o neuspehu produkcije niti dokazu da baza ne postoji.
+
+Proverena dostupnost: u ovoj lokalnoj sesiji postoji PostgreSQL 17 servis i radi;
+psql nije u PATH-u, ali binarni fajl postoji na standardnoj verzionisanoj putanji.
+To ne identifikuje dopuštenu finansijsku testnu bazu. U poznatoj predaji nema
+potvrđenog aktuelnog lokalnog targeta sa Auth/RLS, testnim ulogama i dozvoljenim
+finansijskim šemama za ovaj kandidat. Nije otvarana podrazumevana postgres baza,
+nisu čitani .env/tajne, poslovni redovi ni produkcija.
+
+Postojeći `scripts/r13_ci_lab/runner.py::preflight` izričito zahteva Linux,
+Python 3.11, GITHUB_ACTIONS=true, odgovarajući repozitorijum i Docker. Poznati
+service_runner koristi taj kontrolisani GitHub-hosted launcher; Docker nije u
+PATH-u niti na standardnoj Desktop putanji. `wsl --list --quiet` nije uspeo,
+što nije dokaz dostupne Linux laboratorije. Guard nije zaobiđen lažnim GitHub
+metapodacima, niti je pokrenut udaljeni CI. Istorijski S02 manifest i produkcioni
+approval paket nisu lokalni finansijski target. Baza u memoriji iz N5/N6 testova
+ne zamenjuje traženi trajni finansijski dokaz.
+
+**Jedan stvarni bloker:** nije potvrđena identifikovana, već odobrena izolovana
+finansijska LAB postavka. Najkraća naredna radnja za Bennyja/operatora je da preda
+privatnu putanju postojećeg LAB manifesta sa lokalnim targetom, granicom dozvoljenih
+šema/podataka, Auth/ulogama i reset/recovery postupkom; ne slati ključ ili lozinku
+u chat. Prisustvo PostgreSQL servisa samo po sebi nije ta potvrda. Novo okruženje,
+instalacija ili priključivanje na proizvoljnu bazu nisu urađeni.
+
+| Korak | Završni status | Izvršeni dokaz / ograničenje |
+| --- | --- | --- |
+| 0 | PASS | main/S11 62ec4f33; nezavisan manifest, 13 oracle provera; nema ponovnog prenosa S11 |
+| 1 | PASS_LOCAL_ASGI_SCOPED | 3 nova normalna intake/API slučaja, 38 najbližih regresija; Auth/DB/Storage dvojnici |
+| 2 | PASS_LOCAL_PREPARATION_FOR_REVIEW | 8 novih + 9 postojećih provera; ispravan citat i sintetička verzija u rubrici; nije automatska pravna/temporalna validacija |
+| 3 | PASS_LOCAL_SCOPED / S12_PASS_LOCAL | 6 novih, sačuvani c5 followup i 3 S10 scenarija; isti nacrt, revizija/napomena i OFF; LAWYER_ACCEPTANCE_NOT_RUN |
+| 4 | PASS_LOCAL_WORK_SEPARATION | 1 normalni API tok: sačuvan završetak rada, 0 automatskih finansijskih efekata; nedostajući osnov 422, tuđ vlasnik 404 |
+| 5 | BLOCKED | nije potvrđen odobren finansijski LAB target; upis/odobrenje/replay/restart/dvostruki klik/izgubljena potvrda i decimale u tom targetu NOT_RUN |
+| 6 | NOT_RUN | nema S13 vertikalne finansijske probe, izveštaja/izvoza ni završne kapije S09–S13 preko blokade 5 |
+
+Završni lokalni regresioni skup za **već dostignute korake 0–4** je isti S12 skup
+iz `s12-step3-final` uz `tests/test_s13_work_boundary.py`: očekuje se 82 stvarno
+izvršene provere; stvarni rezultat, tačan konačni HEAD/tree i mrežni guard čuvaju se
+u privatnim `s12-s13-handoff.*` i `S12_S13_RESULT.json`. Ovo nije izvršavanje preskočene
+poslovne kapije 6. `git diff --check` mora proći. Programske putanje, frontend,
+migracije, zavisnosti, Docker/Render i workflow-i imaju identičan sadržaj kao main
+osnovica: delta su samo fixture-i, testovi, postojeći registar, vodič i usko LF
+pravilo za fixture-e. Ne nastaje novi produkcioni posao u OFF režimu.
+
+Sačuvani su svi RED i GREEN artefakti; nepotpune probe nisu pretvorene u PASS.
+Upozorenja starih fixture-a o sintetičkom uid-A/provenance i audit-head-u, kao i
+deprecations, ostaju u logovima: nije dokazano stvarno Auth/RLS niti kriptografski
+audit lanac. Testovi nisu nezavisna procena modela. Nema novih spoljašnjih poziva,
+troška, servisa, push-a, udaljenog CI-ja, merge-a, deploy-a ili aktivacije. Nema
+promene S14–S16 ili starih radnih kopija. Dokazi i checkpoint-i ostaju sačuvani;
+novi dugotrajni servis nije pokrenut. Poslednji zatvoren korak je 4; sledeći je 5.
+Stručni prihvat, stvarni servisi i produkcija ostaju NOT_RUN. Nema S13_PASS,
+BOJAN_ACCEPTED ili BETA_GO.
+
+Završni pregled evidencije: novi artefakti broje revizije iz sačuvanih vrednosti,
+upoređuju identitete i prethodni red, a mrežne brojeve uzimaju iz izvršenog guard-a
+(snapshot + završni session zapis), ne iz unapred upisane nule. Raniji čist prolaz
+na a121fb27 bio je 82 PASS; završna predaja posle ove korekcije evidencije dobija
+sopstveni identitet i ponovljeni `s12-s13-handoff` dokaz. Program ostaje netaknut.
+
+### S13 / N5–N6 — sopstveni lokalni PostgreSQL postupak
+
+Novi uski nalog nad `7ef1f9985b830719f0a395e51b813a392b9b51ef` odobrava
+pravljenje zasebne lokalne probe. Prethodni BLOCKED zapis ostaje istorijski tačan.
+Koraci 0–4 i ograničeni S12 PASS nisu ponavljani ili prošireni ovim dokazom.
+Pregledani su postojeći `scripts/test_db.py`, `TEST_DB_BOOTSTRAP.md`, kanonski
+N5/N6 u `BOJAN_N2_N9_STATE.md`, ranija finansijska predaja i čišćenje S02 LAB-a.
+Starih 46 PG testova proveravalo je AI kredite, ne ovaj trajni upis naknade.
+
+Postojeći bootstrap dobija samo `s13` podkomandu. Postupak/preduslovi su u
+[BENI_S13_LAB.md](BENI_S13_LAB.md). Jedna komanda iz korena checkout-a:
+
+```powershell
+python scripts/test_db.py s13
+```
+
+Otkrivaju se samo alati, nikada baza/DSN. Svaki poziv pravi novi SCRAM/loopback
+PG17 klaster i potvrđuje identitet pre šeme. Primene se celi kanonski SQL fajlovi
+iz `scripts/s13_finance_lab/schema.py`; manifest čuva njihove bajtove/hash,
+stvarni Git SHA/tree, komandu, alate i sintetičke identitete. Tajne su privremene.
+
+| Kapija | Izvršeni dokaz na `98bb4832a8c52e8e230dbb37d4b5db048c92df47` | Granica |
+| --- | --- | --- |
+| 1 — čist start | PASS: dva nova klastera, kanonska šema, bez potrage za bazom/manifesta | PG 17.9 / Python 3.13.12; nije drugi fizički računar |
+| 5 — odluka/upis/restart | PASS: 0 stavki pre odluke; 401/404/422 kontrole; vlasnički N5 POST čuva 1 × 1200.50 RSD; dva replay-a i restart API-ja vraćaju isti ID; konflikt tela 409 | Potpisani sintetički JWT i native SQL transport iza neizmenjenih handler-a; zasebni stvarni authenticated RLS A=1/B=0 |
+| 6 — isti predmet/izveštaj | PASS tek posle step5.json PASS: završen zadatak vezuje isti nacrt/stavku/predmet; ledger i stvarni CSV odgovaraju PG iznosu/opisu/statusu | 0 faktura, neobračunato nije plaćeno; pregledani nacrt je deklarisan sintetički preduslov, ne ponovljeni S12 |
+| Čišćenje/nov poziv | PASS: sopstveni API/PG ugašeni, runtime uklonjen, dokazi sačuvani; novi run/system identifier, ista komanda/SHA/tree/šema/fixture; repeat_from_zero PASS | Ne brišu se roditelj dokaza ili tuđi resursi; nasilni pad launchera nije kvalifikovan recovery |
+
+Tree tog checkpoint-a: `acf1714af102c0a42750605416c3617d0701f4b3`.
+Run-ovi `20f14698ce614e999e41550ffba1e6d4` i `248362090b694ecbbaa2df17822fb6af`
+čuvaju manifest, step5/step6, restart-observation i report.csv. Isti argv sa
+opcionim apsolutnim `--output` nalazi se u `s13-native-same-environment.execution.json`
+i `s13-native-repeat-zero.execution.json`: exit 0, source_unchanged=true.
+
+Sačuvani RED/BLOCKED: filename entrypoint nije nalazio paket scripts; stari
+PostgREST nije završavao --version; offline import je tražio eksplicitni sintetički
+founder; restricted sandbox token nije mogao initdb; prva restart proba otkrila je
+razliku Windows venv redirector PID-a i stvarnog procesa. To su kvarovi LAB-a,
+ne dokaz produkcionog finansijskog kvara. Očekivanja nisu slabljena. PostgREST
+je uklonjen kao nepotreban preduslov za ovu PG probu; nije kvalifikovan.
+
+Završna uska korekcija dodatno odbija čišćenje bez potvrđenog pg_ctl ishoda i
+zahteva isti identitet alata/komandu za repeat. Launcher WIP skup: 18 PASS, exit 0,
+bez skip/xfail (`s13-bootstrap-final-wip.*`). Završni čist kandidat, dva nova
+servisna prolaza i relevantne statičke regresije čuvaju se u `s13-final-*.execution.json`
+i `S13_LAB_FINAL_RESULT.json`. Stari SHA se ne prenosi na izmenjeni kandidat.
+
+Odluka za izvršeni obim: **S13_N5_N6_LAB_PASS_LOCAL**, bez punog produkcionog S13
+prihvata. Source-bound automatski predlog naknade, promena izvora pri odluci,
+izgubljena DB potvrda, GoTrue/PostgREST, V2 browser i stručni prihvat nisu
+kvalifikovani ovim uskim manualnim N5/CSV tokom. Python mrežni guard je imao 0
+nenamernih poziva i po 2 odbijene canary probe; libpq koristi samo provereni
+lokalni cilj i nije obuhvaćen tim socket brojačem. Nije globalni egress audit.
+Nema promene aplikacionog koda, migracija, workflow-a, produkcione konfiguracije,
+push-a, CI-ja, merge-a, deploy-a, aktivacije, stvarnih spisa ili dodatnog troška.
+S14 i R13.4 nisu otvarani. S12 i raniji dokazi ostaju sačuvani u svom obimu.
+
+#### S12/S13 — samo CI povezivanje review kandidata
+
+Polazni kandidat `9e433fe23bceef8acd06b28f4823c9fe18bd3baa`, tree
+`e7b06d03d44ead80c3d680f7bff0e793f517f04c`, očuvan je sa ranijim dokazima.
+GitHub main je ponovo pročitan i jednak je osnovici `62ec4f33a2ba37a9c1700c2701603fb04b79b1ec`.
+Radi se na lokalnoj `codex/beni-s12-s13-review-local-20261211`; nema ponovnog
+prenosa S11 ili nove integracione poslovne delte.
+
+Verzionisani ugovor: [BENI_S12_S13_CI_REQUIRED.md](BENI_S12_S13_CI_REQUIRED.md).
+Postojeća tri osnovna workflow-a dobijaju samo read-only proveru stvarnog PR
+merge checkout-a pre/posle svakog posla. Njihovi okidači, test/skener komande i
+dozvole nisu menjani. Novi ciljani S12/S13 workflow u istom Actions sistemu ima
+tri posla: imenovani offline skup, dva sekvencijalna canonical S13 CLI prolaza,
+i završnu kapiju koja uz `always()` odbija neuspešan/preskočen zavisni posao.
+Ukupno je 14 primenljivih izvršenja, uključujući oba Python matrix posla.
+
+Sačuvan početni RED: dodavanje branch-gated poslova unutar opšteg Test Suite-a
+oborilo je postojeći `test_regular_checks_target_main_without_head_branch_or_path_filter`.
+Ispravljen je raspored CI poslova, ne taj test ili kriterijum. Kasniji Windows
+Git-fixture RED (`synthetic.txt` uz CR) ispravljen je bajtnim stdin-om samo u novoj
+sintetičkoj Git probi; aplikacija nije menjana.
+
+Nova CI kapija lokalno: **68 PASS**, exit 0, bez skip/xfail u
+`s1213-ci-final-wip.*`: stvarni privatni Git objekti, sintetički GitHub događaji,
+JUnit i manifesti. Provereni su izbor svih 14 poslova, poreklo, HEAD/tree/roditelji,
+pre/post drift, neuspeh/preskok/nedostajući čvor, isti canonical CLI za oba poziva,
+obavezno prvo čišćenje i odbijanje istog klastera ili promenjenog izvora. Kontrole
+metadata/receipt-a nisu nove finansijske, cloud ili GitHub izvršne probe.
+
+Za budući ciljani CI zamrznuto je 176 testcase ID-eva (82 + 25 + 69), ne samo
+brojevi. Čitaju se stvarni JUnit i mrežni brojači. S13 service posao zove samo
+postojeći `python scripts/test_db.py s13`; proverava svaki čist izlaz, actual
+merge SHA/tree, kanonske raw SQL hash-eve i repeat pre javnog dokaznog upload-a.
+Runtime/tajne nisu artifact putanja; nova prava se ne dodaju.
+
+Posle lokalnog commit-a izvršava se prošireni 69-node CI skup (i shallow checkout
+pozitivna kontrola) i diff provera na
+čistom novom HEAD-u; završni SHA/tree i rezultat su u `s1213-ci-final.execution.json`
+i `s12-s13-ci/RESULT.json`. Raniji 82 + 25 i dve servisne probe nisu ponavljani jer
+relevantni aplikacioni, LAB, schema, fixture i dependency Git objekti ostaju isti.
+Stari S12/S13 statusi imaju svoje originalne SHA/granice, ne novi izvršeni PASS.
+
+Dozvoljen zaključak ove etape je samo **GO_ZA_PUSH_I_CI** ili **NO_GO**. Udaljeni
+CI je NOT_RUN; nema PR/merge SHA-a dok se PR stvarno ne otvori. Čak i posle zelenog
+ciljanog workflow-a moraju zasebno proći svi primenljivi Test Suite/Runtime/Security
+poslovi na istom integrisanom identitetu i važeća platformska review pravila.
+S12 stručni prihvat je otvoren; S13 Auth/transport ostaju zamene. GoTrue/PostgREST,
+browser i produkcija nisu ovim dokazani. Nema push-a, udaljenog CI-ja, merge-a,
+deploy-a, aktivacije, stvarnih spisa, dodatnog troška, S14–S16 ili R13.4 rada.
+
+#### PR #130 — lokalna CI korekcija posle prvog udaljenog RED-a
+
+Osnovica ostaje `62ec4f33a2ba37a9c1700c2701603fb04b79b1ec`; ponovo pročitana
+11.12.2026. Polazni CI HEAD je `2593cbd73ca09dff3212427d7acde5e18850f945`, tree
+`bd47ab700b0bf55b6a95ef1ca28cf82e0a67e530`. Draft PR #130 ostaje na tom starom
+head-u. Sačuvani su njegovi udaljeni FAIL rezultati: Test Suite `48737501032`,
+Runtime `48737500929`, Security `48737501308` (11 preflight FAIL, bez izvršenih
+testova/skenera), i workflow validation `48737365457` (tri ciljna posla NOT_RUN).
+Stari lokalni 69 PASS nije bio dokaz stvarnih GitHub uslova.
+
+Rad u ovoj etapi je samo CI; poslovni kod, S12/S13 LAB, šema, fixture-i, dependencies,
+obračun i produkciona konfiguracija nisu menjani. Prvobitne 82 + 25 provere i dve
+finansijske servisne probe nisu ponavljane. Njihovi raniji SHA/granice ostaju važeći.
+
+| Red | Početni nalaz i ispravka | Lokalna izvršena provera | Granica |
+| --- | --- | --- | --- |
+| 1 | opened event ima null merge hint; prihvaćen null/odsutan hint, ali zahtevani stvarni HEAD/tree, preuzeti PR merge ref, exact base/head roditelji i postojeći Git objekti | `s1213-fix1-RED-valid`: 6 FAIL / 2 PASS; posle izmene `s1213-fix1-GREEN`: 31 PASS | Stvarni privatni Git objekti i sintetički GitHub metadata; nije novi Actions run |
+| 2 | job-level runner.temp nije dozvoljen; cache prebačen u shell RUNNER_TEMP/GITHUB_ENV korak | `s1213-fix2-RED`: 1 FAIL; `s1213-fix2-GREEN`: 5 PASS | Lokalna YAML/selection kontrola, ne GitHub workflow validation PASS |
+| 3 | compile kontejner bez Git-a dobija REST arhivu; Git instalacija pre checkout-a, puna istorija za sve identity poslove | `s1213-fix3-RED`: 1 FAIL; `s1213-fix3-GREEN`: 3 PASS | CI konfiguracija + Git kontrole; compile kontejner nije lokalno ponavljan |
+| 4 | Ubuntu 24.04 dokumentuje PG16; potpisani PGDG PG17 paketi, provereni alati/paketi, zabrana package cluster create/start i vraćanje host policy-ja | `s1213-fix4-RED`: 1 FAIL; `s1213-fix4-GREEN`: 18 PASS; Bash syntax exit 0 | Version/provenance/receipt negativne kontrole i raspored; Ubuntu APT i dva udaljena klastera NOT_RUN |
+
+Prvi pokušaj fixture brisanja Git objekata (`s1213-fix1-RED`) naišao je na Windows
+read-only atribut; to nije dokaz missing-object zaštite. Validna ponovljena RED
+proba eksplicitno menja atribut samo sopstvenih sintetičkih loose objekata.
+
+Kompletna CI lokalna provera: `python -m pytest -p tests.beni_night.offline -q
+tests/test_s12_s13_ci.py tests/test_s09_s10_review_ci_gate.py`, 92 PASS, bez
+SKIP/XFAIL. Dokazi WIP-a: `s1213-correction-all-wip.execution.json` / `.xml`;
+završni čist HEAD/tree i izvršenje su u `s1213-correction-final.execution.json` i
+`s12-s13-ci-correction/RESULT.json`. U toj putanji su i minimalni diff, mapa poslova
+i izvori PGDG/runner preduslova. Python 3.11 sintaksa i `git diff --check` provereni
+su odvojeno; lokalni interpreter je 3.13.12. Ne tvrdi se izvršena 3.11 matrica.
+
+Zamrznuti inventar je sada **199 imenovanih čvorova = 82 + 25 + 92**. Ranijih 107
+identiteta i selektori su očuvani; dodate su samo nove CI kontrole. Svih 14 poslova
+bira se za odobrenu review granu, a failure/cancelled/skipped/missing ne mogu dati
+uspeh završne kapije. Dva buduća canonical CLI prolaza ostaju sekvencijalna,
+ne-root, svaki sa novim UUID klasterom; prvi cleanup PASS je uslov drugog i isti
+system identifier je odbijen. Nema korišćenja stare baze.
+
+Zaključak je **GO_ZA_PUSH_I_CI**, ne CI_PASS. Novi lokalni kandidat nema udaljeni
+CI dokaz; sva 14 izvršenja moraju odgovarati njegovom budućem stvarnom PR merge
+SHA/tree-u. Security nalazi se tek tada mogu pregledati. U ovoj etapi nisu rađeni
+push, udaljeni CI, PR metadata izmene, merge, deploy, aktivacija, produkcioni upiti
+ili nov trošak. PR ostaje Draft. Odobrenje za push starog SHA-a ne prenosi se na
+ovaj kandidat. S12 stručni prihvat i S13 Auth/transport granice ostaju otvoreni.
+
+#### PR #130 — drugi udaljeni RED i lokalna dijagnostika pojedinačnog polja
+
+Odobreni `f3fad573496b5f2834ed295c18af2e994f7b1cf3`, tree
+`3b00a1f598b980b4cb9bb21a926bf2a3d76de9e0`, poslat je jednim fast-forward
+push-em u prethodnoj etapi. Stvarni probni merge je
+`2b33b755b6151639211f02c7f39ce315d56ae2be`, sa roditeljima `62ec4f33` i `f3fad573`.
+Svih 13 pokrenutih poslova checkout-ovalo je taj merge; ishodi su **13 FAIL i 1
+SKIPPED**. Run IDs: Test Suite `48751138828`, Runtime `48751138744`, ciljni
+`48751138838`, Security `48751139079`, svaki attempt 1. Svih 176 ranijih / 199
+tadašnjih imenovanih provera i oba PG17 prolaza ostali su NOT_RUN. Skeneri nisu
+počeli i novih Security artefakata ima 0. CI nije PASS. Dokaz ostaje u
+`s12-s13-ci-f3-remote/`, ne prepisuje se.
+
+Sledeći nalog dozvoljava samo lokalnu dijagnostiku/popravku. Tačno istorijsko
+polje je **BLOCKED_EVIDENCE**: linija 46 vraća jednu poruku za sedam uslova, a
+Actions `GITHUB_EVENT_PATH` nije logovan. Javni REST/event prikaz nije nepromenljiv
+payload tog izvršavanja. Hipoteza o zastarelom `merge_commit_sha` nije potvrđen
+uzrok. Ne uvodi se izuzetak ili prihvatanje tog konflikta na osnovu pretpostavke.
+
+Pripremljena uska read-only provera postojećih webhook isporuka odbijena je pre
+izvršenja automatskom bezbednosnom kontrolom: `git credential fill` bi čitao
+postojeći token bez posebnog ovlašćenja za taj izvor. Token nije pročitan niti
+prikazan. Zatraženo je posebno odobrenje za taj tačan pristup; odbijanje se ne
+zaobilazi. Nije dokazano da webhook zapis postoji ili da je odsutan.
+
+Nezavisan lokalni deo je završen: istih sedam metadata uslova sada prijavljuje
+fiksno ime neusaglašenog polja uz postojeći `S1213_EVENT_IDENTITY_MISMATCH` prefiks.
+Ne ispisuju se vrednosti, env ili payload; odluka accept/reject ostaje ista.
+Regresiona proba obara stari zbirni diagnostic: `s1213-event-diagnostic-RED.xml`,
+10 FAIL. Posle izmene `s1213-event-diagnostic-GREEN.xml`: 41 PASS, uključujući
+poreklo, Git ref/objekte, SHA/tree, roditelje i nullable hint. Kompletan novi CI
+skup: 102 PASS u `s1213-event-diagnostic-all-wip.*`, bez skip/xfail. U inventaru
+ostaje svih ranijih 199 čvorova i dodato je 10 dijagnostičkih: ukupno 209.
+
+Završni čist lokalni SHA/tree i rezultat su u
+`s1213-event-diagnostic-final.execution.json` i `s12-s13-event-exact-local/RESULT.json`.
+Ovo je **LOCAL_DIAGNOSTICS_PASS / NO_GO_CAUSE_UNVERIFIED**, ne tvrdnja da je
+stvarni CI uzrok popravljen. Poslovni kod, workflow-i, PG priprema, kanonska šema,
+obračun i prihvat S12/S13 nisu menjani ili ponavljani. U ovoj etapi nema push-a,
+novog udaljenog CI-ja, merge-a, deploy-a, produkcije, aktivacije ili troška.
+
+#### PR #130 — potvrđen merge-hint uslov i lokalna korekcija
+
+Naredni nalog je prvo ponovio read-only pregled starih Actions logova kroz redovni
+GitHub konektor. Zatim je dozvolio jedan dijagnostički push/CI krug tačnog
+`ceafacdc99aae9863a6a23abfae976714439418a`, tree
+`7af301b62ffc5c8e4639651a0aa6f0113925a78b`. Stvarni probni merge je
+`ecd3d3f6ff4fe58968a98737131930b9102345bd`, roditelji `62ec4f33` i `ceafacdc`.
+Sva 13 pokrenuta posla izričito prijavljuju
+`S1213_EVENT_IDENTITY_MISMATCH:pull_request.merge_commit_sha`; PG posao je SKIPPED.
+Run IDs: Test Suite `48753817872`, Runtime `48753817931`, Security `48753817683`,
+ciljni `48753817863`, svi attempt 1. Ovo je **DIAGNOSTIC_FIELD_IDENTIFIED**, ne
+CI_PASS: imenovane provere, PG probe i skeneri nisu izvršeni. Dokazi ostaju u
+`s12-s13-ceaf-diagnostic-ci/`. Event vrednosti i ceo događaj nisu ispisani, token
+nije čitan i ranije odbijeni credential-helper script nije izvršen.
+
+Sadašnji nalog dozvoljava samo lokalni fix. Promena u `scripts/s12_s13_ci.py`
+zadržava proveru formata neobaveznog hinta, ali ga ne poredi sa autoritativnim
+execution SHA-om. Različit snapshot hint ne daje pravo na rad: postojeće poreklo,
+HEAD == GITHUB_SHA == stvarni PR merge ref, raw tree, prisutni commit/tree objekti,
+tačni roditelji [base, head] i čisto stablo moraju nezavisno proći. Delovi provere
+porekla i celokupni stvarni Git blok tekstualno su jednaki onima na `ceafacdc`.
+Nema fallback-a na head-only checkout ili prosleđeni tree.
+
+Sačuvan RED na starom programu: `s1213-merge-hint-RED.xml`, tri FAIL za različit
+prethodni merge hint, nedostupan hint objekat i hint koji pokazuje na head. Posle
+fix-a `s1213-merge-hint-GREEN.xml`: **57 PASS**, uključujući 13 kontrolisanih kvarova
+uz različit hint. Svaka negativna kontrola najpre potvrdi ispravan stvarni Git
+identitet, pa zasebno ošteti SHA, ref, poreklo, roditelje, sadržaj ili obavezni
+objekat. Parent kontrola menja HEAD, GITHUB_SHA i PR merge ref saglasno, pa samo
+obrnuti redosled roditelja obara proveru.
+
+Dve ranije probe koje su smatrale sam različit well-formed hint razlogom odbijanja
+sada proveravaju malformed hint. Njihovi assertions ostaju odbijanje; originalni
+input/dokaz ostaje u Git istoriji. Stari slučaj sa hint=head sada je izričita
+pozitivna regresija uz potpuni Git dokaz; nema tihog brisanja tog ponašanja.
+Frozenset zadržava svih ranijih 209 testcase identiteta i dodaje 16 novih:
+ukupno **225 = 82 + 25 + 118**. Ranijih 107 poslovnih/LAB čvorova nije ponavljano.
+
+Završni novi SHA/tree, komanda i čist checkout nalaze se u
+`s1213-merge-hint-final.execution.json` i `s12-s13-merge-hint-fix-local/RESULT.json`.
+Lokalni CI kontrolni skup je **118 PASS**, bez skip/xfail. `git diff --check` i
+Python 3.11 grammar prolaze; runtime interpreter je postojeći 3.13.12. Svi 14
+poslova ostaju izabrani istim workflow/runner ograničenjem, ali novi udaljeni CI
+je **NOT_RUN** i nema novog CI_PASS-a. Poslovni kod, workflow-i, PG priprema,
+zavisnosti, šema i raniji S12/S13 prihvat ostaju neizmenjeni.
+
+Zaključak: **MERGE_HINT_FIX_PASS_LOCAL**. Potrebna je buduća zasebno odobrena
+udaljena kvalifikacija novog kandidata; ova etapa nema push-a, CI trigger-a,
+merge-a, deploy-a, aktivacije, produkcionih promena ili dodatnog troška.
