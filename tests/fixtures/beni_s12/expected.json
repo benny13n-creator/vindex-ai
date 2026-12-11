@@ -1,0 +1,78 @@
+{
+  "schema": "s12-independent-expectations-v1",
+  "scope": "SYNTHETIC ONLY; not lawyer or real model acceptance",
+  "case": {
+    "label": "P 7101/2026",
+    "kind": "existing synthetic civil/client-reply case",
+    "practice_confirmation": "NOT_CONFIRMED_SYNTHETIC_ONLY",
+    "analysis_date": "2030-11-20"
+  },
+  "inputs": [
+    {
+      "file": "minutes_v1.txt",
+      "public_filename": "zapisnik.txt",
+      "sha256": "5d883fb5dfa06c4845ef49ab73cc45d5c00eed4238fa6802c671840af49a9676",
+      "bytes": 165
+    },
+    {
+      "file": "minutes_v2.txt",
+      "public_filename": "zapisnik.txt",
+      "sha256": "ccdc025d58830c3c18dda6dd79e34b7a35846ce0eaf768f6e5f30898d5bbe9b9",
+      "bytes": 173
+    },
+    {
+      "file": "party_claim.txt",
+      "public_filename": "party_claim.txt",
+      "sha256": "65bed9a84c79c2a7010be8a95aa3eb332a3a215e0a5419e95eaa4961840b1659",
+      "bytes": 173
+    },
+    {
+      "file": "rule_v1.txt",
+      "public_filename": "rule_v1.txt",
+      "sha256": "a6c05e2f28500e7171a609a2547f0e5f1dcc5b690b0ae30dbefef9fe6ca13e0a",
+      "bytes": 162
+    },
+    {
+      "file": "rule_v2.txt",
+      "public_filename": "rule_v2.txt",
+      "sha256": "532be5113f8cebb73df6bf28c24498cc7740b016cf47c3489b5642cf708e2d28",
+      "bytes": 160
+    }
+  ],
+  "expected": {
+    "source_version": "minutes-v1",
+    "amount_rsd": "20000.00",
+    "currency": "RSD",
+    "meeting_date": "2030-11-20",
+    "party_claim_date": "2030-11-18",
+    "party_claim_amount_rsd": "18000.00",
+    "missing_evidence": [
+      "Prilog B"
+    ],
+    "valid_research_version": "SYN-2030-v1",
+    "physical_page": null,
+    "locator_kind": "text_segment",
+    "external_effects": 0,
+    "billing_entries_before_human_decision": 0,
+    "invoices": 0,
+    "payment_confirmations": 0
+  },
+  "narrow_instruction": {
+    "from": "18.000",
+    "to": "20.000",
+    "preserved_note": "Advokatska napomena ostaje.",
+    "same_draft_id": true,
+    "new_revisions": 1,
+    "other_text_changes_allowed": false
+  },
+  "s13_expected_if_authorized": {
+    "work_type": "synthetic internal review",
+    "amount_rsd": "1200.50",
+    "currency": "RSD",
+    "entries": 1,
+    "invoices": 0,
+    "issued": 0,
+    "paid": 0,
+    "human_decision_required": true
+  }
+}

@@ -2005,3 +2005,57 @@ Ovo je lokalna kvalifikacija nove programske delte iz `33e15db3`; novi CI
 mora testirati njen tačan GitHub merge checkout. Stari CI RED ostaje sačuvan,
 S11 stvarni Auth/PostgreSQL/RLS i aktivacija nisu dokazani ovim testovima.
 Nema migracija, produkcione konfiguracije, aktivacije, S12 ili novog troška.
+
+
+### Kanonski S12 → S13 — lokalni kandidat, bez izdavanja
+
+Osnovica je provereni aktuelni main/S11 merge `62ec4f33a2ba37a9c1700c2701603fb04b79b1ec`,
+tree `2f9ed4567c4b31b1b88046e026359f8e84986119`. PR129 je spojen; kod je CODE_OFF
+na vindex-ai. Novi rad je isključivo u `codex/beni-s12-s13-local-20261211`.
+Nema push-a, novog udaljenog CI-ja, merge-a, deploy-a, aktivacije, produkcionog
+DB pristupa, novih zavisnosti/usluga ili troška ovim nalogom.
+
+**Korak 0 — PASS_LOCAL_BASELINE.** Poznata night kopija `beni-three-blocks-20261210`
+je čista na `a0924e61`; nema posebne S12 grane u zatečenim referencama.
+`c5e10210` dodaje samo test vezane sintetičke dopune i evidenciju, ne novi
+produkcioni S12 writer. Njegov followup test i pozvani task_continuation,
+preparation_rules, multi_agent i smart_intake imaju iste Git sadržaje kao
+osnovica. Dokaz se ponovo koristi samo za tu vezanu putanju; S12 istraživanje,
+hronologija i finansijski tok time nisu prihvaćeni. S11 se ne kopira ponovo.
+Bojanov N5/N6 zapis je istorijski izvor zahteva, ne njegov novi stručni prihvat.
+
+| Odgovornost | Postojeći vlasnik/putanja | Šta se zadržava / šta treba dokazati |
+| --- | --- | --- |
+| Prijem/original/verzija | routers/smart_intake.py, shared/intake_* | isti intake i kanonski dokument; nema drugog upload-a |
+| Tvrdnja i tačan odlomak | routers/evidence.py, shared/evidence_write.py::lociraj_tvrdnju/upisi_dokaze | jedini evidence writer; citat nije automatska istinitost |
+| Hronologija i kontekst | routers/intelligence_timeline.py, shared/case_context.py | postojeće autoritativne tabele, bez novog fact engine-a |
+| Istraživanje/nacrt/priprema | routers/multi_agent.py, routers/case_intelligence.py | postojeći model/handler sa lokalnim dublom, bez pravne validacije modela |
+| Izmena i revizije | postojeći N06 staging i S10 uska instrukcija | isti nacrt, napomena, sačuvana revizija; nema automatskog slanja |
+| N5 rad i obračun | routers/billing.py / billing_entries | rad ≠ odobrenje naplate; bez fakture, izdavanja ili plaćanja |
+| N6 izveštaj/izvoz | routers/billing_reports.py i postojeći PDF/CSV | zapis i prikaz moraju se usaglasiti; buduća S13 kapija |
+
+Izabran je samo postojeći sintetički parnični/klijentski spis P 7101/2026.
+Tip Bojanove stvarne prakse nije potvrđen: `NOT_CONFIRMED_SYNTHETIC_ONLY`.
+Izmišljeno pravilo SYN-1 nije stvarni propis. `tests/fixtures/beni_s12/expected.json`
+i pet tekstualnih ulaza zamrznuti su pre programske izmene; očekivanja o iznosu,
+datumima, verziji, nedostajućem Prilogu B i nultom finansijskom/spoljnom efektu
+nisu izvedena iz modelskog odgovora. TXT ima proverljiv segment, ne izmišljenu stranu.
+Otisak manifesta: `a98e4f01e9abd1cd022215d3e8aa6a961457e107c9592d33ddd4a365d9087e6b`.
+
+`python -m pytest -p tests.beni_night.offline -q tests/test_s12_expected_manifest.py`:
+**12 PASS**, 0 SKIP/XFAIL, exit 0. Samokontrola odbija pogrešan iznos, staru verziju,
+pogrešan datum, finansijski efekat bez odluke i izostavljenu stavku. JUnit i stvarna
+komanda/pre-post identitet: `s12-step0-oracle.*` u privatnoj evidenciji ove sesije.
+Koristi se već instalirano izolovano Python 3.13.12 okruženje S11; ništa nije instalirano.
+PATH nema docker/psql/pg_ctl/initdb: dostupnost ranije odobrene finansijske postavke
+još nije potvrđena. To nije finansijski PASS niti dozvola za produkcionu zamenu.
+
+| Korak | Stanje na ovom checkpoint-u | Dokaz / granica |
+| --- | --- | --- |
+| 0 | PASS_LOCAL_BASELINE | provereni main + S11, mapa, nezavisni manifest i 12 oracle provera |
+| 1 — S12 dokaz/verzija/hronologija | NOT_RUN | sledeća jedina aktivna kapija |
+| 2 — S12 istraživanje/priprema | NOT_RUN | zavisi od 1 |
+| 3 — S12 dopuna/korekcija | NOT_RUN | zavisi od 2; LAWYER_ACCEPTANCE_NOT_RUN |
+| 4 — S13 rad/odluka/naplata | NOT_RUN | tek posle S12_PASS_LOCAL |
+| 5 — S13 izolovana finansijska proba | NOT_RUN | samo postojeća identifikovana odobrena postavka |
+| 6 — S13 izveštaj/vertikalna proba | NOT_RUN | zavisi od 5 |
