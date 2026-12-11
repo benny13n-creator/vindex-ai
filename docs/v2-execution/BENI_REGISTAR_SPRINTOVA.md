@@ -2134,3 +2134,47 @@ Obim prihvata je `PASS_LOCAL_PREPARATION_FOR_REVIEW`, nikada spremnost za pravno
 oslanjanje. `LAWYER_ACCEPTANCE_NOT_RUN` ostaje. Početni pad testa (`rev` je na vrhu
 postojećeg javnog odgovora, ne u client_reply) sačuvan je; ispravljen je samo testni
 pozivalac. Pre koraka 3 sledi isti skup na čistom checkpoint-u (`s12-step2-final`).
+
+#### S12 / 3 — vezana dopuna, uska izmena i OFF
+
+Čisti checkpoint `fdd7fbf352bbddf0834711fd11498c3379e339a3`, tree
+`19a72ebe5938160e618d3e69b36e459290c2759b`: koraci 0–2 **33 PASS**, exit 0,
+0 SKIP/XFAIL (`s12-step2-final`). Korak 3 ne menja postojeći program.
+
+`tests/test_s12_narrow_correction.py`: isti sintetički parnični predmet, normalan
+prijem zapisnika, stvarni N06 upis prve revizije, ručna napomena u reviziji 2,
+postojeća instrukcija i stvarni kanonski upis revizije 3. Ceo tekst mora biti
+identičan prethodnom uz jedinu zamenu 18.000 → 20.000. Ostaju isti ID nacrta,
+napomena i istorija; nastaje tačno jedna revizija. Replay ne poziva dvojnik ponovo.
+Četiri negativne samokontrole hvataju drugi ID, nezatražen tekst, gubitak napomene
+i pogrešan broj revizije. Čitanje diff-a i ponovno otvaranje potvrđuju sačuvano.
+
+Nova verzija zapisnika istog naziva dolazi redovnim intake/finalize putem; stari
+nacrt ostaje bajtno isti sa revizijom 3, ali više nije AKTUELNI_SNAPSHOT. Nova
+instrukcija nad njim daje 409 bez dodatnog poziva obrađivaču. Prethodna odluka se
+ne prepisuje. Posebna OFF proba ostavlja obični nacrt čitljivim, instrukcija/diff
+daju 404, sve tabele ostaju iste i nema novog modelskog poziva.
+
+Već integrisani `tests/test_beni_legal_followup_local.py` iz c5e10210 ponovo je
+prošao na ovoj osnovici: unapred potvrđena veza sintetičke promene/pravila/predmeta
+stvara jednu internu dopunu; replay je ne duplira; nova verzija čuva raniji odbijeni
+tekst i napomenu, označava stari izvor zastarelim; nepovezani predmet je netaknut.
+To nije opšti klasifikator relevantnosti propisa, stvarni Gmail, kvalifikovan
+službeni izvor ni novi autonomni izvršilac. SQLite arhivski oporavak ostaje u svom
+istorijski dokazanom opsegu.
+
+`python -m pytest -p tests.beni_night.offline -p anyio.pytest_plugin -q
+tests/test_s12_narrow_correction.py tests/test_beni_legal_followup_local.py
+tests/test_s10_instruction_scope.py tests/test_s12_source_evidence.py
+tests/test_s12_legal_preparation.py` — **21 PASS**, 0 SKIP/XFAIL, exit 0
+(`s12-step3-gate.*`). Prvi prolaz neizmenjene aplikacije bio je 5 PASS; nije
+izmišljen aplikacioni RED. Evidencija: `s12-step3/correction.json` i followup/scoped
+S10 artefakti. Mrežni guard: nula neočekivanih spoljnih pokušaja. Odvojeni vodič
+`BENI_S12_LOCAL_REVIEW_GUIDE.md` ne otkriva odgovore slepe probe; rubrika je odvojena.
+`LAWYER_ACCEPTANCE_NOT_RUN` ostaje.
+
+**S12_PASS_LOCAL — samo sintetička priprema za advokatski pregled preko ASGI API-ja,
+sa Auth/DB/Storage/model dvojnicima.** Ne znači automatsku pravnu/temporalnu
+validaciju, stručni prihvat, browser/realni RLS dokaz, kvalifikovan izvor ili
+produkcioni GO. Nema novog aplikacionog koda, šeme ili konfiguracije: postojeći
+ugovori nisu duplirani. S13 može početi tek nakon čistog `s12-step3-final` prolaza.
