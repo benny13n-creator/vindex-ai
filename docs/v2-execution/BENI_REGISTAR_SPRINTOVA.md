@@ -2102,3 +2102,35 @@ produkcioni niti stručni PASS. Istinitost navoda ne sledi iz SOURCE_FACT:
 oznaka znači da je citat pronađen u dokumentu. Korak 2 je sledeća jedina kapija;
 S12_PASS_LOCAL još nije dodeljen. Pre prelaska se isti skup izvršava na čistom
 checkpoint-u (`s12-step1-final`).
+
+#### S12 / 2 — sintetička priprema za pregled
+
+Korak 1 je na čistom `dd7c83ff33bc39c0f5b010340a6c0c14e80b0152`
+(tree `2f0894435adcb7ca2a7ba86686901d0f79872796`) prošao **54/54** uključujući
+13 oracle provera. Korak 2 koristi isti API/izvore/predmet: research za istraživanje,
+litigation za materijal za ročište i drafting/N06 za sačuvani interni odgovor.
+Nema novog research/assistant engine-a. Nacrt se ponovo čita kroz `/api/staging/{id}`,
+sa istim tekstom, revizijom 1 i statusom pending; nema odobrenja, naplatne stavke ili
+fakture. Research/litigation odgovor je izlaz postojećeg savetnika, ne novi trajni
+pravni proizvod; trajno čuvanje ovde dokazuje N06 nacrt.
+
+`tests/test_s12_legal_preparation.py`: 8 provera. Pozitivan odgovor ima iznos iz
+nezavisnog manifesta, tačan citat postojećeg izvora, sporan navod druge strane,
+nedostajući Prilog B i SYN-2030-v1 za sintetički datum 2030-11-20. Dvojnik retrieval-a
+zaista predaje samo v1, ne v2. Četiri negativne kontrole odbijaju pogrešan iznos,
+drugu verziju, prikriven nedostajući dokaz i izmišljeni citat. Tri dodatna stvarna
+ASGI/N06 slučaja čuvaju namerno pogrešan odgovor samo kao pending, bez ljudskog
+odobrenja; rubrika ga obara. Provera **nije** automatska semantička validacija u
+aplikaciji: nije dokazano da će model ili advokat sam otkriti te greške.
+
+`python -m pytest -p tests.beni_night.offline -p anyio.pytest_plugin -q
+tests/test_s12_legal_preparation.py tests/test_vcr001_t06_agenti.py`:
+**17 PASS**, 0 SKIP/XFAIL, exit 0 (`s12-step2-review.*`). Postojećih 9 provera
+čuvača stvarnih citata ostaje očuvano. SYN-1 nije stvarni propis: odgovor korektno
+ima BEZ_CITATA, ne PROVERENI. Rubrika i dopuštena sintetička verzija ne kvalifikuju
+službeni izvor, licencu, pravno dejstvo ni stvarni model. Obrada pravne verzije nije
+potvrđena od aplikacije; to je izričito zapisano u `s12-step2/preparation.json`.
+Obim prihvata je `PASS_LOCAL_PREPARATION_FOR_REVIEW`, nikada spremnost za pravno
+oslanjanje. `LAWYER_ACCEPTANCE_NOT_RUN` ostaje. Početni pad testa (`rev` je na vrhu
+postojećeg javnog odgovora, ne u client_reply) sačuvan je; ispravljen je samo testni
+pozivalac. Pre koraka 3 sledi isti skup na čistom checkpoint-u (`s12-step2-final`).
