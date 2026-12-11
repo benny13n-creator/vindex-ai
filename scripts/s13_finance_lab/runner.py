@@ -39,7 +39,9 @@ def clean_env():
     return env
 
 def identity():
-    def git(*args):return subprocess.check_output(['git',*args],cwd=ROOT,text=True).strip()
+    # This explicit local checkout may have been created by the sandbox user.
+    # Trust only this known path for these read-only Git commands, never globally.
+    def git(*args):return subprocess.check_output(['git','-c','safe.directory='+str(ROOT),*args],cwd=ROOT,text=True).strip()
     return {'sha':git('rev-parse','HEAD'),'tree':git('rev-parse','HEAD^{tree}'),
             'clean':not bool(git('status','--porcelain'))}
 
