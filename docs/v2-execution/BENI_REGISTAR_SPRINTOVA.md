@@ -2178,3 +2178,37 @@ sa Auth/DB/Storage/model dvojnicima.** Ne znači automatsku pravnu/temporalnu
 validaciju, stručni prihvat, browser/realni RLS dokaz, kvalifikovan izvor ili
 produkcioni GO. Nema novog aplikacionog koda, šeme ili konfiguracije: postojeći
 ugovori nisu duplirani. S13 može početi tek nakon čistog `s12-step3-final` prolaza.
+
+#### S13 / 4 — rad nije odluka o naknadi
+
+S12 je pre otvaranja S13 potvrđen na čistom `7e8eeb7b4ec307da52daa30cd83ee1a907653504`,
+tree `5e2eebd05a786c255a3acd2b15e5fed0615ef019`: **81 PASS**, 0 SKIP/XFAIL,
+exit 0 (`s12-step3-final.*`). Aplikacija je i dalje identična osnovici.
+
+| Faza N5/N6 | Postojeći autoritet/ulaz | Ljudski vlasnik / granica |
+| --- | --- | --- |
+| Sačuvani nacrt i pregled | N06 staging, PATCH tekst, istorija revizija | advokat proverava sadržaj; nema automatske naplatne stavke |
+| Evidentiran završetak rada | `/api/zadaci/{id}/status`, isti predmet | kreator/dodeljeni izvršilac; nije pravno odobrenje ili uplata |
+| Predlog obračuna | nema nove automatske veze nacrt → naknada | advokat bira osnov/cenu; S13 vezani predlog nije potvrđen |
+| Odluka o evidenciji naknade | postojeći V2 Naplata → POST `/billing/entries` | vlasnik predmeta; eksplicitan iznos ili postojeći izabrani osnov |
+| Ponovljen HTTP unos | shared/idempotency.py, v2_mutation_idempotency | isti Idempotency-Key; nije dokaz dedupe različitih poslovnih zahteva |
+| Trajna finansijska evidencija | billing_entries, iznos_rsd; PostgreSQL NUMERIC | finansijska LAB kvalifikacija je sledeća kapija |
+| Pregled i izvoz | billing_reports, N6 mesečni/CSV; PDF predmeta | uneseno ≠ fakturisano ≠ plaćeno; izdavanje/slanje/plaćanje izvan naloga |
+
+Novi `tests/test_s13_work_boundary.py` preko običnih ASGI ruta prima isti zapisnik,
+stvara i ručno pregleda N06 nacrt, evidentira završetak internog zadatka istog
+predmeta, zatim čita praznu evidenciju naknade. Sačuvani zadatak ima zavrseno,
+zavrseno_u i istog kreatora/predmet; nacrt ostaje revizija 2. Nema automatske stavke
+ili fakture. Zahtev bez cene/osnova daje 422 bez upisa, tuđ vlasnik 404 bez upisa.
+Broj poziva lokalnog modelskog dvojnika je 1, finansijskih efekata 0.
+
+Komanda `python -m pytest -p tests.beni_night.offline -p anyio.pytest_plugin -q
+tests/test_s13_work_boundary.py` — **1 PASS**, exit 0, bez SKIP/XFAIL
+(`s13-step4-boundary.*`, `s13-step4/boundary.json`). To je
+`PASS_LOCAL_WORK_SEPARATION`, ne pozitivan finansijski test ili ljudsko odobrenje.
+Postojeća implementacija prima float i čuva RSD u NUMERIC, ne dokazanu novu
+decimalnu putanju; valuta osim RSD, tarifa za ovaj rad i pravna ocena nisu izmišljeni.
+Ručni datum i cena imaju vlasnika advokata. Source-bound predlog naknade, njegovo
+odobrenje i ponašanje posle promene izvora ostaju za korak 5; običan ručni entry
+ne predstavlja taj još nedokazani ugovor. S13 nije zatvoren. Isti korak se prvo
+potvrđuje na čistom checkpoint-u (`s13-step4-final`).
