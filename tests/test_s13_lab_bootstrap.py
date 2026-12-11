@@ -1,6 +1,7 @@
 """S13 launcher safety/manifest controls; no adoption of an existing database."""
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -91,3 +92,14 @@ def test_clean_child_environment_excludes_database_and_provider_secrets(monkeypa
     env=runner.clean_env()
     assert all(env.get(key)!='DO_NOT_PROPAGATE' for key in ('DATABASE_URL','PGHOST','PGPASSWORD','SUPABASE_JWT_SECRET','OPENAI_BASE_URL','VINDEX_TEST_PG_DSN'))
     assert env['PYTHON_DOTENV_DISABLED']=='1'
+
+
+def test_filename_entrypoint_reaches_preflight_without_creating_database(tmp_path):
+    destination=tmp_path/'never-created'
+    result=subprocess.run([sys.executable,'scripts/test_db.py','s13','--output',str(destination),
+        '--postgrest',str(tmp_path/'absent-postgrest')],cwd=runner.ROOT,env=runner.clean_env(),
+        capture_output=True,text=True,timeout=30)
+    assert result.returncode==2, result.stderr
+    state=json.loads(result.stdout)
+    assert state['status']=='BLOCKED' and state['database_writes']=='NOT_STARTED'
+    assert not destination.exists()
