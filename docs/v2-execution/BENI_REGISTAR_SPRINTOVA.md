@@ -2277,3 +2277,60 @@ upoređuju identitete i prethodni red, a mrežne brojeve uzimaju iz izvršenog g
 (snapshot + završni session zapis), ne iz unapred upisane nule. Raniji čist prolaz
 na a121fb27 bio je 82 PASS; završna predaja posle ove korekcije evidencije dobija
 sopstveni identitet i ponovljeni `s12-s13-handoff` dokaz. Program ostaje netaknut.
+
+### S13 / N5–N6 — sopstveni lokalni PostgreSQL postupak
+
+Novi uski nalog nad `7ef1f9985b830719f0a395e51b813a392b9b51ef` odobrava
+pravljenje zasebne lokalne probe. Prethodni BLOCKED zapis ostaje istorijski tačan.
+Koraci 0–4 i ograničeni S12 PASS nisu ponavljani ili prošireni ovim dokazom.
+Pregledani su postojeći `scripts/test_db.py`, `TEST_DB_BOOTSTRAP.md`, kanonski
+N5/N6 u `BOJAN_N2_N9_STATE.md`, ranija finansijska predaja i čišćenje S02 LAB-a.
+Starih 46 PG testova proveravalo je AI kredite, ne ovaj trajni upis naknade.
+
+Postojeći bootstrap dobija samo `s13` podkomandu. Postupak/preduslovi su u
+[BENI_S13_LAB.md](BENI_S13_LAB.md). Jedna komanda iz korena checkout-a:
+
+```powershell
+python scripts/test_db.py s13
+```
+
+Otkrivaju se samo alati, nikada baza/DSN. Svaki poziv pravi novi SCRAM/loopback
+PG17 klaster i potvrđuje identitet pre šeme. Primene se celi kanonski SQL fajlovi
+iz `scripts/s13_finance_lab/schema.py`; manifest čuva njihove bajtove/hash,
+stvarni Git SHA/tree, komandu, alate i sintetičke identitete. Tajne su privremene.
+
+| Kapija | Izvršeni dokaz na `98bb4832a8c52e8e230dbb37d4b5db048c92df47` | Granica |
+| --- | --- | --- |
+| 1 — čist start | PASS: dva nova klastera, kanonska šema, bez potrage za bazom/manifesta | PG 17.9 / Python 3.13.12; nije drugi fizički računar |
+| 5 — odluka/upis/restart | PASS: 0 stavki pre odluke; 401/404/422 kontrole; vlasnički N5 POST čuva 1 × 1200.50 RSD; dva replay-a i restart API-ja vraćaju isti ID; konflikt tela 409 | Potpisani sintetički JWT i native SQL transport iza neizmenjenih handler-a; zasebni stvarni authenticated RLS A=1/B=0 |
+| 6 — isti predmet/izveštaj | PASS tek posle step5.json PASS: završen zadatak vezuje isti nacrt/stavku/predmet; ledger i stvarni CSV odgovaraju PG iznosu/opisu/statusu | 0 faktura, neobračunato nije plaćeno; pregledani nacrt je deklarisan sintetički preduslov, ne ponovljeni S12 |
+| Čišćenje/nov poziv | PASS: sopstveni API/PG ugašeni, runtime uklonjen, dokazi sačuvani; novi run/system identifier, ista komanda/SHA/tree/šema/fixture; repeat_from_zero PASS | Ne brišu se roditelj dokaza ili tuđi resursi; nasilni pad launchera nije kvalifikovan recovery |
+
+Tree tog checkpoint-a: `acf1714af102c0a42750605416c3617d0701f4b3`.
+Run-ovi `20f14698ce614e999e41550ffba1e6d4` i `248362090b694ecbbaa2df17822fb6af`
+čuvaju manifest, step5/step6, restart-observation i report.csv. Isti argv sa
+opcionim apsolutnim `--output` nalazi se u `s13-native-same-environment.execution.json`
+i `s13-native-repeat-zero.execution.json`: exit 0, source_unchanged=true.
+
+Sačuvani RED/BLOCKED: filename entrypoint nije nalazio paket scripts; stari
+PostgREST nije završavao --version; offline import je tražio eksplicitni sintetički
+founder; restricted sandbox token nije mogao initdb; prva restart proba otkrila je
+razliku Windows venv redirector PID-a i stvarnog procesa. To su kvarovi LAB-a,
+ne dokaz produkcionog finansijskog kvara. Očekivanja nisu slabljena. PostgREST
+je uklonjen kao nepotreban preduslov za ovu PG probu; nije kvalifikovan.
+
+Završna uska korekcija dodatno odbija čišćenje bez potvrđenog pg_ctl ishoda i
+zahteva isti identitet alata/komandu za repeat. Launcher WIP skup: 18 PASS, exit 0,
+bez skip/xfail (`s13-bootstrap-final-wip.*`). Završni čist kandidat, dva nova
+servisna prolaza i relevantne statičke regresije čuvaju se u `s13-final-*.execution.json`
+i `S13_LAB_FINAL_RESULT.json`. Stari SHA se ne prenosi na izmenjeni kandidat.
+
+Odluka za izvršeni obim: **S13_N5_N6_LAB_PASS_LOCAL**, bez punog produkcionog S13
+prihvata. Source-bound automatski predlog naknade, promena izvora pri odluci,
+izgubljena DB potvrda, GoTrue/PostgREST, V2 browser i stručni prihvat nisu
+kvalifikovani ovim uskim manualnim N5/CSV tokom. Python mrežni guard je imao 0
+nenamernih poziva i po 2 odbijene canary probe; libpq koristi samo provereni
+lokalni cilj i nije obuhvaćen tim socket brojačem. Nije globalni egress audit.
+Nema promene aplikacionog koda, migracija, workflow-a, produkcione konfiguracije,
+push-a, CI-ja, merge-a, deploy-a, aktivacije, stvarnih spisa ili dodatnog troška.
+S14 i R13.4 nisu otvarani. S12 i raniji dokazi ostaju sačuvani u svom obimu.

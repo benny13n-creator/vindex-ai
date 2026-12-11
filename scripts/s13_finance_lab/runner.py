@@ -230,7 +230,7 @@ def run(output,*,preflight_only=False):
             prior=output/previous_ref['run_id']/'manifest.json'
             if len(previous_ref['run_id'])==32 and all(x in '0123456789abcdef' for x in previous_ref['run_id']) and prior.is_file():
                 previous=json.loads(prior.read_text(encoding='utf-8'))
-                if previous.get('candidate')==source and previous.get('status')=='PASS_LOCAL_SCOPED' and previous.get('cleanup',{}).get('status')=='PASS':
+                if previous.get('candidate')==source and previous.get('tools')==versions and previous.get('command')==state['command'] and previous.get('status')=='PASS_LOCAL_SCOPED' and previous.get('cleanup',{}).get('status')=='PASS':
                     assert previous['run_id']!=run_id and previous['isolation']['system_identifier']!=state['isolation']['system_identifier']
                     assert previous['schema']==state['schema'] and previous['expected_manifest_sha256']==state['expected_manifest_sha256']
                     state['repeat_from_zero']='PASS';state['previous_clean_run']={'run_id':previous['run_id'],

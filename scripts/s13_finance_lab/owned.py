@@ -91,6 +91,8 @@ class OwnedPostgres:
         status=self.command('pg_ctl','-D',data,'status',check=False)
         if status.returncode==0 or (data/'postmaster.pid').exists():
             raise ValueError('S13_SERVER_STILL_RUNNING_NO_DELETE')
+        if status.returncode not in ((3,) if self.initialized else (3,4)):
+            raise ValueError('S13_SERVER_STOP_UNCONFIRMED_NO_DELETE')
         # The caller cannot redirect cleanup using a manifest path. The path
         # comes from this live object and its independently checked parent.
         self.check_owner(); shutil.rmtree(exact_child(self.home,self.runtime))

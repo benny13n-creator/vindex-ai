@@ -107,3 +107,22 @@ promenjenu oznaku vlasništva, odbijanje brisanja živog servera, očuvanje tuđ
 resursa i evidencije, sirovi schema manifest i uklanjanje nasleđenih pristupa.
 Unit testovi nisu zamena za dva izvršena servisna prolaza. S13 se ne zatvara samo
 na osnovu ovog dokumenta. Trenutni stvarni rezultat vodi kanonski registar sprintova.
+
+## Napomene za ponavljanje na drugom računaru
+
+Postojeći installer je `scripts/install_dependencies.py`; ne instalirati upstream
+orjson mimo postojeće meteorjson kompatibilnosti. Child koristi isto instalirano
+okruženje sa njegovim startup hook-ovima. Nema nove zavisnosti ili preuzimanja.
+Windows poziv izvršiti kao običan vlasnik računara, bez administratorske sesije.
+Restricted sandbox token koji ne podržava initdb je blokator, ne povod za promenu
+ACL-a ili priključivanje na postojeći servis. U ovoj sesiji initdb je zahtevao
+izvršenje izvan sandboxa, bez administrativnih privilegija.
+
+Pozive izvršavati redom: sačekati kompletan izlaz i cleanup pre sledećeg poziva.
+Poređenje zahteva istu komandu i identitet alata. Nepotvrđen izlaz pg_ctl ne
+dozvoljava brisanje čak ni kada je putanja sopstvena.
+
+Na Windows-u child koristi stvarni interpreter umesto venv redirector-a. PID iz
+autentifikovanog HTTP čitanja mora odgovarati procesu kojim launcher upravlja.
+`restart-observation.json` čuva oba različita PID-a. Dokazuje se restart API-ja
+uz istu trajnu bazu; nije dokaz izgubljene DB potvrde, pada OS-a ili PG restarta.

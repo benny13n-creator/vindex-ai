@@ -70,6 +70,14 @@ def test_running_owned_server_never_deleted(monkeypatch,tmp_path):
     assert pg.home.exists()
 
 
+def test_unknown_shutdown_result_never_deletes_owned_cluster(monkeypatch,tmp_path):
+    pg=OwnedPostgres(tmp_path,tmp_path,'d'*32);pg.home.mkdir();pg.initialized=True
+    (pg.home/'owner.json').write_text(json.dumps(pg.owner))
+    monkeypatch.setattr(pg,'command',lambda *a,**k:subprocess.CompletedProcess([],1,''))
+    with pytest.raises(ValueError,match='STOP_UNCONFIRMED'):pg.cleanup()
+    assert pg.home.exists()
+
+
 def test_output_inside_source_refused():
     with pytest.raises(ValueError,match='S13_OUTPUT_INSIDE_SOURCE_REFUSED'):runner.output_path(runner.ROOT/'new-run')
 
