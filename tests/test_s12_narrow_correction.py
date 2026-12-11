@@ -95,8 +95,10 @@ def test_narrow_instruction_preserves_whole_text_note_identity_and_source_histor
         'source_job':jid,'old_document':doc['id'],'new_document':new_doc['id'],
         'base':base,'expected_whole_text':expected,'saved':current,'after_source_change':old,
         'stale_instruction_http':denied.status_code,'generation_calls':len(generated),
-        'revision_calls':len(revision_calls),'same_id':True,'new_revisions':1,
-        'source_change_preserves_record':True,'lawyer_acceptance':'NOT_RUN',
+        'revision_calls':len(revision_calls),'same_id':current['id']==base['id']==sid,
+        'new_revisions':current['rev']-base['rev'],
+        'source_change_preserves_record':next(r for r in b.tabele['staging_memory'] if r['id']==sid)==before,
+        'lawyer_acceptance':'NOT_RUN',
         'scope':'actual ASGI/intake/worker/writers; synthetic Auth/DB/Storage/model'},
         ensure_ascii=False,indent=2),encoding='utf-8')
 

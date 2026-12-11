@@ -6,6 +6,7 @@ an application can independently determine the legal correctness of that text.
 """
 import copy
 import json
+import sys
 
 import pytest
 
@@ -102,7 +103,9 @@ def test_research_draft_and_hearing_material_use_same_case_and_stay_unapproved(c
         'results':results,'saved_draft':saved,'local_model_calls':len(calls),'local_retrieval_calls':len(retrieval),
         'semantic_validation':'INDEPENDENT_SYNTHETIC_RUBRIC_ONLY',
         'source_temporal_qualification':'NOT_VERIFIED_BY_APPLICATION',
-        'lawyer_acceptance':'NOT_RUN','external_calls':0},ensure_ascii=False,indent=2),encoding='utf-8')
+        'lawyer_acceptance':'NOT_RUN','outbound_guard':
+            sys.modules['tests.beni_night.offline'].snapshot() if 'tests.beni_night.offline' in sys.modules
+            else {'status':'NOT_MEASURED'}},ensure_ascii=False,indent=2),encoding='utf-8')
 
 
 @pytest.mark.parametrize('wrong',[

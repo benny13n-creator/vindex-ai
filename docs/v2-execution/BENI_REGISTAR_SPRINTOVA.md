@@ -2256,7 +2256,7 @@ instalacija ili priključivanje na proizvoljnu bazu nisu urađeni.
 Završni lokalni regresioni skup za **već dostignute korake 0–4** je isti S12 skup
 iz `s12-step3-final` uz `tests/test_s13_work_boundary.py`: očekuje se 82 stvarno
 izvršene provere; stvarni rezultat, tačan konačni HEAD/tree i mrežni guard čuvaju se
-u privatnim `s12-s13-final.*` i `S12_S13_RESULT.json`. Ovo nije izvršavanje preskočene
+u privatnim `s12-s13-handoff.*` i `S12_S13_RESULT.json`. Ovo nije izvršavanje preskočene
 poslovne kapije 6. `git diff --check` mora proći. Programske putanje, frontend,
 migracije, zavisnosti, Docker/Render i workflow-i imaju identičan sadržaj kao main
 osnovica: delta su samo fixture-i, testovi, postojeći registar, vodič i usko LF
@@ -2271,3 +2271,9 @@ promene S14–S16 ili starih radnih kopija. Dokazi i checkpoint-i ostaju sačuva
 novi dugotrajni servis nije pokrenut. Poslednji zatvoren korak je 4; sledeći je 5.
 Stručni prihvat, stvarni servisi i produkcija ostaju NOT_RUN. Nema S13_PASS,
 BOJAN_ACCEPTED ili BETA_GO.
+
+Završni pregled evidencije: novi artefakti broje revizije iz sačuvanih vrednosti,
+upoređuju identitete i prethodni red, a mrežne brojeve uzimaju iz izvršenog guard-a
+(snapshot + završni session zapis), ne iz unapred upisane nule. Raniji čist prolaz
+na a121fb27 bio je 82 PASS; završna predaja posle ove korekcije evidencije dobija
+sopstveni identitet i ponovljeni `s12-s13-handoff` dokaz. Program ostaje netaknut.
