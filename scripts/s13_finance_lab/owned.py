@@ -35,7 +35,7 @@ class OwnedPostgres:
         self.bin=Path(bindir); self.run_id=run_id; self.port=free_port()
         self.password=secrets.token_urlsafe(36)
         self.owner={'run_id':run_id,'kind':'S13_OWNED_POSTGRES','home':str(self.home)}
-        self.initialized=False; self.proof=None
+        self.initialized=False; self.proof=None; self.failure=None
 
     def check_owner(self):
         exact_child(self.home,self.runtime)
@@ -45,6 +45,8 @@ class OwnedPostgres:
     def command(self, binary, *args, check=True):
         result=_pokreni([str(self.bin/_exe(binary)), *map(str,args)], timeout=60)
         if check and result.returncode:
+            self.failure={'tool':binary,'exit_code':result.returncode,
+                'diagnostic':(result.stderr or result.stdout)[-4000:].replace(self.password,'[REDACTED]')}
             # Never include raw server errors, SQL, passwords or a DSN in evidence.
             raise RuntimeError('S13_POSTGRES_'+binary.upper()+'_FAILED_'+str(result.returncode))
         return result

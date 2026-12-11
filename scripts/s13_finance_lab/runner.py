@@ -189,6 +189,7 @@ def run(output,*,preflight_only=False):
         state['status']='FAIL';state['failure']={'phase':phase,'type':type(exc).__name__,
             'location':[{'file':Path(t.filename).name,'line':t.lineno,'function':t.name} for t in traceback.extract_tb(exc.__traceback__)[-4:]]}
         if getattr(exc,'sqlstate',None):state['failure']['sqlstate']=exc.sqlstate
+        if cluster.failure:state['failure']['native']=cluster.failure
     finally:
         phase_cleanup={}
         try:
