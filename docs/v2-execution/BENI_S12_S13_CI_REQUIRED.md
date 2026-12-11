@@ -5,7 +5,9 @@ Proverena osnovica: `62ec4f33a2ba37a9c1700c2701603fb04b79b1ec`.
 Polazni lokalni kandidat: `9e433fe23bceef8acd06b28f4823c9fe18bd3baa`.
 Ovaj CI dodatak dobija **novi HEAD/tree**; polazni tree nije očekivanje za izmenu.
 Draft PR je #130. Istorijski CI na `2593cbd7` je FAIL pre testova/skenera;
-novi lokalni CI korektivni kandidat još nema udaljeni rezultat (`NOT_RUN`).
+CI na `f3fad573` je takođe FAIL pre testova/skenera: 13 FAIL, 1 SKIPPED.
+Novi lokalni dijagnostički kandidat nema udaljeni rezultat (`NOT_RUN`). Tačno
+polje drugog pada nije dokazano jer Actions payload nije sačuvan u logu.
 
 Ovo je verzionisana dopuna postojeće review mape `CI_REQUIRED.md`. Ne predstavlja
 CI_PASS, odobrenje izdavanja, promenu zaštite grane ili nove budžete.
@@ -21,6 +23,12 @@ imati roditelje `[base_sha, head_sha]`; sva tri commit objekta i stvarni tree mo
 postojati. Tree se čita iz Git objekta, ne iz prosleđene očekivane vrednosti.
 Izmenjeni tracked sadržaj se odbija. Svi checkout-i preuzimaju punu istoriju.
 Compile kontejner instalira Git pre checkout-a, kako ne bi dobio REST arhivu.
+
+Metadata odbijanje sada navodi samo ime konkretnog neusaglašenog polja, npr.
+`S1213_EVENT_IDENTITY_MISMATCH:GITHUB_REF`; ne ispisuje event, env ili vrednosti.
+Ova lokalna dijagnostička promena ne menja prihvatanje/odbijanje nijednog uslova.
+Nije dokaz popravljenog uzroka stvarnog pada; za taj zaključak nedostaje njegov
+konkretni ulaz. Zbirna poruka starog loga ne dokazuje da je kriv merge hint.
 
 Svih 14 poslova beleže `S1213_CHECKOUT` JSON pre i posle izvršenja, sa stvarnim
 execution SHA/tree, head/base SHA, poreklom i ref-om. Pre/post zapisi istog posla
@@ -48,7 +56,7 @@ Test Suite/Runtime/Security workflow-e ili platformsku zaštitu grane.
 | security.yml / semgrep-core | semgrep-core | SUCCESS, neoslabljen blokirajući Semgrep; navesti neanalizirane/timeout granice |
 | security.yml / sast-full | sast-full | izvršen, artefakt pregledan; informativni SUCCESS nije zero-findings |
 | security.yml / semgrep-full | semgrep-full | izvršen, artefakt pregledan; `|| true` ne dokazuje odsustvo nalaza |
-| beni-s12-s13.yml / s1213-targeted | S12 S13 named offline proofs | SUCCESS, svih 199 zamrznutih čvorova bez FAIL/ERROR/SKIP/XFAIL |
+| beni-s12-s13.yml / s1213-targeted | S12 S13 named offline proofs | SUCCESS, svih 209 zamrznutih čvorova bez FAIL/ERROR/SKIP/XFAIL |
 | beni-s12-s13.yml / s1213-postgres | S13 two clean owned PostgreSQL runs | SUCCESS, dva čista prolaza, prvi cleanup pre drugog, drugi repeat PASS |
 | beni-s12-s13.yml / s1213-required | S12 S13 required completion gate | SUCCESS, oba ciljna posla success; failure/cancelled/skipped/missing se odbijaju |
 
@@ -59,8 +67,8 @@ Pre merge-a ponovo proveriti stvarna required/review pravila platforme.
 
 ## Imenovani sintetički čvorovi
 
-`scripts/s12_s13_ci_nodes.json` čuva tačnih 199 testcase identiteta i 22 imenovana
-selektora: 82 ranije S12/work-boundary provere, 25 S13 bootstrap/regresija i 92
+`scripts/s12_s13_ci_nodes.json` čuva tačnih 209 testcase identiteta i 22 imenovana
+selektora: 82 ranije S12/work-boundary provere, 25 S13 bootstrap/regresija i 102
 CI ugovor/regresija. Inventar ranijih čvorova potiče iz sačuvanih uspešnih JUnit
 dokaza; novi CI čvorovi su odvojeno lokalno izvršeni. Ne zamrzava se samo zbir.
 Neuspešan exit code, nedostajući/dupliran/neočekivan čvor, error, skipped ili xfail

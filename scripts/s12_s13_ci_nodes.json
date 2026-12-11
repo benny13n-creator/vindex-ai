@@ -3,7 +3,7 @@
   "expected_counts": {
     "s12_work_boundary": 82,
     "s13_bootstrap": 25,
-    "ci_contract": 92
+    "ci_contract": 102
   },
   "selectors": [
     "tests/test_s12_expected_manifest.py",
@@ -143,6 +143,16 @@
     "tests.test_s12_s13_ci::test_junit_cannot_hide_failed_or_missing_required_node[skipped]",
     "tests.test_s12_s13_ci::test_junit_positive_control",
     "tests.test_s12_s13_ci::test_junit_rejects_xml_declarations",
+    "tests.test_s12_s13_ci::test_metadata_rejection_identifies_exact_field_without_dump[base_oid-pull_request.base.sha]",
+    "tests.test_s12_s13_ci::test_metadata_rejection_identifies_exact_field_without_dump[claimed_oid-GITHUB_SHA]",
+    "tests.test_s12_s13_ci::test_metadata_rejection_identifies_exact_field_without_dump[event_number_missing-number]",
+    "tests.test_s12_s13_ci::test_metadata_rejection_identifies_exact_field_without_dump[event_number_type-number]",
+    "tests.test_s12_s13_ci::test_metadata_rejection_identifies_exact_field_without_dump[head_oid-pull_request.head.sha]",
+    "tests.test_s12_s13_ci::test_metadata_rejection_identifies_exact_field_without_dump[merge_hint-pull_request.merge_commit_sha]",
+    "tests.test_s12_s13_ci::test_metadata_rejection_identifies_exact_field_without_dump[merge_ref-GITHUB_REF]",
+    "tests.test_s12_s13_ci::test_metadata_rejection_identifies_exact_field_without_dump[pr_number_mismatch-pull_request.number]",
+    "tests.test_s12_s13_ci::test_metadata_rejection_identifies_exact_field_without_dump[pr_number_missing-pull_request.number]",
+    "tests.test_s12_s13_ci::test_metadata_rejection_identifies_exact_field_without_dump[pr_number_type-pull_request.number]",
     "tests.test_s12_s13_ci::test_missing_git_object_is_not_metadata_success[base]",
     "tests.test_s12_s13_ci::test_missing_git_object_is_not_metadata_success[head]",
     "tests.test_s12_s13_ci::test_missing_git_object_is_not_metadata_success[merge]",

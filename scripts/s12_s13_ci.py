@@ -39,11 +39,14 @@ def identity(root=ROOT,environ=None,optional=False):
         raise ValueError('S1213_SOURCE_NOT_APPROVED')
     number=event.get('number');pr=event['pull_request']
     head=_field(pr,'head','sha');base=_field(pr,'base','sha');claimed=env.get('GITHUB_SHA')
-    if (type(number) is not int or number<=0 or type(pr.get('number')) is not int or pr.get('number')!=number
-        or not all(_oid(x) for x in (head,base,claimed))
-        or env.get('GITHUB_REF')!=f'refs/pull/{number}/merge'
-        or (pr.get('merge_commit_sha') is not None and pr['merge_commit_sha']!=claimed)):
-        raise ValueError('S1213_EVENT_IDENTITY_MISMATCH')
+    # Name only the failed field; never dump the event, environment or tokens.
+    checks=(('number',type(number) is int and number>0),
+        ('pull_request.number',type(pr.get('number')) is int and pr.get('number')==number),
+        ('pull_request.head.sha',_oid(head)),('pull_request.base.sha',_oid(base)),
+        ('GITHUB_SHA',_oid(claimed)),('GITHUB_REF',env.get('GITHUB_REF')==f'refs/pull/{number}/merge'),
+        ('pull_request.merge_commit_sha',pr.get('merge_commit_sha') is None or pr['merge_commit_sha']==claimed))
+    for field,valid in checks:
+        if not valid:raise ValueError('S1213_EVENT_IDENTITY_MISMATCH:'+field)
     root=Path(root).resolve()
     if Path(_git(root,'rev-parse','--show-toplevel')).resolve()!=root:
         raise ValueError('S1213_CHECKOUT_ROOT_MISMATCH')

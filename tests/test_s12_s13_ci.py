@@ -86,6 +86,30 @@ def test_actual_pr_merge_ref_is_required(checkout,damage):
     with pytest.raises(ValueError):ci.identity(s.root,s.env)
 
 
+@pytest.mark.parametrize('damage,field',[
+    ('event_number_type','number'),('event_number_missing','number'),
+    ('pr_number_type','pull_request.number'),('pr_number_missing','pull_request.number'),
+    ('pr_number_mismatch','pull_request.number'),('head_oid','pull_request.head.sha'),
+    ('base_oid','pull_request.base.sha'),('claimed_oid','GITHUB_SHA'),
+    ('merge_ref','GITHUB_REF'),('merge_hint','pull_request.merge_commit_sha'),
+])
+def test_metadata_rejection_identifies_exact_field_without_dump(checkout,damage,field):
+    s=checkout
+    if damage=='event_number_type':s.event['number']='17'
+    if damage=='event_number_missing':s.event.pop('number')
+    if damage=='pr_number_type':s.event['pull_request']['number']='17'
+    if damage=='pr_number_missing':s.event['pull_request'].pop('number')
+    if damage=='pr_number_mismatch':s.event['pull_request']['number']=18
+    if damage=='head_oid':s.event['pull_request']['head']['sha']='not-an-oid'
+    if damage=='base_oid':s.event['pull_request']['base']['sha']=None
+    if damage=='claimed_oid':s.env.pop('GITHUB_SHA')
+    if damage=='merge_ref':s.env['GITHUB_REF']='refs/pull/18/merge'
+    if damage=='merge_hint':s.event['pull_request']['merge_commit_sha']=s.head
+    s.path.write_text(json.dumps(s.event))
+    with pytest.raises(ValueError) as error:ci.identity(s.root,s.env)
+    assert str(error.value)=='S1213_EVENT_IDENTITY_MISMATCH:'+field
+
+
 @pytest.mark.parametrize('damage',[
     'destination','payload_destination','fork','missing_head_repo','head_branch','env_branch',
     'base_branch','base_repo','event_kind','missing_event','merge_claim','merge_event',

@@ -2431,3 +2431,44 @@ SHA/tree-u. Security nalazi se tek tada mogu pregledati. U ovoj etapi nisu rađe
 push, udaljeni CI, PR metadata izmene, merge, deploy, aktivacija, produkcioni upiti
 ili nov trošak. PR ostaje Draft. Odobrenje za push starog SHA-a ne prenosi se na
 ovaj kandidat. S12 stručni prihvat i S13 Auth/transport granice ostaju otvoreni.
+
+#### PR #130 — drugi udaljeni RED i lokalna dijagnostika pojedinačnog polja
+
+Odobreni `f3fad573496b5f2834ed295c18af2e994f7b1cf3`, tree
+`3b00a1f598b980b4cb9bb21a926bf2a3d76de9e0`, poslat je jednim fast-forward
+push-em u prethodnoj etapi. Stvarni probni merge je
+`2b33b755b6151639211f02c7f39ce315d56ae2be`, sa roditeljima `62ec4f33` i `f3fad573`.
+Svih 13 pokrenutih poslova checkout-ovalo je taj merge; ishodi su **13 FAIL i 1
+SKIPPED**. Run IDs: Test Suite `48751138828`, Runtime `48751138744`, ciljni
+`48751138838`, Security `48751139079`, svaki attempt 1. Svih 176 ranijih / 199
+tadašnjih imenovanih provera i oba PG17 prolaza ostali su NOT_RUN. Skeneri nisu
+počeli i novih Security artefakata ima 0. CI nije PASS. Dokaz ostaje u
+`s12-s13-ci-f3-remote/`, ne prepisuje se.
+
+Sledeći nalog dozvoljava samo lokalnu dijagnostiku/popravku. Tačno istorijsko
+polje je **BLOCKED_EVIDENCE**: linija 46 vraća jednu poruku za sedam uslova, a
+Actions `GITHUB_EVENT_PATH` nije logovan. Javni REST/event prikaz nije nepromenljiv
+payload tog izvršavanja. Hipoteza o zastarelom `merge_commit_sha` nije potvrđen
+uzrok. Ne uvodi se izuzetak ili prihvatanje tog konflikta na osnovu pretpostavke.
+
+Pripremljena uska read-only provera postojećih webhook isporuka odbijena je pre
+izvršenja automatskom bezbednosnom kontrolom: `git credential fill` bi čitao
+postojeći token bez posebnog ovlašćenja za taj izvor. Token nije pročitan niti
+prikazan. Zatraženo je posebno odobrenje za taj tačan pristup; odbijanje se ne
+zaobilazi. Nije dokazano da webhook zapis postoji ili da je odsutan.
+
+Nezavisan lokalni deo je završen: istih sedam metadata uslova sada prijavljuje
+fiksno ime neusaglašenog polja uz postojeći `S1213_EVENT_IDENTITY_MISMATCH` prefiks.
+Ne ispisuju se vrednosti, env ili payload; odluka accept/reject ostaje ista.
+Regresiona proba obara stari zbirni diagnostic: `s1213-event-diagnostic-RED.xml`,
+10 FAIL. Posle izmene `s1213-event-diagnostic-GREEN.xml`: 41 PASS, uključujući
+poreklo, Git ref/objekte, SHA/tree, roditelje i nullable hint. Kompletan novi CI
+skup: 102 PASS u `s1213-event-diagnostic-all-wip.*`, bez skip/xfail. U inventaru
+ostaje svih ranijih 199 čvorova i dodato je 10 dijagnostičkih: ukupno 209.
+
+Završni čist lokalni SHA/tree i rezultat su u
+`s1213-event-diagnostic-final.execution.json` i `s12-s13-event-exact-local/RESULT.json`.
+Ovo je **LOCAL_DIAGNOSTICS_PASS / NO_GO_CAUSE_UNVERIFIED**, ne tvrdnja da je
+stvarni CI uzrok popravljen. Poslovni kod, workflow-i, PG priprema, kanonska šema,
+obračun i prihvat S12/S13 nisu menjani ili ponavljani. U ovoj etapi nema push-a,
+novog udaljenog CI-ja, merge-a, deploy-a, produkcije, aktivacije ili troška.
