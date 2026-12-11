@@ -82,7 +82,7 @@ def app_command(config):
     # Windows venv python.exe is a redirector: terminating it alone leaves its
     # interpreter child alive. Start the real executable with this interpreter's
     # already installed package path; Popen.pid is then the actual HTTP process.
-    code="import json,runpy,sys;sys.path[:]=json.loads(sys.argv.pop(1));runpy.run_module('scripts.s13_finance_lab.app',run_name='__main__')"
+    code="import json,runpy,site,sys;sys.path[:]=json.loads(sys.argv.pop(1));[site.addsitedir(p) for p in list(sys.path) if p.endswith('site-packages')];runpy.run_module('scripts.s13_finance_lab.app',run_name='__main__')"
     return [getattr(sys,'_base_executable',sys.executable),'-c',code,json.dumps(sys.path),str(config)]
 
 def wait_http(client,path,headers=None):
