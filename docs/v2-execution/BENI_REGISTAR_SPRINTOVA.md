@@ -2067,3 +2067,38 @@ Dodato je samo usko pravilo LF za ovu fixture fasciklu u .gitattributes; manifes
 ni očekivani otisci nisu promenjeni. `s12-step0-checkout-green.xml`: 13 PASS,
 0 SKIP/XFAIL, uključujući stvarni Git checkout filter svih zamrznutih ulaza.
 Završni čisti checkpoint ponavlja istih 13 kao `s12-step0-final` pre koraka 1.
+
+#### S12 / 1 — izvor, verzija, odlomak i hronologija
+
+`PASS_LOCAL_ASGI_SCOPED`: postojeća putanja već zadovoljava provereni ugovor;
+aplikacioni kod nije menjan. Merodavan V2 potrošač je
+`/api/predmeti/{id}/genome-v2` (`shared/genome_contract.py` i evidence_graph),
+ne stariji sirovi Evidence odgovor. Početna proba tražila je novo polje `poreklo`
+u starijem odgovoru i pala (`s12-step1-RED.xml`); to nije dokaz produktnog kvara.
+Test je preusmeren na postojeći ugovor, bez dodavanja paralelne projekcije.
+
+Tri nove ASGI probe prolaze: stvarni Smart Intake → IntakeWorker → finalize →
+Event Bus → kanonski evidence writer → V2 čitanje. Provereni su tačan citat i
+offset u čitanom dokumentu, dokument/posao, postojeća verzija izvedenog teksta
+(`verzija_dokumenta`, nije sirovi hash), ponovo preuzeti original i njegov raw
+hash prema nezavisnom manifestu. Pogrešan ID ili offset obara proveru. TXT nema
+fizičku stranu; postojeće `strana_procena` ostaje izričito procena.
+
+Isti naziv uz nove bajtove čuva dva različita dokumenta/verzije i oba originala.
+Navod tužioca od 18.000 i zapisnik od 20.000 ostaju zasebni citati; jedna trajna
+V2 protivrečnost je predlog za pregled, nije potvrđena odluka. Hronologija čuva
+oba različita datuma i njihove dokumente, uz poreklo AI_ANALYSIS. Nedostajući
+Prilog B ostaje vidljiv; ništa nije izmišljeno kao dostavljen dokaz. Ponovno
+čitanje zadržava iste tvrdnje, tuđ korisnik dobija 404, nema billing/faktura upisa.
+
+Komanda: `python -m pytest -p tests.beni_night.offline -p anyio.pytest_plugin -q
+tests/test_s12_source_evidence.py tests/test_ns006_t3_genome_contract.py
+tests/test_ns006_t4_evidence_graph.py tests/test_ns006_t5_contradictions.py
+tests/test_n7_azuriranje_predmeta.py` — **41 PASS**, 0 SKIP/XFAIL, exit 0.
+Dokaz `s12-step1-green.*`; mrežni guard beleži 0 neočekivanih spoljnih pokušaja.
+Sačuvani su i neuspeli međukoraci izbora srpskog navoda u dvojniku; očekivanja
+nisu menjana. Auth, DB, Storage i modeli su lokalni dvojnici: ovo nije PostgreSQL/RLS,
+produkcioni niti stručni PASS. Istinitost navoda ne sledi iz SOURCE_FACT:
+oznaka znači da je citat pronađen u dokumentu. Korak 2 je sledeća jedina kapija;
+S12_PASS_LOCAL još nije dodeljen. Pre prelaska se isti skup izvršava na čistom
+checkpoint-u (`s12-step1-final`).
