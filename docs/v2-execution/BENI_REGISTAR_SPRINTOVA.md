@@ -2212,3 +2212,62 @@ Ručni datum i cena imaju vlasnika advokata. Source-bound predlog naknade, njego
 odobrenje i ponašanje posle promene izvora ostaju za korak 5; običan ručni entry
 ne predstavlja taj još nedokazani ugovor. S13 nije zatvoren. Isti korak se prvo
 potvrđuje na čistom checkpoint-u (`s13-step4-final`).
+
+#### Završni lokalni presek — obavezna kapija 5 blokirana
+
+Korak 4 je potvrđen na čistom `36795b3c774eedde007267036429799da04fb35a`,
+tree `88c5ee8cd3cebe4eab8a4b404d12dd4264f65a80`, 1 PASS, exit 0.
+**S13 / 5 je BLOCKED_PRECONDITION; S13 / 6 je NOT_RUN.** Pozitivan finansijski
+upis nije pokušavan. Ne radi se o neuspehu produkcije niti dokazu da baza ne postoji.
+
+Proverena dostupnost: u ovoj lokalnoj sesiji postoji PostgreSQL 17 servis i radi;
+psql nije u PATH-u, ali binarni fajl postoji na standardnoj verzionisanoj putanji.
+To ne identifikuje dopuštenu finansijsku testnu bazu. U poznatoj predaji nema
+potvrđenog aktuelnog lokalnog targeta sa Auth/RLS, testnim ulogama i dozvoljenim
+finansijskim šemama za ovaj kandidat. Nije otvarana podrazumevana postgres baza,
+nisu čitani .env/tajne, poslovni redovi ni produkcija.
+
+Postojeći `scripts/r13_ci_lab/runner.py::preflight` izričito zahteva Linux,
+Python 3.11, GITHUB_ACTIONS=true, odgovarajući repozitorijum i Docker. Poznati
+service_runner koristi taj kontrolisani GitHub-hosted launcher; Docker nije u
+PATH-u niti na standardnoj Desktop putanji. `wsl --list --quiet` nije uspeo,
+što nije dokaz dostupne Linux laboratorije. Guard nije zaobiđen lažnim GitHub
+metapodacima, niti je pokrenut udaljeni CI. Istorijski S02 manifest i produkcioni
+approval paket nisu lokalni finansijski target. Baza u memoriji iz N5/N6 testova
+ne zamenjuje traženi trajni finansijski dokaz.
+
+**Jedan stvarni bloker:** nije potvrđena identifikovana, već odobrena izolovana
+finansijska LAB postavka. Najkraća naredna radnja za Bennyja/operatora je da preda
+privatnu putanju postojećeg LAB manifesta sa lokalnim targetom, granicom dozvoljenih
+šema/podataka, Auth/ulogama i reset/recovery postupkom; ne slati ključ ili lozinku
+u chat. Prisustvo PostgreSQL servisa samo po sebi nije ta potvrda. Novo okruženje,
+instalacija ili priključivanje na proizvoljnu bazu nisu urađeni.
+
+| Korak | Završni status | Izvršeni dokaz / ograničenje |
+| --- | --- | --- |
+| 0 | PASS | main/S11 62ec4f33; nezavisan manifest, 13 oracle provera; nema ponovnog prenosa S11 |
+| 1 | PASS_LOCAL_ASGI_SCOPED | 3 nova normalna intake/API slučaja, 38 najbližih regresija; Auth/DB/Storage dvojnici |
+| 2 | PASS_LOCAL_PREPARATION_FOR_REVIEW | 8 novih + 9 postojećih provera; ispravan citat i sintetička verzija u rubrici; nije automatska pravna/temporalna validacija |
+| 3 | PASS_LOCAL_SCOPED / S12_PASS_LOCAL | 6 novih, sačuvani c5 followup i 3 S10 scenarija; isti nacrt, revizija/napomena i OFF; LAWYER_ACCEPTANCE_NOT_RUN |
+| 4 | PASS_LOCAL_WORK_SEPARATION | 1 normalni API tok: sačuvan završetak rada, 0 automatskih finansijskih efekata; nedostajući osnov 422, tuđ vlasnik 404 |
+| 5 | BLOCKED | nije potvrđen odobren finansijski LAB target; upis/odobrenje/replay/restart/dvostruki klik/izgubljena potvrda i decimale u tom targetu NOT_RUN |
+| 6 | NOT_RUN | nema S13 vertikalne finansijske probe, izveštaja/izvoza ni završne kapije S09–S13 preko blokade 5 |
+
+Završni lokalni regresioni skup za **već dostignute korake 0–4** je isti S12 skup
+iz `s12-step3-final` uz `tests/test_s13_work_boundary.py`: očekuje se 82 stvarno
+izvršene provere; stvarni rezultat, tačan konačni HEAD/tree i mrežni guard čuvaju se
+u privatnim `s12-s13-final.*` i `S12_S13_RESULT.json`. Ovo nije izvršavanje preskočene
+poslovne kapije 6. `git diff --check` mora proći. Programske putanje, frontend,
+migracije, zavisnosti, Docker/Render i workflow-i imaju identičan sadržaj kao main
+osnovica: delta su samo fixture-i, testovi, postojeći registar, vodič i usko LF
+pravilo za fixture-e. Ne nastaje novi produkcioni posao u OFF režimu.
+
+Sačuvani su svi RED i GREEN artefakti; nepotpune probe nisu pretvorene u PASS.
+Upozorenja starih fixture-a o sintetičkom uid-A/provenance i audit-head-u, kao i
+deprecations, ostaju u logovima: nije dokazano stvarno Auth/RLS niti kriptografski
+audit lanac. Testovi nisu nezavisna procena modela. Nema novih spoljašnjih poziva,
+troška, servisa, push-a, udaljenog CI-ja, merge-a, deploy-a ili aktivacije. Nema
+promene S14–S16 ili starih radnih kopija. Dokazi i checkpoint-i ostaju sačuvani;
+novi dugotrajni servis nije pokrenut. Poslednji zatvoren korak je 4; sledeći je 5.
+Stručni prihvat, stvarni servisi i produkcija ostaju NOT_RUN. Nema S13_PASS,
+BOJAN_ACCEPTED ili BETA_GO.
