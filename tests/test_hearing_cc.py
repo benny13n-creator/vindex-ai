@@ -10,6 +10,7 @@ import json
 from unittest.mock import MagicMock, AsyncMock, patch, call
 import pytest
 from starlette.requests import Request as StarletteRequest
+from tests.hcc_query import make_supa
 
 # ─── Fixtures ─────────────────────────────────────────────────────────────────
 
@@ -56,32 +57,9 @@ _BRIFING = {
 
 
 def _make_supa(predmet_data=None, empty_rest=True):
-    """Returns a chainable Supabase mock for all 8 gather queries."""
-    supa = MagicMock()
-    call_n = [0]
-
-    def _make_result(data):
-        r = MagicMock()
-        r.data = data
-        return r
-
-    pred_result = _make_result([predmet_data] if predmet_data else [])
-    empty_result = _make_result([])
-
-    chain = MagicMock()
-    for attr in ['table','select','eq','is_','limit','order','execute',
-                 'insert','update','delete','maybe_single']:
-        setattr(chain, attr, MagicMock(return_value=chain))
-
-    def execute_side():
-        call_n[0] += 1
-        if call_n[0] == 1:
-            return pred_result
-        return empty_result
-
-    chain.execute.side_effect = execute_side
-    supa.table = MagicMock(return_value=chain)
-    return supa
+    """Five real loader queries; explicit empty auxiliary fixtures."""
+    assert empty_rest is True, 'Non-empty auxiliary fixtures are not defined'
+    return make_supa({predmet_data['id']: predmet_data} if predmet_data else {})
 
 
 def _make_openai_resp(content: dict):
@@ -161,7 +139,7 @@ def test_first_returns_first_row():
 @pytest.mark.anyio
 async def test_load_context_returns_predmet():
     from routers.hearing_cc import _load_all_context
-    pred = {"id": PID, "naziv": "Test predmet", "opis": "opis", "status": "aktivan"}
+    pred = {"id": PID, "user_id": UID, "naziv": "Test predmet", "opis": "opis", "status": "aktivan"}
     supa = _make_supa(predmet_data=pred)
     ctx = await _load_all_context(supa, UID, PID)
     assert ctx["predmet"] is not None
@@ -189,7 +167,7 @@ async def test_load_context_handles_exception():
 @pytest.mark.anyio
 async def test_load_context_keys_present():
     from routers.hearing_cc import _load_all_context
-    supa = _make_supa(predmet_data={"id": PID, "naziv": "X"})
+    supa = _make_supa(predmet_data={"id": PID, "user_id": UID, "naziv": "X"})
     ctx = await _load_all_context(supa, UID, PID)
     # Program Tau, Master Sprint 006: dokumenti/hronologija/komentari removed --
     # dokumenti/hronologija now come from build_case_context() (see
@@ -288,7 +266,7 @@ def test_radni_mentions_zor():
 async def test_endpoint_success():
     from routers.hearing_cc import hearing_command_center, HearingCCReq
 
-    pred = {"id": PID, "naziv": "Test", "opis": "opis", "status": "aktivan",
+    pred = {"id": PID, "user_id": UID, "naziv": "Test", "opis": "opis", "status": "aktivan",
             "rizik": "SREDNJI", "tuzilac": "A", "tuzeni": "B", "oblast": "Parnično"}
     supa = _make_supa(predmet_data=pred)
     oai_resp = _make_openai_resp(_BRIFING)
@@ -327,7 +305,7 @@ async def test_endpoint_success():
 async def test_endpoint_deducts_3_credits():
     from routers.hearing_cc import hearing_command_center, HearingCCReq
 
-    pred = {"id": PID, "naziv": "T", "opis": "", "status": "a",
+    pred = {"id": PID, "user_id": UID, "naziv": "T", "opis": "", "status": "a",
             "rizik": "", "tuzilac": "", "tuzeni": "", "oblast": ""}
     supa = _make_supa(predmet_data=pred)
     oai_resp = _make_openai_resp(_BRIFING)
@@ -388,7 +366,7 @@ async def test_endpoint_404_missing_predmet():
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def _pred(rizik=""):
-    return {"id": PID, "naziv": "T", "opis": "", "status": "a",
+    return {"id": PID, "user_id": UID, "naziv": "T", "opis": "", "status": "a",
             "rizik": rizik, "tuzilac": "", "tuzeni": "", "oblast": ""}
 
 
@@ -484,7 +462,7 @@ async def test_endpoint_503_on_openai_error():
     from routers.hearing_cc import hearing_command_center, HearingCCReq
     from fastapi import HTTPException
 
-    pred = {"id": PID, "naziv": "T", "opis": "", "status": "a",
+    pred = {"id": PID, "user_id": UID, "naziv": "T", "opis": "", "status": "a",
             "rizik": "", "tuzilac": "", "tuzeni": "", "oblast": ""}
     supa = _make_supa(predmet_data=pred)
 
@@ -509,7 +487,7 @@ async def test_endpoint_503_on_invalid_json():
     from routers.hearing_cc import hearing_command_center, HearingCCReq
     from fastapi import HTTPException
 
-    pred = {"id": PID, "naziv": "T", "opis": "", "status": "a",
+    pred = {"id": PID, "user_id": UID, "naziv": "T", "opis": "", "status": "a",
             "rizik": "", "tuzilac": "", "tuzeni": "", "oblast": ""}
     supa = _make_supa(predmet_data=pred)
 
@@ -542,7 +520,7 @@ async def test_endpoint_503_on_invalid_json():
 async def test_endpoint_all_tip_postupka(tip):
     from routers.hearing_cc import hearing_command_center, HearingCCReq
 
-    pred = {"id": PID, "naziv": "T", "opis": "", "status": "a",
+    pred = {"id": PID, "user_id": UID, "naziv": "T", "opis": "", "status": "a",
             "rizik": "", "tuzilac": "", "tuzeni": "", "oblast": ""}
     supa = _make_supa(predmet_data=pred)
     oai_resp = _make_openai_resp(_BRIFING)
@@ -589,7 +567,7 @@ def test_router_has_command_center_route():
 async def test_brifing_has_all_12_sections():
     from routers.hearing_cc import hearing_command_center, HearingCCReq
 
-    pred = {"id": PID, "naziv": "T", "opis": "", "status": "a",
+    pred = {"id": PID, "user_id": UID, "naziv": "T", "opis": "", "status": "a",
             "rizik": "", "tuzilac": "", "tuzeni": "", "oblast": ""}
     supa = _make_supa(predmet_data=pred)
     oai_resp = _make_openai_resp(_BRIFING)
@@ -623,7 +601,7 @@ async def test_brifing_has_all_12_sections():
 async def test_hearing_score_in_response():
     from routers.hearing_cc import hearing_command_center, HearingCCReq
 
-    pred = {"id": PID, "naziv": "T", "opis": "", "status": "a",
+    pred = {"id": PID, "user_id": UID, "naziv": "T", "opis": "", "status": "a",
             "rizik": "", "tuzilac": "", "tuzeni": "", "oblast": ""}
     supa = _make_supa(predmet_data=pred)
     brifing_high = dict(_BRIFING, hearing_score=92)
