@@ -23,7 +23,6 @@ jobs:
     env:
       PYTHON_DOTENV_DISABLED: '1'
       PYTHONDONTWRITEBYTECODE: '1'
-      TIKTOKEN_CACHE_DIR: ${{ runner.temp }}/s1213-public-tokenizer
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -34,6 +33,9 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.11'
+      - name: Local public tokenizer cache path
+        shell: bash
+        run: echo "TIKTOKEN_CACHE_DIR=$RUNNER_TEMP/s1213-public-tokenizer" >> "$GITHUB_ENV"
       - name: Existing dependencies and public tokenizer
         run: |
           python scripts/install_dependencies.py -r requirements.txt -r requirements-dev.txt
@@ -71,7 +73,6 @@ jobs:
     env:
       PYTHON_DOTENV_DISABLED: '1'
       PYTHONDONTWRITEBYTECODE: '1'
-      TIKTOKEN_CACHE_DIR: ${{ runner.temp }}/s1213-public-tokenizer
       VINDEX_PG_BIN: /usr/lib/postgresql/17/bin
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -83,12 +84,16 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.11'
-      - name: Existing local PostgreSQL 17 tools and dependencies
+      - name: Local public tokenizer cache path
+        shell: bash
+        run: echo "TIKTOKEN_CACHE_DIR=$RUNNER_TEMP/s1213-public-tokenizer" >> "$GITHUB_ENV"
+      - name: Signed PGDG PostgreSQL 17 tools (no cluster or service start)
+        shell: bash
+        run: bash scripts/s12_s13_pg17.sh
+      - name: Verify actual PostgreSQL major and non-root tools
+        run: python scripts/s12_s13_ci.py pg17
+      - name: Existing dependencies and public tokenizer
         run: |
-          test -x "$VINDEX_PG_BIN/initdb"
-          test -x "$VINDEX_PG_BIN/pg_ctl"
-          test -x "$VINDEX_PG_BIN/psql"
-          test "$(id -u)" -ne 0
           python scripts/install_dependencies.py -r requirements.txt -r requirements-dev.txt
           python -c "import tiktoken; tiktoken.get_encoding('cl100k_base')"
       - name: Canonical S13 command twice, cleanup required between runs
@@ -105,6 +110,8 @@ jobs:
           if-no-files-found: error
           path: |
             ${{ runner.temp }}/beni-s1213/identities/
+            ${{ runner.temp }}/beni-s1213/pg17-install.json
+            ${{ runner.temp }}/beni-s1213/pg17-tools.json
             ${{ runner.temp }}/beni-s1213/postgres/public/
 
   s1213-required:
@@ -121,6 +128,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: S12/S13 actual checkout before execution
         run: python scripts/s12_s13_ci.py identity --phase before
       - name: Failure cancellation missing or skipped is not success

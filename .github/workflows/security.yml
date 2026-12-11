@@ -106,6 +106,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: S12/S13 actual checkout before execution
         run: python scripts/s12_s13_ci.py identity --optional --phase before
 
@@ -129,6 +131,8 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: S12/S13 actual checkout before execution
         run: python scripts/s12_s13_ci.py identity --optional --phase before
 
@@ -157,6 +161,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: S12/S13 actual checkout before execution
         run: python scripts/s12_s13_ci.py identity --optional --phase before
 
@@ -190,6 +196,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: S12/S13 actual checkout before execution
         run: python scripts/s12_s13_ci.py identity --optional --phase before
 
@@ -214,6 +222,8 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: S12/S13 actual checkout before execution
         run: python scripts/s12_s13_ci.py identity --optional --phase before
 

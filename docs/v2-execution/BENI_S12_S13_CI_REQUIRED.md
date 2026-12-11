@@ -4,7 +4,8 @@ Grana: `codex/beni-s12-s13-review-local-20261211`, PR prema `main`.
 Proverena osnovica: `62ec4f33a2ba37a9c1700c2701603fb04b79b1ec`.
 Polazni lokalni kandidat: `9e433fe23bceef8acd06b28f4823c9fe18bd3baa`.
 Ovaj CI dodatak dobija **novi HEAD/tree**; polazni tree nije očekivanje za izmenu.
-Dokaz na GitHub-u još je `NOT_RUN`. PR/merge SHA ne postoji pre otvaranja PR-a.
+Draft PR je #130. Istorijski CI na `2593cbd7` je FAIL pre testova/skenera;
+novi lokalni CI korektivni kandidat još nema udaljeni rezultat (`NOT_RUN`).
 
 Ovo je verzionisana dopuna postojeće review mape `CI_REQUIRED.md`. Ne predstavlja
 CI_PASS, odobrenje izdavanja, promenu zaštite grane ili nove budžete.
@@ -13,10 +14,13 @@ CI_PASS, odobrenje izdavanja, promenu zaštite grane ili nove budžete.
 
 `scripts/s12_s13_ci.py identity` proverava odredišni/izvorni repo, tačnu granu,
 base `main`, event `pull_request`, broj PR-a i ref `refs/pull/<N>/merge`. Stvarni
-Git HEAD mora biti jednak `GITHUB_SHA` i event `merge_commit_sha`; raw Git header
-mora imati roditelje `[base_sha, head_sha]`. Tree se čita iz Git objekta, ne iz
-prosleđene očekivane vrednosti. Izmenjeni tracked sadržaj se odbija. Raw header
-čuva proveru roditelja i kod podrazumevanog shallow checkout-a.
+Git HEAD mora biti jednak `GITHUB_SHA` i stvarnom lokalno preuzetom PR merge ref-u
+`refs/remotes/pull/<N>/merge`. `merge_commit_sha` u opened događaju sme biti null
+ili odsutan; ako postoji vrednost, mora odgovarati checkout-u. Raw Git header mora
+imati roditelje `[base_sha, head_sha]`; sva tri commit objekta i stvarni tree moraju
+postojati. Tree se čita iz Git objekta, ne iz prosleđene očekivane vrednosti.
+Izmenjeni tracked sadržaj se odbija. Svi checkout-i preuzimaju punu istoriju.
+Compile kontejner instalira Git pre checkout-a, kako ne bi dobio REST arhivu.
 
 Svih 14 poslova beleže `S1213_CHECKOUT` JSON pre i posle izvršenja, sa stvarnim
 execution SHA/tree, head/base SHA, poreklom i ref-om. Pre/post zapisi istog posla
@@ -44,7 +48,7 @@ Test Suite/Runtime/Security workflow-e ili platformsku zaštitu grane.
 | security.yml / semgrep-core | semgrep-core | SUCCESS, neoslabljen blokirajući Semgrep; navesti neanalizirane/timeout granice |
 | security.yml / sast-full | sast-full | izvršen, artefakt pregledan; informativni SUCCESS nije zero-findings |
 | security.yml / semgrep-full | semgrep-full | izvršen, artefakt pregledan; `|| true` ne dokazuje odsustvo nalaza |
-| beni-s12-s13.yml / s1213-targeted | S12 S13 named offline proofs | SUCCESS, svih 176 zamrznutih čvorova bez FAIL/ERROR/SKIP/XFAIL |
+| beni-s12-s13.yml / s1213-targeted | S12 S13 named offline proofs | SUCCESS, svih 199 zamrznutih čvorova bez FAIL/ERROR/SKIP/XFAIL |
 | beni-s12-s13.yml / s1213-postgres | S13 two clean owned PostgreSQL runs | SUCCESS, dva čista prolaza, prvi cleanup pre drugog, drugi repeat PASS |
 | beni-s12-s13.yml / s1213-required | S12 S13 required completion gate | SUCCESS, oba ciljna posla success; failure/cancelled/skipped/missing se odbijaju |
 
@@ -55,8 +59,8 @@ Pre merge-a ponovo proveriti stvarna required/review pravila platforme.
 
 ## Imenovani sintetički čvorovi
 
-`scripts/s12_s13_ci_nodes.json` čuva tačnih 176 testcase identiteta i 22 imenovana
-selektora: 82 ranije S12/work-boundary provere, 25 S13 bootstrap/regresija i 69
+`scripts/s12_s13_ci_nodes.json` čuva tačnih 199 testcase identiteta i 22 imenovana
+selektora: 82 ranije S12/work-boundary provere, 25 S13 bootstrap/regresija i 92
 CI ugovor/regresija. Inventar ranijih čvorova potiče iz sačuvanih uspešnih JUnit
 dokaza; novi CI čvorovi su odvojeno lokalno izvršeni. Ne zamrzava se samo zbir.
 Neuspešan exit code, nedostajući/dupliran/neočekivan čvor, error, skipped ili xfail
@@ -70,10 +74,26 @@ zavisnosti; identity preflight je stdlib-only.
 
 ## Dva S13 prolaza
 
-Postojeći Ubuntu 24.04 Actions runner, ne-root, postojeći PostgreSQL 17 alati na
-`/usr/lib/postgresql/17/bin`, postojeće zavisnosti i javni tokenizer cache. Ako
-alati nedostaju, posao pada pre novog DB klastera: nema fallback-a na postojeću
-bazu, podizanja cloud resursa ili instalacije drugog DB servisa.
+Postojeći standardni Ubuntu 24.04 Actions runner trenutno dokumentuje PG16, ne
+PG17. CI-only `scripts/s12_s13_pg17.sh` beleži postojeću verziju, proverava zvanični
+PGDG ključ `B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8`, koristi HTTPS APT izvor sa
+`signed-by` i instalira tačne PG17 server/client kandidate za noble-pgdg. Nema
+`trusted=yes`, neautentifikovanog paketa ili alternativnog izvora. Sudo se koristi
+samo za CI pakete i privremenu zabranu package auto-create/start; prethodni
+createcluster.conf/policy-rc.d se vraćaju i postojeći inventar klastera mora ostati
+neizmenjen. Ne poziva se sistemski PostgreSQL servis niti postojeća baza.
+
+Pre LAB-a `s12_s13_ci.py pg17` proverava običnog korisnika, stvarne verzije
+`postgres/initdb/pg_ctl/psql`, SHA-256 binarnih fajlova i instalirane pakete prema
+PGDG potvrdi. Verzija 16/18, odsutan alat, nepoznat potpis ili promena paketa
+zaustavljaju posao. `pg17-install.json` i `pg17-tools.json` su javni receipts.
+Instalacija na Ubuntu runneru nije lokalno izvršena na Windows računaru; sintaksa,
+raspored i negativne kontrole su lokalni dokaz, ne udaljeni PG PASS.
+
+Oba stvarna LAB prolaza izvršavaju se bez sudo/root-a. Koriste sopstveni novi UUID
+klaster, ne APT main klaster i ne prethodnu bazu. Cache putanja se postavlja kroz
+shell `$RUNNER_TEMP`/`$GITHUB_ENV`, ne kroz nedozvoljeni job-level runner kontekst.
+Postojeće Python zavisnosti i javni tokenizer ostaju isti. Nema cloud resursa.
 
 Jedina poslovna izvršna putanja ostaje:
 
@@ -96,6 +116,11 @@ retention 1 dan. Dozvole novih poslova su isključivo `contents: read`, checkout
 ne čuva kredencijale. Postojeće CI dozvole nisu proširene. Nema novog servisa,
 produkcijske konfiguracije ili migracije. Važi postojeći limit potrošnje od $0;
 u ovoj etapi nema push-a ili udaljenog izvršavanja.
+
+Izvori za CI preduslove (provereni 11.12.2026):
+[Ubuntu 24.04 runner image](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md),
+[zvanični PostgreSQL Ubuntu/PGDG postupak](https://www.postgresql.org/download/linux/ubuntu/),
+[create_main_cluster](https://manpages.debian.org/bookworm/postgresql-common/pg_createcluster.1.en.html#DEFAULT_VALUES).
 
 ## Važenje ranijih dokaza
 

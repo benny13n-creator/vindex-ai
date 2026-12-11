@@ -34,6 +34,7 @@ def checkout(monkeypatch,tmp_path):
     base=git('commit-tree',base_tree,data='base\n')
     head=git('commit-tree',head_tree,'-p',base,data='head\n')
     merge=git('commit-tree',head_tree,'-p',base,'-p',head,data='merge\n')
+    git('update-ref','refs/remotes/pull/17/merge',merge)
     git('checkout','--quiet','--detach',merge)
     event={'number':17,'repository':{'full_name':ci.REPO},'pull_request':{
         'number':17,'head':{'repo':{'full_name':ci.REPO},'ref':ci.BRANCH,'sha':head},
@@ -54,6 +55,35 @@ def test_actual_merge_identity_is_measured_not_forwarded(checkout,shallow):
     assert result['execution_sha']==s.merge and result['tree']==s.tree
     assert result['merge_parents']==[s.base,s.head]
     assert result['head_sha']==s.head and result['base_sha']==s.base
+
+
+@pytest.mark.parametrize('field',['null','absent'])
+def test_opened_event_without_merge_hint_still_requires_actual_git(checkout,field):
+    s=checkout
+    if field=='null':s.event['pull_request']['merge_commit_sha']=None
+    else:s.event['pull_request'].pop('merge_commit_sha')
+    s.path.write_text(json.dumps(s.event))
+    observed=ci.identity(s.root,s.env)
+    assert observed['execution_sha']==s.merge and observed['tree']==s.tree
+    assert observed['merge_parents']==[s.base,s.head]
+
+
+@pytest.mark.parametrize('missing',['base','head','tree','merge'])
+def test_missing_git_object_is_not_metadata_success(checkout,missing):
+    s=checkout;oid=getattr(s,missing)
+    object_file=s.root/'.git/objects'/oid[:2]/oid[2:]
+    assert object_file.is_file() and s.root in object_file.resolve().parents
+    object_file.chmod(0o600)  # Owned loose Git fixture objects are read-only on Windows.
+    object_file.unlink()
+    with pytest.raises(ValueError):ci.identity(s.root,s.env)
+
+
+@pytest.mark.parametrize('damage',['missing','wrong'])
+def test_actual_pr_merge_ref_is_required(checkout,damage):
+    s=checkout
+    if damage=='missing':s.git('update-ref','-d','refs/remotes/pull/17/merge')
+    else:s.git('update-ref','refs/remotes/pull/17/merge',s.head)
+    with pytest.raises(ValueError):ci.identity(s.root,s.env)
 
 
 @pytest.mark.parametrize('damage',[
@@ -132,6 +162,109 @@ def test_junit_rejects_xml_declarations(tmp_path):
 
 def workflow(name):
     return yaml.load((ci.ROOT/'.github/workflows'/name).read_text(),Loader=yaml.BaseLoader)
+
+
+def test_job_env_has_no_unavailable_runner_context():
+    config=workflow('beni-s12-s13.yml')
+    for job in config['jobs'].values():
+        assert not any('runner.' in value for value in job.get('env',{}).values())
+    for name in ('s1213-targeted','s1213-postgres'):
+        steps=config['jobs'][name]['steps']
+        cache=next(i for i,s in enumerate(steps) if 'TIKTOKEN_CACHE_DIR=' in s.get('run',''))
+        install=next(i for i,s in enumerate(steps) if 'install_dependencies.py' in s.get('run',''))
+        assert cache<install
+        assert '$RUNNER_TEMP/s1213-public-tokenizer' in steps[cache]['run']
+        assert '"$GITHUB_ENV"' in steps[cache]['run']
+
+
+def test_compile_installs_git_before_checkout_and_all_jobs_fetch_objects():
+    steps=workflow('production-runtime.yml')['jobs']['compile-on-production-python']['steps']
+    checkout_index=next(i for i,s in enumerate(steps) if 'actions/checkout@' in s.get('uses',''))
+    pre_checkout='\n'.join(s.get('run','') for s in steps[:checkout_index])
+    assert 'apt-get install -y --no-install-recommends git ca-certificates' in pre_checkout
+    assert 'git --version' in pre_checkout
+    for name in ('tests.yml','production-runtime.yml','security.yml','beni-s12-s13.yml'):
+        for job in workflow(name)['jobs'].values():
+            checkouts=[s for s in job['steps'] if 'actions/checkout@' in s.get('uses','')]
+            assert len(checkouts)==1
+            assert checkouts[0].get('with',{}).get('fetch-depth')=='0'
+
+
+def test_postgres_job_prepares_trusted_major_before_canonical_nonroot_runs():
+    job=workflow('beni-s12-s13.yml')['jobs']['s1213-postgres']
+    assert job['runs-on']=='ubuntu-24.04'
+    commands=[s.get('run','') for s in job['steps']]
+    prepare=next(i for i,c in enumerate(commands) if 'bash scripts/s12_s13_pg17.sh' in c)
+    check=next(i for i,c in enumerate(commands) if 's12_s13_ci.py pg17' in c)
+    runs=next(i for i,c in enumerate(commands) if 's12_s13_ci.py services' in c)
+    assert prepare<check<runs
+    assert 'sudo' not in commands[runs]
+
+
+@pytest.mark.parametrize('damage',['none','16','18','unparseable','missing'])
+def test_pg17_checks_every_actual_binary_not_path_name(tmp_path,damage):
+    tools=('postgres','initdb','pg_ctl','psql');calls=[]
+    for tool in tools:(tmp_path/tool).write_bytes(b'SYNTHETIC TOOL')
+    if damage=='missing':(tmp_path/'psql').unlink()
+    def version(argv,**kw):
+        calls.append(argv)
+        assert kw=={'text':True,'timeout':15} and argv[1:]==['--version']
+        major=damage if Path(argv[0]).name=='psql' and damage in ('16','18') else '17'
+        return 'not a version' if damage=='unparseable' else f'{Path(argv[0]).name} (PostgreSQL) {major}.9 (Ubuntu)'
+    if damage=='none':
+        result=ci.pg17_versions(tmp_path,version)
+        assert set(result)==set(tools) and len(calls)==4
+        assert all(v['sha256']==ci.hashlib.sha256(b'SYNTHETIC TOOL').hexdigest() for v in result.values())
+    else:
+        with pytest.raises(ValueError):ci.pg17_versions(tmp_path,version)
+
+
+@pytest.mark.parametrize('damage',['none','root','key','method','clusters','package'])
+def test_pg17_receipt_requires_nonroot_trust_and_installed_packages(monkeypatch,tmp_path,damage):
+    source={'execution_sha':'a'*40,'tree':'b'*40};calls=[]
+    monkeypatch.setattr(ci,'identity',lambda:source)
+    monkeypatch.setattr(ci.sys,'platform','linux')
+    monkeypatch.setattr(ci.os,'geteuid',lambda:0 if damage=='root' else 1001,raising=False)
+    monkeypatch.setenv('VINDEX_PG_BIN',str(Path('/usr/lib/postgresql/17/bin')))
+    monkeypatch.setattr(ci,'evidence_root',lambda:tmp_path)
+    install={'method':'signed-pgdg-apt','fingerprint':'B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8',
+        'server':'17.9-1.pgdg24.04+1','client':'17.9-1.pgdg24.04+1','clusters_unchanged':True}
+    if damage=='key':install['fingerprint']='0'*40
+    if damage=='method':install['method']='untrusted'
+    if damage=='clusters':install['clusters_unchanged']=False
+    (tmp_path/'pg17-install.json').write_text(json.dumps(install))
+    monkeypatch.setattr(ci,'pg17_versions',lambda pg:calls.append(pg) or {'postgres':{'version':'SYNTHETIC 17.9'}})
+    package='16.9' if damage=='package' else install['server']
+    def installed(argv,**kw):
+        assert argv[0]=='dpkg-query' and set(argv[-2:])=={'postgresql-17','postgresql-client-17'}
+        return f'postgresql-17 {package}\npostgresql-client-17 {install["client"]}\n'
+    monkeypatch.setattr(ci.subprocess,'check_output',installed)
+    if damage=='none':
+        ci.pg17_tools()
+        result=json.loads((tmp_path/'pg17-tools.json').read_text())
+        assert result['source']==source and result['uid']==1001 and result['install']==install
+    else:
+        with pytest.raises(ValueError):ci.pg17_tools()
+        assert not (tmp_path/'pg17-tools.json').exists()
+        if damage!='package':assert not calls
+
+
+def test_pgdg_installer_trust_no_default_cluster_and_restore_policy():
+    script=(ci.ROOT/'scripts/s12_s13_pg17.sh').read_text()
+    for required in ("set -euo pipefail",'github-hosted','ubuntu:24.04',
+        'test "$(id -u)" -ne 0','B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8',
+        "https://www.postgresql.org/media/keys/ACCC4CF8.asc",'gpg --batch --show-keys --with-colons',
+        'test "$observed" = "$fingerprint"','signed-by=%s','https://apt.postgresql.org/pub/repos/apt noble-pgdg main',
+        'create_main_cluster = false','exit 101','trap cleanup EXIT',
+        'cmp "$work/clusters.before" "$work/clusters.after"',
+        '"postgresql-17=$server" "postgresql-client-17=$client"',
+        'sudo cp -a "$work/createcluster.conf" "$conf"',
+        'sudo cp -a "$work/policy-rc.d" "$policy"'):
+        assert required in script
+    assert script.index('test "$observed" = "$fingerprint"')<script.index('sudo apt-get update')
+    assert script.index('create_main_cluster = false')<script.index('apt-get install')
+    assert not any(s in script for s in ('--allow-unauthenticated','trusted=yes','pg_createcluster ',
+        'pg_ctl start','systemctl start','sudo initdb','sudo python','rm -rf'))
 
 
 def allowed(expression,branch=ci.BRANCH,repository=ci.REPO,head_repo=ci.REPO):

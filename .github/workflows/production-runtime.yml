@@ -42,7 +42,15 @@ jobs:
     runs-on: ubuntu-latest
     container: python:3.11-slim
     steps:
+      - name: Install Git before checkout (CI tooling only)
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+          git --version
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: S12/S13 actual checkout before execution
         run: python scripts/s12_s13_ci.py identity --optional --phase before
@@ -274,6 +282,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: S12/S13 actual checkout before execution
         run: python scripts/s12_s13_ci.py identity --optional --phase before

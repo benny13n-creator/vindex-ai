@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -41,17 +42,22 @@ def identity(root=ROOT,environ=None,optional=False):
     if (type(number) is not int or number<=0 or type(pr.get('number')) is not int or pr.get('number')!=number
         or not all(_oid(x) for x in (head,base,claimed))
         or env.get('GITHUB_REF')!=f'refs/pull/{number}/merge'
-        or pr.get('merge_commit_sha')!=claimed):
+        or (pr.get('merge_commit_sha') is not None and pr['merge_commit_sha']!=claimed)):
         raise ValueError('S1213_EVENT_IDENTITY_MISMATCH')
     root=Path(root).resolve()
     if Path(_git(root,'rev-parse','--show-toplevel')).resolve()!=root:
         raise ValueError('S1213_CHECKOUT_ROOT_MISMATCH')
     actual=_git(root,'rev-parse','--verify','HEAD')
+    merge_ref=_git(root,'rev-parse','--verify',f'refs/remotes/pull/{number}/merge')
+    for oid in (actual,base,head):
+        if _git(root,'cat-file','-t',oid)!='commit':
+            raise ValueError('S1213_COMMIT_OBJECT_REQUIRED')
     header=_git(root,'cat-file','-p',actual).split('\n\n',1)[0].splitlines()
     parents=[s[7:] for s in header if s.startswith('parent ')]
     trees=[s[5:] for s in header if s.startswith('tree ')]
     tree=_git(root,'rev-parse','--verify','HEAD^{tree}')
-    if actual!=claimed or parents!=[base,head] or trees!=[tree] or not _oid(tree):
+    if (actual!=claimed or merge_ref!=actual or parents!=[base,head] or trees!=[tree]
+        or not _oid(tree) or _git(root,'cat-file','-t',tree)!='tree'):
         raise ValueError('S1213_ACTUAL_MERGE_MISMATCH')
     _git(root,'diff','--quiet','HEAD','--')
     return {'repository':REPO,'head_repository':REPO,'head_ref':BRANCH,'base_ref':'main',
@@ -189,15 +195,45 @@ def services():
     write(out/'public'/'result.json',{'status':'PASS','source':source,'runs':records,'repeat_from_zero':'PASS'})
 
 
+def pg17_versions(pg,run=subprocess.check_output):
+    versions={}
+    for tool in ('postgres','initdb','pg_ctl','psql'):
+        path=pg/tool
+        if not path.is_file():raise ValueError('S1213_PG_TOOL_MISSING')
+        version=run([str(path),'--version'],text=True,timeout=15).strip()
+        if not re.search(r'\(PostgreSQL\) 17\.\d+(?:\D|$)',version):
+            raise ValueError('S1213_POSTGRES_17_REQUIRED')
+        versions[tool]={'version':version,'sha256':hashlib.sha256(path.read_bytes()).hexdigest()}
+    return versions
+
+
+def pg17_tools():
+    source=identity()
+    if sys.platform!='linux' or os.geteuid()==0:raise ValueError('S1213_NON_ROOT_LINUX_REQUIRED')
+    pg=Path('/usr/lib/postgresql/17/bin')
+    if os.environ.get('VINDEX_PG_BIN')!=str(pg):raise ValueError('S1213_PG_PATH_REQUIRED')
+    root=evidence_root();install=json.loads((root/'pg17-install.json').read_text())
+    if (install.get('method')!='signed-pgdg-apt' or install.get('fingerprint')!='B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8'
+        or install.get('clusters_unchanged') is not True):raise ValueError('S1213_PG_PROVENANCE_REQUIRED')
+    versions=pg17_versions(pg)
+    packages=subprocess.check_output(['dpkg-query','-W','-f=${Package} ${Version}\n',
+        'postgresql-17','postgresql-client-17'],text=True,timeout=15).strip().splitlines()
+    expected=[f'postgresql-17 {install["server"]}',f'postgresql-client-17 {install["client"]}']
+    if sorted(packages)!=sorted(expected):raise ValueError('S1213_PG_PACKAGE_DRIFT')
+    write(root/'pg17-tools.json',{'source':source,'uid':os.geteuid(),'install':install,'tools':versions,'packages':packages})
+    print('S1213_PG17_TOOLS_VERIFIED '+json.dumps(versions))
+
+
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('command',choices=('identity','targeted','services','gate'))
+    parser.add_argument('command',choices=('identity','targeted','services','pg17','gate'))
     parser.add_argument('--optional',action='store_true')
     parser.add_argument('--phase',choices=('before','after'),default='before')
     args=parser.parse_args()
     if args.command=='identity':record_identity(args.phase,args.optional)
     elif args.command=='targeted':targeted()
     elif args.command=='services':services()
+    elif args.command=='pg17':pg17_tools()
     else:
         source=identity();check_needs(json.loads(os.environ['S1213_NEEDS']))
         print('S1213_TARGET_WORKFLOW_PASS '+json.dumps(source))

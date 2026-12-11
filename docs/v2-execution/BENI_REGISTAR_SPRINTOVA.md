@@ -2384,3 +2384,50 @@ poslovi na istom integrisanom identitetu i važeća platformska review pravila.
 S12 stručni prihvat je otvoren; S13 Auth/transport ostaju zamene. GoTrue/PostgREST,
 browser i produkcija nisu ovim dokazani. Nema push-a, udaljenog CI-ja, merge-a,
 deploy-a, aktivacije, stvarnih spisa, dodatnog troška, S14–S16 ili R13.4 rada.
+
+#### PR #130 — lokalna CI korekcija posle prvog udaljenog RED-a
+
+Osnovica ostaje `62ec4f33a2ba37a9c1700c2701603fb04b79b1ec`; ponovo pročitana
+11.12.2026. Polazni CI HEAD je `2593cbd73ca09dff3212427d7acde5e18850f945`, tree
+`bd47ab700b0bf55b6a95ef1ca28cf82e0a67e530`. Draft PR #130 ostaje na tom starom
+head-u. Sačuvani su njegovi udaljeni FAIL rezultati: Test Suite `48737501032`,
+Runtime `48737500929`, Security `48737501308` (11 preflight FAIL, bez izvršenih
+testova/skenera), i workflow validation `48737365457` (tri ciljna posla NOT_RUN).
+Stari lokalni 69 PASS nije bio dokaz stvarnih GitHub uslova.
+
+Rad u ovoj etapi je samo CI; poslovni kod, S12/S13 LAB, šema, fixture-i, dependencies,
+obračun i produkciona konfiguracija nisu menjani. Prvobitne 82 + 25 provere i dve
+finansijske servisne probe nisu ponavljane. Njihovi raniji SHA/granice ostaju važeći.
+
+| Red | Početni nalaz i ispravka | Lokalna izvršena provera | Granica |
+| --- | --- | --- | --- |
+| 1 | opened event ima null merge hint; prihvaćen null/odsutan hint, ali zahtevani stvarni HEAD/tree, preuzeti PR merge ref, exact base/head roditelji i postojeći Git objekti | `s1213-fix1-RED-valid`: 6 FAIL / 2 PASS; posle izmene `s1213-fix1-GREEN`: 31 PASS | Stvarni privatni Git objekti i sintetički GitHub metadata; nije novi Actions run |
+| 2 | job-level runner.temp nije dozvoljen; cache prebačen u shell RUNNER_TEMP/GITHUB_ENV korak | `s1213-fix2-RED`: 1 FAIL; `s1213-fix2-GREEN`: 5 PASS | Lokalna YAML/selection kontrola, ne GitHub workflow validation PASS |
+| 3 | compile kontejner bez Git-a dobija REST arhivu; Git instalacija pre checkout-a, puna istorija za sve identity poslove | `s1213-fix3-RED`: 1 FAIL; `s1213-fix3-GREEN`: 3 PASS | CI konfiguracija + Git kontrole; compile kontejner nije lokalno ponavljan |
+| 4 | Ubuntu 24.04 dokumentuje PG16; potpisani PGDG PG17 paketi, provereni alati/paketi, zabrana package cluster create/start i vraćanje host policy-ja | `s1213-fix4-RED`: 1 FAIL; `s1213-fix4-GREEN`: 18 PASS; Bash syntax exit 0 | Version/provenance/receipt negativne kontrole i raspored; Ubuntu APT i dva udaljena klastera NOT_RUN |
+
+Prvi pokušaj fixture brisanja Git objekata (`s1213-fix1-RED`) naišao je na Windows
+read-only atribut; to nije dokaz missing-object zaštite. Validna ponovljena RED
+proba eksplicitno menja atribut samo sopstvenih sintetičkih loose objekata.
+
+Kompletna CI lokalna provera: `python -m pytest -p tests.beni_night.offline -q
+tests/test_s12_s13_ci.py tests/test_s09_s10_review_ci_gate.py`, 92 PASS, bez
+SKIP/XFAIL. Dokazi WIP-a: `s1213-correction-all-wip.execution.json` / `.xml`;
+završni čist HEAD/tree i izvršenje su u `s1213-correction-final.execution.json` i
+`s12-s13-ci-correction/RESULT.json`. U toj putanji su i minimalni diff, mapa poslova
+i izvori PGDG/runner preduslova. Python 3.11 sintaksa i `git diff --check` provereni
+su odvojeno; lokalni interpreter je 3.13.12. Ne tvrdi se izvršena 3.11 matrica.
+
+Zamrznuti inventar je sada **199 imenovanih čvorova = 82 + 25 + 92**. Ranijih 107
+identiteta i selektori su očuvani; dodate su samo nove CI kontrole. Svih 14 poslova
+bira se za odobrenu review granu, a failure/cancelled/skipped/missing ne mogu dati
+uspeh završne kapije. Dva buduća canonical CLI prolaza ostaju sekvencijalna,
+ne-root, svaki sa novim UUID klasterom; prvi cleanup PASS je uslov drugog i isti
+system identifier je odbijen. Nema korišćenja stare baze.
+
+Zaključak je **GO_ZA_PUSH_I_CI**, ne CI_PASS. Novi lokalni kandidat nema udaljeni
+CI dokaz; sva 14 izvršenja moraju odgovarati njegovom budućem stvarnom PR merge
+SHA/tree-u. Security nalazi se tek tada mogu pregledati. U ovoj etapi nisu rađeni
+push, udaljeni CI, PR metadata izmene, merge, deploy, aktivacija, produkcioni upiti
+ili nov trošak. PR ostaje Draft. Odobrenje za push starog SHA-a ne prenosi se na
+ovaj kandidat. S12 stručni prihvat i S13 Auth/transport granice ostaju otvoreni.
