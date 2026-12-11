@@ -7,3 +7,7 @@ migrations/166_beni_office_mailbox_admission.sql text eol=lf
 
 # S12 frozen synthetic input hashes are invariant across Windows/Linux checkouts.
 tests/fixtures/beni_s12/* text eol=lf
+
+# S13 independent fixture and LAB infrastructure have reproducible raw bytes.
+tests/fixtures/s13_finance_case.json text eol=lf
+scripts/s13_finance_lab/bootstrap.sql text eol=lf

@@ -1,4 +1,4 @@
-"""Private child app: existing N5/N6 handlers, real local PostgREST/PG.
+"""Private child app: existing N5/N6 handlers, native local PostgreSQL transport.
 
 Auth boundary is an explicit local signed-JWT stand-in, NOT GoTrue. Database
 calls use the existing service-role application contract; direct authenticated
@@ -11,9 +11,16 @@ import socket
 import sys
 import threading
 
-config=json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
+config_path=Path(sys.argv[1])
+assert config_path.name=='app.json' and not config_path.is_symlink()
+assert config_path.parent.name=='runtime'
+owner=json.loads((config_path.parent/'postgres'/'owner.json').read_text(encoding='utf-8'))
+assert owner['run_id']==config_path.parent.parent.name and owner['kind']=='S13_OWNED_POSTGRES'
+assert Path(owner['home']).resolve()==(config_path.parent/'postgres').resolve()
+config=json.loads(config_path.read_text(encoding='utf-8'))
 assert config['scope']=='S13_SYNTHETIC_LOCAL_ONLY'
-allowed_ports={config['rest_port'],config['db_port']}
+assert config['runtime_db']['port']==config['db_port']
+allowed_ports={config['db_port']}
 counts={'denied':0,'canary_denied':0,'allowed_loopback':0,'socketpair':0}
 local=threading.local()
 def deny():
@@ -43,9 +50,12 @@ def local_dns(host,port,*args,**kwargs):
         deny()
     return old_dns(host,port,*args,**kwargs)
 socket.getaddrinfo=local_dns
+def tcp_canary():
+    with socket.socket() as sock:sock.connect(('192.0.2.1',443))
+
 local.canary=True
 for check in (lambda:socket.getaddrinfo('synthetic-denied.invalid',443),
-              lambda:socket.socket().connect(('192.0.2.1',443))):
+              tcp_canary):
     try:check()
     except RuntimeError:pass
     else:raise RuntimeError('S13_GUARD_CANARY_FAILED')
@@ -53,20 +63,14 @@ local.canary=False
 
 from fastapi import FastAPI,Depends
 from fastapi.responses import JSONResponse
-from postgrest import SyncPostgrestClient
 import jwt
 import uvicorn
 from shared import deps
 from shared.idempotency import IdempotencyMiddleware
 from routers import billing,billing_reports,zadaci,drafting
+from scripts.s13_finance_lab.pg_transport import Client
 
-class Client:
-    def __init__(self,token):
-        self.pg=SyncPostgrestClient('http://127.0.0.1:'+str(config['rest_port']),
-            headers={'Authorization':'Bearer '+token})
-    def table(self,name):return self.pg.from_(name)
-
-internal=Client(config['internal_token'])
+internal=Client(config['runtime_db'])
 def verify(token):
     try:
         claims=jwt.decode(token,config['jwt_secret'],algorithms=['HS256'],audience='authenticated',issuer='vindex-s13-local')

@@ -1,4 +1,4 @@
-"""One clean invocation: owned PG + local PostgREST + existing API -> cleanup.
+"""One clean invocation: owned PostgreSQL + existing API -> cleanup.
 
 No network install, external DSN, production environment or legacy cluster
 adoption. A second identical invocation proves clean reproducibility.
@@ -42,33 +42,30 @@ def identity():
     return {'sha':git('rev-parse','HEAD'),'tree':git('rev-parse','HEAD^{tree}'),
             'clean':not bool(git('status','--porcelain'))}
 
-def preflight(postgrest):
+def preflight():
     if (ROOT/'.env').exists():raise RuntimeError('S13_ENV_FILE_REFUSED')
     if os.name=='nt' and ctypes.windll.shell32.IsUserAnAdmin():raise RuntimeError('S13_NON_ELEVATED_SESSION_REQUIRED')
     if os.name!='nt' and os.geteuid()==0:raise RuntimeError('S13_NON_ROOT_REQUIRED')
     if sys.version_info[:2] not in ((3,11),(3,12),(3,13)):raise RuntimeError('S13_PYTHON_311_TO_313_REQUIRED')
-    for name in ('psycopg','httpx','postgrest','jwt','uvicorn','fastapi'):
+    for name in ('psycopg','httpx','jwt','uvicorn','fastapi'):
         if importlib.util.find_spec(name) is None:raise RuntimeError('S13_MISSING_DEPENDENCY_'+name.upper())
     pg=pronadji_pg_bin()
     if not pg or any(not (pg/_exe(n)).is_file() for n in ('initdb','pg_ctl','psql')):
         raise RuntimeError('S13_POSTGRES_TOOLS_REQUIRED')
-    rest=Path(postgrest or shutil.which('postgrest') or '')
-    if not rest.is_file():raise RuntimeError('S13_POSTGREST_BINARY_REQUIRED')
     versions={}
-    for name,path in [('postgres',pg/_exe('pg_ctl')),('postgrest',rest)]:
+    for name,path in [('postgres',pg/_exe('pg_ctl'))]:
         result=_pokreni([str(path),'--version'],timeout=15)
-        if result.returncode:raise RuntimeError('S13_BINARY_VERSION_UNAVAILABLE')
+        if result.returncode:raise RuntimeError('S13_BINARY_VERSION_UNAVAILABLE_'+name.upper())
         versions[name]=result.stdout.strip()
     if '17.' not in versions['postgres']:raise RuntimeError('S13_POSTGRES_17_REQUIRED')
-    if '13.0.8' not in versions['postgrest']:raise RuntimeError('S13_POSTGREST_13_0_8_REQUIRED')
     source=identity()
     if not source['clean']:raise RuntimeError('S13_CLEAN_COMMITTED_SOURCE_REQUIRED')
     result=subprocess.run([sys.executable,'-m','scripts.s13_finance_lab.dependency_probe'],
         cwd=ROOT,env=clean_env(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60)
     if result.returncode or b'S13_DEPENDENCIES_IMPORT_OFFLINE_OK' not in result.stdout:
         raise RuntimeError('S13_OFFLINE_IMPORT_PREREQUISITE_FAILED')
-    return pg,rest.resolve(),source,{**versions,'python':sys.version.split()[0],
-        'postgrest_sha256':hashlib.sha256(rest.read_bytes()).hexdigest()}
+    return pg,source,{**versions,'python':sys.version.split()[0],
+        'pg_ctl_sha256':hashlib.sha256((pg/_exe('pg_ctl')).read_bytes()).hexdigest()}
 
 def stop(proc):
     if proc is not None and proc.poll() is None:
@@ -96,16 +93,17 @@ def output_path(value):
         raise ValueError('S13_OUTPUT_INSIDE_SOURCE_REFUSED')
     return resolved
 
-def run(output,postgrest):
-    try:pg,rest,source,versions=preflight(postgrest)
+def run(output,*,preflight_only=False):
+    try:pg,source,versions=preflight()
     except Exception as exc:
         print(json.dumps({'status':'BLOCKED','phase':'PREFLIGHT','code':str(exc) if str(exc).startswith('S13_') else type(exc).__name__,
                           'database_writes':'NOT_STARTED'}));return 2
+    if preflight_only:
+        print(json.dumps({'status':'READY_PREFLIGHT','database_writes':'NOT_STARTED','candidate':source,'tools':versions}));return 0
     # No dirs, secrets or DB files exist before all static/import prerequisites.
     from scripts.s13_finance_lab.owned import OwnedPostgres,free_port,exact_child
     from scripts.s13_finance_lab.schema import apply,seed,manifest
     from scripts.s13_finance_lab.scenarios import run as exercise
-    from psycopg import sql
     import psycopg
     import jwt
     import httpx
@@ -116,6 +114,8 @@ def run(output,postgrest):
     run_id=uuid4().hex;folder=output/run_id
     folder.mkdir(exist_ok=False);runtime=folder/'runtime';runtime.mkdir()
     state={'run_id':run_id,'candidate':source,'tools':versions,'steps':{'1':'NOT_RUN','5':'NOT_RUN','6':'NOT_RUN'},
+        'command':['python','scripts/test_db.py','s13','--output',str(output)],
+        'started_at_utc':datetime.now(timezone.utc).isoformat(),
         'schema':manifest(),'scope':'S13_SYNTHETIC_N5_N6_ONLY','production_access':False,
         'auth':'SIGNED_LOCAL_JWT_STAND_IN_NOT_GOTRUE','api_database_role':'service_role as existing legacy API; separate real authenticated RLS controls',
         'bank_sef_sending':'NOT_RUN','s12':'NOT_RERUN_REVIEWED_FIXTURE_PRECONDITION',
@@ -124,7 +124,7 @@ def run(output,postgrest):
         if binary:(folder/name).write_bytes(data)
         else:write(folder/name,data)
     save('manifest.json',state)
-    cluster=OwnedPostgres(runtime,pg,run_id);api=None;pgrst=None;handles=[];client=None;phase='ISOLATION'
+    cluster=OwnedPostgres(runtime,pg,run_id);api=None;handles=[];client=None;phase='ISOLATION'
     env=clean_env();original_env=dict(os.environ)
     # Canonical native command helper must not inherit PG/production variables.
     os.environ.clear();os.environ.update(env)
@@ -141,27 +141,19 @@ def run(output,postgrest):
             assert len(actual)==5 and all(r[1] for r in actual)
             state['schema_rls']=[list(r) for r in actual]
             assert conn.execute('SELECT count(*) FROM billing_entries').fetchone()[0]==0
+            role=conn.execute("SELECT rolsuper,rolbypassrls,rolinherit FROM pg_roles WHERE rolname='s13_lab_runtime'").fetchone()
+            assert role==(False,False,False)
+            state['runtime_login']={'superuser':role[0],'bypassrls':role[1],'inherit':role[2]}
         state['synthetic_refs']=refs
         def token(uid,role):
             now=datetime.now(timezone.utc)
             return jwt.encode({'sub':uid,'role':role,'aud':'authenticated','iss':'vindex-s13-local',
                 'email':'synthetic@example.invalid','iat':now,'exp':now+timedelta(minutes=15)},secret,algorithm='HS256')
         tokens={key:token(refs[key],'authenticated') for key in ('actor_a','actor_b')}
-        internal=token(refs['actor_a'],'service_role')
-        rest_port=free_port();api_port=free_port()
-        conf=runtime/'postgrest.conf'
-        conf.write_text('\n'.join([
-            f'db-uri = "postgresql://s13_authenticator:{auth_password}@127.0.0.1:{cluster.port}/postgres"',
-            'db-schemas = "public"','db-anon-role = "anon"',f'jwt-secret = "{secret}"',
-            'jwt-aud = "authenticated"','server-host = "127.0.0.1"',f'server-port = {rest_port}',
-            'log-level = "crit"']),encoding='utf-8');conf.chmod(0o600)
-        log=(runtime/'postgrest.log').open('wb');handles.append(log)
-        phase='POSTGREST_START'
-        pgrst=subprocess.Popen([str(rest),str(conf)],env=env,stdout=log,stderr=subprocess.STDOUT,cwd=ROOT)
-        with httpx.Client(base_url='http://127.0.0.1:'+str(rest_port),trust_env=False,timeout=2) as probe:
-            wait_http(probe,'/')
-        private={'scope':'S13_SYNTHETIC_LOCAL_ONLY','jwt_secret':secret,'internal_token':internal,
-            'users':[refs['actor_a'],refs['actor_b']],'db_port':cluster.port,'rest_port':rest_port,
+        api_port=free_port()
+        runtime_db={**cluster.db,'user':'s13_lab_runtime','password':auth_password}
+        private={'scope':'S13_SYNTHETIC_LOCAL_ONLY','jwt_secret':secret,'runtime_db':runtime_db,
+            'users':[refs['actor_a'],refs['actor_b']],'db_port':cluster.port,
             'api_port':api_port,'network_file':str(runtime/'network.json')}
         config=runtime/'app.json';write(config,private);config.chmod(0o600)
         app_env={**env,'FIELD_ENCRYPTION_KEY':secrets.token_hex(32)}
@@ -179,10 +171,11 @@ def run(output,postgrest):
             pid=launch();assert pid!=old
             return pid
         phase='API_START';launch()
-        state['steps']['1']='PASS';state['owned_processes']={'postgrest':pgrst.pid,'api_initial':api.pid}
+        state['steps']['1']='PASS';state['owned_processes']={'api_initial':api.pid}
+        state['database_transport']='native psycopg query adapter; actual PostgreSQL, not PostgREST qualification'
         save('manifest.json',state)
         phase='STEP5'
-        result=exercise(client,tokens,'http://127.0.0.1:'+str(rest_port),cluster.db,refs,expected,restart,save)
+        result=exercise(client,tokens,runtime_db,cluster.db,refs,expected,restart,save)
         state['steps'].update({'5':result['step5'],'6':result['step6']})
         state['network']=result['network'];state['status']='PASS_LOCAL_SCOPED'
     except Exception as exc:
@@ -199,10 +192,10 @@ def run(output,postgrest):
         phase_cleanup={}
         try:
             if client:client.close()
-            phase_cleanup['api_stopped']=stop(api);phase_cleanup['postgrest_stopped']=stop(pgrst)
+            phase_cleanup['api_stopped']=stop(api)
             for log in handles:log.close()
             phase_cleanup['postgres']=cluster.cleanup()
-            assert phase_cleanup['api_stopped'] and phase_cleanup['postgrest_stopped']
+            assert phase_cleanup['api_stopped']
             assert folder.name==run_id and folder.parent==output
             assert json.loads((folder/'manifest.json').read_text(encoding='utf-8'))['run_id']==run_id
             shutil.rmtree(exact_child(runtime,folder))

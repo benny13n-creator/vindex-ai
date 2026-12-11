@@ -21,7 +21,7 @@ def apply(conn,password):
     # One transaction: failed canonical dependency never leaves a half schema.
     with conn.transaction():
         for name in FILES:conn.execute((ROOT/name).read_text(encoding='utf-8'))
-        conn.execute(sql.SQL('ALTER ROLE s13_authenticator LOGIN PASSWORD {}').format(sql.Literal(password)))
+        conn.execute(sql.SQL('ALTER ROLE s13_lab_runtime LOGIN PASSWORD {}').format(sql.Literal(password)))
 
 def seed(conn,run_id,expected):
     refs={key:str(uuid5(UUID(run_id),key)) for key in ('actor_a','actor_b','matter','other_matter','draft','work')}

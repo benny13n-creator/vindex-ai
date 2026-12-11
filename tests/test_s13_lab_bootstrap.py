@@ -11,20 +11,17 @@ from scripts.s13_finance_lab.owned import OwnedPostgres,exact_child
 from scripts.s13_finance_lab.schema import FILES,manifest
 
 
-def test_missing_postgrest_stops_before_output_or_database_write(monkeypatch,tmp_path,capsys):
-    binary=tmp_path/'bin';binary.mkdir()
-    from scripts.test_db import _exe
-    for name in ('initdb','pg_ctl','psql'):(binary/_exe(name)).write_text('synthetic tool placeholder')
-    monkeypatch.setattr(runner,'pronadji_pg_bin',lambda:binary)
+def test_missing_postgres_stops_before_output_or_database_write(monkeypatch,tmp_path,capsys):
+    monkeypatch.setattr(runner,'pronadji_pg_bin',lambda:None)
     monkeypatch.setattr(runner,'identity',lambda:{'clean':True})
     monkeypatch.setattr(runner.importlib.util,'find_spec',lambda _:object())
     if hasattr(runner.ctypes,'windll'):monkeypatch.setattr(runner.ctypes.windll.shell32,'IsUserAnAdmin',lambda:False)
     monkeypatch.setattr(runner.os,'geteuid',lambda:1000,raising=False)
     destination=tmp_path/'not-created'
-    assert runner.run(destination,str(tmp_path/'missing-postgrest'))==2
+    assert runner.run(destination)==2
     assert not destination.exists()
     result=json.loads(capsys.readouterr().out)
-    assert result['code']=='S13_POSTGREST_BINARY_REQUIRED' and result['database_writes']=='NOT_STARTED'
+    assert result['code']=='S13_POSTGRES_TOOLS_REQUIRED' and result['database_writes']=='NOT_STARTED'
 
 
 def test_missing_dependency_stops_before_any_tool_or_output(monkeypatch,tmp_path,capsys):
@@ -32,7 +29,7 @@ def test_missing_dependency_stops_before_any_tool_or_output(monkeypatch,tmp_path
     if hasattr(runner.ctypes,'windll'):monkeypatch.setattr(runner.ctypes.windll.shell32,'IsUserAnAdmin',lambda:False)
     monkeypatch.setattr(runner.os,'geteuid',lambda:1000,raising=False)
     destination=tmp_path/'not-created'
-    assert runner.run(destination,None)==2 and not destination.exists()
+    assert runner.run(destination)==2 and not destination.exists()
     assert json.loads(capsys.readouterr().out)['code']=='S13_MISSING_DEPENDENCY_PSYCOPG'
 
 
@@ -96,10 +93,28 @@ def test_clean_child_environment_excludes_database_and_provider_secrets(monkeypa
 
 def test_filename_entrypoint_reaches_preflight_without_creating_database(tmp_path):
     destination=tmp_path/'never-created'
-    result=subprocess.run([sys.executable,'scripts/test_db.py','s13','--output',str(destination),
-        '--postgrest',str(tmp_path/'absent-postgrest')],cwd=runner.ROOT,env=runner.clean_env(),
+    result=subprocess.run([sys.executable,'scripts/test_db.py','s13','--preflight-only','--output',str(destination)],
+        cwd=runner.ROOT,env=runner.clean_env(),
         capture_output=True,text=True,timeout=30)
-    assert result.returncode==2, result.stderr
+    assert result.returncode in (0,2), result.stderr
     state=json.loads(result.stdout)
-    assert state['status']=='BLOCKED' and state['database_writes']=='NOT_STARTED'
+    assert state['status'] in ('READY_PREFLIGHT','BLOCKED') and state['database_writes']=='NOT_STARTED'
     assert not destination.exists()
+
+
+@pytest.mark.parametrize('change',[{'host':'example.invalid'},{'user':'postgres'},{'dbname':'existing'}, {'role':'postgres'}])
+def test_transport_refuses_unidentified_target_or_role_before_connection(monkeypatch,change):
+    from scripts.s13_finance_lab import pg_transport as transport
+    monkeypatch.setattr(transport.psycopg,'connect',lambda **kw:pytest.fail('must not connect'))
+    db={'host':'127.0.0.1','user':'s13_lab_runtime','dbname':'postgres'}
+    role=change.get('role','authenticated')
+    with pytest.raises(ValueError):transport.Client({**db,**{k:v for k,v in change.items() if k!='role'}},role=role)
+
+
+def test_transport_refuses_unscoped_table_identifier_and_update(monkeypatch):
+    from scripts.s13_finance_lab import pg_transport as transport
+    monkeypatch.setattr(transport.psycopg,'connect',lambda **kw:pytest.fail('must not connect'))
+    client=transport.Client({'host':'127.0.0.1','user':'s13_lab_runtime','dbname':'postgres'})
+    with pytest.raises(ValueError,match='TABLE_OUTSIDE_SCOPE'):client.table('auth.users')
+    with pytest.raises(ValueError,match='IDENTIFIER'):client.table('predmeti').select('id; DROP TABLE predmeti').execute()
+    with pytest.raises(ValueError,match='UNFILTERED_UPDATE'):client.table('predmeti').update({'naziv':'x'}).execute()

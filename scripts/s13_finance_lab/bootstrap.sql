@@ -3,8 +3,8 @@
 CREATE ROLE anon NOLOGIN;
 CREATE ROLE authenticated NOLOGIN;
 CREATE ROLE service_role NOLOGIN BYPASSRLS;
-CREATE ROLE s13_authenticator NOLOGIN NOINHERIT NOBYPASSRLS;
-GRANT anon, authenticated, service_role TO s13_authenticator;
+CREATE ROLE s13_lab_runtime NOLOGIN NOINHERIT NOBYPASSRLS;
+GRANT anon, authenticated, service_role TO s13_lab_runtime;
 CREATE SCHEMA auth;
 CREATE TABLE auth.users (
  id uuid PRIMARY KEY, email text, raw_user_meta_data jsonb DEFAULT '{}',

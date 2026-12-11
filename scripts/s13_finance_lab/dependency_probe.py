@@ -5,7 +5,6 @@ socket.socket.connect=deny
 socket.socket.connect_ex=deny
 socket.getaddrinfo=deny
 from routers import billing,billing_reports,zadaci,drafting  # noqa:F401,E402
-from postgrest import SyncPostgrestClient  # noqa:F401,E402
 import psycopg  # noqa:F401,E402
 import uvicorn  # noqa:F401,E402
 import jwt  # noqa:F401,E402

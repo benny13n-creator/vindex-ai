@@ -664,14 +664,14 @@ def main(argv: list[str] | None = None) -> int:
 
     sp_s13 = sub.add_parser("s13", help="zaseban S13/N5-N6 LAB: priprema, proba i sopstveno čišćenje")
     sp_s13.add_argument("--output", default=str(Path(__file__).resolve().parents[2] / "s13-lab-runs"))
-    sp_s13.add_argument("--postgrest", help="postojeći PostgREST 13.0.8 binary (inače PATH)")
+    sp_s13.add_argument("--preflight-only", action="store_true", help="samo preduslovi; bez DB fajlova/upisa")
     def s13(args):
         # Filename entrypoint places scripts/, not the repository, on sys.path.
         root = str(Path(__file__).resolve().parents[1])
         if root not in sys.path:
             sys.path.insert(0, root)
         from scripts.s13_finance_lab.runner import run
-        return run(Path(args.output), args.postgrest)
+        return run(Path(args.output), preflight_only=args.preflight_only)
     sp_s13.set_defaults(func=s13)
 
     args = p.parse_args(argv)

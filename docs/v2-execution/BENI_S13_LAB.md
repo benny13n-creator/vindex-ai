@@ -11,7 +11,6 @@ Ulaz je postojeći kanonski bootstrap, proširen posebnom podkomandom. Ne pokret
 - Lokalni PostgreSQL 17 (`initdb`, `pg_ctl`, `psql`). Postojeće otkrivanje alata iz
   `scripts/test_db.py`: `VINDEX_PG_BIN`, PATH, zatim standardna Windows instalacija.
   Linux sesija ne sme biti root, Windows sesija ne sme biti elevated.
-- Već instaliran PostgREST **13.0.8** na PATH-u ili prosleđen `--postgrest`.
 - Potrebni lokalni podaci biblioteka moraju biti dostupni bez mreže. Ako import
   zahteva tokenizer cache, koristiti već pripremljen `TIKTOKEN_CACHE_DIR`.
   Offline import proba proverava ovo pre nastanka DB fajlova.
@@ -24,11 +23,10 @@ Ulaz je postojeći kanonski bootstrap, proširen posebnom podkomandom. Ne pokret
 python scripts/test_db.py s13
 ```
 
-Ako PostgREST nije na PATH-u, ista komanda sa eksplicitnim postojećim binarnim
-fajlom; to nije adresa baze niti preuzimanje novog servisa:
+Za proveru preduslova bez nastanka DB fajlova ili upisa:
 
 ```powershell
-python scripts/test_db.py s13 --postgrest "C:\Tools\PostgREST\postgrest.exe"
+python scripts/test_db.py s13 --preflight-only
 ```
 
 Opcioni `--output "C:\...\s13-lab-runs"` bira samo fasciklu dokaza. Podrazumevana
@@ -48,12 +46,16 @@ izvornog repozitorijuma se odbijaju. Svaki poziv pravi novi UUID direktorijum.
    `scripts/s13_finance_lab/schema.py`; manifest čuva njihove sirove bajtove/hash.
    Jedini laboratorijski SQL je infrastrukturni Auth/role/default-grant bootstrap.
    Ne zamenjuju se billing tabele, politike, numerički tipovi ili business funkcije.
-4. Novi lokalni PostgREST i privatni aplikacioni proces koriste postojeće N5/N6
+4. Privatni aplikacioni proces i lokalni SQL transport koriste postojeće N5/N6
    rutere i `IdempotencyMiddleware`. Auth je izričito lokalna potpisana sintetička
    JWT zamena, **nije GoTrue dokaz**. Legacy API pristupa bazi sa lokalnim
-   `service_role`, kao postojeći ugovor; odvojene stvarne `authenticated` role
+   `service_role`, kao postojeći ugovor; login nije superuser niti BYPASSRLS i
+   eksplicitno preuzima svoju laboratorijsku ulogu. Odvojene stvarne `authenticated` role
    proveravaju kanonski RLS i odbijanje tuđeg predmeta/stavke. Ne tvrdi se da je
-   service_role pristup korisničko ovlašćenje.
+   service_role pristup korisničko ovlašćenje. Adapter prevodi samo ograničeni
+   table-query protokol u parametrizovan SQL; svaka operacija je prava PG
+   transakcija. Ne računa naknadu, ne odlučuje odobrenje i ne implementira replay.
+   Ovo nije kvalifikacija PostgREST/Supabase mrežnog protokola ili GoTrue-a.
 5. Nezavisna fixture očekuje 1200.50 RSD. Čitanje pregledanog nacrta ne kreira
    stavku. Neprijavljen pokušaj je odbijen, drugi korisnik odbijen, nedostajuća
    cena odbijena. Tek eksplicitni vlasnički N5 POST modeluje ljudsku odluku o
@@ -77,7 +79,7 @@ manualnim N5 ugovorom.
 U novom direktorijumu ostaju `manifest.json`, `step5.json`, `step6.json`, `report.csv`.
 Manifest ne sadrži DSN, JWT, lozinku ili ključ šifrovanja. `runtime` sadrži samo
 privremene lokalne konfiguracije i briše se nakon potvrđenog zaustavljanja
-**sopstvenih** API/PostgREST/PG procesa. Roditeljski direktorijum dokaza se ne briše.
+**sopstvenih** API/PG procesa. Roditeljski direktorijum dokaza se ne briše.
 Oznaka vlasništva i apsolutni child-path moraju odgovarati; kod neusaglašenosti
 čišćenje odbija brisanje. Ni shared TEMP ni postojeći PostgreSQL servis se ne diraju.
 
@@ -93,8 +95,10 @@ prethodnog manifesta. Jedan prolaz nije dokaz ponovljivosti. Rezultat sa drugim
 SHA-om ili preskočenim korakom nije taj dokaz.
 
 Mrežni brojači su opaženi u child aplikaciji; dve namerno blokirane canary probe
-proveravaju guard. Dopuštene su samo veze ka njenom lokalnom PG/PostgREST-u i
-stdlib socketpair. Ovo nije globalni OS firewall niti produkcioni egress audit.
+proveravaju guard. Dopuštene su samo veze ka njenom lokalnom PG-u i
+stdlib socketpair. Native libpq transport koristi isključivo novostvoreni,
+provereni loopback target i privatnu lokalnu konfiguraciju; nije obuhvaćen Python
+socket brojačem. Ovo nije globalni OS firewall niti produkcioni egress audit.
 
 ## Razvojna kapija
 
