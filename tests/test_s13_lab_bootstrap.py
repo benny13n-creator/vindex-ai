@@ -118,3 +118,10 @@ def test_transport_refuses_unscoped_table_identifier_and_update(monkeypatch):
     with pytest.raises(ValueError,match='TABLE_OUTSIDE_SCOPE'):client.table('auth.users')
     with pytest.raises(ValueError,match='IDENTIFIER'):client.table('predmeti').select('id; DROP TABLE predmeti').execute()
     with pytest.raises(ValueError,match='UNFILTERED_UPDATE'):client.table('predmeti').update({'naziv':'x'}).execute()
+
+
+def test_child_command_uses_actual_interpreter_and_same_installed_packages(tmp_path):
+    config=tmp_path/'app.json'
+    command=runner.app_command(config)
+    assert command[0]==getattr(sys,'_base_executable',sys.executable)
+    assert json.loads(command[-2])==sys.path and command[-1]==str(config)

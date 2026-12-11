@@ -68,6 +68,7 @@ def run(client,tokens,runtime_db,db,refs,expected,restart,save):
     assert first['network']['denied']==0 and first['network']['canary_denied']==2
     restarted=restart()
     second=require(client.get('/__s13/observation',headers=a),200)
+    save('restart-observation.json',{'before':first,'after':second,'spawned_pid':restarted})
     assert first['pid']!=second['pid'] and second['pid']==restarted
     replay=client.post('/billing/entries',headers=headers,json=body)
     assert replay.status_code==200 and replay.headers.get('idempotent-replayed')=='true'

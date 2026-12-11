@@ -77,6 +77,14 @@ def stop(proc):
         except subprocess.TimeoutExpired:proc.kill();proc.wait(timeout=5)
     return proc is None or proc.poll() is not None
 
+
+def app_command(config):
+    # Windows venv python.exe is a redirector: terminating it alone leaves its
+    # interpreter child alive. Start the real executable with this interpreter's
+    # already installed package path; Popen.pid is then the actual HTTP process.
+    code="import json,runpy,sys;sys.path[:]=json.loads(sys.argv.pop(1));runpy.run_module('scripts.s13_finance_lab.app',run_name='__main__')"
+    return [getattr(sys,'_base_executable',sys.executable),'-c',code,json.dumps(sys.path),str(config)]
+
 def wait_http(client,path,headers=None):
     until=time.monotonic()+45
     while time.monotonic()<until:
@@ -164,9 +172,11 @@ def run(output,*,preflight_only=False):
         def launch():
             nonlocal api
             log=(runtime/('app-'+uuid4().hex+'.log')).open('wb');handles.append(log)
-            api=subprocess.Popen([sys.executable,'-m','scripts.s13_finance_lab.app',str(config)],
+            api=subprocess.Popen(app_command(config),
                 cwd=ROOT,env=app_env,stdout=log,stderr=subprocess.STDOUT)
             wait_http(client,'/billing/entries?predmet_id='+refs['matter'],{'Authorization':'Bearer '+tokens['actor_a']})
+            observed=client.get('/__s13/observation',headers={'Authorization':'Bearer '+tokens['actor_a']}).json()
+            assert observed['pid']==api.pid, 'S13_API_PROCESS_OWNER_MISMATCH'
             return api.pid
         def restart():
             old=api.pid
