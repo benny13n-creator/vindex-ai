@@ -1,0 +1,12 @@
+{
+  "scope": "SYNTHETIC N5/N6 ONLY; reviewed-result snapshot, not another S12 run or lawyer acceptance",
+  "matter_name": "SYNTHETIC S13 P 7101/2026",
+  "reviewed_text": "SYNTHETIC interni pregled: iznos je 20.000 dinara. Prilog B zahteva proveru.\nAdvokatska napomena ostaje.",
+  "amount_rsd": "1200.50",
+  "currency": "RSD",
+  "fee_date": "2030-11-20",
+  "expected_entries": 1,
+  "expected_invoices": 0,
+  "expected_paid": 0,
+  "expected_billed": false
+}

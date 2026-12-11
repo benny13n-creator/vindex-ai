@@ -662,6 +662,14 @@ def main(argv: list[str] | None = None) -> int:
     sp_v.add_argument("--dsn", help="eksplicitan DSN (podrazumevano: isto otkrivanje kao testovi)")
     sp_v.set_defaults(func=komanda_verify)
 
+    sp_s13 = sub.add_parser("s13", help="zaseban S13/N5-N6 LAB: priprema, proba i sopstveno čišćenje")
+    sp_s13.add_argument("--output", default=str(Path(__file__).resolve().parents[2] / "s13-lab-runs"))
+    sp_s13.add_argument("--postgrest", help="postojeći PostgREST 13.0.8 binary (inače PATH)")
+    def s13(args):
+        from scripts.s13_finance_lab.runner import run
+        return run(Path(args.output), args.postgrest)
+    sp_s13.set_defaults(func=s13)
+
     args = p.parse_args(argv)
     try:
         return args.func(args)
