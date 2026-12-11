@@ -32,7 +32,8 @@ def clean_env():
     env={k:os.environ[k] for k in names if k in os.environ}
     env.update(PYTHON_DOTENV_DISABLED='1',PYTHONUTF8='1',PYTHONDONTWRITEBYTECODE='1',
         PYTHONPATH=str(ROOT),OPENAI_API_KEY='SYNTHETIC_LOCAL_DISABLED',
-        SUPABASE_URL='http://127.0.0.1:1',SUPABASE_SERVICE_KEY='SYNTHETIC_DISABLED')
+        SUPABASE_URL='http://127.0.0.1:1',SUPABASE_SERVICE_KEY='SYNTHETIC_DISABLED',
+        FOUNDER_EMAILS='synthetic@example.invalid')
     cache=os.environ.get('TIKTOKEN_CACHE_DIR')
     if cache:env['TIKTOKEN_CACHE_DIR']=cache
     return env
