@@ -3,7 +3,7 @@
   "expected_counts": {
     "s12_work_boundary": 82,
     "s13_bootstrap": 25,
-    "ci_contract": 102
+    "ci_contract": 118
   },
   "selectors": [
     "tests/test_s12_expected_manifest.py",
@@ -131,7 +131,23 @@
     "tests.test_s12_s13_ci::test_bad_identity_rejected_before_lab[reversed_parents]",
     "tests.test_s12_s13_ci::test_bad_identity_rejected_before_lab[wrong_ref]",
     "tests.test_s12_s13_ci::test_compile_installs_git_before_checkout_and_all_jobs_fetch_objects",
+    "tests.test_s12_s13_ci::test_different_merge_hint_cannot_bypass_actual_checkout_or_origin[base_claim]",
+    "tests.test_s12_s13_ci::test_different_merge_hint_cannot_bypass_actual_checkout_or_origin[claimed_ref]",
+    "tests.test_s12_s13_ci::test_different_merge_hint_cannot_bypass_actual_checkout_or_origin[claimed_sha]",
+    "tests.test_s12_s13_ci::test_different_merge_hint_cannot_bypass_actual_checkout_or_origin[destination]",
+    "tests.test_s12_s13_ci::test_different_merge_hint_cannot_bypass_actual_checkout_or_origin[dirty]",
+    "tests.test_s12_s13_ci::test_different_merge_hint_cannot_bypass_actual_checkout_or_origin[fork]",
+    "tests.test_s12_s13_ci::test_different_merge_hint_cannot_bypass_actual_checkout_or_origin[head_claim]",
+    "tests.test_s12_s13_ci::test_different_merge_hint_cannot_bypass_actual_checkout_or_origin[merge_ref]",
+    "tests.test_s12_s13_ci::test_different_merge_hint_cannot_bypass_actual_checkout_or_origin[missing_base]",
+    "tests.test_s12_s13_ci::test_different_merge_hint_cannot_bypass_actual_checkout_or_origin[missing_head]",
+    "tests.test_s12_s13_ci::test_different_merge_hint_cannot_bypass_actual_checkout_or_origin[missing_merge]",
+    "tests.test_s12_s13_ci::test_different_merge_hint_cannot_bypass_actual_checkout_or_origin[missing_tree]",
+    "tests.test_s12_s13_ci::test_different_merge_hint_cannot_bypass_actual_checkout_or_origin[parents]",
     "tests.test_s12_s13_ci::test_end_of_job_drift_cannot_overwrite_original_tree_receipt",
+    "tests.test_s12_s13_ci::test_event_merge_hint_is_not_the_execution_identity[head]",
+    "tests.test_s12_s13_ci::test_event_merge_hint_is_not_the_execution_identity[previous_merge]",
+    "tests.test_s12_s13_ci::test_event_merge_hint_is_not_the_execution_identity[unavailable]",
     "tests.test_s12_s13_ci::test_final_gate_runs_after_skips_and_no_permission_or_artifact_expansion",
     "tests.test_s12_s13_ci::test_first_service_failure_never_starts_second_or_uploads_runtime",
     "tests.test_s12_s13_ci::test_job_env_has_no_unavailable_runner_context",

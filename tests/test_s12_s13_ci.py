@@ -68,6 +68,52 @@ def test_opened_event_without_merge_hint_still_requires_actual_git(checkout,fiel
     assert observed['merge_parents']==[s.base,s.head]
 
 
+@pytest.mark.parametrize('hint',['previous_merge','unavailable','head'])
+def test_event_merge_hint_is_not_the_execution_identity(checkout,hint):
+    s=checkout
+    if hint=='previous_merge':
+        old_head=s.git('commit-tree',s.tree,'-p',s.base,data='previous PR head\n')
+        value=s.git('commit-tree',s.tree,'-p',s.base,'-p',old_head,data='previous PR merge\n')
+    else:value='f'*40 if hint=='unavailable' else s.head
+    assert value!=s.merge
+    s.event['action']='synchronize';s.event['pull_request']['merge_commit_sha']=value
+    s.path.write_text(json.dumps(s.event))
+    observed=ci.identity(s.root,s.env)
+    assert observed['execution_sha']==s.merge and observed['tree']==s.tree
+    assert observed['merge_parents']==[s.base,s.head]
+    assert observed['head_sha']==s.head and observed['base_sha']==s.base
+
+
+@pytest.mark.parametrize('damage',[
+    'claimed_sha','claimed_ref','merge_ref','head_claim','base_claim','parents','dirty',
+    'missing_base','missing_head','missing_tree','missing_merge','destination','fork',
+])
+def test_different_merge_hint_cannot_bypass_actual_checkout_or_origin(checkout,damage):
+    s=checkout;s.event['pull_request']['merge_commit_sha']='f'*40
+    s.path.write_text(json.dumps(s.event))
+    assert ci.identity(s.root,s.env)['checkout_verified'] is True
+    if damage=='claimed_sha':s.env['GITHUB_SHA']=s.head
+    if damage=='claimed_ref':s.env['GITHUB_REF']='refs/pull/18/merge'
+    if damage=='merge_ref':s.git('update-ref','refs/remotes/pull/17/merge',s.head)
+    if damage=='head_claim':s.event['pull_request']['head']['sha']=s.base
+    if damage=='base_claim':s.event['pull_request']['base']['sha']=s.head
+    if damage=='parents':
+        wrong=s.git('commit-tree',s.tree,'-p',s.head,'-p',s.base,data='wrong parent order\n')
+        s.git('update-ref','--no-deref','HEAD',wrong)
+        s.git('update-ref','refs/remotes/pull/17/merge',wrong)
+        s.env['GITHUB_SHA']=wrong  # Isolate parent check: all actual refs agree.
+    if damage=='dirty':(s.root/'synthetic.txt').write_text('UNCOMMITTED SYNTHETIC')
+    if damage.startswith('missing_'):
+        oid=getattr(s,damage.removeprefix('missing_'))
+        path=s.root/'.git/objects'/oid[:2]/oid[2:]
+        assert path.is_file() and s.root in path.resolve().parents
+        path.chmod(0o600);path.unlink()
+    if damage=='destination':s.env['GITHUB_REPOSITORY']='foreign/repo'
+    if damage=='fork':s.event['pull_request']['head']['repo']['full_name']='fork/repo'
+    s.path.write_text(json.dumps(s.event))
+    with pytest.raises(ValueError):ci.identity(s.root,s.env)
+
+
 @pytest.mark.parametrize('missing',['base','head','tree','merge'])
 def test_missing_git_object_is_not_metadata_success(checkout,missing):
     s=checkout;oid=getattr(s,missing)
@@ -104,7 +150,7 @@ def test_metadata_rejection_identifies_exact_field_without_dump(checkout,damage,
     if damage=='base_oid':s.event['pull_request']['base']['sha']=None
     if damage=='claimed_oid':s.env.pop('GITHUB_SHA')
     if damage=='merge_ref':s.env['GITHUB_REF']='refs/pull/18/merge'
-    if damage=='merge_hint':s.event['pull_request']['merge_commit_sha']=s.head
+    if damage=='merge_hint':s.event['pull_request']['merge_commit_sha']='not-an-oid'
     s.path.write_text(json.dumps(s.event))
     with pytest.raises(ValueError) as error:ci.identity(s.root,s.env)
     assert str(error.value)=='S1213_EVENT_IDENTITY_MISMATCH:'+field
@@ -128,7 +174,7 @@ def test_bad_identity_rejected_before_lab(checkout,damage):
     if damage=='event_kind':env['GITHUB_EVENT_NAME']='pull_request_target'
     if damage=='missing_event':env.pop('GITHUB_EVENT_PATH')
     if damage=='merge_claim':env['GITHUB_SHA']=s.head
-    if damage=='merge_event':event['pull_request']['merge_commit_sha']=s.head
+    if damage=='merge_event':event['pull_request']['merge_commit_sha']='not-an-oid'
     if damage=='head_sha':event['pull_request']['head']['sha']=s.base
     if damage=='base_sha':event['pull_request']['base']['sha']=s.head
     if damage=='wrong_ref':env['GITHUB_REF']='refs/pull/18/merge'

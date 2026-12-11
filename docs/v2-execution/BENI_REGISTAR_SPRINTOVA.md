@@ -2472,3 +2472,53 @@ Ovo je **LOCAL_DIAGNOSTICS_PASS / NO_GO_CAUSE_UNVERIFIED**, ne tvrdnja da je
 stvarni CI uzrok popravljen. Poslovni kod, workflow-i, PG priprema, kanonska šema,
 obračun i prihvat S12/S13 nisu menjani ili ponavljani. U ovoj etapi nema push-a,
 novog udaljenog CI-ja, merge-a, deploy-a, produkcije, aktivacije ili troška.
+
+#### PR #130 — potvrđen merge-hint uslov i lokalna korekcija
+
+Naredni nalog je prvo ponovio read-only pregled starih Actions logova kroz redovni
+GitHub konektor. Zatim je dozvolio jedan dijagnostički push/CI krug tačnog
+`ceafacdc99aae9863a6a23abfae976714439418a`, tree
+`7af301b62ffc5c8e4639651a0aa6f0113925a78b`. Stvarni probni merge je
+`ecd3d3f6ff4fe58968a98737131930b9102345bd`, roditelji `62ec4f33` i `ceafacdc`.
+Sva 13 pokrenuta posla izričito prijavljuju
+`S1213_EVENT_IDENTITY_MISMATCH:pull_request.merge_commit_sha`; PG posao je SKIPPED.
+Run IDs: Test Suite `48753817872`, Runtime `48753817931`, Security `48753817683`,
+ciljni `48753817863`, svi attempt 1. Ovo je **DIAGNOSTIC_FIELD_IDENTIFIED**, ne
+CI_PASS: imenovane provere, PG probe i skeneri nisu izvršeni. Dokazi ostaju u
+`s12-s13-ceaf-diagnostic-ci/`. Event vrednosti i ceo događaj nisu ispisani, token
+nije čitan i ranije odbijeni credential-helper script nije izvršen.
+
+Sadašnji nalog dozvoljava samo lokalni fix. Promena u `scripts/s12_s13_ci.py`
+zadržava proveru formata neobaveznog hinta, ali ga ne poredi sa autoritativnim
+execution SHA-om. Različit snapshot hint ne daje pravo na rad: postojeće poreklo,
+HEAD == GITHUB_SHA == stvarni PR merge ref, raw tree, prisutni commit/tree objekti,
+tačni roditelji [base, head] i čisto stablo moraju nezavisno proći. Delovi provere
+porekla i celokupni stvarni Git blok tekstualno su jednaki onima na `ceafacdc`.
+Nema fallback-a na head-only checkout ili prosleđeni tree.
+
+Sačuvan RED na starom programu: `s1213-merge-hint-RED.xml`, tri FAIL za različit
+prethodni merge hint, nedostupan hint objekat i hint koji pokazuje na head. Posle
+fix-a `s1213-merge-hint-GREEN.xml`: **57 PASS**, uključujući 13 kontrolisanih kvarova
+uz različit hint. Svaka negativna kontrola najpre potvrdi ispravan stvarni Git
+identitet, pa zasebno ošteti SHA, ref, poreklo, roditelje, sadržaj ili obavezni
+objekat. Parent kontrola menja HEAD, GITHUB_SHA i PR merge ref saglasno, pa samo
+obrnuti redosled roditelja obara proveru.
+
+Dve ranije probe koje su smatrale sam različit well-formed hint razlogom odbijanja
+sada proveravaju malformed hint. Njihovi assertions ostaju odbijanje; originalni
+input/dokaz ostaje u Git istoriji. Stari slučaj sa hint=head sada je izričita
+pozitivna regresija uz potpuni Git dokaz; nema tihog brisanja tog ponašanja.
+Frozenset zadržava svih ranijih 209 testcase identiteta i dodaje 16 novih:
+ukupno **225 = 82 + 25 + 118**. Ranijih 107 poslovnih/LAB čvorova nije ponavljano.
+
+Završni novi SHA/tree, komanda i čist checkout nalaze se u
+`s1213-merge-hint-final.execution.json` i `s12-s13-merge-hint-fix-local/RESULT.json`.
+Lokalni CI kontrolni skup je **118 PASS**, bez skip/xfail. `git diff --check` i
+Python 3.11 grammar prolaze; runtime interpreter je postojeći 3.13.12. Svi 14
+poslova ostaju izabrani istim workflow/runner ograničenjem, ali novi udaljeni CI
+je **NOT_RUN** i nema novog CI_PASS-a. Poslovni kod, workflow-i, PG priprema,
+zavisnosti, šema i raniji S12/S13 prihvat ostaju neizmenjeni.
+
+Zaključak: **MERGE_HINT_FIX_PASS_LOCAL**. Potrebna je buduća zasebno odobrena
+udaljena kvalifikacija novog kandidata; ova etapa nema push-a, CI trigger-a,
+merge-a, deploy-a, aktivacije, produkcionih promena ili dodatnog troška.

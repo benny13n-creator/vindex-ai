@@ -40,11 +40,13 @@ def identity(root=ROOT,environ=None,optional=False):
     number=event.get('number');pr=event['pull_request']
     head=_field(pr,'head','sha');base=_field(pr,'base','sha');claimed=env.get('GITHUB_SHA')
     # Name only the failed field; never dump the event, environment or tokens.
+    # The event merge hint is optional snapshot metadata, not execution identity.
+    # Only actual Git HEAD/ref/tree and exact base/head parents prove that below.
     checks=(('number',type(number) is int and number>0),
         ('pull_request.number',type(pr.get('number')) is int and pr.get('number')==number),
         ('pull_request.head.sha',_oid(head)),('pull_request.base.sha',_oid(base)),
         ('GITHUB_SHA',_oid(claimed)),('GITHUB_REF',env.get('GITHUB_REF')==f'refs/pull/{number}/merge'),
-        ('pull_request.merge_commit_sha',pr.get('merge_commit_sha') is None or pr['merge_commit_sha']==claimed))
+        ('pull_request.merge_commit_sha',pr.get('merge_commit_sha') is None or _oid(pr['merge_commit_sha'])))
     for field,valid in checks:
         if not valid:raise ValueError('S1213_EVENT_IDENTITY_MISMATCH:'+field)
     root=Path(root).resolve()
