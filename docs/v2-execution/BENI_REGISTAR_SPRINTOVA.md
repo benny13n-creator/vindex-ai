@@ -2334,3 +2334,53 @@ lokalni cilj i nije obuhvaćen tim socket brojačem. Nije globalni egress audit.
 Nema promene aplikacionog koda, migracija, workflow-a, produkcione konfiguracije,
 push-a, CI-ja, merge-a, deploy-a, aktivacije, stvarnih spisa ili dodatnog troška.
 S14 i R13.4 nisu otvarani. S12 i raniji dokazi ostaju sačuvani u svom obimu.
+
+#### S12/S13 — samo CI povezivanje review kandidata
+
+Polazni kandidat `9e433fe23bceef8acd06b28f4823c9fe18bd3baa`, tree
+`e7b06d03d44ead80c3d680f7bff0e793f517f04c`, očuvan je sa ranijim dokazima.
+GitHub main je ponovo pročitan i jednak je osnovici `62ec4f33a2ba37a9c1700c2701603fb04b79b1ec`.
+Radi se na lokalnoj `codex/beni-s12-s13-review-local-20261211`; nema ponovnog
+prenosa S11 ili nove integracione poslovne delte.
+
+Verzionisani ugovor: [BENI_S12_S13_CI_REQUIRED.md](BENI_S12_S13_CI_REQUIRED.md).
+Postojeća tri osnovna workflow-a dobijaju samo read-only proveru stvarnog PR
+merge checkout-a pre/posle svakog posla. Njihovi okidači, test/skener komande i
+dozvole nisu menjani. Novi ciljani S12/S13 workflow u istom Actions sistemu ima
+tri posla: imenovani offline skup, dva sekvencijalna canonical S13 CLI prolaza,
+i završnu kapiju koja uz `always()` odbija neuspešan/preskočen zavisni posao.
+Ukupno je 14 primenljivih izvršenja, uključujući oba Python matrix posla.
+
+Sačuvan početni RED: dodavanje branch-gated poslova unutar opšteg Test Suite-a
+oborilo je postojeći `test_regular_checks_target_main_without_head_branch_or_path_filter`.
+Ispravljen je raspored CI poslova, ne taj test ili kriterijum. Kasniji Windows
+Git-fixture RED (`synthetic.txt` uz CR) ispravljen je bajtnim stdin-om samo u novoj
+sintetičkoj Git probi; aplikacija nije menjana.
+
+Nova CI kapija lokalno: **68 PASS**, exit 0, bez skip/xfail u
+`s1213-ci-final-wip.*`: stvarni privatni Git objekti, sintetički GitHub događaji,
+JUnit i manifesti. Provereni su izbor svih 14 poslova, poreklo, HEAD/tree/roditelji,
+pre/post drift, neuspeh/preskok/nedostajući čvor, isti canonical CLI za oba poziva,
+obavezno prvo čišćenje i odbijanje istog klastera ili promenjenog izvora. Kontrole
+metadata/receipt-a nisu nove finansijske, cloud ili GitHub izvršne probe.
+
+Za budući ciljani CI zamrznuto je 176 testcase ID-eva (82 + 25 + 69), ne samo
+brojevi. Čitaju se stvarni JUnit i mrežni brojači. S13 service posao zove samo
+postojeći `python scripts/test_db.py s13`; proverava svaki čist izlaz, actual
+merge SHA/tree, kanonske raw SQL hash-eve i repeat pre javnog dokaznog upload-a.
+Runtime/tajne nisu artifact putanja; nova prava se ne dodaju.
+
+Posle lokalnog commit-a izvršava se prošireni 69-node CI skup (i shallow checkout
+pozitivna kontrola) i diff provera na
+čistom novom HEAD-u; završni SHA/tree i rezultat su u `s1213-ci-final.execution.json`
+i `s12-s13-ci/RESULT.json`. Raniji 82 + 25 i dve servisne probe nisu ponavljani jer
+relevantni aplikacioni, LAB, schema, fixture i dependency Git objekti ostaju isti.
+Stari S12/S13 statusi imaju svoje originalne SHA/granice, ne novi izvršeni PASS.
+
+Dozvoljen zaključak ove etape je samo **GO_ZA_PUSH_I_CI** ili **NO_GO**. Udaljeni
+CI je NOT_RUN; nema PR/merge SHA-a dok se PR stvarno ne otvori. Čak i posle zelenog
+ciljanog workflow-a moraju zasebno proći svi primenljivi Test Suite/Runtime/Security
+poslovi na istom integrisanom identitetu i važeća platformska review pravila.
+S12 stručni prihvat je otvoren; S13 Auth/transport ostaju zamene. GoTrue/PostgREST,
+browser i produkcija nisu ovim dokazani. Nema push-a, udaljenog CI-ja, merge-a,
+deploy-a, aktivacije, stvarnih spisa, dodatnog troška, S14–S16 ili R13.4 rada.

@@ -24,6 +24,7 @@ jobs:
     # tamo pada pre ijednog testa ("Playwright does not support chromium on ubuntu26.04-x64"). Fiksna podržana slika.
     runs-on: ubuntu-24.04
     env:
+      S1213_VARIANT: ${{ matrix.python-version }}
       # Fake credentials — the test suite mocks Supabase/OpenAI/Pinecone throughout
       # and does not hit live services. Real secrets are never needed here.
       SUPABASE_URL: https://fake.supabase.co
@@ -47,6 +48,9 @@ jobs:
           # tests/test_wave11_release_identity.py read historical commits via
           # `git show`; a depth-1 clone failed 14 of them and skipped 3.
           fetch-depth: 0
+
+      - name: S12/S13 actual checkout before execution
+        run: python scripts/s12_s13_ci.py identity --optional --phase before
 
       - uses: actions/setup-python@v5
         with:
@@ -108,3 +112,7 @@ jobs:
             echo "::notice title=Failure count (py${{ matrix.python-version }})::$(wc -l < /tmp/failure-names.txt) | $(grep -aE '[0-9]+ (passed|failed)' /tmp/full-suite.log | tail -n 1)"
             awk -v oz="py${{ matrix.python-version }}" 'BEGIN{d=0; n=1} { l=$0; gsub(/%/,"%25",l); if (d + length(l) > 3500) { print "::notice title=Failure names " oz " #" n "::" buf; buf=""; d=0; n++ } buf = buf l "%0A"; d += length(l) + 3 } END { if (buf != "") print "::notice title=Failure names " oz " #" n "::" buf }' /tmp/failure-names.txt
           fi
+
+      - name: S12/S13 actual checkout after execution
+        if: ${{ always() }}
+        run: python scripts/s12_s13_ci.py identity --optional --phase after

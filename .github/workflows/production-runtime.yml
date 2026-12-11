@@ -44,6 +44,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: S12/S13 actual checkout before execution
+        run: python scripts/s12_s13_ci.py identity --optional --phase before
+
       - name: Confirm we are actually on the production interpreter
         run: |
           python -V
@@ -87,6 +90,11 @@ jobs:
   # removed stdlib API, C-extension incompatibility). Only an actual import
   # of api:app proves what gunicorn does at boot.
   # ───────────────────────────────────────────────────────────────────────
+
+      - name: S12/S13 actual checkout after execution
+        if: ${{ always() }}
+        run: python scripts/s12_s13_ci.py identity --optional --phase after
+
   import-and-test-on-production-python:
     name: Import app + full suite on production Python (3.11)
     runs-on: ubuntu-latest
@@ -120,6 +128,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: S12/S13 actual checkout before execution
+        run: python scripts/s12_s13_ci.py identity --optional --phase before
 
       - name: System packages the Dockerfile also installs
         run: |
@@ -253,11 +264,19 @@ jobs:
   # catches anything the Dockerfile itself introduces (missing system libs,
   # COPY/layer ordering, a dependency that only breaks in the final image).
   # ───────────────────────────────────────────────────────────────────────
+
+      - name: S12/S13 actual checkout after execution
+        if: ${{ always() }}
+        run: python scripts/s12_s13_ci.py identity --optional --phase after
+
   production-docker-build:
     name: Build production image and boot-check it
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: S12/S13 actual checkout before execution
+        run: python scripts/s12_s13_ci.py identity --optional --phase before
 
       - name: Build the production image
         run: docker build -t vindex-prod-check:ci .
@@ -330,3 +349,7 @@ jobs:
       - name: Confirm the image really is Python 3.11
         run: |
           docker run --rm vindex-prod-check:ci python -c "import sys; assert sys.version_info[:2]==(3,11), sys.version; print('OK', sys.version.split()[0])"
+
+      - name: S12/S13 actual checkout after execution
+        if: ${{ always() }}
+        run: python scripts/s12_s13_ci.py identity --optional --phase after
