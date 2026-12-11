@@ -17,6 +17,7 @@ import json
 from unittest.mock import MagicMock, AsyncMock, patch
 import pytest
 from starlette.requests import Request as StarletteRequest
+from tests.hcc_query import ORDERS, OrderedQueries, make_supa
 
 
 @pytest.fixture
@@ -57,29 +58,7 @@ def _cc(readiness_status="READY", missing=None, contra=None, documents=None):
 
 
 def _make_supa(predmet_data=None):
-    supa = MagicMock()
-    call_n = [0]
-
-    def _make_result(data):
-        r = MagicMock()
-        r.data = data
-        return r
-
-    pred_result = _make_result([predmet_data] if predmet_data else [])
-    empty_result = _make_result([])
-
-    chain = MagicMock()
-    for attr in ['table', 'select', 'eq', 'is_', 'limit', 'order', 'execute',
-                 'insert', 'update', 'delete', 'maybe_single']:
-        setattr(chain, attr, MagicMock(return_value=chain))
-
-    def execute_side():
-        call_n[0] += 1
-        return pred_result if call_n[0] == 1 else empty_result
-
-    chain.execute.side_effect = execute_side
-    supa.table = MagicMock(return_value=chain)
-    return supa
+    return make_supa({predmet_data['id']: predmet_data} if predmet_data else {})
 
 
 def _oai_resp(content: dict):
@@ -153,7 +132,7 @@ def test_case_context_blok_includes_documents_when_present():
 # 3. hearing_command_center — full-mode injection + deterministic cap
 # ═══════════════════════════════════════════════════════════════════════════
 
-_PRED = {"id": PID, "naziv": "T", "opis": "", "status": "a", "rizik": "", "tuzilac": "", "tuzeni": "", "oblast": ""}
+_PRED = {"id": PID, "user_id": UID, "naziv": "T", "opis": "", "status": "a", "rizik": "", "tuzilac": "", "tuzeni": "", "oblast": ""}
 
 
 @pytest.mark.anyio
@@ -294,40 +273,8 @@ async def test_cross_examination_uses_lightweight_mode_and_injects_context():
 # ═══════════════════════════════════════════════════════════════════════════
 
 def _make_multi_supa(preds_by_id: dict):
-    """Unlike _make_supa's global call counter (fine for a single sequential
-    request), concurrent requests sharing one mock need per-call isolation:
-    each supa.table(...) invocation gets its own chain/closure keyed by the
-    actual .eq('id', ...) value, so 2 concurrent _load_all_context() calls
-    for different cases never see each other's row."""
-    supa = MagicMock()
-
-    def _table_side_effect(name):
-        chain = MagicMock()
-        state = {"id": None}
-
-        def _eq(field, value):
-            if name == "predmeti" and field == "id":
-                state["id"] = value
-            return chain
-
-        for attr in ['select', 'is_', 'limit', 'order', 'insert', 'update', 'delete', 'maybe_single']:
-            setattr(chain, attr, MagicMock(return_value=chain))
-        chain.eq = MagicMock(side_effect=_eq)
-
-        def _execute():
-            r = MagicMock()
-            if name == "predmeti":
-                pred = preds_by_id.get(state["id"])
-                r.data = [pred] if pred else []
-            else:
-                r.data = []
-            return r
-
-        chain.execute = MagicMock(side_effect=_execute)
-        return chain
-
-    supa.table = MagicMock(side_effect=_table_side_effect)
-    return supa
+    """Per-query ID and explicit owner filtering, also for concurrent requests."""
+    return make_supa(preds_by_id)
 
 
 @pytest.mark.anyio
@@ -464,12 +411,8 @@ async def test_repeated_identical_calls_produce_identical_capped_output_replay_s
     """Phase 9 replay test: the exact same request, called twice in sequence,
     must produce an identical capped hearing_score both times -- no hidden
     state carried between calls."""
-    # _make_supa's own global call-counter ("1st execute() call = predmet
-    # row") is order-fragile under asyncio.to_thread's real thread scheduling
-    # -- fine for a single isolated call (as this file's other tests show),
-    # but not safe to reuse across 2 back-to-back invocations. _make_multi_supa
-    # (keyed by the actual .eq("id", ...) value, see the concurrency test
-    # above) is deterministic regardless of thread completion order.
+    # Even one request runs five concurrent reads. Both helpers select by
+    # table/id/owner, so neither replay nor thread completion order selects data.
     from routers.hearing_cc import hearing_command_center, HearingCCReq
     poisoned = dict(_BRIFING, hearing_score=97)
 
@@ -493,3 +436,202 @@ async def test_repeated_identical_calls_produce_identical_capped_output_replay_s
     result_2 = await _one_call()
 
     assert result_1["brifing"]["hearing_score"] == result_2["brifing"]["hearing_score"] == 65
+
+# PR130 post-merge incident: the same frozen assertions run before/after the fix.
+@pytest.mark.parametrize("factory_name", ["tau", "hcc"])
+@pytest.mark.parametrize("first", ["predmeti", "predmet_klijenti"])
+def test_hcc_query_rows_follow_table_not_execute_order(factory_name, first):
+    from tests import test_hearing_cc as hcc
+    factory = _make_supa if factory_name == "tau" else hcc._make_supa
+    pred = {**_PRED, "user_id": UID}
+    supa = factory(predmet_data=pred)
+    queries = {
+        "predmeti": lambda: supa.table("predmeti").select("*").eq("id", PID).eq("user_id", UID).limit(1).execute().data,
+        "predmet_klijenti": lambda: supa.table("predmet_klijenti").select("klijent_id,klijenti(ime,prezime,firma)").eq("predmet_id", PID).execute().data,
+    }
+    order = [first] + [name for name in queries if name != first]
+    observed = {name: queries[name]() for name in order}
+    print(json.dumps({"factory": factory_name, "order": order, "observed": observed}))
+    assert observed["predmet_klijenti"] == []
+    assert observed["predmeti"] == [pred]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("order", ORDERS,
+                         ids=["predmet-first", "clients-first", "notes-first", "history-first", "hearings-first"])
+async def test_hcc_original_ready_node_under_forced_query_order(order, monkeypatch):
+    from tests.hcc_query import OrderedQueries
+    original_factory = _make_supa
+    control = OrderedQueries(original_factory(predmet_data=_PRED), order)
+    monkeypatch.setitem(globals(), "_make_supa", lambda **kwargs: control)
+    with control.witness("original_READY_92"):
+        # Existing endpoint test and its exact 92 assertion, real gather/to_thread.
+        await test_hearing_command_center_no_cap_when_readiness_ready()
+    control.assert_completed()
+
+
+async def _hcc_probe(delegate, order, *, pid=PID, uid=UID, readiness="READY",
+                     model_score=92, context_unavailable=False, lookup_error=False):
+    """Real endpoint/loader; only service boundaries and local query scheduling are doubled."""
+    from fastapi import HTTPException
+    from routers.hearing_cc import hearing_command_center, HearingCCReq
+    tasks_before = set(asyncio.all_tasks())
+    control = OrderedQueries(delegate, order, {"predmeti": LookupError("synthetic lookup failure")} if lookup_error else None)
+    cost_done, audit_done = asyncio.Event(), asyncio.Event()
+
+    async def cost(*args):
+        cost_done.set()
+
+    async def audit(*args):
+        audit_done.set()
+
+    canonical = AsyncMock(side_effect=LookupError("canonical context unavailable")) if context_unavailable else AsyncMock(return_value=_cc(readiness_status=readiness))
+    result, error = None, None
+    with patch("routers.hearing_cc._get_supa", return_value=control), \
+         patch("routers.hearing_cc.build_case_context", canonical), \
+         patch("routers.hearing_cc.begin_cost_tracking") as begin, \
+         patch("routers.hearing_cc.log_cost_to_db", new=cost), \
+         patch("routers.hearing_cc._audit", new=audit), \
+         patch("routers.hearing_cc.UsageService.consume", new_callable=AsyncMock, return_value=90) as consume, \
+         patch("openai.AsyncOpenAI") as model:
+        create = AsyncMock(return_value=_oai_resp(dict(_BRIFING, hearing_score=model_score)))
+        model.return_value.chat.completions.create = create
+        with control.witness(f"{pid}:{readiness}:lookup_error={lookup_error}"):
+            try:
+                result = await hearing_command_center(
+                    body=HearingCCReq(predmet_id=pid, datum_rocista="2026-07-15", tip_postupka="gradjanski"),
+                    request=_req(), user=_user(uid))
+            except HTTPException as exc:
+                error = (exc.status_code, exc.detail)
+            finally:
+                if result is not None:
+                    await asyncio.wait_for(asyncio.gather(cost_done.wait(), audit_done.wait()), 5)
+        control.assert_completed()
+        pending = [task for task in asyncio.all_tasks() if task not in tasks_before and not task.done()]
+        assert pending == []  # Do not shut down the event loop's default executor.
+        return {"result": result, "error": error, "observations": control.observations,
+                "model_clients": model.call_count, "model_calls": create.await_count,
+                "debits": consume.await_count, "begin": begin.call_count,
+                "background_completed": result is None or (cost_done.is_set() and audit_done.is_set())}
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("factory_name", ["tau", "hcc"])
+@pytest.mark.parametrize("order", ORDERS, ids=["predmet-first", "clients-first", "notes-first", "history-first", "hearings-first"])
+@pytest.mark.parametrize("case,readiness,score,expected", [
+    ("ready", "READY", 92, 92),
+    ("critical", "CRITICAL_GAP", 95, 50),
+    ("blocked", "BLOCKED", 95, 65),
+    ("canonical-unavailable", "READY", 85, 85),
+    ("missing", "READY", 92, None),
+    ("wrong-case", "READY", 92, None),
+    ("wrong-owner", "READY", 92, None),
+    ("lookup-exception", "READY", 92, None),
+])
+async def test_hcc_endpoint_contract_in_every_query_order(factory_name, order, case, readiness, score, expected):
+    from tests import test_hearing_cc as hcc
+    factory = _make_supa if factory_name == "tau" else hcc._make_supa
+    delegate = factory(predmet_data=None if case == "missing" else _PRED)
+    kwargs = dict(pid="wrong-case" if case == "wrong-case" else PID,
+                  uid="other-owner" if case == "wrong-owner" else UID,
+                  readiness=readiness, model_score=score,
+                  context_unavailable=case == "canonical-unavailable",
+                  lookup_error=case == "lookup-exception")
+    first = await _hcc_probe(delegate, order, **kwargs)
+    assert first["begin"] == 1  # Legitimate before lookup, even on 404.
+    assert first["background_completed"]
+    pred_read = next(row for row in first["observations"] if row["table"] == "predmeti")
+    if expected is None:
+        assert first["error"] == (404, "Predmet nije pronađen.")
+        assert first["result"] is None
+        assert first["model_clients"] == first["model_calls"] == first["debits"] == 0
+        if case == "lookup-exception":
+            assert pred_read["exception"] == "LookupError"
+            assert "data" not in pred_read
+        else:
+            assert pred_read["data"] == [] and "exception" not in pred_read
+    else:
+        assert first["error"] is None
+        assert first["result"]["predmet_id"] == PID
+        assert first["result"]["brifing"]["hearing_score"] == expected
+        assert first["result"]["kontekst_predmeta_koriscen"] is (case != "canonical-unavailable")
+        assert first["model_clients"] == first["model_calls"] == first["debits"] == 1
+        assert pred_read["data"] == [_PRED] and "exception" not in pred_read
+        second = await _hcc_probe(delegate, order, **kwargs)
+        assert second["result"] == first["result"]
+        assert second["background_completed"] and second["debits"] == 1
+
+
+def test_hcc_query_state_owner_and_unknown_queries_fail_closed():
+    owner_b = "owner-b"
+    row_b = {**_PRED, "id": "case-b", "user_id": owner_b, "naziv": "B-ONLY"}
+    supa = _make_multi_supa({PID: _PRED, "case-b": row_b})
+    query_a = supa.table("predmeti").select("*").eq("id", PID).eq("user_id", UID).limit(1)
+    query_b = supa.table("predmeti").select("*").eq("id", "case-b").eq("user_id", owner_b).limit(1)
+    assert query_a is not query_b
+    assert query_b.execute().data == [row_b]
+    assert query_a.execute().data == [_PRED]
+    assert supa.table("predmeti").select("*").eq("id", PID).eq("user_id", owner_b).execute().data == []
+    assert supa.table("predmeti").select("*").eq("id", "absent").eq("user_id", UID).execute().data == []
+    query_a.execute().data[0]["naziv"] = "must-not-change-fixture"
+    assert query_a.execute().data == [_PRED]
+    with pytest.raises(AssertionError, match="Missing HCC filters"):
+        supa.table("predmeti").select("*").eq("id", PID).execute()
+    with pytest.raises(AssertionError, match="Unexpected HCC table"):
+        supa.table("not-a-defined-table")
+    with pytest.raises(AssertionError, match="Unexpected HCC projection"):
+        supa.table("predmeti").select("unknown")
+    with pytest.raises(AssertionError, match="Unexpected HCC filter"):
+        supa.table("predmeti").select("*").eq("wrong-field", PID)
+    with pytest.raises(KeyError, match="user_id"):
+        _make_multi_supa({PID: {k: v for k, v in _PRED.items() if k != "user_id"}})
+
+
+@pytest.mark.anyio
+async def test_hcc_concurrent_case_and_owner_contexts_and_caps():
+    from routers.hearing_cc import hearing_command_center, HearingCCReq
+    tasks_before = set(asyncio.all_tasks())
+    row_a = {**_PRED, "naziv": "A-ONLY"}
+    row_b = {**_PRED, "id": "case-b", "user_id": "owner-b", "naziv": "B-ONLY"}
+    supa = _make_multi_supa({PID: row_a, "case-b": row_b})
+    cost_done, audit_done = asyncio.Event(), asyncio.Event()
+    costs, audits = [], []
+
+    async def cost(*args):
+        costs.append(args)
+        if len(costs) == 2:
+            cost_done.set()
+
+    async def audit(*args):
+        audits.append(args)
+        if len(audits) == 2:
+            audit_done.set()
+
+    async def canonical(pid, uid, _supa, include_documents=True):
+        assert (pid, uid) in {(PID, UID), ("case-b", "owner-b")}
+        return _cc(readiness_status="CRITICAL_GAP" if pid == PID else "BLOCKED")
+
+    with patch("routers.hearing_cc._get_supa", return_value=supa), \
+         patch("routers.hearing_cc.build_case_context", new=canonical), \
+         patch("routers.hearing_cc.begin_cost_tracking"), \
+         patch("routers.hearing_cc.log_cost_to_db", new=cost), \
+         patch("routers.hearing_cc._audit", new=audit), \
+         patch("routers.hearing_cc.UsageService.consume", new_callable=AsyncMock, return_value=90) as consume, \
+         patch("openai.AsyncOpenAI") as model:
+        create = AsyncMock(side_effect=lambda **kwargs: _oai_resp(dict(_BRIFING, hearing_score=95)))
+        model.return_value.chat.completions.create = create
+        a, b = await asyncio.gather(*(
+            hearing_command_center(
+                body=HearingCCReq(predmet_id=pid, datum_rocista="2026-07-15", tip_postupka="gradjanski"),
+                request=_req(), user=_user(uid))
+            for pid, uid in ((PID, UID), ("case-b", "owner-b"))))
+        await asyncio.wait_for(asyncio.gather(cost_done.wait(), audit_done.wait()), 5)
+        assert (a["predmet_id"], a["brifing"]["hearing_score"]) == (PID, 50)
+        assert (b["predmet_id"], b["brifing"]["hearing_score"]) == ("case-b", 65)
+        prompts = [call.kwargs["messages"][1]["content"] for call in create.await_args_list]
+        assert sum("A-ONLY" in prompt and "B-ONLY" not in prompt for prompt in prompts) == 1
+        assert sum("B-ONLY" in prompt and "A-ONLY" not in prompt for prompt in prompts) == 1
+        assert create.await_count == consume.await_count == 2
+        assert {call.args[0] for call in consume.await_args_list} == {UID, "owner-b"}
+        assert len(costs) == len(audits) == 2
+        assert not [task for task in asyncio.all_tasks() if task not in tasks_before and not task.done()]
