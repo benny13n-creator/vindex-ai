@@ -2522,3 +2522,39 @@ zavisnosti, šema i raniji S12/S13 prihvat ostaju neizmenjeni.
 Zaključak: **MERGE_HINT_FIX_PASS_LOCAL**. Potrebna je buduća zasebno odobrena
 udaljena kvalifikacija novog kandidata; ova etapa nema push-a, CI trigger-a,
 merge-a, deploy-a, aktivacije, produkcionih promena ili dodatnog troška.
+
+### S13/N5–N6 — priprema stvarnog servisnog/browser prihvata
+
+Osnovica ove odvojene lokalne grane je main
+`3f7e99a7aa3b3d27097ca2fb88d0ead42d7fc85a`, tree
+`0ae48b6f9b6f863a55573d5a5ded8537eea19fb6`. Raniji ograničeni S12 PASS_LOCAL
+i S13 native PostgreSQL/RLS PASS_LOCAL ostaju nepromenjeni; nisu ponavljani niti
+pretvoreni u dokaz GoTrue/PostgREST/browser lanca. Poslovni kod, obračun, SQL
+fajlovi, produkciona konfiguracija i stari native runner nisu promenjeni.
+
+Novi acceptance-only režim postojećeg `r13_ci_lab` launchera i jedan pripremljen
+CI posao dokumentovani su u [trajnom postupku](BENI_S13_REAL_SERVICES_ACCEPTANCE.md).
+Komanda je `python scripts/r13_ci_lab/runner.py s13-acceptance`. Podrazumevani
+stari launcher zadržava svoj namespace i putanju; novi režim ima `s13accept`
+vlasništvo, stvarni GoTrue login, PostgREST, novu PG/RLS bazu, neizmenjeni V2 i
+read-only PG posmatrača. Restart menja samo app; cleanup proverava i uklanja samo
+sopstvene resurse. Ne kreira fakture, ne plaća i ne šalje spolja.
+
+| Provera | Komanda/dokaz | Ishod i granica |
+|---|---|---|
+| Admission/checkout, iznos, izolacija i failure cleanup | `python -m unittest -v tests.test_s13_real_services_acceptance` | 24 PASS, Python 3.11.15; offline harness, ne servisni prihvat |
+| Stari launcher | `python scripts/r13_ci_lab/static_checks.py StaticChecks.test_preserves_primary_failure_after_cleanup StaticChecks.test_beni_target_is_explicit_not_legacy_relabel StaticChecks.test_beni_control_protocol_is_scoped -v` | 3 PASS; ne ponavlja stare backend/LAB probe |
+| Python/JS/YAML | Python 3.11 grammar svih šest dodirnutih Python fajlova, Node `--check` izdvojenog LAB login skripta, parsiranje workflow-a | PASS; actionlint NOT_RUN, nije dostupan na PATH-u |
+| Stvarni servisi i browser | Nova acceptance komanda na potvrđenom standardnom Ubuntu runneru | NOT_RUN; lokalno Docker nije dostupan, udaljeni CI ovim nalogom nije pokrenut |
+| Trošak | Javni repo potvrđen read-only; standardni Ubuntu runner; dokazi u logu bez artifacts/cache uploada | Dodatna naplata ovog dizajna 0 USD prema GitHub pravilima; privatni aktuelni billing readback UNKNOWN, limiti nisu menjani |
+
+Početni lokalni run imao je 19 PASS / 1 ERROR: nova AST provera čitala je UTF-8
+fajl sa Windows default kodiranjem. Izričito UTF-8 čitanje je najmanja korekcija;
+originalni izlaz je sačuvan u privatnom `s13-acceptance-local/evidence/unit-initial.txt`.
+Kasniji lokalni izlazi i identitet finalnog sadržaja čuvaju se u istom evidence
+direktorijumu; nije izdat novi S13 acceptance PASS. Za budući CI važe stvarni
+PR merge SHA/tree i njegovi head/base roditelji, ne ovaj lokalni head kao zamena.
+
+Razvojna predaja može dobiti `GO_ZA_ODOBRENJE_CI` posle završnog pregleda lokalne
+delte. GoTrue/PostgREST/V2 finansijski prihvat, stvarni Docker cleanup, udaljeni
+CI, merge, deploy i aktivacija ostaju NOT_RUN. S14/R13.4 nisu otvarani.

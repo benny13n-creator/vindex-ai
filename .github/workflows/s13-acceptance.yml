@@ -1,0 +1,42 @@
+name: S13 N5 N6 real services acceptance
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+concurrency:
+  group: s13-acceptance-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  s13-real-services:
+    if: >-
+      github.repository == 'benny13n-creator/vindex-ai' &&
+      github.event.repository.private == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.base.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'codex/s13-real-services-acceptance-local'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      PYTHON_DOTENV_DISABLED: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      PIP_NO_CACHE_DIR: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Existing launcher dependency
+        run: python -m pip install --no-cache-dir PyYAML==6.0.3
+      - name: S13 offline admission and boundary checks
+        run: python -m unittest -v tests.test_s13_real_services_acceptance
+      - name: One fresh real-services browser acceptance (no retries)
+        run: python scripts/r13_ci_lab/runner.py s13-acceptance
+      - name: Exact owned cleanup safety net
+        if: always()
+        run: python scripts/r13_ci_lab/runner.py s13-cleanup
+      # No artifact/cache upload, deployment, hosted secret, or write permission.

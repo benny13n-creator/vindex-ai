@@ -130,9 +130,10 @@ def expand(value, env):
     return value
 
 
-def prepare(cycle, upstream):
-    project = f"r134-{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}-lab-c{cycle}"
-    assert re.fullmatch(r'r134-[0-9]+-[0-9]+-lab-c[12]', project)
+def prepare(cycle, upstream, *, namespace='r134'):
+    assert namespace in ('r134', 's13accept')
+    project = f"{namespace}-{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}-lab-c{cycle}"
+    assert re.fullmatch(r'(r134|s13accept)-[0-9]+-[0-9]+-lab-c[12]', project)
     folder = BASE / project
     folder.mkdir(parents=True, exist_ok=False)
     control = folder / 'control'; control.mkdir(); control.chmod(0o777)
@@ -363,6 +364,8 @@ urls={'app':['http://app:8000/api/version'],
       'rest':['http://api-gw:8000/rest/v1/beni_projection?select=id,user_id,predmet_id,task_id,record_type,scope,version,payload,read_version&limit=1'],
       'rest-baseline':['http://api-gw:8000/rest/v1/predmeti?select=id,observation_version&limit=1',
                        'http://api-gw:8000/rest/v1/predmet_dokumenti?select=id,tekst_sadrzaj&limit=1'],
+      's13-rest':['http://api-gw:8000/rest/v1/billing_entries?select=id,iznos_rsd&limit=1',
+                  'http://api-gw:8000/rest/v1/zadaci?select=id,status,updated_at&limit=1'],
       'auth':['http://api-gw:8000/auth/v1/health','http://api-gw:8000/auth/v1/admin/users?page=1&per_page=1']}[service]
 headers={'apikey':os.environ['SUPABASE_SERVICE_KEY'],'Authorization':'Bearer '+os.environ['SUPABASE_SERVICE_KEY']}
 end=time.monotonic()+40
@@ -703,8 +706,11 @@ def execute():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('operation', choices=['run', 'cleanup'])
+    parser.add_argument('operation', choices=['run', 'cleanup', 's13-acceptance', 's13-cleanup'])
     args = parser.parse_args()
+    if args.operation.startswith('s13-'):
+        from scripts.r13_ci_lab.s13_acceptance import main as s13_main
+        raise SystemExit(s13_main(sys.modules[__name__], cleanup_only=args.operation == 's13-cleanup'))
     if args.operation == 'run':
         try: code = execute()
         except Exception as exc:
