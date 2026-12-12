@@ -147,3 +147,15 @@ stari branch-gated S12/S13 servisni poslovi nisu novi GoTrue/browser dokaz.
 **Trenutno: acceptance NOT_RUN.** Lokalni offline testovi kvalifikuju samo launcher,
 admission, kontroler, proveru iznosa/identiteta i cleanup/export granice.
 Nema produkcione aktivacije, stručnog prihvata, stvarne naplate ili spoljne dostave.
+
+## Dopuna posle prvih izvršavanja
+
+Prvi run `49032565357` i drugi `49036291193` ostaju FAIL, sa uspešnim cleanup-om.
+Drugi potvrđuje stvarni replay istog zahteva pre/posle restarta bez duplikata,
+ali odbija tri pokušaja HTTPS izlaza na završnoj mrežnoj kapiji. Nije acceptance PASS.
+Dokazi i granice zabeleženi su u kanonskom registru.
+
+Generisana TEST slika sada priprema isti hash-locked tokenizer asset kao postojeći
+launcher (`sources.json`), pre izolovanog runtime-a. Runtime prvo proverava prisustvo
+i SHA-256 keša. Nema runtime preuzimanja niti slabljenja DENIED=0 kapije. Poslovni
+Dockerfile, Auth/PostgREST put i produkciona konfiguracija nisu menjani.

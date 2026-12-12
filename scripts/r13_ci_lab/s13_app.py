@@ -3,6 +3,7 @@
 Mounting an ASGI app does not run its lifespan. No auth/deps/SDK/handler override.
 The browser's LAB login obtains a real GoTrue session, then opens unchanged V2.
 """
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -90,10 +91,24 @@ def install_network_guard():
         canary = False
 
 
+def verify_tokenizer_cache():
+    """Missing/corrupt build assets fail before importing the real application."""
+    spec = json.loads((ROOT / 'scripts/r13_ci_lab/sources.json').read_text())['tokenizer']
+    cache = os.environ.get('TIKTOKEN_CACHE_DIR', '')
+    if not cache or not Path(cache).is_absolute():
+        raise ValueError('S13_TOKENIZER_CACHE_MISSING')
+    path = Path(cache) / hashlib.sha1(spec['url'].encode()).hexdigest()
+    if not path.is_file():
+        raise ValueError('S13_TOKENIZER_CACHE_MISSING')
+    if hashlib.sha256(path.read_bytes()).hexdigest() != spec['sha256']:
+        raise ValueError('S13_TOKENIZER_CACHE_INVALID')
+
+
 def make_app():
     assert os.environ.get('R13_S13_ACCEPTANCE') == '1'
     assert os.environ['SUPABASE_URL'] == 'http://api-gw:8000'
     install_network_guard()
+    verify_tokenizer_cache()
     import api
     from fastapi import FastAPI, Request
     from fastapi.responses import HTMLResponse, JSONResponse

@@ -179,12 +179,19 @@ def build(r):
     text += ('\nRUN python -m venv /opt/s13-browser && /opt/s13-browser/bin/pip install --no-cache-dir '
              '-r /app/requirements-browser.txt && PLAYWRIGHT_BROWSERS_PATH=/opt/s13-browser-binaries '
              '/opt/s13-browser/bin/python -m playwright install --with-deps chromium\n')
+    # Same existing locked tokenizer preparation as runner.execute(): downloads
+    # belong to image build, never the isolated application/runtime phase.
+    text += ('ENV TIKTOKEN_CACHE_DIR=/opt/vindex-r13-tokenizer\n'
+             'RUN python -c "import json,tiktoken; from tiktoken.load import read_file_cached; '
+             "s=json.load(open('scripts/r13_ci_lab/sources.json'))['tokenizer']; "
+             "read_file_cached(s['url'],s['sha256']); tiktoken.get_encoding(s['name'])" + '"\n')
     path = r.BASE / 'Dockerfile.s13'; path.write_text(text)
     r.run(['docker', 'build', '-f', str(path), '-t', r.app_tag(),
            '--label', 'vindex.r13.run=' + os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT'],
            '--build-arg', 'GIT_SHA=' + os.environ['GITHUB_SHA'], '.'], timeout=1200)
     r.save('s13-build.json', {'python_image': image['Id'], 'resolved': image['RepoDigests'],
            'dockerfile_sha256': hashlib.sha256(text.encode()).hexdigest(),
+           'tokenizer': json.loads((ROOT / 'scripts/r13_ci_lab/sources.json').read_text())['tokenizer'],
            'browser_requirements_sha256': hashlib.sha256((ROOT / 'requirements-browser.txt').read_bytes()).hexdigest()})
 
 

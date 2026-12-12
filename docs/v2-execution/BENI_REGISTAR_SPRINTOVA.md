@@ -2593,3 +2593,29 @@ evidenciji prepisivao je oznaku koraka PASS; odvojeno `http_status` polje je
 minimalna korekcija. Originalni assertions nisu oslabljeni. Novi udaljeni
 rezultat, tačan head/merge tree i isporuka ostaju zasebno dokumentovani u
 privatnom završnom manifestu te etape; novi PASS se ne pretpostavlja iz 29 testova.
+
+### S13 acceptance — drugi FAIL, stvarni replay i priprema tokenizer keša
+
+Run `49036291193`, head `044afd5c`, merge `65ab939d`, tree
+`0db9ff67600acd750872bb5532191f698f80088e`: sačuvan **FAIL** na
+`EGRESS_AUDIT / S13_APP_OUTBOUND_DENIED`. Oba stvarna replay-a imaju HTTP 200,
+`idempotent-replayed=true`, isti ID i jedan neizmenjen PG zapis 1200.50 RSD,
+pre i posle app-only restarta; tri fizička zahteva, jedan poslovni efekat.
+Prijava, pre-approval nula, refresh, CSV i stvarni authenticated RLS prolaze.
+Guard je odbio tri HTTPS pokušaja; nema uspešnog spoljnog poziva. Cleanup PASS.
+Izvezeni hash-provereni dokazi ostaju u privatnom
+`evidence/fix-s13-terminal/run-49036291193/`, uključujući sanitizovane call-site.
+
+Statički pregled pokazuje da S13 build nije preneo postojeću pripremu tokenizer
+keša iz `runner.execute()`. Kontrolisana lokalna proba stvarnog tiktoken-a bez
+mreže: prazan keš → jedan odbijen pokušaj, heš-proveren postojeći keš → nula
+pokušaja i PASS. To dokazuje mehanizam; stari kratki stack ne identifikuje svaki
+istorijski HTTPS pokušaj. Novi S13 build koristi isti `sources.json` URL/hash,
+preuzima javni asset samo tokom build-a, proverava hash i priprema encoding.
+Runtime odbija nedostajući/oštećeni keš pre importa aplikacije. Nije dozvoljen
+novi endpoint, fallback ili izuzetak u guard-u; poslovni kod/Dockerfile ostaju isti.
+
+Novi build-regresioni test najpre FAIL na starom generatoru, zatim ceo modul
+`python -m unittest -v tests.test_s13_real_services_acceptance`: **31 PASS**,
+Python 3.11.15. Novi servisni CI mora zasebno potvrditi DENIED=0 i ceo prihvat.
+Prethodni FAIL i ograničeni PASS_LOCAL ne prepisuju se.

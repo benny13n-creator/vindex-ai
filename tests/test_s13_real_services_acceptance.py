@@ -2,6 +2,7 @@
 import ast
 from contextlib import redirect_stdout
 import copy
+import hashlib
 import io
 import json
 import os
@@ -89,6 +90,36 @@ class Admission(unittest.TestCase):
 
 
 class Boundaries(unittest.TestCase):
+    def test_runtime_refuses_missing_corrupt_or_relative_tokenizer_cache(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'scripts/r13_ci_lab').mkdir(parents=True)
+            spec = {'url': 'https://synthetic.invalid/tokenizer', 'sha256': hashlib.sha256(b'fixture').hexdigest()}
+            (root / 'scripts/r13_ci_lab/sources.json').write_text(json.dumps({'tokenizer': spec}))
+            cache = root / 'cache'; cache.mkdir()
+            path = cache / hashlib.sha1(spec['url'].encode()).hexdigest()
+            with patch.object(app, 'ROOT', root), patch.dict(os.environ, {'TIKTOKEN_CACHE_DIR': str(cache)}):
+                with self.assertRaisesRegex(ValueError, 'CACHE_MISSING'): app.verify_tokenizer_cache()
+                path.write_bytes(b'corrupt')
+                with self.assertRaisesRegex(ValueError, 'CACHE_INVALID'): app.verify_tokenizer_cache()
+                path.write_bytes(b'fixture'); app.verify_tokenizer_cache()
+                with patch.dict(os.environ, {'TIKTOKEN_CACHE_DIR': 'relative'}):
+                    with self.assertRaisesRegex(ValueError, 'CACHE_MISSING'): app.verify_tokenizer_cache()
+
+    def test_build_prepares_hash_locked_tokenizer_before_isolated_runtime(self):
+        with tempfile.TemporaryDirectory() as folder:
+            def command(args, **kwargs):
+                if args[:3] == ['docker', 'image', 'inspect']:
+                    return SimpleNamespace(stdout=json.dumps([{'Id': 'synthetic-image', 'RepoDigests': ['python@sha256:' + 'a'*64]}]))
+                return SimpleNamespace(stdout='')
+            r = SimpleNamespace(BASE=Path(folder), run=command, app_tag=lambda: 'owned-synthetic', save=lambda *args: None)
+            with patch.dict(os.environ, {'GITHUB_RUN_ID': '1', 'GITHUB_RUN_ATTEMPT': '1', 'GITHUB_SHA': 'a'*40}):
+                a.build(r)
+            source = (Path(folder) / 'Dockerfile.s13').read_text()
+            self.assertIn('ENV TIKTOKEN_CACHE_DIR=/opt/vindex-r13-tokenizer', source)
+            self.assertIn("read_file_cached(s['url'],s['sha256'])", source)
+            self.assertIn("tiktoken.get_encoding(s['name'])", source)
+
     def test_schema_exact_files_exclude_auth_standin(self):
         sources = list(a.schema())
         self.assertEqual(len(sources), 11)
