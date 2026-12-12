@@ -6,12 +6,41 @@ import io
 import json
 from pathlib import Path
 import time
+import hashlib
+import re
+import traceback
 from urllib.parse import urlsplit
 from uuid import uuid4
 
 CONTROL = Path('/lab/control')
 OUTPUT = CONTROL / 's13-evidence'
 BASE = 'http://app:8000'
+
+
+def require(condition, code):
+    if not condition:
+        raise AssertionError(code)
+
+
+def network_audit(proof, events):
+    """Write the observed counters before any condition can fail."""
+    kinds = ('LOCAL_DNS', 'LOCAL_CONNECT', 'DENIED', 'CANARY', 'CANARY_DENIED')
+    proof['app_network_counts'] = {kind: sum(x['kind'] == kind for x in events) for kind in kinds}
+    proof['app_denials'] = [x for x in events if x['kind'] == 'DENIED']
+    require(bool(events), 'S13_NETWORK_EVIDENCE_MISSING')
+    require(not proof['external_requests'], 'S13_BROWSER_EXTERNAL_REQUEST')
+    require(proof['app_network_counts']['DENIED'] == 0, 'S13_APP_OUTBOUND_DENIED')
+    require(proof['app_network_counts']['LOCAL_CONNECT'] > 0, 'S13_LOCAL_SERVICE_CONNECT_NOT_OBSERVED')
+
+
+def replay_result(proof, label, response, state, matter, owner, entry, key_hash):
+    observed = {'http_status': response['status'], 'replayed': response.get('replayed'), 'entry': response.get('entry'),
+                'request_key_sha256': key_hash, 'state': state}
+    proof.setdefault('replays', {})[label] = observed
+    require(response['status'] == 200 and response.get('replayed') == 'true', 'S13_REPLAY_NOT_CACHED')
+    require(response.get('entry') == entry['id'], 'S13_REPLAY_ID_CHANGED')
+    assert_entry(state, matter, owner, entry)
+    proof['steps'][label] = {'status': 'PASS', **observed}
 
 
 def assert_entry(state, matter, owner, entry=None):
@@ -131,6 +160,22 @@ async def run():
             committed = (await control('snapshot'))['state']
             entry = assert_entry(committed, matter, owner['id'])
             assert entry['id'] == entry_id and work in entry['description']
+            original_body = result.request.post_data
+            original_key = await result.request.header_value('idempotency-key')
+            require(isinstance(original_key, str) and re.fullmatch('[a-f0-9-]{36}', original_key), 'S13_UI_REQUEST_KEY_MISSING')
+            key_hash = hashlib.sha256(original_key.encode()).hexdigest()
+            async def replay(label):
+                # Same original UI action, same exact body/key; not a new decision.
+                observed = await page.evaluate('''async cfg => {
+                    const r = await fetch('/billing/entries', {method:'POST',
+                        headers:{'Content-Type':'application/json',Accept:'application/json',
+                                 Authorization:'Bearer '+cfg.token,'Idempotency-Key':cfg.key},
+                        body:cfg.body,credentials:'omit',cache:'no-store',redirect:'error'});
+                    const body = await r.json();
+                    return {status:r.status,replayed:r.headers.get('idempotent-replayed'),entry:body.entry?.id};
+                }''', {'token': session['access_token'], 'key': original_key, 'body': original_body})
+                state = (await control('snapshot'))['state']
+                replay_result(proof, label, observed, state, matter, owner['id'], entry, key_hash)
             await page.locator('#np-stavke').get_by_text('1.200,50 RSD', exact=True).wait_for()
             await page.screenshot(path=OUTPUT / 'approved.png', full_page=True)
             proof['steps']['approved'] = {'status': 'PASS', 'state': committed}
@@ -140,6 +185,8 @@ async def run():
             assert (await ledger())['entries'][0]['id'] == entry_id
             assert_entry((await control('snapshot'))['state'], matter, owner['id'], entry)
             proof['steps']['refresh'] = {'status': 'PASS', 'entry': entry_id}
+            phase = 'REPLAY_BEFORE_RESTART'
+            await replay('replay_before_restart')
             phase = 'APP_RESTART'
             restart = await control('restart-app')
             assert restart['database_reset'] is False
@@ -151,6 +198,8 @@ async def run():
             assert len((await ledger())['entries']) == 1 and (await ledger())['entries'][0]['id'] == entry_id
             await page.screenshot(path=OUTPUT / 'restarted.png', full_page=True)
             proof['steps']['restart'] = {'status': 'PASS', 'entry': entry_id, 'restart': restart}
+            phase = 'REPLAY_AFTER_RESTART'
+            await replay('replay_after_restart')
             phase = 'REPORT'
             async with page.expect_download() as download:
                 await page.locator('#np-csv').click()
@@ -172,23 +221,38 @@ async def run():
                                                       params={'id': 'eq.' + ident, 'select': 'id'}, headers=headers)
                     assert response.status == 200 and len(await response.json()) == count
             proof['steps']['RLS'] = {'status': 'PASS', 'owner_visible': 1, 'foreign_visible': 0}
-            assert_entry((await control('snapshot'))['state'], matter, owner['id'], entry)
-            assert not proof['external_requests']
+            phase = 'FINAL_READBACK'
+            proof['final_state'] = (await control('snapshot'))['state']
+            assert_entry(proof['final_state'], matter, owner['id'], entry)
+            phase = 'EGRESS_AUDIT'
             events = [json.loads(x) for x in (CONTROL / 's13-egress.jsonl').read_text(encoding='utf-8').splitlines()]
-            assert events and not any(x['kind'] == 'DENIED' for x in events)
-            proof['app_network_counts'] = {kind: sum(x['kind'] == kind for x in events) for kind in ('LOCAL_DNS', 'LOCAL_CONNECT', 'DENIED', 'CANARY')}
-            assert proof['app_network_counts']['LOCAL_CONNECT'] > 0
-            assert proof['financial_post_responses'] == [200]
+            network_audit(proof, events)
+            phase = 'PHYSICAL_REQUEST_COUNTS'
+            require(proof['financial_post_responses'] == [200, 200, 200], 'S13_UNEXPECTED_FINANCIAL_REQUEST_COUNT')
             proof.update(status='PASS', real_external_calls=0, charge_or_delivery='NOT_RUN',
                          application_transport='REAL_POSTGREST', auth='REAL_GOTRUE')
         except Exception as exc:
-            proof['failure'] = {'phase': phase, 'type': type(exc).__name__}
+            message = str(exc)
+            proof['failure'] = {'phase': phase, 'type': type(exc).__name__,
+                'code': message if re.fullmatch('S13_[A-Z0-9_]+', message) else 'S13_ASSERTION_OR_TRANSPORT_FAILED',
+                'frames': [{'file': Path(x.filename).name, 'function': x.name, 'line': x.lineno}
+                           for x in traceback.extract_tb(exc.__traceback__)[-4:]]}
             if page is not None:
                 # Login screens could contain credentials: never screenshot them.
                 if phase != 'LOGIN' and phase != 'REAL_RLS':
                     await page.screenshot(path=OUTPUT / 'failure.png', full_page=True)
             raise
         finally:
+            network = CONTROL / 's13-egress.jsonl'
+            if network.is_file():
+                # This file contains only content-free, sanitized guard records.
+                try:
+                    events = [json.loads(x) for x in network.read_text(encoding='utf-8').splitlines()]
+                    (OUTPUT / 'app-network.json').write_text(json.dumps(events, indent=2), encoding='utf-8')
+                except (OSError, UnicodeError, ValueError) as exc:
+                    proof.update(status='FAIL', network_export_error=type(exc).__name__)
+                    if 'failure' not in proof:
+                        proof['failure'] = {'phase': 'NETWORK_EXPORT', 'code': 'S13_NETWORK_EVIDENCE_UNREADABLE'}
             (OUTPUT / 'browser.json').write_text(json.dumps(proof, ensure_ascii=False, indent=2))
             await context.close(); await browser.close()
 

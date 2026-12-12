@@ -284,7 +284,7 @@ COMMIT;""")
         if evidence.exists():
             import shutil
             output = r.RESULTS / 's13-browser'; output.mkdir(exist_ok=True)
-            for name in ('browser.json', 'before-approval.png', 'approved.png', 'restarted.png', 'failure.png', 'report.csv'):
+            for name in ('browser.json', 'app-network.json', 'before-approval.png', 'approved.png', 'restarted.png', 'failure.png', 'report.csv'):
                 if (evidence / name).is_file():
                     shutil.copyfile(evidence / name, output / name)
         fixture = Path(s['folder']) / 'control' / 's13-fixture-proof.json'
@@ -347,7 +347,7 @@ def export(folder):
              's13-fixture.json', 's13-packages.json', 's13-final-readback.json', 's13-restart.json',
              'target-c1.json', 'readiness-c1.json', 'cleanup-c1.json', 'schema-error-c1.json',
              's13-failure.json', 's13-cleanup.json', 's13-cleanup-failure.json', 's13-result.json', 's13-cleanup-result.json',
-             's13-browser/browser.json', 's13-browser/report.csv',
+             's13-browser/browser.json', 's13-browser/app-network.json', 's13-browser/report.csv',
              's13-browser/before-approval.png', 's13-browser/approved.png',
              's13-browser/restarted.png', 's13-browser/failure.png')
     for name in names:

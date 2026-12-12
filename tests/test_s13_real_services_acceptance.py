@@ -118,6 +118,61 @@ class Boundaries(unittest.TestCase):
         self.assertFalse(app.allowed_destination('127.0.0.1', 5432))
         self.assertFalse(app.allowed_destination('example.invalid', 443))
 
+    def test_gateway_normalization_keeps_exact_host_port_boundary(self):
+        for host, port in ((b'api-gw', 8000), ('api-gw', '8000'), ('api-gw', 8000)):
+            self.assertTrue(app.allowed_destination(host, port))
+        for host, port in ((b'api-gw.invalid', 8000), ('api-gw', 443), (b'\xff', 8000),
+                           ('api-gw', True), ('api-gw', '8000.0'), ('api-gw', '8000/'),
+                           ('api-gw', '0'), ('api-gw', '65536')):
+            self.assertFalse(app.allowed_destination(host, port))
+
+    def test_actual_guard_accepts_byte_host_and_text_port_without_denial(self):
+        import socket
+        with tempfile.TemporaryDirectory() as folder, \
+             patch.object(app, 'CONTROL', Path(folder)), \
+             patch.object(socket, 'getaddrinfo', return_value=[(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('172.20.0.2', 8000))]) as real_dns, \
+             patch.object(socket.socket, 'connect'), patch.object(socket.socket, 'connect_ex'):
+            app.install_network_guard()
+            for host, port in ((b'api-gw', 8000), ('api-gw', '8000'), ('api-gw', 8000)):
+                socket.getaddrinfo(host, port)
+            real_dns.assert_called_with('api-gw', 8000)
+            events = [json.loads(x) for x in (Path(folder) / 's13-egress.jsonl').read_text().splitlines()]
+            self.assertFalse(any(x['kind'] == 'DENIED' for x in events))
+            self.assertEqual(sum(x['kind'] == 'LOCAL_DNS' for x in events), 3)
+
+    def test_terminal_audit_records_observed_denial_before_rejecting_it(self):
+        proof = {'external_requests': []}
+        events = [{'kind': 'CANARY'}, {'kind': 'LOCAL_CONNECT'}, {'kind': 'DENIED', 'operation': 'connect'}]
+        with self.assertRaisesRegex(AssertionError, 'S13_APP_OUTBOUND_DENIED'):
+            browser.network_audit(proof, events)
+        self.assertEqual(proof['app_network_counts']['DENIED'], 1)
+        self.assertEqual(proof['app_denials'], [events[-1]])
+        self.assertNotIn('status', proof)
+
+    def test_terminal_audit_positive_and_missing_or_external_evidence(self):
+        proof = {'external_requests': []}
+        browser.network_audit(proof, [{'kind': 'CANARY'}, {'kind': 'LOCAL_CONNECT'}])
+        self.assertEqual(proof['app_network_counts']['DENIED'], 0)
+        for events, external, code in (([], [], 'EVIDENCE_MISSING'),
+                                       ([{'kind': 'LOCAL_CONNECT'}], ['blocked'], 'EXTERNAL_REQUEST'),
+                                       ([{'kind': 'CANARY'}], [], 'CONNECT_NOT_OBSERVED')):
+            with self.assertRaisesRegex(AssertionError, code):
+                browser.network_audit({'external_requests': external}, events)
+
+    def test_replay_requires_cached_same_result_and_one_unchanged_entry(self):
+        entry = {'id': 'entry', 'matter': 'matter', 'owner': 'owner', 'amount': '1200.50',
+                 'billed': False, 'invoice': None, 'description': 'SYNTHETIC'}
+        state = {'entries': [entry], 'invoices': 0}
+        response = {'status': 200, 'replayed': 'true', 'entry': 'entry'}
+        proof = {'steps': {}}
+        browser.replay_result(proof, 'repeat', response, state, 'matter', 'owner', entry, 'hash')
+        self.assertEqual(proof['steps']['repeat']['status'], 'PASS')
+        for changed in ({**response, 'replayed': None}, {**response, 'entry': 'other'}, {**response, 'status': 409}):
+            with self.assertRaises(AssertionError):
+                browser.replay_result({'steps': {}}, 'repeat', changed, state, 'matter', 'owner', entry, 'hash')
+        with self.assertRaises(AssertionError):
+            browser.replay_result({'steps': {}}, 'repeat', response, {'entries': [entry, entry], 'invoices': 0}, 'matter', 'owner', entry, 'hash')
+
     def test_outside_actions_is_blocked_before_docker(self):
         r = SimpleNamespace(run=lambda *args: self.fail('Docker called before host admission'))
         with patch.object(a.sys, 'platform', 'win32'):

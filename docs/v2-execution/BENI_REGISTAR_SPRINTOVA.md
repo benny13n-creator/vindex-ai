@@ -2558,3 +2558,38 @@ PR merge SHA/tree i njegovi head/base roditelji, ne ovaj lokalni head kao zamena
 Razvojna predaja može dobiti `GO_ZA_ODOBRENJE_CI` posle završnog pregleda lokalne
 delte. GoTrue/PostgREST/V2 finansijski prihvat, stvarni Docker cleanup, udaljeni
 CI, merge, deploy i aktivacija ostaju NOT_RUN. S14/R13.4 nisu otvarani.
+
+### S13 acceptance — očuvan prvi FAIL i dorada završne provere/replay-a
+
+PR #132, head `c0376dce`, stvarni merge checkout
+`4693eb4a45cb7358699b5226b8043a729b6b8753`, tree
+`7965fcc71af548929c37407aeb84d4ba5db24358`: ciljani run `49032565357`,
+job `150819779491`, **FAIL**. Stvarni GoTrue/PostgREST/PG17/V2 podkoraci prijave,
+0 pre odobrenja, jedan iznos 1200.50 RSD, refresh, app-only restart, CSV i
+authenticated RLS imaju izvršen PASS; ukupan završni assertion nije prošao.
+Izvezeni stari dokaz nema poslednju assertion lokaciju niti egress brojače.
+Ne zaključuje se da je uzrok potvrđen RLS defekt ili stvarno curenje.
+Cleanup prvog run-a je PASS (0 sopstvenih kontejnera/mreža/volumena), istorijski
+FAIL i svi hash-provereni dokazi ostaju sačuvani u privatnom `evidence/pr132-s13/`.
+Ostala 11 primenljiva CI posla tog prvog kandidata kasnije su završila SUCCESS;
+to ne zatvara njegov obavezni S13 FAIL i ne prenosi se na novu deltu.
+
+Lokalni kontrolisani RED je dokazao da stari guard odbija isti `api-gw:8000`
+ako host stigne kao ASCII bytes ili port kao numerički tekst. Novi helper samo
+normalizuje te argumente; nedozvoljeni host/port ostaje odbijen. Ne tvrdi se da
+je to rekonstruisani raspored/argument istorijskog CI-ja, koji nije zabeležen.
+Završna provera sada čuva brojače pre assertions, razlikuje završne faze i
+izvozi samo sanitizovane mrežne zapise/call-site bez host vrednosti, sadržaja
+ili credentials-a. Nema ublažavanja uslova `DENIED=0`.
+
+Browser ponavlja isti stvarni V2 finansijski zahtev/telo/ključ pre i posle
+app restarta; traži keširan odgovor, isti ID i jedan neizmenjen PG zapis. Tri
+fizička POST/200 moraju proizvesti jedan poslovni efekat. Bearer i originalni
+ključ nisu deo izvoza; nema novog produkcionog writer-a ili billing pravila.
+
+`python -m unittest -v tests.test_s13_real_services_acceptance`: **29 PASS** na
+Python 3.11.15. Sačuvan je i početni novi unit FAIL: HTTP `status=200` u replay
+evidenciji prepisivao je oznaku koraka PASS; odvojeno `http_status` polje je
+minimalna korekcija. Originalni assertions nisu oslabljeni. Novi udaljeni
+rezultat, tačan head/merge tree i isporuka ostaju zasebno dokumentovani u
+privatnom završnom manifestu te etape; novi PASS se ne pretpostavlja iz 29 testova.

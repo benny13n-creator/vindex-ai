@@ -9,12 +9,26 @@ from pathlib import Path
 import re
 import socket
 import time
+import traceback
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTROL = Path('/lab/control')
 
 
+def destination(host, port):
+    """Socket callers can pass ASCII bytes/service text for the same endpoint."""
+    if isinstance(host, bytes):
+        try: host = host.decode('ascii')
+        except UnicodeError: return None, None
+    if isinstance(port, str) and re.fullmatch('[0-9]{1,5}', port):
+        port = int(port)
+    if not isinstance(host, str) or type(port) is not int or not 0 < port <= 65535:
+        return None, None
+    return host, port
+
+
 def allowed_destination(host, port):
+    host, port = destination(host, port)
     return (host == 'api-gw' and port == 8000) or (host in ('127.0.0.1', '::1') and port == 8000)
 
 
@@ -35,19 +49,32 @@ def install_network_guard():
     real_connect_ex = socket.socket.connect_ex
     ips = {row[4][0] for row in real_dns('api-gw', 8000, type=socket.SOCK_STREAM)}
     canary = False
-    def event(kind):
+    def event(kind, *, host=None, port=None, operation=None):
+        detail = {'pid': os.getpid(), 'kind': kind}
+        if kind in ('DENIED', 'CANARY_DENIED'):
+            normalized, number = destination(host, port)
+            detail.update(operation=operation, host_type=type(host).__name__, port_type=type(port).__name__,
+                destination_class=('gateway' if normalized == 'api-gw' else
+                                   'loopback' if normalized in ('127.0.0.1', '::1') else 'other'),
+                port=number, callers=[{'file': Path(x.filename).name, 'function': x.name, 'line': x.lineno}
+                                     for x in traceback.extract_stack(limit=6)[:-1]])
         with (CONTROL / 's13-egress.jsonl').open('a') as file:
-            file.write(json.dumps({'pid': os.getpid(), 'kind': kind}) + '\n')
+            file.write(json.dumps(detail) + '\n')
     def dns(host, port, *args, **kwargs):
         if not allowed_destination(host, port):
-            event('CANARY_DENIED' if canary else 'DENIED'); raise RuntimeError('S13_OUTBOUND_DENIED')
+            event('CANARY_DENIED' if canary else 'DENIED', host=host, port=port, operation='getaddrinfo')
+            raise RuntimeError('S13_OUTBOUND_DENIED')
         event('LOCAL_DNS')
+        host, port = destination(host, port)
         return real_dns(host, port, *args, **kwargs)
     def connect(sock, address, call=real_connect):
         if sock.family in (socket.AF_INET, socket.AF_INET6):
-            if address[0] not in ips | {'127.0.0.1', '::1'} or address[1] != 8000:
-                event('DENIED'); raise RuntimeError('S13_OUTBOUND_DENIED')
+            host, port = destination(address[0], address[1])
+            if host not in ips | {'127.0.0.1', '::1'} or port != 8000:
+                event('DENIED', host=address[0], port=address[1], operation='connect')
+                raise RuntimeError('S13_OUTBOUND_DENIED')
             event('LOCAL_CONNECT')
+            address = (host, port, *address[2:])
         return call(sock, address)
     socket.getaddrinfo = dns; socket.socket.connect = connect
     socket.socket.connect_ex = lambda sock, address: connect(sock, address, real_connect_ex)

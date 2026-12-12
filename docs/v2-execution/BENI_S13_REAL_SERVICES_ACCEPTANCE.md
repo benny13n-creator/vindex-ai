@@ -76,10 +76,23 @@ nije predstavljen kao korisnička RLS provera. Manifest čuva stvarne role i pol
 | Pre odobrenja | API/UI i read-only PG: 0 billing entries, 0 faktura. Sam obavljen rad ne pravi naplatu. |
 | Izričito odobrenje | Na V2 `Naplata` unosi 1.200,50 RSD i klikće postojeće `Upiši stavku`. To je odluka u ovoj probi, ne novi approval workflow. Jedan POST/200; PG potvrđuje jedan ID, predmet, owner, NUMERIC iznos, `obracunato=false`, `faktura_id=null`. |
 | Refresh | UI i API ponovo čitaju isti ID/iznos; PG potvrđuje celu istu stavku. |
+| Replay iste radnje | Browser ponavlja tačno telo i Idempotency-Key prvog UI upisa, pre i posle restarta. Oba odgovora moraju imati `idempotent-replayed=true`, isti ID i neizmenjen jedan PG zapis. Ključ i Bearer ostaju samo u memoriji; dokaz sadrži otisak ključa. |
 | Restart aplikacije | Kontroler menja samo app kontejner. Menja se app process identity; PG, GoTrue i REST identities ostaju. Baza se ne resetuje. Ponovno otvaranje prikazuje istu jednu stavku. |
 | Izveštaj | Postojeći V2 CSV download za tekuću godinu: isti naziv predmeta, opis sa work ID-jem, 1200.50 RSD i nefakturisan status; nema plaćanja/fakture. Datum je stvarni dan probe, ne stari fixture datum 2030. |
 | RLS kontrola | Owner GoTrue sesija vidi isti matter/entry kroz PostgREST; drugi sintetički advokat vidi 0 istih redova. |
-| Zatvaranje | Tačno jedan fizički billing POST, jedna PG stavka, 0 invoices, 0 stvarnih spoljnih poziva. |
+| Zatvaranje | Tri fizička billing POST-a (prvi upis + dva replay-a), jedna PG stavka, 0 invoices, 0 stvarnih spoljnih poziva. |
+
+Dorada završnog prihvata: tri fizička POST-a moraju proizvesti jednu poslovnu
+stavku. Prvi scenario bez replay-a sačuvan je u istorijskom dokazu. Nije dodata nova ljudska
+odluka niti promenjena politika obračuna. Završna kontrola sada razlikuje
+FINAL_READBACK, EGRESS_AUDIT i PHYSICAL_REQUEST_COUNTS; brojači i sanitizovani
+denial call-site zapisi čuvaju se pre assertions i u failure izvozu.
+
+Guard normalizuje samo reprezentaciju istog dozvoljenog odredišta (ASCII bytes
+host i numerički tekst porta); host, port i IP opseg nisu prošireni. Lokalna
+negativna kontrola i dalje odbija tuđ host, HTTPS/443, drugi loopback port i
+neispravne tipove. Istorijski CI nije izvezao denial zapise, pa njegovo tačno
+poreklo ostaje UNKNOWN; dokazan je lokalni mehanizam lažnog odbijanja istog cilja.
 
 Na odstupanje se staje. Nema automatskog rerun-a scenarija ili popravljanja baze.
 Screenshot pre čišćenja čuva zatečeno stanje osim login ekrana koji može sadržati
