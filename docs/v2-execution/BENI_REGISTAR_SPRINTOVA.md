@@ -2522,3 +2522,100 @@ zavisnosti, šema i raniji S12/S13 prihvat ostaju neizmenjeni.
 Zaključak: **MERGE_HINT_FIX_PASS_LOCAL**. Potrebna je buduća zasebno odobrena
 udaljena kvalifikacija novog kandidata; ova etapa nema push-a, CI trigger-a,
 merge-a, deploy-a, aktivacije, produkcionih promena ili dodatnog troška.
+
+### S13/N5–N6 — priprema stvarnog servisnog/browser prihvata
+
+Osnovica ove odvojene lokalne grane je main
+`3f7e99a7aa3b3d27097ca2fb88d0ead42d7fc85a`, tree
+`0ae48b6f9b6f863a55573d5a5ded8537eea19fb6`. Raniji ograničeni S12 PASS_LOCAL
+i S13 native PostgreSQL/RLS PASS_LOCAL ostaju nepromenjeni; nisu ponavljani niti
+pretvoreni u dokaz GoTrue/PostgREST/browser lanca. Poslovni kod, obračun, SQL
+fajlovi, produkciona konfiguracija i stari native runner nisu promenjeni.
+
+Novi acceptance-only režim postojećeg `r13_ci_lab` launchera i jedan pripremljen
+CI posao dokumentovani su u [trajnom postupku](BENI_S13_REAL_SERVICES_ACCEPTANCE.md).
+Komanda je `python scripts/r13_ci_lab/runner.py s13-acceptance`. Podrazumevani
+stari launcher zadržava svoj namespace i putanju; novi režim ima `s13accept`
+vlasništvo, stvarni GoTrue login, PostgREST, novu PG/RLS bazu, neizmenjeni V2 i
+read-only PG posmatrača. Restart menja samo app; cleanup proverava i uklanja samo
+sopstvene resurse. Ne kreira fakture, ne plaća i ne šalje spolja.
+
+| Provera | Komanda/dokaz | Ishod i granica |
+|---|---|---|
+| Admission/checkout, iznos, izolacija i failure cleanup | `python -m unittest -v tests.test_s13_real_services_acceptance` | 24 PASS, Python 3.11.15; offline harness, ne servisni prihvat |
+| Stari launcher | `python scripts/r13_ci_lab/static_checks.py StaticChecks.test_preserves_primary_failure_after_cleanup StaticChecks.test_beni_target_is_explicit_not_legacy_relabel StaticChecks.test_beni_control_protocol_is_scoped -v` | 3 PASS; ne ponavlja stare backend/LAB probe |
+| Python/JS/YAML | Python 3.11 grammar svih šest dodirnutih Python fajlova, Node `--check` izdvojenog LAB login skripta, parsiranje workflow-a | PASS; actionlint NOT_RUN, nije dostupan na PATH-u |
+| Stvarni servisi i browser | Nova acceptance komanda na potvrđenom standardnom Ubuntu runneru | NOT_RUN; lokalno Docker nije dostupan, udaljeni CI ovim nalogom nije pokrenut |
+| Trošak | Javni repo potvrđen read-only; standardni Ubuntu runner; dokazi u logu bez artifacts/cache uploada | Dodatna naplata ovog dizajna 0 USD prema GitHub pravilima; privatni aktuelni billing readback UNKNOWN, limiti nisu menjani |
+
+Početni lokalni run imao je 19 PASS / 1 ERROR: nova AST provera čitala je UTF-8
+fajl sa Windows default kodiranjem. Izričito UTF-8 čitanje je najmanja korekcija;
+originalni izlaz je sačuvan u privatnom `s13-acceptance-local/evidence/unit-initial.txt`.
+Kasniji lokalni izlazi i identitet finalnog sadržaja čuvaju se u istom evidence
+direktorijumu; nije izdat novi S13 acceptance PASS. Za budući CI važe stvarni
+PR merge SHA/tree i njegovi head/base roditelji, ne ovaj lokalni head kao zamena.
+
+Razvojna predaja može dobiti `GO_ZA_ODOBRENJE_CI` posle završnog pregleda lokalne
+delte. GoTrue/PostgREST/V2 finansijski prihvat, stvarni Docker cleanup, udaljeni
+CI, merge, deploy i aktivacija ostaju NOT_RUN. S14/R13.4 nisu otvarani.
+
+### S13 acceptance — očuvan prvi FAIL i dorada završne provere/replay-a
+
+PR #132, head `c0376dce`, stvarni merge checkout
+`4693eb4a45cb7358699b5226b8043a729b6b8753`, tree
+`7965fcc71af548929c37407aeb84d4ba5db24358`: ciljani run `49032565357`,
+job `150819779491`, **FAIL**. Stvarni GoTrue/PostgREST/PG17/V2 podkoraci prijave,
+0 pre odobrenja, jedan iznos 1200.50 RSD, refresh, app-only restart, CSV i
+authenticated RLS imaju izvršen PASS; ukupan završni assertion nije prošao.
+Izvezeni stari dokaz nema poslednju assertion lokaciju niti egress brojače.
+Ne zaključuje se da je uzrok potvrđen RLS defekt ili stvarno curenje.
+Cleanup prvog run-a je PASS (0 sopstvenih kontejnera/mreža/volumena), istorijski
+FAIL i svi hash-provereni dokazi ostaju sačuvani u privatnom `evidence/pr132-s13/`.
+Ostala 11 primenljiva CI posla tog prvog kandidata kasnije su završila SUCCESS;
+to ne zatvara njegov obavezni S13 FAIL i ne prenosi se na novu deltu.
+
+Lokalni kontrolisani RED je dokazao da stari guard odbija isti `api-gw:8000`
+ako host stigne kao ASCII bytes ili port kao numerički tekst. Novi helper samo
+normalizuje te argumente; nedozvoljeni host/port ostaje odbijen. Ne tvrdi se da
+je to rekonstruisani raspored/argument istorijskog CI-ja, koji nije zabeležen.
+Završna provera sada čuva brojače pre assertions, razlikuje završne faze i
+izvozi samo sanitizovane mrežne zapise/call-site bez host vrednosti, sadržaja
+ili credentials-a. Nema ublažavanja uslova `DENIED=0`.
+
+Browser ponavlja isti stvarni V2 finansijski zahtev/telo/ključ pre i posle
+app restarta; traži keširan odgovor, isti ID i jedan neizmenjen PG zapis. Tri
+fizička POST/200 moraju proizvesti jedan poslovni efekat. Bearer i originalni
+ključ nisu deo izvoza; nema novog produkcionog writer-a ili billing pravila.
+
+`python -m unittest -v tests.test_s13_real_services_acceptance`: **29 PASS** na
+Python 3.11.15. Sačuvan je i početni novi unit FAIL: HTTP `status=200` u replay
+evidenciji prepisivao je oznaku koraka PASS; odvojeno `http_status` polje je
+minimalna korekcija. Originalni assertions nisu oslabljeni. Novi udaljeni
+rezultat, tačan head/merge tree i isporuka ostaju zasebno dokumentovani u
+privatnom završnom manifestu te etape; novi PASS se ne pretpostavlja iz 29 testova.
+
+### S13 acceptance — drugi FAIL, stvarni replay i priprema tokenizer keša
+
+Run `49036291193`, head `044afd5c`, merge `65ab939d`, tree
+`0db9ff67600acd750872bb5532191f698f80088e`: sačuvan **FAIL** na
+`EGRESS_AUDIT / S13_APP_OUTBOUND_DENIED`. Oba stvarna replay-a imaju HTTP 200,
+`idempotent-replayed=true`, isti ID i jedan neizmenjen PG zapis 1200.50 RSD,
+pre i posle app-only restarta; tri fizička zahteva, jedan poslovni efekat.
+Prijava, pre-approval nula, refresh, CSV i stvarni authenticated RLS prolaze.
+Guard je odbio tri HTTPS pokušaja; nema uspešnog spoljnog poziva. Cleanup PASS.
+Izvezeni hash-provereni dokazi ostaju u privatnom
+`evidence/fix-s13-terminal/run-49036291193/`, uključujući sanitizovane call-site.
+
+Statički pregled pokazuje da S13 build nije preneo postojeću pripremu tokenizer
+keša iz `runner.execute()`. Kontrolisana lokalna proba stvarnog tiktoken-a bez
+mreže: prazan keš → jedan odbijen pokušaj, heš-proveren postojeći keš → nula
+pokušaja i PASS. To dokazuje mehanizam; stari kratki stack ne identifikuje svaki
+istorijski HTTPS pokušaj. Novi S13 build koristi isti `sources.json` URL/hash,
+preuzima javni asset samo tokom build-a, proverava hash i priprema encoding.
+Runtime odbija nedostajući/oštećeni keš pre importa aplikacije. Nije dozvoljen
+novi endpoint, fallback ili izuzetak u guard-u; poslovni kod/Dockerfile ostaju isti.
+
+Novi build-regresioni test najpre FAIL na starom generatoru, zatim ceo modul
+`python -m unittest -v tests.test_s13_real_services_acceptance`: **31 PASS**,
+Python 3.11.15. Novi servisni CI mora zasebno potvrditi DENIED=0 i ceo prihvat.
+Prethodni FAIL i ograničeni PASS_LOCAL ne prepisuju se.
