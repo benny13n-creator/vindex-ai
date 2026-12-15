@@ -12,6 +12,8 @@ Its purpose is to connect legal work into a coherent workflow: case → document
 
 The system should assist the legal professional, not replace professional legal judgment.
 
+The [founder's mandate for Beni](BENI-MANDAT-AUTONOMNOG-RADA.md), adopted on 2026-12-04, is binding product direction. Beni is responsible for detecting and carrying out every authorized office task that can be completed autonomously, around the clock, through delivery of reviewable work. The lawyer retains professional judgment, approval and challenge, signature and control of external acts. Every workflow specification must account for each remaining manual step. Implementation and readiness claims follow the evidence and release rules below.
+
 2. CURRENT PRIMARY OBJECTIVE
 
 The immediate priority is BETA READINESS.
