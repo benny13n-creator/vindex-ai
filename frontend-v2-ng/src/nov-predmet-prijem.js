@@ -237,7 +237,7 @@
     }
     var odjavi = sesija.naPromenu(function (novo, staro) { if (novo.korisnik !== staro.korisnik || novo.stanje !== staro.stanje) ocisti(); });
     rezim("rucno");
-    return { ocisti: ocisti, rezim: rezim, zaustavi: function () { odjavi(); ocisti(); } };
+    return { ocisti: ocisti, rezim: rezim, idsPrijema:prijem.idsPrijema, obnoviPrijem:function(ids){rezim("dokument");prijem.obnoviPrijem(ids);}, zaustavi: function () { odjavi(); ocisti(); } };
   }
 
   root.VxNovPredmetPrijem = Object.freeze({ napravi: napravi });

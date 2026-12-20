@@ -163,6 +163,20 @@ def _encrypt(raw: bytes) -> bytes:
     return base64.urlsafe_b64encode(nonce + encrypted)
 
 
+@router.get("/draft")
+async def read_intake_draft(user=Depends(get_current_user)):
+    from shared.intake_draft import draft
+    return await draft(_get_supa(), user["user_id"])
+
+
+@router.post("/draft")
+async def save_intake_draft(body: dict=Body(...), user=Depends(get_current_user)):
+    from shared.intake_draft import draft
+    if body.get("content") is None:
+        raise HTTPException(422,"Nedostaje unos prijema.")
+    return await draft(_get_supa(),user["user_id"],body.get("expected"),body.get("content"))
+
+
 @router.post("/documents", status_code=202)
 @limiter.limit("20/minute")
 async def upload_intake_documents(

@@ -18,6 +18,7 @@ export async function start({sources=false,summons=false}={}) {
   matters[0].tuzilac='MANUAL ORIGINAL';
   const owner={id:'syntheticA',predmeti:matters};
   const users={[token]:owner};
+  const drafts=new Map();const draftControl={fail:false};
   const decisions=[];const calls={ocr:0,model:0,external:0};
   const mapping={case_number:'broj_predmeta',plaintiff:'tuzilac',defendant:'tuzeni',court:'sud_naziv',amount:'vrednost_spora'};
   const intake=prijemRuta(users,{receiptV1:true,napreduj(job){
@@ -39,6 +40,19 @@ export async function start({sources=false,summons=false}={}) {
     }
   }});
   const f=await pokreniFixture(kombinuj(async(req,url,res)=>{
+    if(url.pathname==='/api/smart-intake/draft'){
+      const u=users[(req.headers.authorization||'').replace(/^Bearer /,'')];
+      if(!u){json(res,401,{});return true;}
+      let row=drafts.get(u.id)||{ok:true,version:0,saved:null};
+      if(req.method==='POST'){
+        const chunks=[];for await(const b of req)chunks.push(b);const x=JSON.parse(Buffer.concat(chunks));
+        if(draftControl.fail){json(res,503,{});return true;}
+        if(x.expected!==row.version && JSON.stringify(row.saved)!==JSON.stringify(x.content)){json(res,409,{});return true;}
+        if(JSON.stringify(row.saved)!==JSON.stringify(x.content))row={ok:true,version:row.version+1,saved:x.content};
+        drafts.set(u.id,row);
+      }
+      json(res,200,row);return true;
+    }
     if(sources&&/\/api\/smart-intake\/jobs\/[^/]+\/original(?:\/pages\/[12])?$/.test(url.pathname)){
       if(req.headers.authorization!=='Bearer '+token){json(res,401,{});return true;}
       calls.original=(calls.original||0)+1;
@@ -75,7 +89,7 @@ export async function start({sources=false,summons=false}={}) {
     Object.assign(matter,changes);const d={id:'synthetic-decision-'+decisions.length,confirmed:body.confirmed};decisions.push(d);
     json(res,200,{ok:true,decision_id:d.id,replayed:false});return true;
   },intake,novPredmetRuta(users),predmetiRuta(users),predmetDetaljRuta(users,{})));
-  return {...f,owner,matters,decisions,calls,pdfHash};
+  return {...f,owner,matters,decisions,calls,pdfHash,drafts,draftControl};
 }
 
 if(process.argv.includes('--serve')) {

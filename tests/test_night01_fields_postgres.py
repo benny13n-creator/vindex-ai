@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = ["073_intake_foundations.sql", "074_intake_phase1a.sql",
               "093_intake_job_segments.sql", "094_case_assimilation.sql",
               "095_intake_bulletproofing.sql", "167_intake_confirmed_fields.sql", "168_intake_source_review.sql",
-              "169_matter_taxonomy.sql"]
+              "169_matter_taxonomy.sql", "170_intake_draft.sql"]
 
 
 @pytest.fixture(scope="module")
@@ -256,3 +256,23 @@ def test_decimal(cluster,raw,expected):
 def test_ambiguous_amount_refused(cluster,raw):
     with psycopg.connect(**cluster.db) as conn:
         with pytest.raises(psycopg.errors.InvalidParameterValue):conn.execute('SELECT intake_rsd_decimal(%s)',(raw,))
+
+
+def test_draft_durable_readback_cas_rls_no_matter_creation(cluster,data):
+    d=data;payload={'fields':{'nov-naziv':'UNFINISHED A','nov-opis':'manual note'},'jobs':[d['job']]}
+    def rpc(actor,expected=None,content=None):
+        with psycopg.connect(**cluster.db,autocommit=True) as c:
+            c.execute('SET ROLE service_role')
+            return c.execute('SELECT intake_draft(%s,%s,%s)',(actor,expected,Jsonb(content) if content is not None else None)).fetchone()[0]
+    assert rpc(d['actor'])['saved'] is None
+    first=rpc(d['actor'],0,payload);assert first['version']==1
+    assert rpc(d['actor'],0,payload)['version']==1 # lost acknowledgement
+    assert rpc(d['actor'])['saved']==payload # new connection, no process memory
+    assert rpc(d['other'])['saved'] is None
+    with pytest.raises(psycopg.errors.SerializationFailure):rpc(d['actor'],0,{'fields':{'nov-naziv':'overwrite'},'jobs':[]})
+    with pytest.raises(psycopg.errors.NoDataFound):rpc(d['other'],0,payload)
+    with psycopg.connect(**cluster.db,autocommit=True) as c:
+        assert c.execute('SELECT count(*) FROM predmeti WHERE user_id=%s',(d['actor'],)).fetchone()[0]==1
+        c.execute('SET ROLE authenticated');c.execute("SELECT set_config('request.jwt.claim.sub',%s,false)",(d['other'],))
+        assert c.execute('SELECT * FROM intake_drafts').fetchall()==[]
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):c.execute('SELECT intake_draft(%s,0,%s)',(d['actor'],Jsonb(payload)))

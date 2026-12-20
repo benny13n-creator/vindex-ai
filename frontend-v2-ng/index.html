@@ -163,6 +163,12 @@
           <h1 class="sheet__title matter__title" id="nov-naslov" tabindex="-1">Nov predmet</h1>
           <p class="matter__ref">Predmet se otvara nazivom, iz opisa problema ili iz dokumenta.</p>
         </div>
+        <div class="matter__body" id="nov-sacuvani-prijem">
+          <p class="field__help">Sačuvajte naziv, opis, podatke postupka i već otpremljene prijeme. Neotpremljene fajlove birate ponovo. Predlozi iz opisa, izbor klijenta i potvrde prava se ponovo pregledaju. Ovo ne otvara predmet.</p>
+          <p id="nov-draft-stanje" role="status" aria-live="polite">Čuvanje još nije provereno.</p>
+          <button class="text-btn" type="button" id="nov-draft-sacuvaj" disabled>Sačuvaj nezavršeni prijem</button>
+          <button class="text-btn" type="button" id="nov-draft-nastavi">Učitaj sačuvani prijem</button>
+        </div>
         <!-- VCR001 T02: tri ulaza u ISTI tok predmeta (src/nov-predmet-prijem.js). -->
         <div class="rezimi" id="nov-rezimi" role="group" aria-label="Način otvaranja predmeta">
           <button class="rezimi__item" type="button" id="nov-rezim-rucno" aria-current="page">Ručno</button>
@@ -1398,6 +1404,7 @@
   <script src="src/predmet.js"></script>
   <script src="src/detalj.js"></script>
   <script src="src/taksonomija-predmeta.js"></script>
+  <script src="src/intake-draft.js"></script>
   <script src="src/nov-predmet.js"></script>
   <script src="src/rad-predmeta.js"></script>
   <script src="src/klijenti-predmeta.js"></script>

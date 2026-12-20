@@ -312,6 +312,7 @@
         tajmer: null, k: null, radi: false, radiStatusa: false, pracenjeZaustavljeno: false, li: el("li", "intake") };
       p.li.dataset.posao = id;
       poslovi.push(p);
+      if(P==="nd")root.document.dispatchEvent(new CustomEvent("vindex:intake-input-changed"));
       $("pd-poslovi").append(p.li);
       prikazi(p, null);
       prati(p);
@@ -989,6 +990,8 @@
     });
 
     return { postavi: postavi, pocniNov: pocniNov, pripremiIzabraneFajlove: pripremiIzabraneFajlove,
+      idsPrijema:function(){return poslovi.map(function(p){return p.id;});},
+      obnoviPrijem:function(ids){pocniNov();ids.forEach(function(id){if(ispravanId(id))dodajPosao(id,"Sačuvani prijem",true,true);});},
       aktiviraj: ucitajOfficeRezultate, ocisti: ocisti, zaustavi: function () { odjavi(); ocisti(); } };
   }
 
