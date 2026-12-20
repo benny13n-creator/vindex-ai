@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = ["073_intake_foundations.sql", "074_intake_phase1a.sql",
               "093_intake_job_segments.sql", "094_case_assimilation.sql",
               "095_intake_bulletproofing.sql", "167_intake_confirmed_fields.sql", "168_intake_source_review.sql",
-              "169_matter_taxonomy.sql", "170_intake_draft.sql"]
+              "169_matter_taxonomy.sql", "170_intake_draft.sql", "171_serbian_matter_search.sql"]
 
 
 @pytest.fixture(scope="module")
@@ -276,3 +276,25 @@ def test_draft_durable_readback_cas_rls_no_matter_creation(cluster,data):
         c.execute('SET ROLE authenticated');c.execute("SELECT set_config('request.jwt.claim.sub',%s,false)",(d['other'],))
         assert c.execute('SELECT * FROM intake_drafts').fetchall()==[]
         with pytest.raises(psycopg.errors.InsufficientPrivilege):c.execute('SELECT intake_draft(%s,0,%s)',(d['actor'],Jsonb(payload)))
+
+
+def test_serbian_search_forms_courts_ownership_tombstone_and_unchanged_original(cluster,data):
+    from shared.matter_search import fold
+    d=data;ids=[str(uuid4()) for _ in range(3)]
+    with psycopg.connect(**cluster.db,autocommit=True) as c:
+        c.execute("UPDATE predmeti SET naziv='Јовић и Ђорђевић',broj_predmeta='П 123/26',sud_naziv='Суд Чачак' WHERE id=%s",(d['matter'],))
+        for i,owner in zip(ids,[d['actor'],d['other'],d['actor']]):
+            c.execute("INSERT INTO predmeti(id,user_id,naziv,broj_predmeta,sud_naziv,brisanje_zapoceto) VALUES(%s,%s,'Jović','P-123-26','SUD B',%s)",(i,owner,'2030-01-01' if i==ids[2] else None))
+        original=c.execute('SELECT naziv,broj_predmeta,sud_naziv FROM predmeti WHERE id=%s',(d['matter'],)).fetchone()
+        c.execute('SET ROLE service_role')
+        for query in ['П 123/26','P123/26','P-123-26','P 123 - 26','Јовић','Jović','Jovic']:
+            rows=c.execute('SELECT id FROM search_matter_text(%s,%s,10)',(d['actor'],query)).fetchall()
+            assert {str(x[0]) for x in rows}=={d['matter'],ids[0]}
+        for query in ['Đorđević','Djordjevic','Ђорђевић','Čačak','Cacak','Чачак']:
+            assert [str(x[0]) for x in c.execute('SELECT id FROM search_matter_text(%s,%s,10)',(d['actor'],query))]==[d['matter']]
+            assert c.execute('SELECT fold_serbian_search(%s)',(query,)).fetchone()[0]==fold(query)
+        assert not c.execute('SELECT id FROM search_matter_text(%s,%s,10)',(d['actor'],'%,id.eq.foreign()_')).fetchall()
+        c.execute('RESET ROLE')
+        assert c.execute('SELECT naziv,broj_predmeta,sud_naziv FROM predmeti WHERE id=%s',(d['matter'],)).fetchone()==original
+        c.execute('SET ROLE authenticated')
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):c.execute('SELECT * FROM search_matter_text(%s,%s,10)',(d['actor'],'Jovic'))

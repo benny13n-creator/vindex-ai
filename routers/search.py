@@ -38,19 +38,15 @@ def _db(fn):
 # ─── Per-type search helpers ──────────────────────────────────────────────────
 
 def _search_predmeti(supa, uid: str, q: str, limit: int) -> list[dict]:
-    q2 = q.replace("%", "")
-    r  = (supa.table("predmeti")
-          .select("id, naziv, opis, tip, status")
-          .eq("user_id", uid)
-          .or_(f"naziv.ilike.%{q2}%,opis.ilike.%{q2}%")
-          .limit(limit)
-          .execute())
+    # Actor is supplied only by get_current_user. SQL normalizes inside the
+    # owner-filtered query; no broad download or interpolated OR expression.
+    r = supa.rpc("search_matter_text", {"p_actor":uid,"p_query":q,"p_limit":limit}).execute()
     return [
         {
             "tip":        "predmet",
             "id":         row["id"],
             "naziv":      row.get("naziv") or "",
-            "preview":    (row.get("opis") or "")[:100],
+            "preview":    " · ".join(x for x in [row.get("broj_predmeta"),row.get("sud_naziv"),(row.get("opis") or "")[:100]] if x),
             "meta":       {"status": row.get("status"), "tip": row.get("tip")},
         }
         for row in (r.data or [])

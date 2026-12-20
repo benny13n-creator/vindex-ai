@@ -237,6 +237,10 @@ export function rocistaRuta(korisnici, kuke = {}) {
 }
 
 /* GET /api/search: samo podaci pozivaoca; kuke.nepotpuno = ["dokumenti"] simulira pad grane. */
+function srpskiSearch(v){
+  const from='абвгдђежзијклљмнњопрстћуфхцчџш',to='a b v g d dj e z z i j k l lj m n nj o p r s t c u f h c c dz s'.split(' ');
+  return [...String(v||'').toLowerCase()].map(c=>from.includes(c)?to[from.indexOf(c)]:c==='đ'?'dj':c).join('').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+}
 export function pretragaRuta(korisnici, kuke = {}) {
   return async (req, url, res) => {
     if (url.pathname !== "/api/search" || req.method !== "GET") return false;
@@ -249,7 +253,7 @@ export function pretragaRuta(korisnici, kuke = {}) {
     const sadrzi = (v) => String(v || "").toLowerCase().includes(q);
     const moji = k.predmeti.filter(p => p.user_id === k.id);
     const out = { q, predmeti: [], dokumenti: [], beleske: [], hronologija: [] };
-    if (!nep.includes("predmeti")) out.predmeti = moji.filter(p => sadrzi(p.naziv)).map(p => ({ tip: "predmet", id: p.id, naziv: p.naziv, preview: "", meta: { status: p.status } }));
+    if (!nep.includes("predmeti")) out.predmeti = moji.filter(p => {const n=srpskiSearch(q);return n && (['naziv','opis','sud_naziv','tuzilac','tuzeni'].some(k=>srpskiSearch(p[k]).includes(n)) || srpskiSearch(p.broj_predmeta).replace(/ /g,'').includes(n.replace(/ /g,'')));}).map(p => ({ tip: "predmet", id: p.id, naziv: p.naziv, preview: [p.broj_predmeta,p.sud_naziv].filter(Boolean).join(' · '), meta: { status: p.status } }));
     if (!nep.includes("dokumenti")) out.dokumenti = (k.dokumentiPretraga || []).filter(d => sadrzi(d.naziv_fajla)).map(d => ({ tip: "dokument", id: d.id, naziv: d.naziv_fajla, preview: "", meta: { predmet_id: d.predmet_id } }));
     if (!nep.includes("beleske")) out.beleske = Object.entries(k.beleske || {}).flatMap(([pid, l]) => l.filter(b => sadrzi(b.sadrzaj)).map(b => ({ tip: "beleska", id: b.id, naziv: b.sadrzaj.slice(0, 60), preview: b.sadrzaj, meta: { predmet_id: pid } })));
     out.ukupno = out.predmeti.length + out.dokumenti.length + out.beleske.length;

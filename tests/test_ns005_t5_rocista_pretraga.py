@@ -30,6 +30,11 @@ def _baza():
 @pytest.fixture
 def ok(monkeypatch):
     k, b = pripremi(monkeypatch, _baza())
+    def search(db,p):
+        from shared.matter_search import matches
+        if 'predmeti' in db.greske:raise db.greske['predmeti']
+        return [dict(r) for r in db.tabele['predmeti'] if r.get('user_id')==p['p_actor'] and not r.get('brisanje_zapoceto') and matches(r,p['p_query'])][:p['p_limit']]
+    b.rpc_impl['search_matter_text']=search
     yield k, b
     ocisti()
 

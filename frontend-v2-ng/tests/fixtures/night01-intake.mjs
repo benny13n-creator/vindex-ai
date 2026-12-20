@@ -1,7 +1,7 @@
 // Synthetic HTTP/UI contract double, NOT GoTrue/PostgREST or OCR quality.
 import { pokreniFixture, json } from './api-fixture.mjs';
 import { napraviPredmete, predmetiRuta, predmetDetaljRuta, kombinuj } from './predmeti-api.mjs';
-import { prijemRuta, novPredmetRuta } from './pisanje-api.mjs';
+import { prijemRuta, novPredmetRuta, pretragaRuta } from './pisanje-api.mjs';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 
@@ -88,7 +88,7 @@ export async function start({sources=false,summons=false}={}) {
     }
     Object.assign(matter,changes);const d={id:'synthetic-decision-'+decisions.length,confirmed:body.confirmed};decisions.push(d);
     json(res,200,{ok:true,decision_id:d.id,replayed:false});return true;
-  },intake,novPredmetRuta(users),predmetiRuta(users),predmetDetaljRuta(users,{})));
+  },intake,novPredmetRuta(users),pretragaRuta(users),predmetiRuta(users),predmetDetaljRuta(users,{})));
   return {...f,owner,matters,decisions,calls,pdfHash,drafts,draftControl};
 }
 
