@@ -642,8 +642,13 @@
     cinjenica(dl, "Broj predmeta", p.broj);
     cinjenica(dl, "Sud / organ", p.sud);
     cinjenica(dl, "Vrsta", window.VxNazivi.vrstaPredmeta(p.tip));
-    cinjenica(dl, "Tužilac", p.tuzilac);
-    cinjenica(dl, "Tuženi", p.tuzeni);
+    cinjenica(dl, "Postupak", p.postupak ? window.VxNazivi.vrstaPredmeta(p.postupak) : "");
+    cinjenica(dl, "Oblast", p.oblast); cinjenica(dl, "Zahtev", p.zahtev); cinjenica(dl, "Faza", p.faza);
+    cinjenica(dl, "Naša stranka", p.nasaStranka);
+    cinjenica(dl, "Uloga naše stranke", p.nasaUloga ? window.VxNazivi.ulogaStranke(p.nasaUloga) : "");
+    var drugaUloga = p.postupak && p.postupak !== "parnica";
+    cinjenica(dl, drugaUloga ? "Tužilac — uloga za pregled" : "Tužilac", p.tuzilac);
+    cinjenica(dl, drugaUloga ? "Tuženi — uloga za pregled" : "Tuženi", p.tuzeni);
     cinjenica(dl, "Vrednost spora", p.vrednost !== null ? brojFormat.format(p.vrednost) + " RSD" : "");
     cinjenica(dl, "Otvoren", p.otvoren ? datum(p.otvoren) : "");
     cinjenica(dl, "Poslednja izmena", p.izmenjeno ? datum(p.izmenjeno) : "");
@@ -1092,12 +1097,13 @@
       razdelnik.addEventListener("pointerup", pusti);
     });
     /* NS005 — Nov predmet: samo u LIVE, samo prijavljenom korisniku. */
-    var novRucno = window.VxNovPredmet.napravi({ sesija: window.VxSesija, api: window.VxApi, naUspeh: function (id) {
+    var taksonomija = window.VxTaksonomijaPredmeta.napravi({sesija:window.VxSesija,api:window.VxApi});
+    var novRucno = window.VxNovPredmet.napravi({ taksonomija:taksonomija, sesija: window.VxSesija, api: window.VxApi, naUspeh: function (id) {
       kontrolerLive.osvezi();
       location.hash = adresaPredmeta(id, "pregled");
     } });
     /* VCR001 T02 — isti pogled „Nov predmet“, još dva ulaza: iz opisa problema i iz dokumenta. */
-    var novPrijem = window.VxNovPredmetPrijem.napravi({ sesija: window.VxSesija, api: window.VxApi, ishodCoi: window.VxKlijentiPredmeta.ishod,
+    var novPrijem = window.VxNovPredmetPrijem.napravi({ taksonomija:taksonomija, sesija: window.VxSesija, api: window.VxApi, ishodCoi: window.VxKlijentiPredmeta.ishod,
       adresaPredmeta: adresaPredmeta, osveziListu: function () { kontrolerLive.osvezi(); },
       naUspeh: function (id) { kontrolerLive.osvezi(); location.hash = adresaPredmeta(id, "pregled"); } });
     novPredmet = { otvori: function () { novPrijem.ocisti(); novRucno.otvori(); }, zatvori: function () { novRucno.zatvori(); novPrijem.ocisti(); } };

@@ -142,6 +142,12 @@ class DokumentIntakeRef(BaseModel):
 
 
 class IntakeKreirajReq(BaseModel):
+    postupak: Optional[str] = Field(default=None,max_length=40)
+    oblast: Optional[str] = Field(default=None,max_length=100)
+    zahtev: Optional[str] = Field(default=None,max_length=160)
+    faza: Optional[str] = Field(default=None,max_length=100)
+    nasa_stranka_ime: Optional[str] = Field(default=None,max_length=300)
+    nasa_stranka_uloga: Optional[str] = Field(default=None,max_length=40)
     klijent_id:      str           = Field(..., min_length=1, max_length=64)
     naziv:           str           = Field(..., min_length=2, max_length=200)
     opis:            str           = Field(default="", max_length=4000)
@@ -192,6 +198,8 @@ async def intake_kreiraj(
 ):
     """Kreira predmet, linkuje klijenta i opcionalno dodaje rok."""
     uid  = user["user_id"]
+    from shared.case_taxonomy import validate as validate_taxonomy
+    taxonomy = validate_taxonomy(body.model_dump(exclude_none=True))
     supa = _get_supa()
 
     # NS2-A1 (napomena pregleda): `prvi_rok` se upisuje u `predmet_hronologija.datum_iso`
@@ -253,6 +261,7 @@ async def intake_kreiraj(
                 "opis":    full_opis,
                 "tip":     body.tip,
                 "status":  "aktivan",
+                **taxonomy,
             }).execute()
         )
     finally:

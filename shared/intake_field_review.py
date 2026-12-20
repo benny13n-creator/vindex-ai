@@ -20,6 +20,8 @@ async def field_review(supa, actor, job, *, expected=None, confirmed=None, repla
         code = str(getattr(exc, "code", ""))
         if code == "P0002":
             raise HTTPException(404, "Prijem ili predmet nije dostupan.") from None
+        if code == "PT422":
+            raise HTTPException(422, "Proverite uloge za ovaj postupak. Ova polja tužioca/tuženog nisu upisana.") from None
         if code in {"22023", "22P02", "22003"}:
             raise HTTPException(422, "Pregledajte izabrana polja; iznos mora imati nedvosmislen RSD zapis.") from None
         if code == "40001":

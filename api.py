@@ -4737,11 +4737,20 @@ async def _require_auth_async(authorization: Optional[str]) -> object:
     return user
 
 
+@app.get("/api/predmeti/forma-opcije")
+async def predmet_form_options(authorization: str = Header(None)):
+    await _require_auth_async(authorization)
+    from shared.case_taxonomy import options
+    return options()
+
+
 @app.post("/api/predmeti")
 @limiter.limit("30/minute")
 async def kreiraj_predmet(request: Request, authorization: str = Header(None)):
     user = await _require_auth_async(authorization)
     body = await request.json()
+    from shared.case_taxonomy import validate as validate_taxonomy
+    taxonomy = validate_taxonomy(body)
     naziv = sanitize_user_input((body.get("naziv") or "").strip()) or ""
     if not naziv:
         raise HTTPException(status_code=400, detail="naziv je obavezan")
@@ -4777,6 +4786,7 @@ async def kreiraj_predmet(request: Request, authorization: str = Header(None)):
         "opis":    sanitize_user_input(body.get("opis", "")),
         "tip":     body.get("tip", "opsti"),
         "status":  "aktivan",
+        **taxonomy,
     }).execute()
     novi_predmet = row.data[0]
 
@@ -5327,10 +5337,19 @@ async def get_predmet(predmet_id: str, request: Request, authorization: str = He
 async def update_predmet(predmet_id: str, request: Request, authorization: str = Header(None)):
     user = await _require_auth_async(authorization)
     body = await request.json()
+    from shared.case_taxonomy import FIELDS as taxonomy_fields, validate as validate_taxonomy
+    taxonomy = {}
+    if any(key in body for key in taxonomy_fields if key != 'oblast'):
+        before = await asyncio.to_thread(lambda: _get_supa().table('predmeti').select('*')
+            .eq('id',predmet_id).eq('user_id',user.id).maybe_single().execute())
+        if not before or not before.data:
+            raise HTTPException(404,'Predmet nije pronađen')
+        taxonomy = validate_taxonomy(body,before.data)
     allowed = {k: v for k, v in body.items() if k in {
         "naziv", "opis", "tip", "status",
         "tuzilac", "tuzeni", "oblast", "rizik", "vrednost_spora",
     }}
+    allowed.update(taxonomy)
     if not allowed:
         raise HTTPException(status_code=400, detail="Nema validnih polja za update")
     # XSS sweep (2026-07-24): naziv/opis/tuzilac/tuzeni/oblast su slobodan

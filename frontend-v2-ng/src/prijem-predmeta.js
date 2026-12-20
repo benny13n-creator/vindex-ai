@@ -214,6 +214,7 @@
       originalUrls = [];
       poslovi = []; trenutni = null; saljem = false;
       $("pd-forma").reset(); $("pd-poslovi").replaceChildren();
+      var stranka=$("pd-klijent-strana"); if(stranka)stranka.value="";
       poruka("pd-poruka", null); poruka("pd-stanje", null);
       $("pd-otpremi").disabled = false; $("pd-otpremi").textContent = "Otpremi";
     }
@@ -736,6 +737,7 @@
     async function prikaci(p, b) {
       if (p.radi || !zivi(p)) return;
       var moja = gen, pid = trenutni.id;
+      if(!pid && o.taksonomija && o.taksonomija.greska()) { javi(p,"greska",o.taksonomija.greska()); return; }
       /* N1: dok jedan dokument otvara predmet (ili je ishod tog otvaranja nepoznat), drugi ne sme da otvori još jedan. */
       if (!pid && trenutni.otvara && trenutni.otvara !== p.id) {
         javi(p, "nepoznato", "Predmet se upravo otvara iz drugog dokumenta ove sesije. Ovaj dokument prikačite kad taj predmet bude potvrđen.");
@@ -745,6 +747,7 @@
       if (!pid) {
         var strana = $("pd-klijent-strana") ? tekst($("pd-klijent-strana").value) : "";
         telo = strana === "plaintiff" || strana === "defendant" ? { klijent_strana: strana } : {};
+        if(o.taksonomija)Object.assign(telo,o.taksonomija.vrednosti());
         trenutni.otvara = p.id;                                 // vlasnik otvaranja: samo ovaj posao sme da ga ponovi
       }
       zakljucaj(p, b, true); javi(p, "ucitavanje", pid ? "Prikačivanje dokumenta predmetu…" : "Otvaranje predmeta iz dokumenta…");

@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+import {chromium} from 'playwright';
+import {start,token,authKey} from './fixtures/night01-intake.mjs';
+const out=process.env.NIGHT01_EVIDENCE;if(!out)throw Error('NIGHT01_EVIDENCE required');await mkdir(out,{recursive:true});
+const f=await start();const browser=await chromium.launch();const ctx=await browser.newContext();const outside=[];
+await ctx.route('**/*',r=>{if(new URL(r.request().url()).hostname!=='127.0.0.1'){outside.push('blocked');return r.abort();}return r.continue();});
+await ctx.addInitScript(([k,t])=>localStorage.setItem(k,JSON.stringify({access_token:t,refresh_token:'synthetic',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:'syntheticA'}})),[authKey,token]);
+const p=await ctx.newPage();
+try{
+  await p.goto('http://127.0.0.1:'+f.port+'/?rezim=live#/predmeti/nov');
+  await p.waitForFunction(()=>!document.getElementById('nov-tax-postupak').disabled);
+  await p.fill('#nov-naziv','SYNTHETIC taxonomy A');
+  await p.selectOption('#nov-tax-postupak','parnica');
+  for(const [k,v]of Object.entries({oblast:'radni_odnos',zahtev:'naknada_stete',faza:'prvostepeni',nasa_stranka_ime:'Ana Test'}))await p.fill('#nov-tax-'+k,v);
+  await p.selectOption('#nov-tax-nasa_stranka_uloga','tuzilac');
+  await p.click('#nov-rezim-dokument');await p.selectOption('#nd-klijent-strana','plaintiff');
+  await p.selectOption('#nov-tax-postupak','krivicni');
+  assert.equal(await p.inputValue('#nov-tax-nasa_stranka_uloga'),'');
+  assert.equal(await p.locator('#nov-tax-nasa_stranka_uloga option[value=tuzilac]').count(),0);
+  assert.equal(await p.inputValue('#nd-klijent-strana'),'');assert(await p.locator('#nd-klijent-strana').isDisabled());
+  await p.click('#nov-rezim-rucno');await p.click('#nov-posalji');
+  await p.getByText('Odredite ime i odgovarajuću ulogu naše stranke zajedno.',{exact:true}).waitFor();
+  assert.equal(f.matters.length,2);
+  await p.selectOption('#nov-tax-postupak','parnica');await p.selectOption('#nov-tax-nasa_stranka_uloga','tuzilac');
+  await p.fill('#nov-tip','Radni spor');await p.click('#nov-posalji');
+  await p.waitForFunction(()=>location.hash.includes('syntheticA-nov1'));
+  const a=f.matters.find(v=>v.id==='syntheticA-nov1');
+  assert.deepEqual([a.postupak,a.oblast,a.zahtev,a.faza,a.nasa_stranka_ime,a.nasa_stranka_uloga],['parnica','radni_odnos','naknada_stete','prvostepeni','Ana Test','tuzilac']);
+  await p.reload();await p.locator('#predmet-cinjenice').getByText('naknada_stete',{exact:true}).waitFor();
+  await p.locator('#predmet-cinjenice').screenshot({path:out+'/C1-matter-A.png'});
+  const before=JSON.stringify(a);
+  await p.evaluate(()=>location.hash='#/predmeti/nov');await p.locator('#nov-naziv').waitFor();
+  assert.equal(await p.inputValue('#nov-naziv'),'');
+  for(const k of ['postupak','oblast','zahtev','faza','nasa_stranka_ime','nasa_stranka_uloga'])assert.equal(await p.inputValue('#nov-tax-'+k),'');
+  assert.equal(await p.inputValue('#nd-klijent-strana'),'');
+  await p.locator('#nov-taksonomija').screenshot({path:out+'/C1-clean-B.png'});
+  await p.fill('#nov-naziv','SYNTHETIC taxonomy B');await p.click('#nov-posalji');
+  await p.waitForFunction(()=>location.hash.includes('syntheticA-nov2'));
+  const b=f.matters.find(v=>v.id==='syntheticA-nov2');
+  assert.equal(b.nasa_stranka_ime,undefined);assert.equal(b.nasa_stranka_uloga,undefined);assert.equal(before,JSON.stringify(a));
+  assert.equal(outside.length,0);assert.equal(f.calls.model,0);assert.equal(f.calls.ocr,0);
+  console.log('PASS C1 V2: separate axes, procedure change clears invalid roles and source linking, incomplete role prevents write, saved A readback; clean B after A, A unchanged. HTTP/Auth/DB doubles.');
+}catch(e){await p.screenshot({path:out+'/C1-FAIL.png',fullPage:true});throw e;}
+finally{await ctx.close();await browser.close();await f.zatvori();}

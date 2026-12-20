@@ -2,7 +2,8 @@
 // Svaki handler: vlasnik iz `Authorization: Bearer <token>` (inače 401); telo
 // `user_id` se IGNORIŠE kao u api.py; tuđ objekat → 404 kao u api.py.
 // Kuke: `kuke.pre(putanja, korisnik)` → Promise (kašnjenje) ili {status, telo}
-// ili {prekid: true} (veza se prekida posle prijema tela).
+// ili {prekid: true} (prazan TCP prekid), odnosno {nepotpunOdgovor: true}
+// (primljen zahtev, započet HTTP odgovor čije telo nije dovršeno).
 
 import { json } from "./api-fixture.mjs";
 
@@ -19,6 +20,12 @@ function korisnik(req, korisnici) {
 async function kuka(kuke, put, k, req, res) {
   if (!kuke.pre) return false;
   const z = await kuke.pre(put, k ? k.id : null);
+  if (z && z.nepotpunOdgovor) {
+    // Headers make the response boundary observable; a bare socket reset can
+    // trigger Chromium transport retries despite a single application fetch.
+    res.writeHead(200, {"Content-Type":"application/json", "Content-Length":"100", "Connection":"close"});
+    res.end('{"predmet":'); return true;
+  }
   if (z && z.prekid) { req.socket.destroy(); return true; }
   if (z && z.status) { json(res, z.status, z.telo ?? { detail: "fixture" }); return true; }
   return res.destroyed;
@@ -44,6 +51,7 @@ export function novPredmetRuta(korisnici, kuke = {}) {
     const p = { id: `${k.id}-nov${++brojac}`, user_id: k.id, naziv, opis: String(b.opis || ""), tip: b.tip || "opsti", status: "aktivan",
       broj_predmeta: null, tuzilac: null, tuzeni: null, vrednost_spora: null, created_at: new Date(sada).toISOString(),
       updated_at: new Date(sada).toISOString(), brisanje_zapoceto: null };
+    for (const key of ["postupak","oblast","zahtev","faza","nasa_stranka_ime","nasa_stranka_uloga"]) if(key in b)p[key]=b[key];
     k.predmeti.push(p);
     (kuke.upisano || (() => {}))(p, b);
     let telo = { predmet: p };

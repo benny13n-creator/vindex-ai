@@ -15,6 +15,8 @@
 // sonda iz test_bu001): NEMA `sud`, NEMA `klijent`.
 
 import { json } from "./api-fixture.mjs";
+import { readFileSync } from "node:fs";
+const TAXONOMY_OPTIONS = JSON.parse(readFileSync(new URL("../../../shared/case_taxonomy.json",import.meta.url),"utf8"));
 
 // Isto kao api.py posle NS002 Task 4 (+ tuzilac, tuzeni; bez case_dna i bez sud).
 const SUMMARY = ["id", "naziv", "tip", "status", "broj_predmeta", "created_at", "updated_at", "brisanje_zapoceto", "tuzilac", "tuzeni"];
@@ -60,12 +62,13 @@ function ceoBroj(v, pod) { if (v === null || v === undefined || v === "") return
  */
 export function predmetiRuta(korisnici, kuke = {}) {
   return async (req, url, res) => {
-    if (url.pathname !== "/api/predmeti") return false;
+    if (url.pathname !== "/api/predmeti" && url.pathname !== "/api/predmeti/forma-opcije") return false;
     if (req.method !== "GET") { json(res, 405, { detail: "Method Not Allowed" }); return true; }
     const a = req.headers.authorization || "";
     if (!a.startsWith("Bearer ")) { json(res, 401, { detail: "Unauthorized" }); return true; }
     const k = korisnici[a.slice(7)];
     if (!k) { json(res, 401, { detail: "Invalid token" }); return true; }
+    if (url.pathname === "/api/predmeti/forma-opcije") { json(res,200,TAXONOMY_OPTIONS); return true; }
 
     let limit = ceoBroj(url.searchParams.get("limit"), 200);
     let offset = ceoBroj(url.searchParams.get("offset"), 0);

@@ -18,7 +18,8 @@ from scripts.s13_finance_lab import schema
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = ["073_intake_foundations.sql", "074_intake_phase1a.sql",
               "093_intake_job_segments.sql", "094_case_assimilation.sql",
-              "095_intake_bulletproofing.sql", "167_intake_confirmed_fields.sql", "168_intake_source_review.sql"]
+              "095_intake_bulletproofing.sql", "167_intake_confirmed_fields.sql", "168_intake_source_review.sql",
+              "169_matter_taxonomy.sql"]
 
 
 @pytest.fixture(scope="module")
@@ -42,6 +43,17 @@ def cluster():
             # permission bypass. Apply its original file too (below).
             conn.execute((ROOT/"migrations/114_predmet_tombstone.sql").read_text(encoding="utf-8"))
             for name in MIGRATIONS:
+                if name == '169_matter_taxonomy.sql':
+                    original=conn.execute("SELECT md5(prosrc) FROM pg_proc WHERE oid='apply_intake_fields(uuid,uuid,jsonb,jsonb,text[])'::regprocedure").fetchone()[0]
+                    conn.execute('GRANT EXECUTE ON FUNCTION apply_intake_fields(uuid,uuid,jsonb,jsonb,text[]) TO PUBLIC')
+                    with pytest.raises(psycopg.errors.RaiseException,match='INTAKE_FIELDS_PREDECESSOR_REQUIRES_REVIEW'):
+                        conn.execute((ROOT/'migrations'/name).read_text(encoding='utf-8'))
+                    conn.execute('ROLLBACK')
+                    after=conn.execute("SELECT md5(prosrc) FROM pg_proc WHERE oid='apply_intake_fields(uuid,uuid,jsonb,jsonb,text[])'::regprocedure").fetchone()[0]
+                    assert after==original
+                    assert not conn.execute("SELECT EXISTS(SELECT FROM pg_attribute WHERE attrelid='predmeti'::regclass AND attname='postupak' AND NOT attisdropped)").fetchone()[0]
+                    conn.execute('REVOKE EXECUTE ON FUNCTION apply_intake_fields(uuid,uuid,jsonb,jsonb,text[]) FROM PUBLIC')
+                    proof['169_acl_negative']={'rejected':True,'function_unchanged':after==original,'no_visible_columns':True}
                 conn.execute((ROOT/"migrations"/name).read_text(encoding="utf-8"))
         yield pg
     finally:
@@ -207,6 +219,31 @@ def test_additive_source_review_persists_with_unchanged_rls(cluster,data):
         conn.execute('SET ROLE authenticated')
         conn.execute("SELECT set_config('request.jwt.claims',%s,false)",(json.dumps({'sub':d['other'],'role':'authenticated'}),))
         assert conn.execute('SELECT source_review FROM intake_documents WHERE id=%s',(d['doc'],)).fetchall()==[]
+
+
+def test_known_nonparnica_does_not_publish_plaintiff_defendant_fields(cluster,data):
+    d=data
+    with psycopg.connect(**cluster.db,autocommit=True) as conn:
+        conn.execute("UPDATE predmeti SET postupak='krivicni' WHERE id=%s",(d['matter'],))
+    p=call(cluster,d)
+    with pytest.raises(psycopg.DatabaseError) as failure:call(cluster,d,p['current'],confirmed(p))
+    assert failure.value.sqlstate=='PT422'
+    assert call(cluster,d)['current']==p['current']
+    subset=[{'id':e['id'],'raw':e['raw']} for e in p['reviewed'] if e['field']=='broj_predmeta']
+    assert call(cluster,d,p['current'],subset)['values']['broj_predmeta']=='P 123/26'
+
+
+def test_catalog_roles_match_real_postgres_constraints_and_old_rows_remain_unclassified(cluster,data):
+    from shared.case_taxonomy import PROCEDURES
+    d=data
+    with psycopg.connect(**cluster.db,autocommit=True) as conn:
+        assert conn.execute('SELECT postupak,zahtev,faza,nasa_stranka_uloga FROM predmeti WHERE id=%s',(d['matter'],)).fetchone()==(None,None,None,None)
+        for proc,(_,roles) in PROCEDURES.items():
+            for role in roles:
+                conn.execute('UPDATE predmeti SET postupak=%s,nasa_stranka_uloga=%s,nasa_stranka_ime=%s WHERE id=%s',(proc,role,'Ana Test',d['matter']))
+                assert conn.execute('SELECT nasa_stranka_uloga FROM predmeti WHERE id=%s',(d['matter'],)).fetchone()[0]==role
+        with pytest.raises(psycopg.errors.CheckViolation):
+            conn.execute("UPDATE predmeti SET postupak='krivicni',nasa_stranka_uloga='tuzilac' WHERE id=%s",(d['matter'],))
 
 
 @pytest.mark.parametrize('raw,expected', [('18.000 dinara','18000.00'),('20.000,01 RSD','20000.01'),('1200.50','1200.50')])

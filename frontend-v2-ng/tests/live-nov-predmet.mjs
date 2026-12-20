@@ -32,6 +32,8 @@ async function scenario(kuke = {}, { token = TA, korisnik = "kA", put = "/?rezim
   const spoljni = [];
   await ctx.route("**/*", r => { const u = new URL(r.request().url()); if (u.hostname === "127.0.0.1") return r.continue(); spoljni.push(u.href); return r.abort(); });
   await ctx.addInitScript(([k, v]) => {
+    window.__postFetchCalls=0; const originalFetch=window.fetch;
+    window.fetch=function(url,opts) { if(url==="/api/predmeti" && opts?.method==="POST") window.__postFetchCalls++; return originalFetch.apply(this,arguments); };
     if (!sessionStorage.getItem("vx-init")) { sessionStorage.setItem("vx-init", "1"); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }
   }, [KLJUC, token ? ses(korisnik, token) : null]);
   const p = await ctx.newPage();
@@ -137,7 +139,7 @@ async function popuni(p, { naziv = "Jović protiv Petrovića", tip = "", opis = 
 }
 for (const [naziv, kuke, stanje, provera] of [
   ["500 posle slanja", { pre: () => ({ status: 500 }) }, "nepoznato", t => /nije poznat/.test(t) && /možda otvoren/.test(t) && !/nije otvoren|nije sa[cč]uvan/i.test(t)],
-  ["prekid veze posle slanja", { pre: () => ({ prekid: true }) }, "nepoznato", t => /nije poznat/.test(t) && !/nije otvoren|nije sa[cč]uvan/i.test(t)],
+  ["nedovršen odgovor posle slanja", { pre: () => ({ nepotpunOdgovor: true }) }, "nepoznato", t => /nije poznat/.test(t) && !/nije otvoren|nije sa[cč]uvan/i.test(t)],
   ["2xx bez id-a (neispravan odgovor)", { izmeniOdgovor: () => "Created" }, "nepoznato", t => /otvoren/.test(t) && /ne šaljite ponovo/.test(t)],
   ["409 isti naziv", { pre: () => ({ status: 409 }) }, "greska", t => /upravo otvoren/.test(t)],
   ["400 odbijeno", { pre: () => ({ status: 400 }) }, "greska", t => /nije otvoren/.test(t)],
@@ -151,7 +153,7 @@ for (const [naziv, kuke, stanje, provera] of [
   await cekaj(s.p, () => { const n = document.getElementById("nov-poruka"); return !n.hidden && n.dataset.stanje !== "ucitavanje"; });
   const e = await ekran(s.p);
   zapisi("C.ishod", `${naziv}: stanje „${stanje}“, poruka tačna`, e.poruka === stanje && provera(e.porukaTekst), `${e.poruka}: ${e.porukaTekst.slice(0, 90)}`);
-  zapisi("C.ishod", `${naziv}: ostaje na formi, unos sačuvan, dugme ponovo aktivno, bez ponavljanja`, e.hash === "#/predmeti/nov" && e.naziv === "Ishod " + naziv && e.opis === "zadrži me" && !e.dugme && postovi(s).length <= 2, `${postovi(s).length} POST`);
+  zapisi("C.ishod", `${naziv}: ostaje na formi, unos sačuvan, dugme ponovo aktivno, bez ponavljanja`, e.hash === "#/predmeti/nov" && e.naziv === "Ishod " + naziv && e.opis === "zadrži me" && !e.dugme && postovi(s).length === 1 && await s.p.evaluate(()=>window.__postFetchCalls===1), `${postovi(s).length} POST`);
   await s.zatvori();
 }
 

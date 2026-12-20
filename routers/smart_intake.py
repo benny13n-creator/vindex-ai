@@ -1366,6 +1366,8 @@ async def _create_new_predmet_from_value_map(
     resolve_case_ownership). Returns (predmet_id, naziv)."""
     # V2 attaches the original first; structured facts require their own
     # atomic field decision, never a confidence-derived confirmation.
+    from shared.case_taxonomy import validate as validate_taxonomy
+    taxonomy = validate_taxonomy(body.model_dump(exclude_none=True))
     if body.reviewed_fields_only:
         value_map = {}
         case_number = None
@@ -1404,6 +1406,7 @@ async def _create_new_predmet_from_value_map(
                 "tip":     "opsti",
                 "status":  "aktivan",
                 "broj_predmeta": case_number,
+                **taxonomy,
             }).execute()
         )
     except Exception as exc:
@@ -1411,11 +1414,13 @@ async def _create_new_predmet_from_value_map(
             raise
         # Predmet ovog posla već postoji (drugi proces ili raniji pokušaj čiji je odgovor izgubljen) — isti predmet.
         postojeci = await asyncio.to_thread(
-            lambda: supa.table("predmeti").select("id, naziv, brisanje_zapoceto")
+            lambda: supa.table("predmeti").select("*")
                 .eq("id", novi_id).eq("user_id", uid).limit(1).execute()
         )
         if not postojeci.data or postojeci.data[0].get("brisanje_zapoceto"):
             raise HTTPException(status_code=409, detail="Predmet ovog dokumenta nije dostupan; osvežite stanje dokumenta.")
+        if any(postojeci.data[0].get(k) != v for k,v in taxonomy.items()):
+            raise HTTPException(409, "Podaci ranije otvorenog predmeta se razlikuju. Proverite ga pre izmene.")
         return postojeci.data[0]["id"], postojeci.data[0].get("naziv") or naziv
     if not pred_r.data:
         raise HTTPException(status_code=500, detail="Kreiranje predmeta nije uspelo.")
@@ -1445,6 +1450,12 @@ async def apply_confirmed_fields(job_id: str, body: ApplyFieldsReq, request: Req
 
 class FinalizeReq(BaseModel):
     reviewed_fields_only: bool = False  # old clients retain their contract
+    postupak: Optional[str] = Field(default=None, max_length=40)
+    oblast: Optional[str] = Field(default=None, max_length=100)
+    zahtev: Optional[str] = Field(default=None, max_length=160)
+    faza: Optional[str] = Field(default=None, max_length=100)
+    nasa_stranka_ime: Optional[str] = Field(default=None, max_length=300)
+    nasa_stranka_uloga: Optional[str] = Field(default=None, max_length=40)
     naziv: Optional[str] = Field(default=None, max_length=200)
     klijent_strana: Optional[str] = Field(default=None, max_length=20)  # "plaintiff" | "defendant" | None
     klijent_ime_override: Optional[str] = Field(default=None, max_length=200)
@@ -1701,6 +1712,12 @@ async def _finalize_intake_job_jezgro(
     predmet. Sada je zasticeno claim_intake_finalize() RPC-om (migracija
     092), istim SELECT...FOR UPDATE SKIP LOCKED obrascem kao claim_intake_job."""
     uid = user["user_id"]
+    from shared.case_taxonomy import validate as validate_taxonomy
+    taxonomy = validate_taxonomy(body.model_dump(exclude_none=True))
+    if body.predmet_id and taxonomy:
+        raise HTTPException(422, "Podatke postojećeg predmeta menjajte u predmetu, odvojeno od prikačivanja.")
+    if body.klijent_strana and body.postupak and body.postupak != 'parnica':
+        raise HTTPException(422, "Automatsko povezivanje te uloge nije podržano za izabrani postupak.")
     supa = _get_supa()
 
     job_res = await asyncio.to_thread(
@@ -1953,10 +1970,12 @@ async def _finalize_intake_job_jezgro(
         # OCR001: nastavak ide samo u predmet POZIVAOCA (ranije bez provere vlasnika — predmet je dolazio iz
         # sopstvenog reda, ali stanje posla nije dokaz vlasništva nad predmetom).
         pred_res = await asyncio.to_thread(
-            lambda: supa.table("predmeti").select("naziv").eq("id", predmet_id).eq("user_id", uid).maybe_single().execute()
+            lambda: supa.table("predmeti").select("*" if taxonomy else "naziv").eq("id", predmet_id).eq("user_id", uid).maybe_single().execute()
         )
         if not pred_res or not pred_res.data:
             raise HTTPException(status_code=404, detail="Predmet za prikačivanje nije pronađen.")
+        if any(pred_res.data.get(k) != v for k,v in taxonomy.items()):
+            raise HTTPException(409, "Podaci predmeta iz prethodnog pokušaja se razlikuju. Proverite predmet.")
         naziv = (pred_res.data or {}).get("naziv", "") if pred_res else ""
         logger.warning(
             "[SMART_INTAKE] finalize job=%s RESUME -- predmet=%s već kreiran u prethodnom (verovatno prekinutom) pokušaju; preskačem kreiranje predmeta/klijenta/roka, nastavljam samo dokumenta.",
@@ -1999,6 +2018,8 @@ async def _finalize_intake_job_jezgro(
                     ),
                 )
             if ownership["outcome"] == "attach":
+                if taxonomy:
+                    raise HTTPException(409, "Postoji predmet sa tim brojem. Otvorite ga i proverite odredište; podaci nisu prepisani.")
                 predmet_id = ownership["predmet_id"]
                 naziv = ownership["naziv"]
                 _new_case_number = None

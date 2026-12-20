@@ -25,6 +25,8 @@
       naziv: tekst(p.naziv),
       broj: tekst(p.broj_predmeta),
       sud: tekst(p.sud_naziv),
+      postupak:tekst(p.postupak), oblast:tekst(p.oblast), zahtev:tekst(p.zahtev), faza:tekst(p.faza),
+      nasaStranka:tekst(p.nasa_stranka_ime), nasaUloga:tekst(p.nasa_stranka_uloga),
       status: tekst(p.status),
       tip: tekst(p.tip),
       tuzilac: tekst(p.tuzilac),

@@ -39,7 +39,7 @@ async def test_api_actor_comes_from_session_and_payload_cannot_replace_it():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('code,status',[('P0002',404),('22023',422),('40001',409),('UNKNOWN',503)])
+@pytest.mark.parametrize('code,status',[('P0002',404),('22023',422),('PT422',422),('40001',409),('UNKNOWN',503)])
 async def test_safe_errors(code,status):
     from fastapi import HTTPException
     from shared.intake_field_review import field_review
