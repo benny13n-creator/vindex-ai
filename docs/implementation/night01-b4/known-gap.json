@@ -1,0 +1,36 @@
+{
+  "time_utc": "2026-12-20T22:26:14.940478+00:00",
+  "program_sha": "d3a14bb356807d901d82a7513a073336e75cd982",
+  "program_tree": "f44df1ed8947c81f2ae1c9f6d7d3b7143dc64f1c",
+  "B4": "BLOCKED",
+  "B4_services_execution": "NOT_RUN",
+  "D2": "NOT_RUN",
+  "local_executed_probe": "test_positive_fixture_is_real_two_page_raster_and_language_gap_is_explicit",
+  "observed": {
+    "input": "tests/night01_b4/fields.pdf",
+    "pages": 2,
+    "embedded_text_characters": 0,
+    "image_present_on_each_page": true,
+    "upload_has_ocr_language_parameter": false,
+    "worker_requires_source_language": true,
+    "resolve_exception": "OCRLanguageUnconfirmed:OCR_SOURCE_LANGUAGE_UNCONFIRMED",
+    "actual_extractor_is_scanned": true,
+    "actual_extractor_ocr_used": false,
+    "actual_extractor_text_characters": 0,
+    "scope": "actual local PDF extractor with same missing per-source policy; not real Auth/DB/API or a production failure claim"
+  },
+  "next_action": "Connect explicit confirmed per-source OCR language through normal V2/API/durable job/worker; review new program candidate before B4 CI. No implicit eng or LAB override.",
+  "local_package_tests": {
+    "passed": 48,
+    "failed": 0,
+    "skipped": 0,
+    "xfail": 0,
+    "exit_code": 0,
+    "network_evidence": "2de70ce0b9304ab3b18b8b2de17e51a7"
+  },
+  "red_preserved": "B4-package-guards-RED.txt: 2 FAIL / 41 deselected, before package guards correction",
+  "push": false,
+  "remote_CI": false,
+  "cloud_resources_created": 0,
+  "additional_cost": 0
+}

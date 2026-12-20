@@ -26,6 +26,27 @@ resetovane. Važeći novi obim je u planu iznad istorijskih odeljaka.
 | D3 | PASS_LOCAL_HANDOFF | Lokalni checkpoint-i i vodič su sačuvani. Konačan program SHA/tree i patch/evidence manifest su u predaji. Nema push-a, udaljenog CI-ja, merge-a, deploy-a ili aktivacije. | Jedan konkretan nastavak: B4 na odobrenom postojećem Ubuntu LAB-u |
 | C4 | PASS_LOCAL_SCOPED | Upozorenje za identične originalne bajtove pre novog Storage/queue/worker koraka, vlasnički boolean bez tuđih ID-eva. Potvrđeni baseline RED (novi receipt je prihvaćen) → 41 PASS; stvarni IntakeWorker: 0 novih čitanja/model poziva na duplikatu. PG17 23 PASS + cleanup, V2 duplicate PASS. Nova verzija istog teksta nije duplikat bajtova; eksplicitna nova dostava ostaje zasebna. [Granice](../implementation/NIGHT01_DUPLICATE_ORIGINAL.md). | C5 |
 
+
+### B4 — lokalno pripremljen ciljani Actions paket (d3a14bb3)
+
+Paket je odvojen na lokalnoj grani `codex/night-01-b4-lab-review`; d3 program/tree
+ostaju neizmenjeni. [Tačan paket i granice](../implementation/night01-b4/APPROVAL.md).
+Jedan standardni Ubuntu posao koristi postojeći r13 launcher, stvarne
+GoTrue/PostgREST/Storage/PG/RLS i V2, lokalne modele bez provider-a; dodaje samo
+CI/test/docs fajlove. Push/CI nisu izvršeni. Lokalno 48 PASS, bez novih
+SKIP/XFAIL i neočekivanog mrežnog poziva; dva RED-a paketa su očuvana.
+
+B4 nije zatvoren: stvarni lokalni `extract_pdf` nad čitljivim dvostranim rasterom
+vraća `is_scanned=True`, `ocr_used=False` jer normalni prijem ne prenosi
+potvrđeni `ocr_language` koji radnik uz provenance zahteva. Digitalni PDF
+nije zamena za pozitivan sken. Novi `B4_POSITIVE_SCAN_REQUIRED` sprečava lažni
+zeleni zbir. [Opažena granica](../implementation/night01-b4/known-gap.json).
+**NO_GO za CI koji zatvara B4 na d3**; pre toga usko povezati potvrđeni jezik
+izvora sa normalnim V2/API/trajnim poslom/radnikom, bez implicitnog jezika ili
+LAB zaobilaženja. B4 SERVICE/BROWSER NOT_RUN/BLOCKED; D2 NOT_RUN.
+Raniji PASS_LOCAL_SCOPED, modeli/P i istorijski servisni dokazi zadržavaju
+svoje ranije granice. Nema produkcionog zaključka ili primene šeme.
+
 B1 bliža regresija: 174 PASS, dva **postojeća** N03 FD2/FD6 XFAIL (nisu novi
 PASS). Komanda `python ../run_offline_checks.py --analytics-double -q
 tests/test_night01_confirmed_fields.py tests/test_ocr001_finalizacija.py

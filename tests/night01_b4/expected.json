@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "synthetic": true,
+  "frozen_before_execution": true,
+  "fields": {
+    "broj_predmeta": "P 123/26",
+    "tuzilac": "Ana Test",
+    "tuzeni": "Bora Test",
+    "sud_naziv": "Osnovni sud u Beogradu",
+    "vrednost_spora": "18000.50"
+  },
+  "source_page": 2,
+  "hearing": {
+    "date": "2030-03-15",
+    "time": "10:30",
+    "room": "2"
+  },
+  "confirmed_receipt_date": null,
+  "calendar_date": null,
+  "poor_scan": "visible raster but unreadable; no attached result; source-language gate may stop OCR before Tesseract",
+  "expected_jobs": 3,
+  "expected_field_decisions": 1,
+  "model_adapter": "explicit local no-provider extraction/classification; not model quality",
+  "vector_adapter": "explicit no-index local adapter; canonical saved document remains sacuvano",
+  "files": [
+    {
+      "name": "fields.pdf",
+      "bytes": 42359,
+      "sha256": "de2bea1ad5a04e915ccc3f853f137b170e1a5699acada80ce11dbf13cf194a75",
+      "input_kind": "raster_pdf",
+      "pages": 2
+    },
+    {
+      "name": "poor-scan.pdf",
+      "bytes": 2703567,
+      "sha256": "7bcb5e3a9f5fe5d647d6e6d4d39524ce99bf4a01ebbea107c61fffd48c3e931b"
+    },
+    {
+      "name": "summons.pdf",
+      "bytes": 1007,
+      "sha256": "ecf9e7952ace703e159bc847267b38a36504d76860ad1ec90b33e20cc0582277"
+    }
+  ],
+  "positive_scan": "must use actual local OCR before field review; digital control is not uploaded and cannot satisfy B4"
+}
