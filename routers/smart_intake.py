@@ -163,6 +163,13 @@ def _encrypt(raw: bytes) -> bytes:
     return base64.urlsafe_b64encode(nonce + encrypted)
 
 
+@router.get("/capabilities")
+async def intake_capabilities(user=Depends(get_current_user)):
+    from shared.intake_provenance import enabled
+    from shared.ocr_language import LANGUAGES
+    return {"ocr_language_confirmation":enabled(),"ocr_languages":sorted(LANGUAGES) if enabled() else []}
+
+
 @router.get("/draft")
 async def read_intake_draft(user=Depends(get_current_user)):
     from shared.intake_draft import draft
@@ -186,11 +193,18 @@ async def upload_intake_documents(
     receipt_ids: Annotated[Optional[List[str]], Form()] = None,
     check_original_duplicates: Annotated[bool, Form()] = False,
     confirm_duplicate_originals: Annotated[bool, Form()] = False,
+    ocr_language: Annotated[Optional[str], Form()] = None,
 ):
     """Batch upload — 202 + job_id po fajlu ODMAH, obrada (OCR/klasifikacija/
     ekstrakcija) u pozadini preko IntakeWorker-a (shared/intake_worker.py).
     Nikad sinhrono čeka tu obradu — to je cela poenta Postgres-backed
     queue-a (ADR-0002)."""
+    from shared.intake_provenance import enabled as source_policy_enabled
+    from shared.ocr_language import LANGUAGES
+    policy_on=source_policy_enabled()
+    if ocr_language is not None:
+        if ocr_language not in LANGUAGES:raise HTTPException(422,"OCR jezik izvora nije potvrđen.")
+        if not policy_on:raise HTTPException(409,"Potvrda OCR jezika trenutno nije dostupna. Ništa nije primljeno.")
     from shared.email_ingress_context import intake_source
     source = intake_source(user["user_id"], receipt_ids)
     if not files:
@@ -224,6 +238,13 @@ async def upload_intake_documents(
 
     for _idx, f in enumerate(files):
         receipt_id = normalized_receipt_ids[_idx]
+        suffix = Path(f.filename or "").suffix.lower()
+        expected_language = ocr_language if suffix in ('.pdf','.jpg','.jpeg','.png') else None
+        canonical_mime = {'.pdf':'application/pdf','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png',
+                          '.docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','.txt':'text/plain'}.get(suffix)
+        read_columns="id,content_sha256,storage_path"+(",ocr_language,mime_type" if policy_on else "")
+        def same_policy(row):
+            return not policy_on or (row.get('ocr_language')==expected_language and row.get('mime_type')==canonical_mime)
 
         def outcome(**values):
             value = {"filename": f.filename, **values}
@@ -285,7 +306,7 @@ async def upload_intake_documents(
         # except bloku ispod).
         try:
             _existing_job = await asyncio.to_thread(
-                lambda: supa.table("intake_jobs").select("id,content_sha256,storage_path").eq("idempotency_key", idempotency_key).maybe_single().execute()
+                lambda: supa.table("intake_jobs").select(read_columns).eq("idempotency_key", idempotency_key).maybe_single().execute()
             )
         except Exception:
             _existing_job = None
@@ -294,6 +315,9 @@ async def upload_intake_documents(
             if receipt_id is not None and _existing_job_data.get("content_sha256") != content_sha256:
                 results.append(outcome(ok=False, ishod="odbijeno",
                     greska="Ovaj prijem je već vezan za drugačiji sadržaj. Započnite novi prijem za izmenjeni fajl."))
+                continue
+            if not same_policy(_existing_job_data):
+                results.append(outcome(ok=False,ishod="odbijeno",greska="Ovaj prijem je već vezan za drugačiju OCR politiku. Postojeći posao nije promenjen."))
                 continue
             results.append(outcome(ok=True, ishod="prihvaceno", job_id=_existing_job_data["id"], already_submitted=True))
             continue
@@ -351,6 +375,9 @@ async def upload_intake_documents(
                 if stored_receipt_hash != content_sha256:
                     results.append(outcome(ok=False, ishod="odbijeno", greska="Ovaj receipt_id je već vezan za drugačiji sadržaj."))
                     continue
+                if policy_on and object_metadata.get('vindex_receipt_ocr_language') != (expected_language or 'unconfirmed'):
+                    results.append(outcome(ok=False,ishod="odbijeno",greska="Potvrđeni OCR jezik ne odgovara prvom prijemu. Postojeći original nije promenjen."))
+                    continue
                 receipt_object_exists = True
 
         if not receipt_object_exists:
@@ -362,7 +389,7 @@ async def upload_intake_documents(
                         file_options={
                             "content-type": "application/octet-stream",
                             "upsert": "false",
-                            **({"metadata": {"vindex_receipt_sha256": content_sha256}} if receipt_id is not None else {}),
+                            **({"metadata": {"vindex_receipt_sha256": content_sha256, **({"vindex_receipt_ocr_language":expected_language or "unconfirmed"} if policy_on else {})}} if receipt_id is not None else {}),
                         },
                     )
                 )
@@ -380,7 +407,7 @@ async def upload_intake_documents(
                     after_hash = ((after_error or {}).get("metadata") or {}).get("vindex_receipt_sha256")
                 except Exception:
                     after_hash = None
-                if after_hash == content_sha256:
+                if after_hash == content_sha256 and (not policy_on or ((after_error or {}).get('metadata') or {}).get('vindex_receipt_ocr_language') == (expected_language or 'unconfirmed')):
                     receipt_object_exists = True
                 elif after_hash is not None:
                     results.append(outcome(ok=False, ishod="odbijeno", greska="Ovaj receipt_id je već vezan za drugačiji sadržaj."))
@@ -397,6 +424,7 @@ async def upload_intake_documents(
                 uploaded_by=user["user_id"],
                 kancelarija_id=None,  # Faza 1: office-scoped review queue (dizajn review §26.9) — nije reseno ovde
                 idempotency_key=idempotency_key,
+                **({"source_metadata":{"ocr_language":expected_language,"original_filename":f.filename,"mime_type":canonical_mime}} if policy_on else {}),
             )
         except Exception as exc:
             logger.error("[SMART_INTAKE] enqueue greška za %s: %s", f.filename, exc)
@@ -420,13 +448,13 @@ async def upload_intake_documents(
             # by the persisted job as its current storage_path.
             try:
                 confirmed = await asyncio.to_thread(
-                    lambda: supa.table("intake_jobs").select("id,content_sha256,storage_path")
+                    lambda: supa.table("intake_jobs").select(read_columns)
                         .eq("idempotency_key", idempotency_key).maybe_single().execute()
                 )
                 confirmed_job = confirmed.data if confirmed else None
             except Exception:
                 confirmed_job = None
-            if confirmed_job and confirmed_job.get("content_sha256") == content_sha256:
+            if confirmed_job and confirmed_job.get("content_sha256") == content_sha256 and same_policy(confirmed_job):
                 if confirmed_job.get("storage_path") != storage_key:
                     try:
                         await asyncio.to_thread(lambda: bucket.remove([storage_key]))
@@ -435,7 +463,8 @@ async def upload_intake_documents(
                 results.append(outcome(ok=True, ishod="prihvaceno", job_id=confirmed_job["id"], already_submitted=True))
             elif confirmed_job:
                 try:
-                    await asyncio.to_thread(lambda: bucket.remove([storage_key]))
+                    if confirmed_job.get("storage_path") != storage_key:
+                        await asyncio.to_thread(lambda: bucket.remove([storage_key]))
                 except Exception:
                     pass
                 results.append(outcome(ok=False, ishod="odbijeno", greska="Ovaj prijem je već vezan za drugačiji sadržaj."))
@@ -451,7 +480,7 @@ async def upload_intake_documents(
             # race/retry returned somebody else's already-accepted job.
             try:
                 confirmed = await asyncio.to_thread(
-                    lambda: supa.table("intake_jobs").select("id,content_sha256,storage_path")
+                    lambda: supa.table("intake_jobs").select(read_columns)
                         .eq("idempotency_key", idempotency_key).maybe_single().execute()
                 )
                 confirmed_job = confirmed.data if confirmed else None
@@ -461,7 +490,7 @@ async def upload_intake_documents(
                 results.append(outcome(ok=False, ishod="nepoznato",
                     greska="Posao je možda primljen, ali njegovo stanje nije potvrđeno. Ponovite isti prijem sa istim receipt_id."))
                 continue
-            if confirmed_job.get("content_sha256") != content_sha256:
+            if confirmed_job.get("content_sha256") != content_sha256 or not same_policy(confirmed_job):
                 if confirmed_job.get("storage_path") != storage_key:
                     try:
                         await asyncio.to_thread(lambda: bucket.remove([storage_key]))
@@ -478,7 +507,8 @@ async def upload_intake_documents(
                 continue
             job_id = confirmed_job["id"]
 
-        # Best-effort follow-up upis (original_filename/mime_type) — NIJE deo
+        # Provenance ON: metadata is already atomic; never overwrite it here.
+        # Legacy OFF: best-effort follow-up upis (original_filename/mime_type) — NIJE deo
         # atomske enqueue_intake_job RPC transakcije (ADR-0001), namerno: to
         # bi značilo menjanje potpisa RPC-a koji je već pokrenut u produkciji
         # (migracija 073). Ova dva polja su pomoćna metapodatka za Fazu 1A
@@ -486,7 +516,7 @@ async def upload_intake_documents(
         # pouzdanost — ako ovaj upis padne, posao i dalje postoji i biće
         # obrađen (extractor pada na .pdf kao razuman podrazumevani izbor).
         try:
-            await asyncio.to_thread(
+            if not policy_on:await asyncio.to_thread(
                 lambda: supa.table("intake_jobs")
                     .update({"original_filename": f.filename, "mime_type": f.content_type})
                     .eq("id", job_id)

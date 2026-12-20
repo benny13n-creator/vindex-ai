@@ -269,6 +269,13 @@
           <form class="form" id="nd-forma" novalidate>
             <div class="field"><label class="field__label" for="nd-fajlovi">Fajlovi</label>
               <input class="field__input" id="nd-fajlovi" type="file" multiple accept=".pdf,.docx,.txt,.jpg,.jpeg,.png"></div>
+            <div class="field" id="nd-ocr-policy" hidden><label class="field__label" for="nd-ocr-language">Potvrđeni jezik skeniranog izvora</label>
+              <select class="field__input" id="nd-ocr-language">
+                <option value="">— jezik nije potvrđen —</option>
+                <option value="eng">Engleski</option>
+                <option value="srp_latn+eng">Srpska latinica i engleski</option>
+                <option value="srp+eng">Srpska ćirilica i engleski</option>
+              </select><p class="field__help">Izbor važi za PDF i slike u ovom slanju. Bez potvrđenog jezika sken čeka pregled; digitalni tekst se čita bez OCR-a. Za različite jezike pošaljite odvojeno.</p></div>
             <label class="check"><input type="checkbox" id="nd-nova-dostava"> Isti original je nova dostava; potvrđujem novi prijem i obradu ako je ranije primljen.</label>
             <div class="form__actions"><button class="text-btn text-btn--primary" id="nd-otpremi" type="submit">Otpremi</button></div>
           </form>
@@ -1306,7 +1313,14 @@
             <form class="form" id="pd-forma" novalidate>
               <div class="field"><label class="field__label" for="pd-fajlovi">Fajlovi</label>
                 <input class="field__input" id="pd-fajlovi" type="file" multiple accept=".pdf,.docx,.txt,.jpg,.jpeg,.png"></div>
-              <label class="check"><input type="checkbox" id="pd-nova-dostava"> Isti original je nova dostava; potvrđujem novi prijem i obradu ako je ranije primljen.</label>
+              <div class="field" id="pd-ocr-policy" hidden><label class="field__label" for="pd-ocr-language">Potvrđeni jezik skeniranog izvora</label>
+              <select class="field__input" id="pd-ocr-language">
+                <option value="">— jezik nije potvrđen —</option>
+                <option value="eng">Engleski</option>
+                <option value="srp_latn+eng">Srpska latinica i engleski</option>
+                <option value="srp+eng">Srpska ćirilica i engleski</option>
+              </select><p class="field__help">Izbor važi za PDF i slike u ovom slanju. Bez potvrđenog jezika sken čeka pregled; digitalni tekst se čita bez OCR-a. Za različite jezike pošaljite odvojeno.</p></div>
+            <label class="check"><input type="checkbox" id="pd-nova-dostava"> Isti original je nova dostava; potvrđujem novi prijem i obradu ako je ranije primljen.</label>
             <div class="form__actions"><button class="text-btn text-btn--primary" id="pd-otpremi" type="submit">Otpremi</button></div>
             </form>
             <p class="notice" id="pd-poruka" role="status" aria-live="polite" hidden></p>

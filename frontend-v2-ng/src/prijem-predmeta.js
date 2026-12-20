@@ -63,7 +63,7 @@
     var d = root.document, $ = function (id) { return d.getElementById(P === "pd" ? id : P + id.slice(2)); };
     var sesija = o.sesija, api = o.api, osvezi = o.osvezi || function () {}, naOtvoren = o.naOtvoren || function () {};
     var trenutni = null, gen = 0, poslovi = [], saljem = false, originalUrls = [];
-    var officePanel = null, officeRequest = null;
+    var officePanel = null, officeRequest = null, ocrPolicyAvailable = false;
     var NASTAVAK_PREFIX = "vindex:smart-intake:resume:v1:";
 
     function kljucNastavka(korisnik, predmet) {
@@ -182,17 +182,20 @@
       var h = Array.prototype.map.call(b, function (n) { return n.toString(16).padStart(2, "0"); }).join("");
       return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
     }
-    function receiptIdsFor(files, uid) {
+    function receiptIdsFor(files, uid, ocrLanguage) {
       ucitajReceiptEvidenciju(uid);
       var used = {}, ids = [];
       files.forEach(function (f) {
         var d = descriptor(f), key = descriptorKey(d), old = receiptEntries.find(function (x) {
           return !used[x.receipt_id] && descriptorKey(x.file) === key;
         });
-        if (old) { used[old.receipt_id] = true; ids.push(old.receipt_id); }
+        if (old) {
+          if ((old.ocr_language || null) !== (ocrLanguage || null)) throw new Error("OCR_RECEIPT_POLICY_CHANGED");
+          used[old.receipt_id] = true; ids.push(old.receipt_id);
+        }
         else {
           var id = noviReceiptId();
-          receiptEntries.push({ receipt_id: id, file: d });
+          receiptEntries.push({ receipt_id: id, file: d, ocr_language: ocrLanguage || null });
           used[id] = true; ids.push(id);
         }
       });
@@ -207,6 +210,8 @@
 
     function ocisti() {
       gen++;
+      ocrPolicyAvailable = false;
+      var policyControl=$("pd-ocr-policy"); if(policyControl)policyControl.hidden=true;
       if (officeRequest) { officeRequest.abort(); officeRequest = null; }
       if (officePanel) { officePanel.remove(); officePanel = null; }
       poslovi.forEach(zaustaviPracenje);
@@ -228,12 +233,20 @@
       if (losi.length) { poruka("pd-poruka", "greska", "Nije poslato: " + losi.map(function (f) { return f.name; }).join(", ") + " — podržano je PDF, DOCX, TXT, JPG i PNG, do 25 MB po fajlu."); return; }
       var s = sesija.stanje();
       if (s.stanje !== sesija.STANJA.PRIJAVLJEN || s.korisnik !== trenutni.korisnik) { poruka("pd-poruka", "greska", "Niste prijavljeni. Ništa nije poslato."); return; }
+      var languageControl=$("pd-ocr-language");
+      var ocrLanguage=ocrPolicyAvailable && languageControl ? languageControl.value : null;
+      if (ocrLanguage && ["eng","srp_latn+eng","srp+eng"].indexOf(ocrLanguage)<0) {
+        poruka("pd-poruka", "greska", "OCR jezik izvora nije potvrđen. Ništa nije poslato."); return;
+      }
       var receiptIds;
-      try { receiptIds = receiptIdsFor(fajlovi, s.korisnik); }
-      catch (_) { poruka("pd-poruka", "greska", "Bezbedan identitet prijema nije mogao da se napravi. Ništa nije poslato."); return; }
+      try { receiptIds = receiptIdsFor(fajlovi, s.korisnik, ocrLanguage); }
+      catch (e) { poruka("pd-poruka", "greska", e.message === "OCR_RECEIPT_POLICY_CHANGED"
+        ? "Jezik prethodnog pokušaja je promenjen. Vratite isti izbor i prvo razjasnite ishod tog prijema; ništa nije poslato."
+        : "Bezbedan identitet prijema nije mogao da se napravi. Ništa nije poslato."); return; }
       var fd = new FormData();
       fajlovi.forEach(function (f) { fd.append("files", f, f.name); });
       receiptIds.forEach(function (id) { fd.append("receipt_ids", id); });
+      if (ocrLanguage) fd.append("ocr_language", ocrLanguage);
       fd.append("check_original_duplicates","true");
       var nova=root.document.getElementById(P+"-nova-dostava");
       fd.append("confirm_duplicate_originals",nova && nova.checked ? "true":"false");
@@ -944,6 +957,16 @@
       });
     }
 
+    async function ucitajOcrPolitiku() {
+      var ctx=trenutni, g=gen, box=$("pd-ocr-policy");
+      if(!ctx || !box)return;
+      var r=await api.get("/api/smart-intake/capabilities",{token:sesija.token()});
+      if(g!==gen || ctx!==trenutni || sesija.stanje().korisnik!==ctx.korisnik)return;
+      ocrPolicyAvailable=!!(r.ok && r.podaci && r.podaci.ocr_language_confirmation===true
+        && Array.isArray(r.podaci.ocr_languages) && ["eng","srp_latn+eng","srp+eng"].every(function(x){return r.podaci.ocr_languages.indexOf(x)>=0;}));
+      box.hidden=!ocrPolicyAvailable;
+    }
+
     function postavi(predmet) {
       var s = sesija.stanje(), id = tekst(predmet && predmet.id);
       if (!predmet || !ispravanId(id) || s.stanje !== sesija.STANJA.PRIJAVLJEN || !ispravanId(s.korisnik)) { ocisti(); return; }
@@ -951,6 +974,7 @@
       ocisti();
       trenutni = { id: id, korisnik: s.korisnik };
       ucitajReceiptEvidenciju(trenutni.korisnik);
+      ucitajOcrPolitiku();
       obnoviNastavak();
       ucitajOfficeRezultate();
     }
@@ -960,6 +984,7 @@
       ocisti();
       trenutni = { id: null, nov: true, otvara: false, korisnik: sesija.stanje().korisnik };
       ucitajReceiptEvidenciju(trenutni.korisnik);
+      ucitajOcrPolitiku();
     }
 
     /** Predaje privremeno izabrane File objekte postojećoj formi predmeta.

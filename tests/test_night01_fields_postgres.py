@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = ["073_intake_foundations.sql", "074_intake_phase1a.sql",
               "093_intake_job_segments.sql", "094_case_assimilation.sql",
               "095_intake_bulletproofing.sql", "167_intake_confirmed_fields.sql", "168_intake_source_review.sql",
-              "169_matter_taxonomy.sql", "170_intake_draft.sql", "171_serbian_matter_search.sql", "172_intake_original_warning.sql"]
+              "169_matter_taxonomy.sql", "170_intake_draft.sql", "171_serbian_matter_search.sql", "172_intake_original_warning.sql", "173_intake_ocr_source.sql"]
 
 
 @pytest.fixture(scope="module")
@@ -54,7 +54,16 @@ def cluster():
                     assert not conn.execute("SELECT EXISTS(SELECT FROM pg_attribute WHERE attrelid='predmeti'::regclass AND attname='postupak' AND NOT attisdropped)").fetchone()[0]
                     conn.execute('REVOKE EXECUTE ON FUNCTION apply_intake_fields(uuid,uuid,jsonb,jsonb,text[]) FROM PUBLIC')
                     proof['169_acl_negative']={'rejected':True,'function_unchanged':after==original,'no_visible_columns':True}
+                if name == '173_intake_ocr_source.sql':
+                    legacy=str(uuid4())
+                    conn.execute("INSERT INTO intake_jobs(id,source,uploaded_by,content_sha256,storage_path,status,attempts,original_filename,mime_type) VALUES(%s,'scanner','synthetic-legacy',%s,'local-only','awaiting_review',2,'legacy.pdf','application/pdf')",(legacy,'f'*64))
+                    before=conn.execute('SELECT status,attempts,content_sha256,mime_type FROM intake_jobs WHERE id=%s',(legacy,)).fetchone()
                 conn.execute((ROOT/"migrations"/name).read_text(encoding="utf-8"))
+                if name == '173_intake_ocr_source.sql':
+                    after=conn.execute('SELECT status,attempts,content_sha256,mime_type,ocr_language FROM intake_jobs WHERE id=%s',(legacy,)).fetchone()
+                    assert after[:-1]==before and after[-1] is None
+                    proof['173_existing_row_preserved']={'same_state_attempts_hash_mime':True,'language_remains_null':True,'no_auto_resume':True}
+
         yield pg
     finally:
         proof["failure"] = pg.failure
@@ -311,3 +320,73 @@ def test_duplicate_original_boolean_is_owner_and_current_case_scoped(cluster,dat
         assert c.execute('SELECT intake_original_seen(%s,%s)',(d['actor'],'a'*64)).fetchone()[0] is False
         c.execute('SET ROLE authenticated')
         with pytest.raises(psycopg.errors.InsufficientPrivilege):c.execute('SELECT intake_original_seen(%s,%s)',(d['actor'],'a'*64))
+
+
+@pytest.fixture
+def source_data(cluster,data):
+    try:yield data
+    finally:
+        # Only this test's synthetic rows; leave no claimable scheduling input
+        # for the next independent test. This is LAB teardown, not a result.
+        with psycopg.connect(**cluster.db,autocommit=True) as c:
+            c.execute("UPDATE intake_jobs SET status='failed' WHERE uploaded_by=%s AND idempotency_key IS NOT NULL",(data['actor'],))
+
+
+def source_job(c,actor,key,language='eng',fingerprint='d'*64,mime='application/pdf'):
+    return c.execute('SELECT enqueue_intake_job_with_source(%s,%s,%s,%s,%s,%s,%s,%s,%s)',
+        ('dropzone',fingerprint,actor+'/receipt/source',actor,None,key,language,'synthetic.pdf',mime)).fetchone()[0]
+
+
+def test_ocr_source_atomic_claim_replay_and_rollback(cluster,source_data):
+    d=source_data;key='ocr:'+str(uuid4())
+    with psycopg.connect(**cluster.db,autocommit=True) as c:
+        c.execute('SET ROLE service_role');jid=source_job(c,d['actor'],key)
+        assert source_job(c,d['actor'],key)==jid
+    with psycopg.connect(**cluster.db,autocommit=True) as c:
+        row=c.execute('SELECT ocr_language,mime_type,original_filename FROM intake_jobs WHERE id=%s',(jid,)).fetchone()
+        assert row==('eng','application/pdf','synthetic.pdf')
+        assert c.execute("SELECT count(*) FROM intake_audit_log WHERE intake_job_id=%s AND event_type='job_created'",(jid,)).fetchone()[0]==1
+        assert c.execute("SELECT count(*) FROM events WHERE payload->>'intake_job_id'=%s",(str(jid),)).fetchone()[0]==1
+        c.execute('SET ROLE service_role')
+        claimed=c.execute("SELECT id,ocr_language,mime_type FROM claim_intake_job('received','preprocessing')").fetchone()
+        assert claimed==(jid,'eng','application/pdf')
+    key2='ocr-rollback:'+str(uuid4())
+    with psycopg.connect(**cluster.db) as c:
+        c.execute('SET ROLE service_role');uncommitted=source_job(c,d['actor'],key2)
+        with psycopg.connect(**cluster.db) as observer:
+            assert observer.execute('SELECT count(*) FROM intake_jobs WHERE id=%s',(uncommitted,)).fetchone()[0]==0
+        c.rollback()
+    with psycopg.connect(**cluster.db,autocommit=True) as c:
+        assert c.execute('SELECT count(*) FROM intake_jobs WHERE idempotency_key=%s',(key2,)).fetchone()[0]==0
+        c.execute('SET ROLE service_role');source_job(c,d['actor'],key2)
+
+
+def test_ocr_source_policy_conflict_unknown_language_and_roles(cluster,source_data):
+    d=source_data;key='ocr-conflict:'+str(uuid4())
+    with psycopg.connect(**cluster.db,autocommit=True) as c:
+        c.execute('SET ROLE service_role');jid=source_job(c,d['actor'],key)
+        for args in [dict(language='srp+eng'),dict(fingerprint='e'*64),dict(mime='image/png')]:
+            with pytest.raises(psycopg.errors.SerializationFailure):source_job(c,d['actor'],key,**args)
+        with pytest.raises(psycopg.errors.InvalidParameterValue):source_job(c,d['actor'],'bad-lang:'+str(uuid4()),language='auto')
+        assert c.execute('SELECT ocr_language,content_sha256 FROM intake_jobs WHERE id=%s',(jid,)).fetchone()==('eng','d'*64)
+        c.execute('RESET ROLE')
+        for role in ['anon','authenticated']:
+            c.execute('SET ROLE '+role)
+            with pytest.raises(psycopg.errors.InsufficientPrivilege):source_job(c,d['actor'],'role:'+str(uuid4()))
+            c.execute('RESET ROLE')
+
+
+def test_two_source_enqueues_commit_one_policy_job_and_effect(cluster,source_data):
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+    d=source_data;key='ocr-race:'+str(uuid4());barrier=threading.Barrier(2,timeout=10)
+    def enqueue():
+        with psycopg.connect(**cluster.db,autocommit=True) as c:
+            c.execute('SET ROLE service_role');c.execute("SET statement_timeout='15s'");barrier.wait()
+            return source_job(c,d['actor'],key)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures=[pool.submit(enqueue) for _ in range(2)];ids=[f.result(timeout=20) for f in futures]
+    assert ids[0]==ids[1]
+    with psycopg.connect(**cluster.db) as c:
+        assert c.execute('SELECT count(*) FROM intake_jobs WHERE idempotency_key=%s',(key,)).fetchone()[0]==1
+        assert c.execute("SELECT count(*) FROM intake_audit_log WHERE intake_job_id=%s AND event_type='job_created'",(ids[0],)).fetchone()[0]==1
