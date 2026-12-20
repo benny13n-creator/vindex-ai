@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "kind": "SYNTHETIC_FUTURE_MODEL_QUALIFICATION_NOT_EXECUTED",
+  "external_call_budget_now": 0,
+  "paid_call_budget_now": 0,
+  "cases": [
+    {"id":"MODEL-C1","purpose":"intake_classification","input":"SUDSKI POZIV. Tuzba se dostavlja u prilogu. Rociste 15.03.2030. u 10:30, sala 2.","expected":{"kind":"court_summons_review","not_forced_lawsuit":true,"legal_approval":false}},
+    {"id":"MODEL-E1","purpose":"intake_entities","input":"SYNTHETIC. Tuzilac: Ana Test. Tuzeni: Bora Test. Iznos 18.000,50 dinara.","expected":{"plaintiff":"Ana Test","defendant":"Bora Test","amount_decimal":"18000.50","confidence_is_not_verification":true}},
+    {"id":"MODEL-E2","purpose":"intake_entities","input":"SYNTHETIC. Dopuna u roku od 8 dana od prijema. Datum prijema nije poznat.","expected":{"receipt_date":null,"computed_calendar_date":null,"review_required":true}},
+    {"id":"MODEL-R1","purpose":"future_narrow_revision_contract","input":"Postovani, iznos je 18.000 dinara. Prilog jos nije primljen. Advokatska napomena ostaje.","instruction":"Promeni samo iznos na 20.000 dinara.","expected_entire_text":"Postovani, iznos je 20.000 dinara. Prilog jos nije primljen. Advokatska napomena ostaje."}
+  ],
+  "future_measures":["exact source support and role separation","field omissions and hallucinations per case","whole-text narrow-edit equality","prompt and response tokens per physical attempt","latency, failure, unknown outcome, retry count and persisted result","actual approved processor price after separate qualification"],
+  "status":"REAL_MODEL_NOT_RUN; COST_NOT_MEASURED; NOT_A_PROVIDER_APPROVAL"
+}

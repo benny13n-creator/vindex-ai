@@ -109,6 +109,8 @@ async def classify_llm(text: str) -> tuple[str, float]:
     import os
     from openai import AsyncOpenAI
 
+    from shared.model_purpose import model_for
+    selected_model=model_for("intake_classification")
     oai = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY", ""))
     excerpt = (text or "")[:3000]
 
@@ -116,7 +118,7 @@ async def classify_llm(text: str) -> tuple[str, float]:
         try:
             r = await _pozovi_classify_api(
                 oai,
-                model="gpt-4o-mini",
+                model=selected_model,
                 messages=[
                     {"role": "system", "content": _LLM_SYSTEM},
                     {"role": "user", "content": excerpt},

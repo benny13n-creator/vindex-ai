@@ -1,0 +1,5366 @@
+{
+  "schema": 1,
+  "scope": "Tracked/unignored Python application source; excludes tests/scripts/docs. No imports, environment dump or runtime calls.",
+  "source_files": [
+    {
+      "path": "api.py",
+      "sha256": "7f0597b89f261566fa125541d7fc6c63a03dd241fbfa33d9a745ef1481e22f7d"
+    },
+    {
+      "path": "app/services/retrieve.py",
+      "sha256": "cbbd16bfc3ea140abfb54b8942cc2dab260c948b4917ea3f857215708efe4a44"
+    },
+    {
+      "path": "debug_rag.py",
+      "sha256": "88f82b0e1d222e3207aa6680d61e6bc5b3657c82701a16415e1281c0a157bcce"
+    },
+    {
+      "path": "drafting/playbook.py",
+      "sha256": "0aa47e76c8bdfa37f9618084dce5f3e9cf6790e4d2f4aaf78e99f38c13d13949"
+    },
+    {
+      "path": "drafting/router.py",
+      "sha256": "c49b4572740504e29e4dc1408235f979a08c2496af4c4b5331cf55cf46132c34"
+    },
+    {
+      "path": "ingest_kz.py",
+      "sha256": "afd9ae7954c16cb5d4d8a3576896b1a999f8bd2065709280745c15e1f287afb1"
+    },
+    {
+      "path": "ingest_laws.py",
+      "sha256": "8ad6031e83d8644f18ec7871221add6e6ad2471b823ad94f958eaa53fc47134f"
+    },
+    {
+      "path": "ingest_misljenja.py",
+      "sha256": "7d0d92900eff7de4531233305c7089478b66b4f7673f8b461297512e6d1c803e"
+    },
+    {
+      "path": "interni_stavovi.py",
+      "sha256": "04fc79027940e1b3ece0d321cd53043237d71b0174855d7f7602305350169974"
+    },
+    {
+      "path": "klijenti/router.py",
+      "sha256": "99638d6392fc1a7841ceab6eafb3d4ff900d1fbe25616bafc16ad53f12c06b1d"
+    },
+    {
+      "path": "main.py",
+      "sha256": "4c14b721ffab783e0fd4d23fbf2aeb44cc9d8087ed264c987f8afe7ce9b53277"
+    },
+    {
+      "path": "nacrti/checklist_engine.py",
+      "sha256": "8b2a03c68dff44385ed101fe0a809adcde9407476a47a10c7a9cb2d3880dbe47"
+    },
+    {
+      "path": "routers/auto_discovery.py",
+      "sha256": "58e88d2a0077c04c1b8dde6037e3dbc2d0b6dc75b4de428bfb1d24b6ca8332ce"
+    },
+    {
+      "path": "routers/batch_ingest.py",
+      "sha256": "c44b401bb9fad54df58858b4fac008ff387ff871ae118e2625a1ea5f21103d84"
+    },
+    {
+      "path": "routers/case_commander.py",
+      "sha256": "9a457899640980f7e90c11adcab4ad779f8402245fc79c237f48d0641b02dd33"
+    },
+    {
+      "path": "routers/case_dna.py",
+      "sha256": "d7edbb050efc4a0a94adb218d40c08ed0be8c22f21aeff80d061ee578dde984a"
+    },
+    {
+      "path": "routers/case_intelligence.py",
+      "sha256": "ac0c3c58f00b6a986f3b4a119a82a5b2f2f753e181395436782975fce8b79aeb"
+    },
+    {
+      "path": "routers/cio.py",
+      "sha256": "98f34efd24413bf580a5340533b29941b543818c7650e38d60af5dd6bcc67e58"
+    },
+    {
+      "path": "routers/client_twin.py",
+      "sha256": "134a3c90c9d5572cb7c2d094b3fe8e8e09ad51ca0600c8212dc32ed4194b7a8d"
+    },
+    {
+      "path": "routers/copilot.py",
+      "sha256": "dcca8b66318bee11da89ab4ea26829bf6a4b9f62b2fca3b63bf8415cd1ce86bd"
+    },
+    {
+      "path": "routers/corrections.py",
+      "sha256": "3e25630c212f1c969379425c9d5375856ab20e93794d47966229d08cd3162987"
+    },
+    {
+      "path": "routers/court_predictor.py",
+      "sha256": "d65d9c4e9f354dd31cb2786833f6e7ed15f91e7f85798ecf883111fdd81de01d"
+    },
+    {
+      "path": "routers/cross_doc.py",
+      "sha256": "4293fc8cca4ddb4e742cec19996b4bed3c5702cb2a4ef2d8e08ee8bb40e588cc"
+    },
+    {
+      "path": "routers/decision_replay.py",
+      "sha256": "9c9dab87291d97bcdc902ad3ea4dc658379cb583c35c225d20c5ad8f577088cd"
+    },
+    {
+      "path": "routers/digital_twin.py",
+      "sha256": "b0fd2450e6c23120449c26ae5ef7c87f800eec945c57e67ada2c3710757e5f57"
+    },
+    {
+      "path": "routers/doc_templates.py",
+      "sha256": "bee2a5d6267b7527fea7c0bed64697c9a2adfd30a4c750a5aea6f2541f403b93"
+    },
+    {
+      "path": "routers/dokument.py",
+      "sha256": "d107394e90de827fc4ff94b7511adc2291fd45a94e75858f83882305a9ce3be7"
+    },
+    {
+      "path": "routers/drafting.py",
+      "sha256": "7574173abfdcfda92f079503ce1789220eff4e19563f841020311cb46cb64976"
+    },
+    {
+      "path": "routers/evidence.py",
+      "sha256": "b23b5a3ec5a21afa281edc6b0c332e70905ab92ec299f06eaef78c96fdaf142d"
+    },
+    {
+      "path": "routers/evidence_graph.py",
+      "sha256": "4734e5b04e02065c90c4d2ba13ade6fd87bf4dc3a0c5688e93db051251b2aee0"
+    },
+    {
+      "path": "routers/health_index.py",
+      "sha256": "4ed7ca1ab3f705eddb18caee42f6fbc8112207e098302062fd7069306c7cd4ef"
+    },
+    {
+      "path": "routers/hearing_cc.py",
+      "sha256": "7ae97523b1928ca517599b2cf53c757142b3ae0e7f18baf582adf22870157741"
+    },
+    {
+      "path": "routers/intake.py",
+      "sha256": "8b48e408d93f78f92de58bb22c437fb4bd3325ecdf5ad5360f06c7d9c5b71528"
+    },
+    {
+      "path": "routers/integracije.py",
+      "sha256": "9d7603f1df5c3093b86ec69066a5466c3037e91b7a32fd5291f796156ea3ae9d"
+    },
+    {
+      "path": "routers/knowledge_base.py",
+      "sha256": "312ac9e915d8b4c366260b1aeef7996092da50522b82c8494efffff6a1275674"
+    },
+    {
+      "path": "routers/knowledge_transfer.py",
+      "sha256": "4205abb2f95ea89def0003d204af1ca7714bdafb59787c3ea5f29c3bfcb8f908"
+    },
+    {
+      "path": "routers/law_upload.py",
+      "sha256": "d5cf04dd8fb56c27c9afd15980e6bc175f2190d5fa6b52f0a1bba5d3e61db041"
+    },
+    {
+      "path": "routers/learning.py",
+      "sha256": "7d96290a525ed579653f76825d1204147e332d7d8ee469a368e3fb1007d71351"
+    },
+    {
+      "path": "routers/matter_intel.py",
+      "sha256": "aea331f696034586ecd5c107a2ffe1bce68062cfe45c9a92c69c8aa1820256d6"
+    },
+    {
+      "path": "routers/memory_graph.py",
+      "sha256": "1b43b7242bec7147f18e554be0fb29534521390a6b6e9fd1206fba9b8f72c811"
+    },
+    {
+      "path": "routers/morning_briefing.py",
+      "sha256": "43a21151179c018bcf582f162bea0db76b62c32b12ad0fbde956a4090bd106c3"
+    },
+    {
+      "path": "routers/multi_agent.py",
+      "sha256": "6de518539a87df6d990ab54549d8deea95316ba26c3db02aafcd13282d35a405"
+    },
+    {
+      "path": "routers/oblasti.py",
+      "sha256": "80328aece9fc245a4cdd4cefa22d5ccab738ed6fe55d0170fa8d4f2a3aec9193"
+    },
+    {
+      "path": "routers/office_style.py",
+      "sha256": "504d61192918743a35cfb85e352fbefd6d13876332d64ee8ebc05871cea1dd85"
+    },
+    {
+      "path": "routers/outcome_intel.py",
+      "sha256": "cfa9d13faf59ef6e4a0677eb95ada1e49f1a627fe71c38cecc803ec1cc8c638a"
+    },
+    {
+      "path": "routers/praksa.py",
+      "sha256": "7c3be5a0f8d0d22fb99125b3353861626b94da490460d823eae74b8768316d14"
+    },
+    {
+      "path": "routers/precedenti.py",
+      "sha256": "26201d5b32a539d0d9ecea0cf39d78f720e4e1f0c07722f6371ab3ecff531935"
+    },
+    {
+      "path": "routers/profitabilnost.py",
+      "sha256": "ef7b9ec4d6dfa62bf5a4a5e60840161166ec99d6fd5ff07891f5430e5f39711c"
+    },
+    {
+      "path": "routers/proof.py",
+      "sha256": "11edaf51f0913fd99fc339096089b623208d1c3fd8f068a26f280db6046bc61e"
+    },
+    {
+      "path": "routers/region.py",
+      "sha256": "e6750dd566fc27eb77dea99724b86f5416aa36fa672afc2edd698472b8fe656e"
+    },
+    {
+      "path": "routers/strategija.py",
+      "sha256": "4108fe87729b24957e0a222b5167407eefe6a710afd0093c0f62ae41f37cd946"
+    },
+    {
+      "path": "routers/strategy_simulator.py",
+      "sha256": "adf8b9538753d926bea57b25fdce7851986590817eaffdf1227ed9b56a59fd92"
+    },
+    {
+      "path": "routers/style_checker.py",
+      "sha256": "21f06e5d89825c4ab967943e98d13830a79060dc942894e900abb12f584ebf6b"
+    },
+    {
+      "path": "routers/voice.py",
+      "sha256": "693b113db72535793d016d714bbc2d5fb5cb66c020faa8dbb483be9cc82addff"
+    },
+    {
+      "path": "routers/web3.py",
+      "sha256": "273ca356f3489fae93303beca8d6286009e029e3c91cc34e5d7f5e0d12317e59"
+    },
+    {
+      "path": "routers/zadaci.py",
+      "sha256": "06b5eef701e433b84555147143fdc0845728f1ce4da194011a8a58a728e72fcd"
+    },
+    {
+      "path": "routers/zakon_monitoring.py",
+      "sha256": "6a4d33a97735c7f57c8483ace68b3a35cab148a66e2068b665af5b5686de085f"
+    },
+    {
+      "path": "routers/zastarelost.py",
+      "sha256": "729171663ddf7840b7366706701b7b76fe808c2be2f81b65526d86e7f54002c5"
+    },
+    {
+      "path": "scrape_zdi_mca.py",
+      "sha256": "4739b5c29d5108cc60de290b8ea16db94137b4ef2a95d9008f0cfd3abc5b76f4"
+    },
+    {
+      "path": "security/ai_forensics.py",
+      "sha256": "e6bb24998a48854d03456b0cb764423c5faa326dd18451bd75e43297314a376c"
+    },
+    {
+      "path": "security/response_firewall.py",
+      "sha256": "842b45cfd27960d636adb9540ce3e2ff559798121ca67d957c42f4bafeb35f25"
+    },
+    {
+      "path": "services/agent_tasks/hearing_prep.py",
+      "sha256": "36fb0899acf0bffb749f1e6f9f0a2767246b55fc89412ab0bf3bf8d3ac7fff86"
+    },
+    {
+      "path": "services/agent_tasks/precedents_radar.py",
+      "sha256": "18e24b70c99af569eb9c463fe6c6274bfcbb1f92d61d0b822d6236b85abdb931"
+    },
+    {
+      "path": "services/ambient_analyzer.py",
+      "sha256": "a11f572afe1f4e84223464b7e5889074663c76962b66a83fc6926e888c7160d5"
+    },
+    {
+      "path": "services/case_pipeline.py",
+      "sha256": "a38c8f3e23536f234fdc2d15530bd63d4a979aacff86624ee92392f480c0761e"
+    },
+    {
+      "path": "services/law_brain_sinteza.py",
+      "sha256": "047b9a6d252835cdaa7cdc7523fda86f36d39340eeec1b195867ed5c7b460ea8"
+    },
+    {
+      "path": "services/learning_engine.py",
+      "sha256": "98abd3203d45b4f00a80d922cf38008fce3df375c1a592f8bf13ab47bd70c91b"
+    },
+    {
+      "path": "services/legal_reasoning_engine.py",
+      "sha256": "cef344c765833ec8eb7cb1f111676b73de796a6ea08ae4bd97e79cfb2b670f3e"
+    },
+    {
+      "path": "services/voice_orchestrator.py",
+      "sha256": "8c878c76a5cd606738008763cc16198a337b688385d364d4f6192495c26b85cf"
+    },
+    {
+      "path": "shared/ai_client.py",
+      "sha256": "8957fae4cfca0b2910c735c419a2833092bd92aebeb065af211d058f47b3579b"
+    },
+    {
+      "path": "shared/ai_fabric.py",
+      "sha256": "57f8692a0dd8877052441de979938d5965127e11d4d4a4090554e2fa153d8617"
+    },
+    {
+      "path": "shared/cost.py",
+      "sha256": "4479fc09aa1bb2d6d5265ba6754947f98181c1e0685a16e3b884c91146b5fd99"
+    },
+    {
+      "path": "shared/intake_classify.py",
+      "sha256": "7a5a355b943973fca0fe9b04c4c0bf903250fedaf2368bd5ac0218fa3eca85bd"
+    },
+    {
+      "path": "shared/intake_extract.py",
+      "sha256": "001a4f14795942c848e1b670f92b4af30214e0c407b59d3e53cfbea98ff1943f"
+    },
+    {
+      "path": "shared/model_purpose.py",
+      "sha256": "2c99495588f3ec64509814ba8d6e2c5d2261df2b354b9936ab256b9caedaf167"
+    },
+    {
+      "path": "shared/office_destination.py",
+      "sha256": "e3209009b3f448ebbbe87fd090184b838d2875860dc0a4a810c50c9337f65aa3"
+    },
+    {
+      "path": "shared/office_reply.py",
+      "sha256": "6565ab3831b86edb5c03b67ef161fe74da607573fae65d24a49ad46385db0d3b"
+    },
+    {
+      "path": "strategija.py",
+      "sha256": "355312c73f108fae04e4ec034dfd48085d98bc5daef3da858552863e9386cd3d"
+    },
+    {
+      "path": "uploaded_doc/ingest.py",
+      "sha256": "bd91755d3069a908aadc30a025eb33aa5267f80873b1dce0fac2dbcfe40ec93d"
+    },
+    {
+      "path": "web3_compliance.py",
+      "sha256": "ff83d3cba0927ee999e0815e014d6f7298d08c76c696e0f600848b580658b5ef"
+    },
+    {
+      "path": "workers/background_agents.py",
+      "sha256": "ad22b3aeb823dd91faaf6ce708022cd01698fd28fafbe3e1b078150e982193a8"
+    }
+  ],
+  "model_argument_call_sites": [
+    {
+      "path": "api.py",
+      "line": 6717,
+      "function": "_call_procena",
+      "call": "_oai_client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "max_tok",
+      "timeout": "60.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "api.py",
+      "line": 6727,
+      "function": "_call_hronologija",
+      "call": "_oai_client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "1500",
+      "timeout": "35.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "api.py",
+      "line": 6749,
+      "function": "_call_metapodaci",
+      "call": "_oai_client.chat.completions.create",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "600",
+      "timeout": "25.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "api.py",
+      "line": 2720,
+      "function": "_run",
+      "call": "OpenAIEmbeddings",
+      "model_expression": "EMBEDDING_MODEL",
+      "binding_hint_not_runtime_proof": null,
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "api.py",
+      "line": 2793,
+      "function": "_run_checks",
+      "call": "OpenAIEmbeddings",
+      "model_expression": "EMBEDDING_MODEL",
+      "binding_hint_not_runtime_proof": null,
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "api.py",
+      "line": 3302,
+      "function": "portal_predmet_data",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "100",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "api.py",
+      "line": 6028,
+      "function": "pravna_procena",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "4500",
+      "timeout": "90.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "(asyncio.TimeoutError, Exception)",
+        "Exception",
+        "asyncio.TimeoutError"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "api.py",
+      "line": 7083,
+      "function": "predmet_ai_preporuka",
+      "call": "_pozovi_openai_async_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "800",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "api.py",
+      "line": 7878,
+      "function": "_fetch_cockpit_ai",
+      "call": "_pozovi_openai_async_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "700",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "app/services/retrieve.py",
+      "line": 487,
+      "function": "_get_embeddings",
+      "call": "OpenAIEmbeddings",
+      "model_expression": "EMBEDDING_MODEL",
+      "binding_hint_not_runtime_proof": "'text-embedding-3-large'",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "app/services/retrieve.py",
+      "line": 1179,
+      "function": "_dekomponuj_query",
+      "call": "_pozovi_chat_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "300",
+      "timeout": "6.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "app/services/retrieve.py",
+      "line": 1292,
+      "function": "classify_query_intent",
+      "call": "_pozovi_chat_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "10",
+      "timeout": "5.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "app/services/retrieve.py",
+      "line": 1333,
+      "function": "decompose_query",
+      "call": "_pozovi_chat_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "400",
+      "timeout": "10.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "json.JSONDecodeError"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "app/services/retrieve.py",
+      "line": 1404,
+      "function": "_generiši_hyde",
+      "call": "_pozovi_chat_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "150",
+      "timeout": "5.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "app/services/retrieve.py",
+      "line": 1451,
+      "function": "_gpt_rerank",
+      "call": "_pozovi_chat_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "80",
+      "timeout": "6.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "app/services/retrieve.py",
+      "line": 1525,
+      "function": "_cohere_rerank",
+      "call": "co.rerank",
+      "model_expression": "_COHERE_RERANK_MODEL",
+      "binding_hint_not_runtime_proof": "'rerank-multilingual-v3.0'",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "app/services/retrieve.py",
+      "line": 1573,
+      "function": "_oceni_relevantnost",
+      "call": "_pozovi_chat_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "20",
+      "timeout": "5.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "app/services/retrieve.py",
+      "line": 1611,
+      "function": "_prosiri_pretragu_crag",
+      "call": "_pozovi_chat_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "160",
+      "timeout": "5.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "json.JSONDecodeError"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "app/services/retrieve.py",
+      "line": 2666,
+      "function": "_prosiri_query_gpt_wrapper",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "200",
+      "timeout": "20.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "debug_rag.py",
+      "line": 43,
+      "function": "main",
+      "call": "OpenAIEmbeddings",
+      "model_expression": "'text-embedding-3-large'",
+      "binding_hint_not_runtime_proof": "'text-embedding-3-large'",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "drafting/playbook.py",
+      "line": 34,
+      "function": "_get_embeddings_client",
+      "call": "OpenAIEmbeddings",
+      "model_expression": "_EMBEDDING_MODEL",
+      "binding_hint_not_runtime_proof": null,
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "drafting/router.py",
+      "line": 68,
+      "function": "_call_openai",
+      "call": "dict",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "max_tokens",
+      "timeout": "30.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "ingest_kz.py",
+      "line": 49,
+      "function": "_embed_batch",
+      "call": "client.embeddings.create",
+      "model_expression": "EMBEDDING_MODEL",
+      "binding_hint_not_runtime_proof": "'text-embedding-3-large'",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "ingest_kz.py",
+      "line": 147,
+      "function": "verify",
+      "call": "OpenAIEmbeddings",
+      "model_expression": "EMBEDDING_MODEL",
+      "binding_hint_not_runtime_proof": "'text-embedding-3-large'",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "ingest_kz.py",
+      "line": 63,
+      "function": "delete_kz_vectors",
+      "call": "OpenAIEmbeddings",
+      "model_expression": "EMBEDDING_MODEL",
+      "binding_hint_not_runtime_proof": "'text-embedding-3-large'",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "ingest_laws.py",
+      "line": 227,
+      "function": "_embed_batch",
+      "call": "client.embeddings.create",
+      "model_expression": "EMBEDDING_MODEL",
+      "binding_hint_not_runtime_proof": "'text-embedding-3-large'",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "ingest_misljenja.py",
+      "line": 76,
+      "function": "_get_embeddings",
+      "call": "OpenAIEmbeddings",
+      "model_expression": "EMBEDDING_MODEL",
+      "binding_hint_not_runtime_proof": "'text-embedding-3-large'",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "interni_stavovi.py",
+      "line": 34,
+      "function": "_get_embeddings_client",
+      "call": "OpenAIEmbeddings",
+      "model_expression": "_EMBEDDING_MODEL",
+      "binding_hint_not_runtime_proof": null,
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "klijenti/router.py",
+      "line": 1434,
+      "function": "intake_wizard",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "_oai.AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "1200",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "main.py",
+      "line": 4090,
+      "function": "_generate_high_interpretation",
+      "call": "_pozovi_openai",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "300",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "main.py",
+      "line": 5238,
+      "function": "_map_analiziraj_batch",
+      "call": "_pozovi_openai",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "2000",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "main.py",
+      "line": 5296,
+      "function": "_reduce_analiza",
+      "call": "_pozovi_openai",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "2500",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "main.py",
+      "line": 4756,
+      "function": "ask_agent",
+      "call": "_pozovi_openai",
+      "model_expression": "_model",
+      "binding_hint_not_runtime_proof": null,
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "_JSON_SCHEMA_MAP.get(tip)",
+      "max_tokens": "_max_tokens",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "PromptInjectionBlocked",
+        "_RetrUnavail"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "main.py",
+      "line": 5479,
+      "function": "ask_analiza_v2",
+      "call": "_pozovi_openai",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "4096",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "main.py",
+      "line": 4653,
+      "function": "ask_agent",
+      "call": "_pozovi_openai",
+      "model_expression": "_model",
+      "binding_hint_not_runtime_proof": null,
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "_JSON_SCHEMA_MAP.get(tip)",
+      "max_tokens": "_max_tokens",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "PromptInjectionBlocked",
+        "_RetrUnavail"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "main.py",
+      "line": 4824,
+      "function": "ask_agent",
+      "call": "_pozovi_openai",
+      "model_expression": "_model",
+      "binding_hint_not_runtime_proof": null,
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "_JSON_SCHEMA_MAP.get(tip)",
+      "max_tokens": "_max_tokens",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "PromptInjectionBlocked",
+        "_RetrUnavail"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "main.py",
+      "line": 5490,
+      "function": "_retry",
+      "call": "_pozovi_openai",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "4096",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "nacrti/checklist_engine.py",
+      "line": 44,
+      "function": "_pozovi_checklist_api",
+      "call": "_client.chat.completions.create",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "512",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/auto_discovery.py",
+      "line": 164,
+      "function": "_embed_chunks",
+      "call": "oai.embeddings.create",
+      "model_expression": "EMBEDDING_MODEL",
+      "binding_hint_not_runtime_proof": null,
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/batch_ingest.py",
+      "line": 55,
+      "function": "_embed",
+      "call": "client.embeddings.create",
+      "model_expression": "EMBEDDING_MODEL",
+      "binding_hint_not_runtime_proof": null,
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/case_commander.py",
+      "line": 361,
+      "function": "_pozovi_commander_api",
+      "call": "oai_client.chat.completions.create",
+      "model_expression": "model",
+      "binding_hint_not_runtime_proof": "'gpt-4o' if payload.tip_analize in ('kompletna', 'rizici') else 'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "Name",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "max_tokens",
+      "timeout": "25.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/case_commander.py",
+      "line": 687,
+      "function": "_pozovi_cross_case_api",
+      "call": "oai_client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "1500",
+      "timeout": "25.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/case_dna.py",
+      "line": 281,
+      "function": "_pozovi_genome_api",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "4000",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/case_dna.py",
+      "line": 1953,
+      "function": "_pozovi_compare_api",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "1500",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/case_intelligence.py",
+      "line": 42,
+      "function": "_pozovi_briefing_api",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "openai.AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/cio.py",
+      "line": 224,
+      "function": "_pozovi_cio_api",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "openai.AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "2500",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/client_twin.py",
+      "line": 140,
+      "function": "_pozovi_twin_api",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "openai.AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/copilot.py",
+      "line": 133,
+      "function": "_oai_parse_json",
+      "call": "_pozovi_gpt4o_mini",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "150",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/copilot.py",
+      "line": 174,
+      "function": "_detect_intent",
+      "call": "_pozovi_gpt4o_mini",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "20",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/copilot.py",
+      "line": 479,
+      "function": "_handle_analiza_predmeta",
+      "call": "_pozovi_gpt4o_mini",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "1200",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/copilot.py",
+      "line": 714,
+      "function": "_handle_plan_predmeta",
+      "call": "_pozovi_gpt4o_mini",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "2000",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/copilot.py",
+      "line": 1209,
+      "function": "_handle_akcija_rok",
+      "call": "_pozovi_gpt4o_mini",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "150",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/copilot.py",
+      "line": 1304,
+      "function": "_handle_akcija_beleska",
+      "call": "_pozovi_gpt4o_mini",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "400",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/copilot.py",
+      "line": 1364,
+      "function": "_handle_akcija_povezi_klijenta",
+      "call": "_pozovi_gpt4o_mini",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "100",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/copilot.py",
+      "line": 1627,
+      "function": "_handle_ostalo",
+      "call": "_pozovi_gpt4o_mini",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "600",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/corrections.py",
+      "line": 204,
+      "function": "_klasifikuj_korekciju_async",
+      "call": "_pozovi_correction_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "15",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/corrections.py",
+      "line": 506,
+      "function": "_update_style_profile",
+      "call": "_pozovi_correction_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "300",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/court_predictor.py",
+      "line": 146,
+      "function": "_pozovi_predictor_api",
+      "call": "oai_client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "1500",
+      "timeout": "25.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/court_predictor.py",
+      "line": 552,
+      "function": "_pozovi_battle_report_api",
+      "call": "oai_client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "2000",
+      "timeout": "25.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/court_predictor.py",
+      "line": 712,
+      "function": "_pozovi_hearing_prep_api",
+      "call": "oai_client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "1000",
+      "timeout": "25.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/court_predictor.py",
+      "line": 907,
+      "function": "_pozovi_arg_reputation_api",
+      "call": "oai_client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "2000",
+      "timeout": "25.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/court_predictor.py",
+      "line": 1138,
+      "function": "_pozovi_judge_profile_api",
+      "call": "oai_client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "1500",
+      "timeout": "25.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/court_predictor.py",
+      "line": 1317,
+      "function": "_pozovi_opponent_intel_api",
+      "call": "oai_client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "1500",
+      "timeout": "25.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/court_predictor.py",
+      "line": 1582,
+      "function": "_pozovi_confidence_api",
+      "call": "oai_client.chat.completions.create",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "150",
+      "timeout": "25.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/cross_doc.py",
+      "line": 38,
+      "function": "_pozovi_cross_doc_api",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "2000",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/decision_replay.py",
+      "line": 239,
+      "function": "_pozovi_replay_api",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "openai.AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/digital_twin.py",
+      "line": 309,
+      "function": "kreiraj_simulaciju",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "3000",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "json.JSONDecodeError"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/digital_twin.py",
+      "line": 447,
+      "function": "sta_ako_analiza",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "1000",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "json.JSONDecodeError"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/doc_templates.py",
+      "line": 54,
+      "function": "_pozovi_doc_template_api",
+      "call": "oai.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "2000",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/dokument.py",
+      "line": 75,
+      "function": "_pozovi_klasifikacija_api",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "300",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/drafting.py",
+      "line": 920,
+      "function": "sazmi",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "600",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "HTTPException"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/drafting.py",
+      "line": 1082,
+      "function": "podnesak",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "900",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "(json.JSONDecodeError, Exception)",
+        "Exception",
+        "json.JSONDecodeError"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/drafting.py",
+      "line": 1149,
+      "function": "podnesak",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "2500",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "(json.JSONDecodeError, Exception)",
+        "Exception",
+        "json.JSONDecodeError"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/drafting.py",
+      "line": 573,
+      "function": "_pozovi_kriticara",
+      "call": "oai_client.chat.completions.create",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "4000",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/drafting.py",
+      "line": 1097,
+      "function": "podnesak",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "900",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "(json.JSONDecodeError, Exception)",
+        "Exception",
+        "json.JSONDecodeError"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/evidence.py",
+      "line": 87,
+      "function": "_pozovi_evidence_api",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "_MAKS_IZLAZNIH_TOKENA",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/evidence_graph.py",
+      "line": 115,
+      "function": "_pozovi_eg_api",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "4000",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/health_index.py",
+      "line": 31,
+      "function": "_pozovi_chief_partner_api",
+      "call": "_openai.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "180",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/hearing_cc.py",
+      "line": 390,
+      "function": "hearing_command_center",
+      "call": "_pozovi_hcc_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "4000",
+      "timeout": "120.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "json.JSONDecodeError"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/hearing_cc.py",
+      "line": 573,
+      "function": "cross_examination",
+      "call": "_pozovi_hcc_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "2500",
+      "timeout": "60.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/intake.py",
+      "line": 109,
+      "function": "_call_ekstrakcija",
+      "call": "_pozovi_intake_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "600",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "json.JSONDecodeError"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/integracije.py",
+      "line": 126,
+      "function": "_pozovi_integracije_api",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "1500",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/knowledge_base.py",
+      "line": 56,
+      "function": "_pozovi_kb_embed_api",
+      "call": "oai.embeddings.create",
+      "model_expression": "EMBEDDING_MODEL",
+      "binding_hint_not_runtime_proof": null,
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/knowledge_base.py",
+      "line": 63,
+      "function": "_pozovi_kb_tag_api",
+      "call": "oai.chat.completions.create",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "60",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/knowledge_transfer.py",
+      "line": 305,
+      "function": "pokreni_ekstrakciju",
+      "call": "_pozovi_kt_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "openai.AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "HTTPException"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/knowledge_transfer.py",
+      "line": 390,
+      "function": "upitaj_znanje",
+      "call": "_pozovi_kt_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "openai.AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "HTTPException"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/law_upload.py",
+      "line": 84,
+      "function": "_embed",
+      "call": "OpenAI().embeddings.create",
+      "model_expression": "EMBEDDING_MODEL",
+      "binding_hint_not_runtime_proof": null,
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/learning.py",
+      "line": 532,
+      "function": "slicni_predmeti",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "600",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/learning.py",
+      "line": 735,
+      "function": "performance_report",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "400",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/matter_intel.py",
+      "line": 435,
+      "function": "get_uncertainty_dashboard",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "300",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/matter_intel.py",
+      "line": 624,
+      "function": "preflight_check",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "2000",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "(TypeError, ValueError)",
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/memory_graph.py",
+      "line": 270,
+      "function": "graph_upit",
+      "call": "_pozovi_mg_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "600",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "HTTPException"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/memory_graph.py",
+      "line": 378,
+      "function": "graf_preporuka",
+      "call": "_pozovi_mg_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "500",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "HTTPException"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/morning_briefing.py",
+      "line": 970,
+      "function": "_ai_prioritizacija_alertova",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI",
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "250",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/morning_briefing.py",
+      "line": 1394,
+      "function": "today_focus",
+      "call": "_pozovi_briefing_async_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI",
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "120",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/morning_briefing.py",
+      "line": 461,
+      "function": "_generiši_briefing",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI",
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "100",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "SourceUnconfirmed"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/multi_agent.py",
+      "line": 357,
+      "function": "_pozovi_router_api",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI",
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "60",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/multi_agent.py",
+      "line": 387,
+      "function": "_pozovi_agent_api",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI",
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "2000",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/multi_agent.py",
+      "line": 403,
+      "function": "_pozovi_nacrt_api",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI",
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "2500",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/multi_agent.py",
+      "line": 422,
+      "function": "_pozovi_para_api",
+      "call": "oai.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI",
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "2000",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/oblasti.py",
+      "line": 179,
+      "function": "_gpt_call",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "max_tokens",
+      "timeout": "25.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/office_style.py",
+      "line": 64,
+      "function": "propose_profile",
+      "call": "_pozovi_style_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "openai.AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/outcome_intel.py",
+      "line": 219,
+      "function": "get_outcome_intel",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "500",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/praksa.py",
+      "line": 360,
+      "function": "_pozovi_ratio_api",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "220",
+      "timeout": "25.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/praksa.py",
+      "line": 543,
+      "function": "_pozovi_uporedi_api",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "1400",
+      "timeout": "25.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/praksa.py",
+      "line": 891,
+      "function": "_pozovi_slicni_api",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "1200",
+      "timeout": "25.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/praksa.py",
+      "line": 768,
+      "function": "_pozovi_argument_map_api",
+      "call": "oai.chat.completions.create",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "2000",
+      "timeout": "25.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/precedenti.py",
+      "line": 157,
+      "function": "get_precedenti",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "700",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/profitabilnost.py",
+      "line": 122,
+      "function": "_ai_profitabilnost_preporuka",
+      "call": "_pozovi_profit_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "120",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/profitabilnost.py",
+      "line": 346,
+      "function": "profitabilnost_ai_analiza",
+      "call": "_pozovi_profit_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "500",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/proof.py",
+      "line": 101,
+      "function": "_test_openai",
+      "call": "oai.embeddings.create",
+      "model_expression": "EMBEDDING_MODEL",
+      "binding_hint_not_runtime_proof": null,
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/region.py",
+      "line": 285,
+      "function": "region_ai_savet",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "1500",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/region.py",
+      "line": 354,
+      "function": "region_rokovi",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "300",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/strategija.py",
+      "line": 901,
+      "function": "strategija_v2_analiza",
+      "call": "_pozovi_strategija_v2_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "3000",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "HTTPException",
+        "_json.JSONDecodeError"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/strategy_simulator.py",
+      "line": 104,
+      "function": "_pozovi_gpt",
+      "call": "oai.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "Name",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "2000",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "json.JSONDecodeError"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/style_checker.py",
+      "line": 338,
+      "function": "n09_predlog_profila",
+      "call": "_pozovi_style_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "openai.AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/style_checker.py",
+      "line": 536,
+      "function": "gradi_stil_profil",
+      "call": "_pozovi_style_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "openai.AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/style_checker.py",
+      "line": 635,
+      "function": "analiziraj_stil",
+      "call": "_pozovi_style_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "openai.AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "HTTPException"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/style_checker.py",
+      "line": 860,
+      "function": "get_style_evolucija",
+      "call": "_pozovi_style_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "openai.AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "(TypeError, ValueError)",
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/voice.py",
+      "line": 390,
+      "function": "_handle_query",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "150",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/voice.py",
+      "line": 498,
+      "function": "_handle_command",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "400",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/voice.py",
+      "line": 589,
+      "function": "voice_transcribe",
+      "call": "asyncio.to_thread",
+      "model_expression": "'whisper-1'",
+      "binding_hint_not_runtime_proof": "'whisper-1'",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/voice.py",
+      "line": 627,
+      "function": "voice_tts",
+      "call": "asyncio.to_thread",
+      "model_expression": "'tts-1'",
+      "binding_hint_not_runtime_proof": "'tts-1'",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "'mp3'",
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "HTTPException"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/web3.py",
+      "line": 638,
+      "function": "_call_gpt",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "Name",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "4000",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/zadaci.py",
+      "line": 742,
+      "function": "ai_analiziraj_predmet",
+      "call": "_pozovi_zadaci_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "600",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "HTTPException"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/zakon_monitoring.py",
+      "line": 150,
+      "function": "_ai_analiziraj_zakon",
+      "call": "_pozovi_zakon_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "400",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/zakon_monitoring.py",
+      "line": 508,
+      "function": "impact_analiza",
+      "call": "_pozovi_zakon_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "1000",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "HTTPException"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "routers/zastarelost.py",
+      "line": 432,
+      "function": "deadline_guardian",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "1200",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "ValueError"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "scrape_zdi_mca.py",
+      "line": 111,
+      "function": "generisi_embedding",
+      "call": "client.embeddings.create",
+      "model_expression": "EMBED_MODEL",
+      "binding_hint_not_runtime_proof": "'text-embedding-3-large'",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "security/response_firewall.py",
+      "line": 357,
+      "function": "enforce",
+      "call": "_audit_odluku",
+      "model_expression": "model",
+      "binding_hint_not_runtime_proof": null,
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "security/response_firewall.py",
+      "line": 342,
+      "function": "enforce",
+      "call": "inspect_chat_response",
+      "model_expression": "model",
+      "binding_hint_not_runtime_proof": null,
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "security/response_firewall.py",
+      "line": 351,
+      "function": "enforce",
+      "call": "_audit_odluku",
+      "model_expression": "model",
+      "binding_hint_not_runtime_proof": null,
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "services/agent_tasks/hearing_prep.py",
+      "line": 317,
+      "function": "_pozovi_model",
+      "call": "klijent.chat.completions.create",
+      "model_expression": "_MODEL",
+      "binding_hint_not_runtime_proof": "os.getenv('AUTONOMY_HEARING_MODEL', 'gpt-4o-mini')",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "1200",
+      "timeout": "60.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "services/agent_tasks/precedents_radar.py",
+      "line": 51,
+      "function": "_pozovi_klasifikaciju",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI",
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "200",
+      "timeout": "20.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "services/agent_tasks/precedents_radar.py",
+      "line": 434,
+      "function": "_pozovi_model_uticaj",
+      "call": "klijent.chat.completions.create",
+      "model_expression": "_MODEL_UTICAJ",
+      "binding_hint_not_runtime_proof": "_os.getenv('AUTONOMY_PRECEDENT_MODEL', 'gpt-4o-mini')",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI",
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "1400",
+      "timeout": "60.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "services/ambient_analyzer.py",
+      "line": 62,
+      "function": "_pozovi_sugestije_api",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "350",
+      "timeout": "_LLM_TIMEOUT_SECONDS",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "services/case_pipeline.py",
+      "line": 331,
+      "function": "_step_ekstrakcija_rokova",
+      "call": "_pozovi_pipeline_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "400",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "services/case_pipeline.py",
+      "line": 473,
+      "function": "_step_strategija",
+      "call": "_pozovi_pipeline_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "600",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "services/case_pipeline.py",
+      "line": 551,
+      "function": "_step_hcc",
+      "call": "_pozovi_pipeline_api",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "300",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "services/law_brain_sinteza.py",
+      "line": 128,
+      "function": "_pozovi_model_sinteze",
+      "call": "klijent.chat.completions.create",
+      "model_expression": "SYNTH_MODEL",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "900",
+      "timeout": "60.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "services/learning_engine.py",
+      "line": 501,
+      "function": "generate_lessons_learned",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "800",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "services/learning_engine.py",
+      "line": 644,
+      "function": "generate_counterfactual_analysis",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o-mini'",
+      "binding_hint_not_runtime_proof": "'gpt-4o-mini'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "600",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "services/learning_engine.py",
+      "line": 743,
+      "function": "extract_firm_dna",
+      "call": "asyncio.to_thread",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "1000",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "services/legal_reasoning_engine.py",
+      "line": 177,
+      "function": "_pozovi_reasoning_api",
+      "call": "client.chat.completions.create",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "2500",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "shared/ai_client.py",
+      "line": 767,
+      "function": "_enforce_response",
+      "call": "_fw_enforce",
+      "model_expression": "(kwargs or {}).get('model', '')",
+      "binding_hint_not_runtime_proof": "(kwargs or {}).get('model', '')",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "shared/ai_fabric.py",
+      "line": 270,
+      "function": "generate",
+      "call": "AIResponse",
+      "model_expression": "getattr(r, 'model', model) or model",
+      "binding_hint_not_runtime_proof": "getattr(r, 'model', model) or model",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "shared/ai_fabric.py",
+      "line": 327,
+      "function": "generate",
+      "call": "AIResponse",
+      "model_expression": "getattr(r, 'model', model) or model",
+      "binding_hint_not_runtime_proof": "getattr(r, 'model', model) or model",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "shared/ai_fabric.py",
+      "line": 389,
+      "function": "generate",
+      "call": "AIResponse",
+      "model_expression": "model",
+      "binding_hint_not_runtime_proof": "response.model if response else error.model if error else '?'",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "shared/ai_fabric.py",
+      "line": 631,
+      "function": "_run_shadow",
+      "call": "replace",
+      "model_expression": "None",
+      "binding_hint_not_runtime_proof": "None",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "shared/ai_fabric.py",
+      "line": 282,
+      "function": "generate",
+      "call": "AIMalformedResponseError",
+      "model_expression": "model",
+      "binding_hint_not_runtime_proof": "response.model if response else error.model if error else '?'",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "shared/ai_fabric.py",
+      "line": 339,
+      "function": "generate",
+      "call": "AIMalformedResponseError",
+      "model_expression": "model",
+      "binding_hint_not_runtime_proof": "response.model if response else error.model if error else '?'",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "shared/ai_fabric.py",
+      "line": 400,
+      "function": "generate",
+      "call": "AIMalformedResponseError",
+      "model_expression": "model",
+      "binding_hint_not_runtime_proof": "response.model if response else error.model if error else '?'",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "OpenAI"
+      ],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "shared/intake_classify.py",
+      "line": 119,
+      "function": "classify_llm",
+      "call": "_pozovi_classify_api",
+      "model_expression": "selected_model",
+      "binding_hint_not_runtime_proof": "model_for('intake_classification')",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "100",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "(json.JSONDecodeError, ValueError)",
+        "Exception",
+        "ProcessingDenied"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "shared/intake_extract.py",
+      "line": 400,
+      "function": "extract_free_text_entities",
+      "call": "_pozovi_extract_api",
+      "model_expression": "selected_model",
+      "binding_hint_not_runtime_proof": "model_for('intake_entities')",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [
+        "AsyncOpenAI"
+      ],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "400",
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "(json.JSONDecodeError, ValueError, TypeError)",
+        "Exception",
+        "ProcessingDenied"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "strategija.py",
+      "line": 270,
+      "function": "red_team_analiza_sync",
+      "call": "_pozovi_strategija_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "2500",
+      "timeout": "90.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "strategija.py",
+      "line": 297,
+      "function": "litigation_simulator_sync",
+      "call": "_pozovi_strategija_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "2000",
+      "timeout": "90.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "strategija.py",
+      "line": 324,
+      "function": "ai_judge_mode_sync",
+      "call": "_pozovi_strategija_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "2000",
+      "timeout": "90.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "strategija.py",
+      "line": 358,
+      "function": "due_diligence_analiza_sync",
+      "call": "_pozovi_strategija_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "2800",
+      "timeout": "90.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "strategija.py",
+      "line": 413,
+      "function": "pravni_revizor_sync",
+      "call": "_pozovi_strategija_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "2500",
+      "timeout": "90.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "strategija.py",
+      "line": 475,
+      "function": "witness_analyzer_sync",
+      "call": "_pozovi_strategija_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "2500",
+      "timeout": "90.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "strategija.py",
+      "line": 562,
+      "function": "ai_judge_v2_sync",
+      "call": "_pozovi_strategija_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "1500",
+      "timeout": "90.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "strategija.py",
+      "line": 572,
+      "function": "ai_judge_v2_sync",
+      "call": "_pozovi_strategija_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "1500",
+      "timeout": "90.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "strategija.py",
+      "line": 585,
+      "function": "ai_judge_v2_sync",
+      "call": "_pozovi_strategija_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "2000",
+      "timeout": "120.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "strategija.py",
+      "line": 819,
+      "function": "_gpt_json",
+      "call": "_pozovi_strategija_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": "{'type': 'json_object'}",
+      "max_tokens": "max_tokens",
+      "timeout": "120.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "_json.JSONDecodeError"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "strategija.py",
+      "line": 844,
+      "function": "_gpt_text",
+      "call": "_pozovi_strategija_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "max_tokens",
+      "timeout": "90.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "uploaded_doc/ingest.py",
+      "line": 32,
+      "function": "_get_embeddings_client",
+      "call": "OpenAIEmbeddings",
+      "model_expression": "EMBEDDING_MODEL",
+      "binding_hint_not_runtime_proof": null,
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "web3_compliance.py",
+      "line": 414,
+      "function": "web3_pretraga_sync",
+      "call": "_pozovi_web3_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "2000",
+      "timeout": "90.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "web3_compliance.py",
+      "line": 483,
+      "function": "compliance_check_sync",
+      "call": "_pozovi_web3_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "2500",
+      "timeout": "90.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "web3_compliance.py",
+      "line": 506,
+      "function": "whitepaper_check_sync",
+      "call": "_pozovi_web3_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "2500",
+      "timeout": "90.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "web3_compliance.py",
+      "line": 603,
+      "function": "mica_readiness_score_sync",
+      "call": "_pozovi_web3_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "1500",
+      "timeout": "90.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "web3_compliance.py",
+      "line": 659,
+      "function": "zdi_license_checker_sync",
+      "call": "_pozovi_web3_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "1000",
+      "timeout": "90.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "web3_compliance.py",
+      "line": 722,
+      "function": "aml_kyc_auditor_sync",
+      "call": "_pozovi_web3_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "1500",
+      "timeout": "90.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "web3_compliance.py",
+      "line": 793,
+      "function": "documentation_health_score_sync",
+      "call": "_pozovi_web3_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "1500",
+      "timeout": "90.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "web3_compliance.py",
+      "line": 852,
+      "function": "exchange_reporting_simulator_sync",
+      "call": "_pozovi_web3_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "1500",
+      "timeout": "90.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "web3_compliance.py",
+      "line": 1004,
+      "function": "carf_dac8_readiness_sync",
+      "call": "_pozovi_web3_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "2000",
+      "timeout": "90.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "web3_compliance.py",
+      "line": 1142,
+      "function": "jurisdikcija_analiza_sync",
+      "call": "_pozovi_web3_api",
+      "model_expression": "'gpt-4o'",
+      "binding_hint_not_runtime_proof": "'gpt-4o'",
+      "gpt4o_hint": true,
+      "sdk_constructors_in_module": [],
+      "input_shape": "List",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": "1200",
+      "timeout": "60.0",
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    },
+    {
+      "path": "workers/background_agents.py",
+      "line": 425,
+      "function": "run_autonomy_cycle",
+      "call": "_trag",
+      "model_expression": "((proizvod.get('content') or {}).get('ai') or {}).get('model')",
+      "binding_hint_not_runtime_proof": "((proizvod.get('content') or {}).get('ai') or {}).get('model')",
+      "gpt4o_hint": false,
+      "sdk_constructors_in_module": [],
+      "input_shape": "DYNAMIC_OR_OTHER",
+      "image_url_in_function": false,
+      "images_if_dynamic": "NOT_INFERRED",
+      "response_format": null,
+      "max_tokens": null,
+      "timeout": null,
+      "timeout_if_absent": "VERIFY_SHARED_GUARD_PATH_default_60s_SDK_is_not_a_qualification",
+      "exception_types_in_function": [
+        "Exception",
+        "au.NeuspehPosla"
+      ],
+      "fallback": "REQUIRES_READING_ENCLOSING_FUNCTION; not inferred as safe retry",
+      "runtime_calls": "NOT_RUN"
+    }
+  ],
+  "literal_references": [
+    {
+      "path": "api.py",
+      "line": 6718,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "api.py",
+      "line": 6728,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "api.py",
+      "line": 6750,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "api.py",
+      "line": 3305,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "api.py",
+      "line": 6031,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "api.py",
+      "line": 7085,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "api.py",
+      "line": 7880,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "app/services/retrieve.py",
+      "line": 1181,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "app/services/retrieve.py",
+      "line": 1294,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "app/services/retrieve.py",
+      "line": 1335,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "app/services/retrieve.py",
+      "line": 1406,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "app/services/retrieve.py",
+      "line": 1453,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "app/services/retrieve.py",
+      "line": 1575,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "app/services/retrieve.py",
+      "line": 1613,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "app/services/retrieve.py",
+      "line": 2667,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "drafting/router.py",
+      "line": 69,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "klijenti/router.py",
+      "line": 1435,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "main.py",
+      "line": 2477,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "main.py",
+      "line": 4093,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "main.py",
+      "line": 4498,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "main.py",
+      "line": 4499,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "main.py",
+      "line": 4500,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "main.py",
+      "line": 4501,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "main.py",
+      "line": 5240,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "main.py",
+      "line": 5298,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "main.py",
+      "line": 5482,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "main.py",
+      "line": 5493,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "nacrti/checklist_engine.py",
+      "line": 45,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/case_commander.py",
+      "line": 408,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/case_commander.py",
+      "line": 408,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/case_commander.py",
+      "line": 688,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/case_commander.py",
+      "line": 551,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/case_dna.py",
+      "line": 282,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/case_dna.py",
+      "line": 1954,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/case_intelligence.py",
+      "line": 43,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/case_intelligence.py",
+      "line": 534,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/case_intelligence.py",
+      "line": 535,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/case_intelligence.py",
+      "line": 536,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/cio.py",
+      "line": 225,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/client_twin.py",
+      "line": 141,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/copilot.py",
+      "line": 135,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/copilot.py",
+      "line": 176,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/copilot.py",
+      "line": 481,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/copilot.py",
+      "line": 716,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/copilot.py",
+      "line": 1211,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/copilot.py",
+      "line": 1306,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/copilot.py",
+      "line": 1366,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/copilot.py",
+      "line": 1629,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/corrections.py",
+      "line": 206,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/corrections.py",
+      "line": 508,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/court_predictor.py",
+      "line": 147,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/court_predictor.py",
+      "line": 553,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/court_predictor.py",
+      "line": 713,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/court_predictor.py",
+      "line": 908,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/court_predictor.py",
+      "line": 1139,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/court_predictor.py",
+      "line": 1318,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/court_predictor.py",
+      "line": 1583,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/cross_doc.py",
+      "line": 39,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/decision_replay.py",
+      "line": 240,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/digital_twin.py",
+      "line": 312,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/digital_twin.py",
+      "line": 450,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/doc_templates.py",
+      "line": 55,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/dokument.py",
+      "line": 76,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/drafting.py",
+      "line": 923,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/drafting.py",
+      "line": 1096,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "Ekstrakcija vratila prazan JSON [q=%s] — retry sa gpt-4o"
+    },
+    {
+      "path": "routers/drafting.py",
+      "line": 1085,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/drafting.py",
+      "line": 1152,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/drafting.py",
+      "line": 574,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/drafting.py",
+      "line": 1100,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/evidence.py",
+      "line": 88,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/evidence_graph.py",
+      "line": 116,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/health_index.py",
+      "line": 32,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/hearing_cc.py",
+      "line": 392,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/hearing_cc.py",
+      "line": 575,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/intake.py",
+      "line": 111,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/integracije.py",
+      "line": 127,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/knowledge_base.py",
+      "line": 64,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/knowledge_transfer.py",
+      "line": 307,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/knowledge_transfer.py",
+      "line": 392,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/learning.py",
+      "line": 535,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/learning.py",
+      "line": 738,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/matter_intel.py",
+      "line": 438,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/matter_intel.py",
+      "line": 627,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/memory_graph.py",
+      "line": 272,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/memory_graph.py",
+      "line": 380,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/morning_briefing.py",
+      "line": 973,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/morning_briefing.py",
+      "line": 1396,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/morning_briefing.py",
+      "line": 464,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/multi_agent.py",
+      "line": 358,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/multi_agent.py",
+      "line": 388,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/multi_agent.py",
+      "line": 404,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/multi_agent.py",
+      "line": 423,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/oblasti.py",
+      "line": 180,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/office_style.py",
+      "line": 64,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/outcome_intel.py",
+      "line": 222,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/praksa.py",
+      "line": 361,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/praksa.py",
+      "line": 544,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/praksa.py",
+      "line": 892,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/praksa.py",
+      "line": 769,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/precedenti.py",
+      "line": 160,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/profitabilnost.py",
+      "line": 124,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/profitabilnost.py",
+      "line": 348,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/region.py",
+      "line": 288,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/region.py",
+      "line": 357,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/strategija.py",
+      "line": 109,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/strategija.py",
+      "line": 903,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/strategy_simulator.py",
+      "line": 105,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/style_checker.py",
+      "line": 339,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/style_checker.py",
+      "line": 538,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/style_checker.py",
+      "line": 637,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/style_checker.py",
+      "line": 862,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/voice.py",
+      "line": 393,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/voice.py",
+      "line": 501,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/web3.py",
+      "line": 639,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "routers/zadaci.py",
+      "line": 744,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/zakon_monitoring.py",
+      "line": 152,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/zakon_monitoring.py",
+      "line": 510,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "routers/zastarelost.py",
+      "line": 435,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "security/ai_forensics.py",
+      "line": 52,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "services/agent_tasks/hearing_prep.py",
+      "line": 192,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "services/agent_tasks/precedents_radar.py",
+      "line": 212,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "services/agent_tasks/precedents_radar.py",
+      "line": 52,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "services/ambient_analyzer.py",
+      "line": 63,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "services/case_pipeline.py",
+      "line": 333,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "services/case_pipeline.py",
+      "line": 475,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "services/case_pipeline.py",
+      "line": 553,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "services/law_brain_sinteza.py",
+      "line": 30,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "services/learning_engine.py",
+      "line": 504,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "services/learning_engine.py",
+      "line": 647,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "services/learning_engine.py",
+      "line": 746,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "services/legal_reasoning_engine.py",
+      "line": 178,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "services/voice_orchestrator.py",
+      "line": 48,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-realtime-preview"
+    },
+    {
+      "path": "shared/ai_fabric.py",
+      "line": 245,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "shared/cost.py",
+      "line": 24,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "shared/cost.py",
+      "line": 25,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "shared/cost.py",
+      "line": 64,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "shared/model_purpose.py",
+      "line": 11,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "shared/model_purpose.py",
+      "line": 12,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "shared/office_destination.py",
+      "line": 10,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "shared/office_reply.py",
+      "line": 62,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o-mini"
+    },
+    {
+      "path": "strategija.py",
+      "line": 272,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "strategija.py",
+      "line": 299,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "strategija.py",
+      "line": 326,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "strategija.py",
+      "line": 360,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "strategija.py",
+      "line": 415,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "strategija.py",
+      "line": 477,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "strategija.py",
+      "line": 564,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "strategija.py",
+      "line": 574,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "strategija.py",
+      "line": 587,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "strategija.py",
+      "line": 821,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "strategija.py",
+      "line": 846,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "strategija.py",
+      "line": 834,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "strategija.py",
+      "line": 858,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "web3_compliance.py",
+      "line": 416,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "web3_compliance.py",
+      "line": 485,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "web3_compliance.py",
+      "line": 508,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "web3_compliance.py",
+      "line": 605,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "web3_compliance.py",
+      "line": 661,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "web3_compliance.py",
+      "line": 724,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "web3_compliance.py",
+      "line": 795,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "web3_compliance.py",
+      "line": 854,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "web3_compliance.py",
+      "line": 1006,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    },
+    {
+      "path": "web3_compliance.py",
+      "line": 1144,
+      "kind": "STATIC_LITERAL_REFERENCE_NOT_A_CALL",
+      "literal": "gpt-4o"
+    }
+  ],
+  "parse_errors": [],
+  "limits": [
+    "dynamic model aliases/imports/**kwargs are not a complete runtime call graph",
+    "a model argument may be a local wrapper, not a provider call",
+    "sdk/image/exception metadata are static hints, not endpoint authorization or successful behavior"
+  ]
+}
