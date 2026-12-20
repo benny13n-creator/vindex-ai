@@ -77,7 +77,9 @@
         $("pr-nepotpuno").hidden = false;
         $("pr-nepotpuno").textContent = "Pretraga nije potpuna: nije u potpunosti pretraženo — " + nepotpuno.map(function (v) { return NASLOV[v].toLowerCase(); }).join(", ") + ". Odsustvo rezultata u tim grupama ne znači da ih nema.";
       }
-      if (!ukupno) stanje(nepotpuno.length ? "U pretraženim grupama nema rezultata za „" + q + "“." : "Nema rezultata za „" + q + "“.", "prazno");
+      var normalizedMissing=p.serbian_matter_search_available===false;
+      if(normalizedMissing){$('pr-nepotpuno').hidden=false;$('pr-nepotpuno').textContent+=(nepotpuno.length?' ':'')+'Normalizovana pretraga predmeta nije dostupna. Prikazana je ranija doslovna pretraga; odsustvo pogotka ne potvrđuje da predmet ne postoji.';}
+      if (!ukupno) stanje((nepotpuno.length || normalizedMissing) ? "U pretraženim grupama nema rezultata za „" + q + "“." : "Nema rezultata za „" + q + "“.", "prazno");
       else stanje(ukupno + (ukupno === 1 ? " rezultat" : " rezultata") + " za „" + q + "“.", "uspeh");
     }
 

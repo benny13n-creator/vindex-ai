@@ -6,8 +6,9 @@ import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 
 export const token='night01-local-synthetic-only';
+export const tokenB='night01-local-synthetic-B-only';
 export const authKey='sb-czsxymueizfqrbbgqqob-auth-token';
-export async function start({sources=false,summons=false}={}) {
+export async function start({sources=false,summons=false,manual=false}={}) {
   if(summons)sources=true;
   const pageNo=summons?1:2;
   const pdf=sources?await readFile(new URL('../../../tests/fixtures/night01/'+(summons?'summons.pdf':'pages.pdf'),import.meta.url)):null;
@@ -17,7 +18,9 @@ export async function start({sources=false,summons=false}={}) {
   for(const p of matters) Object.assign(p,{broj_predmeta:null,tuzilac:null,tuzeni:null,sud_naziv:null,vrednost_spora:null});
   matters[0].tuzilac='MANUAL ORIGINAL';
   const owner={id:'syntheticA',predmeti:matters};
-  const users={[token]:owner};
+  const ownerB={id:"syntheticB",predmeti:napraviPredmete("syntheticB",2)};
+  const users={[token]:owner,[tokenB]:ownerB};
+  const searchControl={legacy:false};
   const drafts=new Map();const draftControl={fail:false};
   const decisions=[];const calls={ocr:0,model:0,external:0};
   const mapping={case_number:'broj_predmeta',plaintiff:'tuzilac',defendant:'tuzeni',court:'sud_naziv',amount:'vrednost_spora'};
@@ -40,6 +43,15 @@ export async function start({sources=false,summons=false}={}) {
     }
   }});
   const f=await pokreniFixture(kombinuj(async(req,url,res)=>{
+    if(manual && req.method==='GET' && url.pathname==='/api/__night01'){
+      const enter=(t,id,path)=>'localStorage.setItem('+JSON.stringify(authKey)+',JSON.stringify('+JSON.stringify({access_token:t,refresh_token:'synthetic-only',expires_at:Math.floor(Date.now()/1000)+3600,user:{id}})+'));location.href='+JSON.stringify('/?rezim=live'+path)+';';
+      const a=enter(token,owner.id,'#/predmeti/'+matters[0].id+'/prijem'),b=enter(tokenB,ownerB.id,'#/predmeti/'+ownerB.predmeti[0].id+'/prijem');
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
+      res.end('<!doctype html><html lang="sr"><meta charset="utf-8"><title>Night 01 lokalna proba</title><h1>Samo sintetički HTTP/Auth/DB dvojnici</h1><p>Nema stvarnog Auth, PostgreSQL, OCR ili modela u ovoj ručnoj instanci. Ne unosite stvarne podatke.</p><button id="enter-a">Uđi kao sintetički A</button> <button id="enter-b">Uđi kao sintetički B</button><p><a href="/api/__night01/source">Preuzmi sintetički PDF sa dve strane</a></p><p>Otpremite taj PDF. Otvorite stranu uz polje suda, ispravite i potvrdite polja pojedinačno. Na Nov predmet proverite odvojena polja i Sačuvaj/Učitaj prijem. Pretraga i duplikati rade bez obrađivača.</p><script>document.getElementById("enter-a").onclick=function(){'+a+'};document.getElementById("enter-b").onclick=function(){'+b+'};</script></html>');return true;
+    }
+    if(manual && req.method==='GET' && url.pathname==='/api/__night01/source'){
+      res.writeHead(200,{'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="synthetic-pages.pdf"','Cache-Control':'no-store'});res.end(pdf);return true;
+    }
     if(url.pathname==='/api/smart-intake/draft'){
       const u=users[(req.headers.authorization||'').replace(/^Bearer /,'')];
       if(!u){json(res,401,{});return true;}
@@ -54,7 +66,9 @@ export async function start({sources=false,summons=false}={}) {
       json(res,200,row);return true;
     }
     if(sources&&/\/api\/smart-intake\/jobs\/[^/]+\/original(?:\/pages\/[12])?$/.test(url.pathname)){
-      if(req.headers.authorization!=='Bearer '+token){json(res,401,{});return true;}
+      const caller=users[(req.headers.authorization||'').replace(/^Bearer /,'')];
+      if(!caller){json(res,401,{});return true;}
+      if(!caller.poslovi?.[url.pathname.split('/')[4]]){json(res,404,{});return true;}
       calls.original=(calls.original||0)+1;
       const preview=/\/pages\/[12]$/.test(url.pathname);
       if(preview&&!url.pathname.endsWith('/pages/'+pageNo)){json(res,422,{});return true;}
@@ -73,7 +87,7 @@ export async function start({sources=false,summons=false}={}) {
     const chunks=[];for await(const c of req)chunks.push(c);
     const body=JSON.parse(Buffer.concat(chunks));
     if(body.expected._source_hash!=='a'.repeat(64)){json(res,409,{});return true;}
-    const old=decisions.find(d=>JSON.stringify(d.confirmed)===JSON.stringify(body.confirmed));
+    const old=decisions.find(d=>d.actor===k.id && d.job===id && JSON.stringify(d.confirmed)===JSON.stringify(body.confirmed));
     if(old){json(res,200,{ok:true,decision_id:old.id,replayed:true});return true;}
     const changes={};
     for(const x of body.confirmed){
@@ -86,10 +100,10 @@ export async function start({sources=false,summons=false}={}) {
       }
       changes[e.field]=value;
     }
-    Object.assign(matter,changes);const d={id:'synthetic-decision-'+decisions.length,confirmed:body.confirmed};decisions.push(d);
+    Object.assign(matter,changes);const d={id:'synthetic-decision-'+decisions.length,actor:k.id,job:id,confirmed:body.confirmed};decisions.push(d);
     json(res,200,{ok:true,decision_id:d.id,replayed:false});return true;
-  },intake,novPredmetRuta(users),pretragaRuta(users),predmetiRuta(users),predmetDetaljRuta(users,{})));
-  return {...f,owner,matters,decisions,calls,pdfHash,drafts,draftControl};
+  },intake,novPredmetRuta(users),pretragaRuta(users,searchControl),predmetiRuta(users),predmetDetaljRuta(users,{})));
+  return {...f,owner,ownerB,matters,decisions,calls,pdfHash,drafts,draftControl,searchControl};
 }
 
 if(process.argv.includes('--serve')) {

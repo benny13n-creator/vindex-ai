@@ -258,6 +258,7 @@ export function pretragaRuta(korisnici, kuke = {}) {
     if (!nep.includes("beleske")) out.beleske = Object.entries(k.beleske || {}).flatMap(([pid, l]) => l.filter(b => sadrzi(b.sadrzaj)).map(b => ({ tip: "beleska", id: b.id, naziv: b.sadrzaj.slice(0, 60), preview: b.sadrzaj, meta: { predmet_id: pid } })));
     out.ukupno = out.predmeti.length + out.dokumenti.length + out.beleske.length;
     if (nep.length) out.nepotpuno = nep;
+    if(kuke.legacy)out.serbian_matter_search_available=false;
     json(res, 200, out);
     return true;
   };

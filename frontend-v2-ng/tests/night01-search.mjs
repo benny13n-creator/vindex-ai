@@ -13,6 +13,9 @@ const p=await ctx.newPage();try{
   const links=await p.locator('#pr-rezultati .results__item').evaluateAll(es=>es.map(e=>({href:e.getAttribute('href'),text:e.textContent})));
   assert.equal(new Set(links.map(x=>x.href)).size,2);assert(links.some(x=>x.text.includes('Sud A')));assert(links.some(x=>x.text.includes('Sud B')));
  }
+ f.searchControl.legacy=true;await p.fill('#pr-upit','NO_SYNTHETIC_MATCH');await p.locator('#pr-forma').evaluate(e=>e.requestSubmit());
+ await p.waitForFunction(()=>document.getElementById('pr-nepotpuno').textContent.includes('Normalizovana pretraga'));
+ assert.match(await p.textContent('#pr-nepotpuno'),/ne potvrđuje/);
  assert.equal(JSON.stringify(f.matters),before);assert.equal(outside.length,0);
  console.log('PASS C3 normal V2 search: Cyrillic/Latin/diacritics/number variants, distinct courts remain distinct original IDs. HTTP/Auth/DB doubles.');
 }finally{await ctx.close();await browser.close();await f.zatvori();}

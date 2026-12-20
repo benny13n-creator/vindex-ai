@@ -151,6 +151,7 @@ for (const [naziv, napreduj, re] of [
   const s = await scenario();
   await otpremi(s.p);
   await naStanju(s.p, "awaiting_review");
+  await s.p.check("#pd-nova-dostava");
   await otpremi(s.p, { ...PDF, name: "isti sadrzaj.pdf" });
   await cekaj(s.p, () => document.querySelectorAll("#pd-poslovi .intake").length === 2);
   const e = await ekran(s.p);

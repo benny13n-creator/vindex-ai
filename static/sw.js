@@ -1,7 +1,7 @@
 // sw.js — Vindex AI Service Worker
 // Serviran sa /sw.js (root) — scope "/" pokriva /app i /api/*
 
-const CACHE_NAME = "vindex-v181";
+const CACHE_NAME = "vindex-v182";
 
 const PRECACHE = [
   "/offline",
