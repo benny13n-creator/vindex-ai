@@ -12,7 +12,32 @@ resetovane. Važeći novi obim je u planu iznad istorijskih odeljaka.
 | ID | Status | Izvršeni dokaz / granica | Sledeće |
 | --- | --- | --- | --- |
 | A1–A3 | PASS_LOCAL | Pročitan kanon/plan/registar; odluka i svih 10 zahteva upisani u postojeći plan, bez nove paralelne istine. S14–S16 i raniji ograničeni dokazi očuvani. | A4 |
-| A4 | PREPARED | Nezavisan manifest sedam razvojnih i dva odvojena prihvatna tekstualna izvora; ne tvrdi stvarni OCR/model. | Provera manifesta, zatim B1 |
+| A4 | PASS_LOCAL | UTF-8 JSON provera: 9 jedinstvenih slučajeva, split 7/2; SHA-256 manifesta b8084e0af46d4a8cd830172b3d0ecac98d0df74ba49352a7b3dda4197dedf89a. Početni Windows cp1252 decode FAIL je sačuvan; eksplicitni UTF-8 prolazi. Tekstualni fixture-i nisu OCR/model kvalifikacija. Checkpoint 9978e0f9. | B1 |
+| B1 | PASS_LOCAL_SCOPED | RED: `tests/test_night01_confirmed_fields.py` upisivao nerevidirani P 999/26. GREEN: novi režim ne upisuje nerevidirana polja; `tests/test_night01_fields_postgres.py` 17 PASS na sopstvenom PG17 + očišćen klaster; browser `frontend-v2-ng/tests/night01-fields.mjs` pet polja, konflikt, replay, refresh, drugi predmet netaknut. Detalji u [ugovoru](../implementation/NIGHT01_FIELD_CONTRACT.md). | B2; objedinjeni stvarni servisni lanac ostaje B4 |
+
+B1 bliža regresija: 174 PASS, dva **postojeća** N03 FD2/FD6 XFAIL (nisu novi
+PASS). Komanda `python ../run_offline_checks.py --analytics-double -q
+tests/test_night01_confirmed_fields.py tests/test_ocr001_finalizacija.py
+tests/test_n03_deadline_gates.py tests/test_ns3_n05_klijent_veza_smart_intake.py`.
+Privatni dokaz `night-01-scan-intake/B1-regression-with-local-telemetry.txt`,
+network `4436acbb714a417e9f0c71d1ae467faa`: exit 0, nula neočekivanih mrežnih
+pokušaja i nula dozvoljenih spoljnih veza. Wrapper koristi postojeći tokenizer
+cache, važeći certifi CA bundle (Windows store na ovom nalogu baca ASN1 pri
+samom ssl.create_default_context), lokalni analytics dvojnik i postojeću
+fail-fast mrežnu zaštitu. Početni crveni rezultati nisu obrisani: bez wrappera
+69 FAIL/59 ERROR zbog TLS import-a/tokenizer preuzimanja; sa cache-om 174 PASS
+ali network guard exit 1 zbog četiri telemetry pokušaja. Tri reprezentativna
+N03 testa na zasebnom **neizmenjenom adb211ec** takođe daju blokirane analytics
+pozive (3 test PASS, guard exit 1), iz istog neizmenjenog routers/analytics.py.
+Ovo nije dokaz produkcionog egress-a; spoljna veza nije dozvoljena.
+
+B1 browser regresija `node frontend-v2-ng/tests/live-prijem.mjs`: 53/53 PASS,
+exit 0. Pre usklađivanja očekivanja 49/53: četiri reda su izričito promenjena
+zbog novog ugovora (95% i dalje predlog, novi reviewed_fields_only zahtev,
+pojedinačne potvrde dostupne i nakon prikačivanja). Nisu promenjene kontrole
+prava, oporavka, dupliranja, XSS-a, tokena ili mreže. Početni i završni log su
+sačuvani kao B1-ui-regression-RED/GREEN.txt. Sedam sopstvenih pokušaja klastera
+(uključujući početne neuspehe) imaju potvrđeno gašenje i uklonjene data folder-e.
 
 Ovaj zapis se dopunjava po izvršenoj kapiji. Push, udaljeni CI, merge, deploy,
 produkcija, aktivacija, stvarni model i spoljne radnje nisu deo ovog naloga.

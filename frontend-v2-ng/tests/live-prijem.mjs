@@ -103,7 +103,7 @@ try {
   zapisi("A.otpremanje", "multipart sa jednim fajlom; ključ zahteva poslat (server ga za otpremanje ne koristi)", t.receipts.length === 1 && /^[0-9a-f-]{36}$/.test(t.receipts[0]) && t.fajlova === 1 && t.imena[0] === "sken <b>tužbe</b>.pdf" && /^[0-9a-f-]{36}$/.test(t.kljuc || ""), JSON.stringify(t));
   zapisi("A.stanja", "prikazana su STVARNA stanja servera redom, bez izmišljenih procenata", videna.join(",").startsWith("received,preprocessing,classifying,extracting,awaiting_review") && !/\d+ ?%(?! *$)/.test(e.poslovi[0].stanje), videna.join(","));
   zapisi("A.pregled", "„Čeka vaš pregled“; vrsta sa pouzdanošću; OCR naveden", e.poslovi[0].stanje === "Čeka vaš pregled" && /Ostalo \(pouzdanost 50%\) · tekst pročitan OCR-om/.test(e.poslovi[0].tekst), e.poslovi[0].tekst.slice(0, 160));
-  zapisi("A.polja", "pouzdan podatak bez oznake; nesiguran „proverite“; odsutan „nije pronađeno“ (ne prazan)", e.poslovi[0].polja.some(x => /^case_number=P 1234\/2026 · pouzdanost 95%$/.test(x)) && e.poslovi[0].polja.some(x => /^plaintiff=.*pouzdanost 60% · proverite/.test(x)) && e.poslovi[0].polja.some(x => /^amount=nije pronađeno · proverite/.test(x)), e.poslovi[0].polja.join(" | "));
+  zapisi("A.polja", "i 95% je nepotvrđen predlog; nesiguran „proverite“; odsutan „nije pronađeno“", e.poslovi[0].polja.some(x => /^case_number=P 1234\/2026 · pouzdanost 95% · predlog, nije potvrđeno/.test(x)) && e.poslovi[0].polja.some(x => /^plaintiff=.*pouzdanost 60% · proverite · predlog, nije potvrđeno/.test(x)) && e.poslovi[0].polja.some(x => /^amount=nije pronađeno · proverite · predlog, nije potvrđeno/.test(x)), e.poslovi[0].polja.join(" | "));
   zapisi("A.razlog", "razlog pregleda je rečima", /Vrsta dokumenta nije pouzdano prepoznata/.test(e.poslovi[0].tekst));
   zapisi("A.xss", "HTML u imenu fajla i u podatku je tekst", e.poslovi[0].ime.includes("<b>tužbe</b>") && e.ceo.includes("<img src=x") && e.xss === null);
   zapisi("A.prikacivanje", "pre pregleda nema dugmeta za prikačivanje", e.poslovi[0].dugmad.includes("Potvrđujem pregled") && !e.poslovi[0].dugmad.includes("Prikači ovom predmetu"), e.poslovi[0].dugmad.join(","));
@@ -124,12 +124,12 @@ try {
   await cekaj(s.p, () => /Prikačeno ovom predmetu/.test(document.getElementById("pd-poslovi").innerText));
   const tf = (tela.find(x => /\/finalize$/.test(x[0])) || [])[1] || {};
   const e2 = await ekran(s.p);
-  zapisi("B.prikacivanje", "telo je SAMO {predmet_id: ovaj predmet} — bez klijenta i bez user_id", JSON.stringify(tf) === JSON.stringify({ predmet_id: s.A[0].id }), JSON.stringify(tf));
+  zapisi("B.prikacivanje", "samo predmet_id i izričit režim pregledanih polja — bez klijenta i user_id", JSON.stringify(tf) === JSON.stringify({ predmet_id: s.A[0].id, reviewed_fields_only: true }), JSON.stringify(tf));
   zapisi("B.prikacivanje", "poruka: prikačen, podaci predmeta nisu menjani", /^uspeh:Dokument je prikačen predmetu\. Podaci predmeta nisu menjani\./.test((e2.poslovi[0].msg) || "") || /Prikačeno ovom predmetu/.test(e2.poslovi[0].tekst), e2.poslovi[0].msg);
   await cekaj(s.p, (n) => true, null, 50);
   await s.p.waitForTimeout(400);
   zapisi("B.prikacivanje", "predmet je ponovo pročitan (lista dokumenata se osvežava)", zahtevi(s, new RegExp(`^/api/predmeti/${s.A[0].id}$`), "GET").length > detPre);
-  zapisi("B.prikacivanje", "nema dugmadi za pregled/prikačivanje posle prikačivanja", e2.poslovi[0].dugmad.every(b => b === "Preuzmi original"), e2.poslovi[0].dugmad.join(","));
+  zapisi("B.prikacivanje", "posle prikačivanja samo original i pregled polja; bez ponovne finalizacije", e2.poslovi[0].dugmad.every(b => ["Preuzmi original", "Ispravi / potvrdi polje", "Pregledaj upis potvrđenih polja"].includes(b)) && e2.poslovi[0].dugmad.filter(b => b === "Ispravi / potvrdi polje").length === 3 && e2.poslovi[0].dugmad.includes("Pregledaj upis potvrđenih polja"), e2.poslovi[0].dugmad.join(","));
   await s.zatvori();
 }
 // ── C: ostala stanja ────────────────────────────────────────────────────
@@ -253,7 +253,7 @@ const SPREMAN = (p) => { if (!p.dokument) { p.status = "completed"; p.dokument =
   await cekaj(s.p, () => /Prikačeno ovom predmetu/.test(document.getElementById("pd-poslovi").innerText));
   e = await ekran(s.p);
   zapisi("H.nepotvrdjeno", "ponovljeno prikačivanje: tek tada „Dokument je prikačen“ i „Prikačeno ovom predmetu“",
-    /^uspeh:Dokument je prikačen predmetu/.test(e.poslovi[0].msg || "") && /Prikačeno ovom predmetu/.test(e.poslovi[0].tekst) && e.poslovi[0].dugmad.every(b => b === "Preuzmi original"), e.poslovi[0].msg);
+    /^uspeh:Dokument je prikačen predmetu/.test(e.poslovi[0].msg || "") && /Prikačeno ovom predmetu/.test(e.poslovi[0].tekst) && e.poslovi[0].dugmad.every(b => ["Preuzmi original", "Ispravi / potvrdi polje", "Pregledaj upis potvrđenih polja"].includes(b)) && e.poslovi[0].dugmad.includes("Pregledaj upis potvrđenih polja"), e.poslovi[0].msg);
   await s.zatvori();
 }
 {

@@ -486,12 +486,14 @@
           }
 
           dd.append(el("span", "intake__conf", v ? " · pouzdanost " + procenat(e.confidence) : ""));
-          if (e.corrected) dd.append(el("span", "intake__flag", " · ispravljeno"));
-          else if (treba) dd.append(el("span", "intake__flag", " · proverite"));
-          if (treba && !e.corrected && !j.predmet_id && st === "awaiting_review") {
+          if (e.corrected) dd.append(el("span", "intake__flag", e.review_state === "CONFIRMED" ? " · potvrđeno" : " · ispravljeno / potvrđeno"));
+          else dd.append(el("span", "intake__flag", (treba ? " · proverite" : "") + " · predlog, nije potvrđeno"));
+          // Model confidence is not a human decision. High-confidence critical
+          // values remain correctable, also after attaching the original.
+          if (st === "awaiting_review" || st === "completed") {
             var u = el("input", "field__input intake__input"); u.type = "text"; u.maxLength = 300; u.value = v;
             u.setAttribute("aria-label", "Ispravka: " + nazivPolja(e.entity_type));
-            var b = el("button", "text-btn text-btn--line", "Ispravi"); b.type = "button";
+            var b = el("button", "text-btn text-btn--line", "Ispravi / potvrdi polje"); b.type = "button";
             b.addEventListener("click", function () { ispravi(p, e, u, b); });
             var red = el("span", "intake__fix"); red.append(u, b); dd.append(red);
           }
@@ -524,6 +526,11 @@
       } else if (pr === "NEPOTPUNO") { var nd = el("p", "notice", "Prikačivanje ovog dokumenta drugom vašem predmetu nije završeno. Nastavite ga iz tog predmeta."); nd.dataset.stanje = "greska"; li.append(nd); }
       else if (pr === "PRIKACENO" && ispravanId(j.predmet_id) && j.predmet_id === trenutni.id) li.append(el("p", "intake__done", "Prikačeno ovom predmetu."));
       else if (pr === "PRIKACENO" && ispravanId(j.predmet_id)) li.append(el("p", "notice", "Ovaj dokument je već prikačen drugom vašem predmetu (" + tekst(j.predmet_id) + ")."));
+      if (pr === "PRIKACENO" && ispravanId(j.predmet_id)) {
+        var pregledPolja = el("section", "intake__field-review");
+        pregledPolja.append(dugme("Pregledaj upis potvrđenih polja", "text-btn", function (b) { pregledajPolja(p, pregledPolja, b); }));
+        li.append(pregledPolja);
+      }
       dodajRucnuProveru(akcije, p, j);
       if (akcije.childNodes.length) li.append(akcije);
       var por = el("p", "notice intake__msg"); por.hidden = true; por.setAttribute("role", "status"); li.append(por);
@@ -533,6 +540,52 @@
     }
     function dugme(t, cls, fn) { var b = el("button", cls, t); b.type = "button"; b.addEventListener("click", function () { fn(b); }); return b; }
     function javi(p, st, t) { p.zadnja = st === "ucitavanje" ? null : [st, t]; if (!p.poruka) return; p.poruka.hidden = false; p.poruka.dataset.stanje = st; p.poruka.textContent = t; }
+
+    async function pregledajPolja(p, blok, b) {
+      if (p.radi || !zivi(p)) return;
+      var moja = gen;
+      zakljucaj(p, b, true);
+      var r = await api.get("/api/smart-intake/jobs/" + encodeURIComponent(p.id) + "/fields", {
+        token: sesija.token(), oblik: function (x) { return x.ok === true && x.current && Array.isArray(x.reviewed); }
+      });
+      if (moja !== gen || !zivi(p)) return;
+      zakljucaj(p, b, false);
+      if (!r.ok) { neuspeh(p, r.greska || {}, "Pregled polja nije dostupan. Nijedno polje nije promenjeno."); return; }
+      var x = r.podaci, izbori = [], zamene = [];
+      var nazivi = {broj_predmeta: "Broj predmeta", tuzilac: "Tužilac", tuzeni: "Tuženi", sud_naziv: "Sud / organ", vrednost_spora: "Vrednost spora"};
+      blok.replaceChildren(el("h3", null, "Potvrđena polja → predmet"));
+      blok.append(el("p", "field__help", "Prikačivanje originala ne upisuje ova polja. Izaberite pregledane vrednosti; zamena postojećeg podatka zahteva posebnu potvrdu."));
+      x.reviewed.forEach(function (e) {
+        var red = el("p"), cb = el("input"); cb.type = "checkbox";
+        var naziv = nazivi[e.field] || "Podatak";
+        cb.setAttribute("aria-label", "Upiši " + naziv);
+        var label = el("label"); label.append(cb, document.createTextNode(" " + naziv + ": " + tekst(e.raw)));
+        red.append(label, el("span", null, " · u predmetu: " + (x.current[e.field] || "nije uneto")));
+        izbori.push({input: cb, entity: {id: e.id, raw: e.raw}});
+        if (x.current[e.field]) {
+          var zam = el("input"); zam.type = "checkbox";
+          var zl = el("label"); zl.append(zam, document.createTextNode(" Dozvoljavam zamenu: " + naziv));
+          red.append(zl); zamene.push({input: zam, field: e.field});
+        }
+        blok.append(red);
+      });
+      if (!izbori.length) { blok.append(el("p", "notice", "Nema pojedinačno potvrđenih polja. Pregledajte i potvrdite polje iznad.")); return; }
+      blok.append(dugme("Sačuvaj izabrana polja u predmet", "text-btn text-btn--primary", async function (sb) {
+        if (p.radi || !zivi(p)) return;
+        var selected = izbori.filter(function (v) { return v.input.checked; }).map(function (v) { return v.entity; });
+        if (!selected.length) { javi(p, "greska", "Izaberite najmanje jedno pregledano polje."); return; }
+        zakljucaj(p, sb, true);
+        var rr = await api.send("/api/smart-intake/jobs/" + encodeURIComponent(p.id) + "/fields", {
+          telo: {expected: Object.assign({_source_hash: x.source_hash}, x.current), confirmed: selected, replace: zamene.filter(function (v) { return v.input.checked; }).map(function (v) { return v.field; })},
+          token: sesija.token(), oblik: function (v) { return v.ok === true; }
+        });
+        if (moja !== gen || !zivi(p)) return;
+        zakljucaj(p, sb, false);
+        if (!rr.ok) { neuspeh(p, rr.greska || {}, "Upis nije potvrđen. Osvežite pregled polja pre ponavljanja."); return; }
+        if (rr.podaci.conflict) { javi(p, "greska", "Postojeći podatak se razlikuje. Pregledajte i izričito dozvolite zamenu; ništa nije promenjeno."); return; }
+        javi(p, "uspeh", rr.podaci.replayed ? "Ova potvrda je ranije zabeležena. Proverite aktuelna polja u predmetu." : "Potvrđena polja su sačuvana. Ponovo otvorite predmet da proverite vrednosti.");
+      }));
+    }
     function ograniciNepotvrdjenPrikaz(p) {
       p.li.querySelectorAll("button, input, select").forEach(function (x) {
         if (x.dataset.samoCitanje !== "1") x.disabled = true;
@@ -638,6 +691,7 @@
         trenutni.otvara = p.id;                                 // vlasnik otvaranja: samo ovaj posao sme da ga ponovi
       }
       zakljucaj(p, b, true); javi(p, "ucitavanje", pid ? "Prikačivanje dokumenta predmetu…" : "Otvaranje predmeta iz dokumenta…");
+      telo.reviewed_fields_only = true;
       p.od = Date.now();                                        // praćenje stanja posle prikačivanja ima svoj rok
       /* OCR001: `ok` je true SAMO za potvrđeno potpuno prikačivanje; false nosi `prikacivanje` (DELIMICNO/NIJE_PRIKACENO). */
       if (!pid) p.otvara = true;                                // dok ishod nije poznat, ovaj posao možda otvara predmet

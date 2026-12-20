@@ -24,6 +24,7 @@
       id: String(p.id),
       naziv: tekst(p.naziv),
       broj: tekst(p.broj_predmeta),
+      sud: tekst(p.sud_naziv),
       status: tekst(p.status),
       tip: tekst(p.tip),
       tuzilac: tekst(p.tuzilac),

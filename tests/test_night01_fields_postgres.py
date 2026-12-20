@@ -1,0 +1,206 @@
+"""Owned PG17 + canonical raw migrations. Auth GUC is a LAB stand-in,
+not GoTrue, and direct psycopg is not a PostgREST/Auth acceptance proof.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import secrets
+from uuid import uuid4
+
+import psycopg
+from psycopg.types.json import Jsonb
+import pytest
+
+from scripts.s13_finance_lab.owned import OwnedPostgres
+from scripts.s13_finance_lab import schema
+
+ROOT = Path(__file__).resolve().parents[1]
+MIGRATIONS = ["073_intake_foundations.sql", "074_intake_phase1a.sql",
+              "093_intake_job_segments.sql", "094_case_assimilation.sql",
+              "095_intake_bulletproofing.sql", "167_intake_confirmed_fields.sql"]
+
+
+@pytest.fixture(scope="module")
+def cluster():
+    # Explicit test-owned child; never discover/adopt an existing cluster.
+    parent = Path(os.environ["NIGHT01_RUNTIME"]).resolve()
+    assert parent.name == "runtime" and parent.parent.name == "night-01-scan-intake"
+    home = parent / str(uuid4())
+    home.mkdir(parents=True, exist_ok=False)
+    pg = OwnedPostgres(home, Path(os.environ["NIGHT01_PG_BIN"]), home.name)
+    files = schema.FILES + ['migrations/114_predmet_tombstone.sql'] + ['migrations/'+n for n in MIGRATIONS]
+    proof = {"kind": "NIGHT01_CANONICAL_PG", "auth": "GUC_TEST_DOUBLE", "transport": "PSYCOPG",
+             "files": [{"path": n, "bytes":len((ROOT/n).read_bytes()), "sha256": hashlib.sha256((ROOT/n).read_bytes()).hexdigest()} for n in files]}
+    try:
+        proof["server"] = pg.start()
+        with psycopg.connect(**pg.db, autocommit=True) as conn:
+            schema.apply(conn, secrets.token_urlsafe(32))
+            # Storage is unused; only 073's catalog dependency is a stand-in.
+            conn.execute("CREATE SCHEMA storage; CREATE TABLE storage.buckets(id text PRIMARY KEY,name text,public boolean)")
+            # Deletion lifecycle column is a canonical predecessor, not a test
+            # permission bypass. Apply its original file too (below).
+            conn.execute((ROOT/"migrations/114_predmet_tombstone.sql").read_text(encoding="utf-8"))
+            for name in MIGRATIONS:
+                conn.execute((ROOT/"migrations"/name).read_text(encoding="utf-8"))
+        yield pg
+    finally:
+        proof["failure"] = pg.failure
+        proof["cleanup"] = pg.cleanup()
+        (home/"manifest.json").write_text(json.dumps(proof, indent=2), encoding="utf-8")
+
+
+@pytest.fixture
+def data(cluster):
+    actor, other, matter, job, doc = [str(uuid4()) for _ in range(5)]
+    values = {"case_number": "P 123/26", "plaintiff": "Ana Test", "defendant": "Bora Test",
+              "court": "Osnovni sud u Beogradu", "amount": "18.000,50 dinara"}
+    entities = {k: str(uuid4()) for k in values}
+    with psycopg.connect(**cluster.db, autocommit=True) as conn:
+        conn.execute("INSERT INTO auth.users(id,email) VALUES(%s,'a@example.invalid'),(%s,'b@example.invalid')", (actor, other))
+        conn.execute("INSERT INTO predmeti(id,user_id,naziv,tip,opis) VALUES(%s,%s,'SYNTHETIC','opsti','manual note')", (matter,actor))
+        conn.execute("INSERT INTO intake_jobs(id,uploaded_by,content_sha256,storage_path,status,predmet_id,assimilation_complete) VALUES(%s,%s,%s,'local-only','completed',%s,true)", (job,actor,'a'*64,matter))
+        conn.execute("INSERT INTO intake_documents(id,intake_job_id,document_type,classification_confidence,classification_method) VALUES(%s,%s,'lawsuit',1,'heuristic')", (doc,job))
+        for k,v in values.items():
+            conn.execute("INSERT INTO extracted_entities(id,document_id,entity_type,value,confidence,extraction_method,reviewed,corrected_value) VALUES(%s,%s,%s,%s,.99,'regex',true,%s)", (entities[k],doc,k,'WRONG' if k=='amount' else v,v))
+    return dict(actor=actor,other=other,matter=matter,job=job,doc=doc,entities=entities,values=values)
+
+
+def call(cluster, d, expected=None, confirmed=None, replace=None, actor=None):
+    if expected is not None:expected={'_source_hash':'a'*64,**expected}
+    with psycopg.connect(**cluster.db, autocommit=True) as conn:
+        conn.execute("SET ROLE service_role")
+        return conn.execute("SELECT apply_intake_fields(%s,%s,%s,%s,%s)",
+            (actor or d['actor'],d['job'],Jsonb(expected) if expected is not None else None,
+             Jsonb(confirmed) if confirmed is not None else None,replace or [])).fetchone()[0]
+
+
+def confirmed(preview):
+    return [{"id":e["id"],"raw":e["raw"]} for e in preview["reviewed"]]
+
+
+def test_five_fields_decision_original_provenance_replay_and_fresh_connection(cluster,data):
+    d=data; p=call(cluster,d); args=confirmed(p)
+    result=call(cluster,d,p["current"],args)
+    assert result['values'] == {"broj_predmeta":"P 123/26","tuzilac":"Ana Test","tuzeni":"Bora Test",
+                               "sud_naziv":"Osnovni sud u Beogradu","vrednost_spora":"18000.50"}
+    # New connection, same body after lost acknowledgement: one decision.
+    replay=call(cluster,d,p['current'],args)
+    assert replay['decision_id']==result['decision_id'] and replay['replayed']
+    with psycopg.connect(**cluster.db) as conn:
+        assert conn.execute("SELECT count(*) FROM intake_field_applications WHERE job_id=%s",(d['job'],)).fetchone()[0]==1
+        row=conn.execute("SELECT provenance,source_hash FROM intake_field_applications WHERE job_id=%s",(d['job'],)).fetchone()
+        assert len(row[0])==5 and row[1]=='a'*64
+        amount=next(x for x in row[0] if x['field']=='vrednost_spora')
+        assert amount['original_value']=='WRONG' and amount['confirmed_value']=='18.000,50 dinara'
+        assert conn.execute("SELECT opis FROM predmeti WHERE id=%s",(d['matter'],)).fetchone()[0]=='manual note'
+
+
+def test_unreviewed_high_confidence_never_transfers(cluster,data):
+    d=data
+    with psycopg.connect(**cluster.db,autocommit=True) as conn:
+        conn.execute("UPDATE extracted_entities SET reviewed=false WHERE id=%s",(d['entities']['case_number'],))
+    p=call(cluster,d)
+    assert not any(x['field']=='broj_predmeta' for x in p['reviewed'])
+    result=call(cluster,d,p['current'],confirmed(p))
+    assert result['values']['broj_predmeta'] is None
+
+
+def test_conflict_requires_explicit_replacement_and_compare_and_swap(cluster,data):
+    d=data
+    with psycopg.connect(**cluster.db,autocommit=True) as conn:
+        conn.execute("UPDATE predmeti SET tuzilac='MANUAL' WHERE id=%s",(d['matter'],))
+    p=call(cluster,d); args=confirmed(p)
+    assert call(cluster,d,p['current'],args)['conflict']
+    with psycopg.connect(**cluster.db,autocommit=True) as conn:
+        assert conn.execute("SELECT count(*) FROM intake_field_applications WHERE job_id=%s",(d['job'],)).fetchone()[0]==0
+        conn.execute("UPDATE predmeti SET tuzilac='LATER MANUAL' WHERE id=%s",(d['matter'],))
+    with pytest.raises(psycopg.errors.SerializationFailure):call(cluster,d,p['current'],args,['tuzilac'])
+    fresh=call(cluster,d)
+    assert call(cluster,d,fresh['current'],args,['tuzilac'])['values']['tuzilac']=='Ana Test'
+
+
+def test_changed_source_snapshot_and_wrong_owner_refused(cluster,data):
+    d=data;p=call(cluster,d);args=confirmed(p)
+    with psycopg.connect(**cluster.db,autocommit=True) as conn:
+        conn.execute("UPDATE extracted_entities SET corrected_value='NEW' WHERE id=%s",(d['entities']['case_number'],))
+    with pytest.raises(psycopg.errors.SerializationFailure):call(cluster,d,p['current'],args)
+    with pytest.raises(psycopg.errors.NoDataFound):call(cluster,d,actor=d['other'])
+
+
+def test_same_entity_value_but_changed_original_version_refused(cluster,data):
+    d=data;p=call(cluster,d)
+    with psycopg.connect(**cluster.db,autocommit=True) as conn:
+        conn.execute("UPDATE intake_jobs SET content_sha256=%s WHERE id=%s",('b'*64,d['job']))
+    with pytest.raises(psycopg.errors.SerializationFailure):call(cluster,d,p['current'],confirmed(p))
+
+
+def test_rls_read_and_effective_rpc_privileges(cluster,data):
+    d=data;p=call(cluster,d);call(cluster,d,p['current'],confirmed(p))
+    with psycopg.connect(**cluster.db,autocommit=True) as conn:
+        conn.execute("SET ROLE authenticated")
+        conn.execute("SELECT set_config('request.jwt.claims',%s,false)",(json.dumps({'sub':d['actor'],'role':'authenticated'}),))
+        assert conn.execute("SELECT count(*) FROM intake_field_applications WHERE job_id=%s",(d['job'],)).fetchone()[0]==1
+        conn.execute("SELECT set_config('request.jwt.claims',%s,false)",(json.dumps({'sub':d['other'],'role':'authenticated'}),))
+        assert conn.execute("SELECT count(*) FROM intake_field_applications WHERE job_id=%s",(d['job'],)).fetchone()[0]==0
+        assert not conn.execute("SELECT has_function_privilege(current_user,'apply_intake_fields(uuid,uuid,jsonb,jsonb,text[])','EXECUTE')").fetchone()[0]
+
+
+def test_receipt_failure_rolls_back_fields_then_retry(cluster,data):
+    d=data;p=call(cluster,d)
+    with psycopg.connect(**cluster.db,autocommit=True) as conn:
+        conn.execute("CREATE FUNCTION public.night01_reject_receipt() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN RAISE EXCEPTION 'SYNTHETIC_WRITE_FAILURE'; END$$")
+        conn.execute("CREATE TRIGGER night01_fail BEFORE INSERT ON intake_field_applications FOR EACH ROW EXECUTE FUNCTION night01_reject_receipt()")
+    try:
+        with pytest.raises(psycopg.errors.RaiseException):call(cluster,d,p['current'],confirmed(p))
+        assert call(cluster,d)['current']==p['current']
+    finally:
+        with psycopg.connect(**cluster.db,autocommit=True) as conn:
+            conn.execute("DROP TRIGGER night01_fail ON intake_field_applications; DROP FUNCTION night01_reject_receipt()")
+    assert not call(cluster,d,p['current'],confirmed(p))['replayed']
+
+
+def test_concurrent_confirmation_one_decision(cluster,data):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    d=data;p=call(cluster,d);barrier=Barrier(2,timeout=10)
+    def apply():
+        barrier.wait()
+        return call(cluster,d,p['current'],confirmed(p))
+    with ThreadPoolExecutor(max_workers=2) as ex:
+        futures=[ex.submit(apply) for _ in range(2)]
+        results=[f.result(timeout=20) for f in futures]
+    assert len({r['decision_id'] for r in results})==1
+    assert sorted(r['replayed'] for r in results)==[False,True]
+
+
+def test_manual_edit_after_confirm_is_not_overwritten_on_replay_and_purge_not_blocked(cluster,data):
+    d=data;p=call(cluster,d);first=call(cluster,d,p['current'],confirmed(p))
+    with psycopg.connect(**cluster.db,autocommit=True) as conn:
+        conn.execute("UPDATE predmeti SET tuzilac='LATER MANUAL' WHERE id=%s",(d['matter'],))
+    assert call(cluster,d,p['current'],confirmed(p))['decision_id']==first['decision_id']
+    assert call(cluster,d)['current']['tuzilac']=='LATER MANUAL'
+    with psycopg.connect(**cluster.db,autocommit=True) as conn:
+        conn.execute('DELETE FROM predmeti WHERE id=%s',(d['matter'],))
+        assert conn.execute('SELECT count(*) FROM intake_field_applications WHERE job_id=%s',(d['job'],)).fetchone()[0]==0
+
+
+def test_receipt_cannot_be_reused_after_owner_reassignment(cluster,data):
+    d=data;p=call(cluster,d);call(cluster,d,p['current'],confirmed(p))
+    with psycopg.connect(**cluster.db,autocommit=True) as conn:
+        conn.execute('UPDATE intake_jobs SET uploaded_by=%s WHERE id=%s',(d['other'],d['job']))
+        conn.execute('UPDATE predmeti SET user_id=%s WHERE id=%s',(d['other'],d['matter']))
+    with pytest.raises(psycopg.errors.SerializationFailure):
+        call(cluster,d,p['current'],confirmed(p),actor=d['other'])
+
+
+@pytest.mark.parametrize('raw,expected', [('18.000 dinara','18000.00'),('20.000,01 RSD','20000.01'),('1200.50','1200.50')])
+def test_decimal(cluster,raw,expected):
+    with psycopg.connect(**cluster.db) as conn:
+        assert conn.execute('SELECT intake_rsd_decimal(%s)',(raw,)).fetchone()[0]==expected
+
+
+@pytest.mark.parametrize('raw',['18?000','1.200 EUR','10-20','NaN'])
+def test_ambiguous_amount_refused(cluster,raw):
+    with psycopg.connect(**cluster.db) as conn:
+        with pytest.raises(psycopg.errors.InvalidParameterValue):conn.execute('SELECT intake_rsd_decimal(%s)',(raw,))

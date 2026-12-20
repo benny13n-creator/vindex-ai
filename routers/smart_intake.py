@@ -575,6 +575,8 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
             "confidence": e["confidence"],
             "needs_review": (not e["reviewed"]) and e["confidence"] < intake_documents.AUTO_ACCEPT_THRESHOLD,
             "corrected": e["reviewed"],
+            "review_state": ("CORRECTED" if e.get("corrected_value") and e.get("corrected_value") != e.get("value")
+                             else "CONFIRMED") if e["reviewed"] else "PROPOSED",
             "izvorna_lokacija": entity_location(provenance,e),
         } for e in ents]
 
@@ -1325,6 +1327,11 @@ async def _create_new_predmet_from_value_map(
     a LATER incoming document auto-attach to this same case instead of
     unconditionally creating a duplicate (shared/case_assimilation.py::
     resolve_case_ownership). Returns (predmet_id, naziv)."""
+    # V2 attaches the original first; structured facts require their own
+    # atomic field decision, never a confidence-derived confirmation.
+    if body.reviewed_fields_only:
+        value_map = {}
+        case_number = None
     if body.naziv and body.naziv.strip():
         naziv = body.naziv.strip()[:200]
     elif value_map.get("plaintiff") and value_map.get("defendant"):
@@ -1378,7 +1385,29 @@ async def _create_new_predmet_from_value_map(
     return pred_r.data[0]["id"], naziv
 
 
+class ApplyFieldsReq(BaseModel):
+    expected: dict
+    confirmed: list[dict] = Field(min_length=1, max_length=5)
+    replace: list[str] = Field(default_factory=list, max_length=5)
+
+
+@router.get("/jobs/{job_id}/fields")
+async def preview_confirmed_fields(job_id: str, user: dict = Depends(get_current_user)):
+    from shared.intake_field_review import field_review
+    return await field_review(_get_supa(), user["user_id"], job_id)
+
+
+@router.post("/jobs/{job_id}/fields")
+@limiter.limit("30/minute")
+async def apply_confirmed_fields(job_id: str, body: ApplyFieldsReq, request: Request,
+                                 user: dict = Depends(get_current_user)):
+    from shared.intake_field_review import field_review
+    return await field_review(_get_supa(), user["user_id"], job_id,
+                              expected=body.expected, confirmed=body.confirmed, replace=body.replace)
+
+
 class FinalizeReq(BaseModel):
+    reviewed_fields_only: bool = False  # old clients retain their contract
     naziv: Optional[str] = Field(default=None, max_length=200)
     klijent_strana: Optional[str] = Field(default=None, max_length=20)  # "plaintiff" | "defendant" | None
     klijent_ime_override: Optional[str] = Field(default=None, max_length=200)
@@ -1782,6 +1811,7 @@ async def _finalize_intake_job_jezgro(
             e["entity_type"]: (e.get("corrected_value") or e.get("value"))
             for e in d["entities"]
             if (e.get("corrected_value") or e.get("value"))
+            and (not body.reviewed_fields_only or e.get("reviewed") is True)
         }
         per_doc_value_maps.append(vm)
         # BA-01: dokument može navesti više dokazanih rokova (više `deadline` entiteta). `value_map` je rečnik po

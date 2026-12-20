@@ -640,6 +640,7 @@
     }
     var dl = $("predmet-cinjenice");
     cinjenica(dl, "Broj predmeta", p.broj);
+    cinjenica(dl, "Sud / organ", p.sud);
     cinjenica(dl, "Vrsta", window.VxNazivi.vrstaPredmeta(p.tip));
     cinjenica(dl, "Tužilac", p.tuzilac);
     cinjenica(dl, "Tuženi", p.tuzeni);
