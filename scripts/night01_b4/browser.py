@@ -42,7 +42,7 @@ async def run():
             async def get(path):
                 r=await page.request.get(BASE+path,headers={'Authorization':'Bearer '+session['access_token']});require(r.status==200,'B4_API_READ_FAILED');return await r.json()
             async def upload(name):
-                await open_intake();await page.locator('#pd-fajlovi').set_input_files('tests/night01_b4/'+name)
+                await open_intake();await page.locator('#pd-ocr-policy').wait_for();await page.locator('#pd-ocr-language').select_option('eng');await page.locator('#pd-fajlovi').set_input_files('tests/night01_b4/'+name)
                 async with page.expect_response(lambda r:is_response(r,'POST','/api/smart-intake/documents')) as f:await page.locator('#pd-otpremi').click()
                 r=await f.value;require(r.status==202,'B4_UPLOAD_HTTP_FAILED');item=(await r.json())['rezultati'][0];require(item.get('ok') is True,'B4_UPLOAD_NOT_DURABLE');return item['job_id']
             async def job_terminal(job):
@@ -55,8 +55,8 @@ async def run():
                 raise ValueError('B4_WORKER_TIMEOUT')
             phase='FIELDS';job=await upload('fields.pdf');j=await job_terminal(job);proof['jobs']['fields.pdf']=job
             require(j['job']['status']!='failed' and j.get('dokument'),'B4_FIELDS_PROCESSING_FAILED')
-            proof['scan']={'kind':'raster_pdf','ocr_used':j['dokument']['ocr_koriscen'],'review_reason':j.get('potrebna_provera')}
-            require(proof['scan']['ocr_used'] is True,'B4_POSITIVE_SCAN_NOT_READ')
+            proof['scan']={'kind':'raster_pdf','ocr_used':j['dokument']['ocr_koriscen'],'language':j['dokument']['poreklo']['ocr_language'],'review_reason':j.get('potrebna_provera')}
+            require(proof['scan']['ocr_used'] is True and proof['scan']['language']=='eng','B4_POSITIVE_SCAN_NOT_READ')
             row=page.locator('.intake__value[data-polje=court]');await row.locator('input').wait_for()
             await page.get_by_role('button',name='Prikaži stranu 2 originala',exact=True).click()
             await page.locator('img[data-original-page="2"]').wait_for()

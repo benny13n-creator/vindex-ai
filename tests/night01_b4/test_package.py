@@ -56,7 +56,7 @@ def test_dirty_and_non_single_parent_rejected(checkout):
     with pytest.raises(ValueError,match='B4_DIRTY_CHECKOUT'):c.identity(root,env,event)
     (root/'untracked').unlink();(root/'base.txt').write_text('another commit');g(root,'add','.');g(root,'-c','user.name=Synthetic','-c','user.email=synthetic@example.invalid','commit','-m','extra')
     event['after']=env['GITHUB_SHA']=g(root,'rev-parse','HEAD');g(root,'update-ref','refs/remotes/origin/'+c.BRANCH,event['after'])
-    with pytest.raises(ValueError,match='B4_SINGLE_REVIEW_COMMIT_ON_D3_REQUIRED'):c.identity(root,env,event)
+    with pytest.raises(ValueError,match='B4_SINGLE_REVIEW_COMMIT_ON_PROGRAM_REQUIRED'):c.identity(root,env,event)
 
 def test_application_change_cannot_be_admitted(tmp_path,monkeypatch):
     root,env,event=make_repo(tmp_path,monkeypatch,bad=True)
@@ -76,9 +76,9 @@ def test_host_and_credential_guards(checkout,kind):
 def good_proof():
     frozen=json.loads((ROOT/'tests/night01_b4/expected.json').read_text());jobs={x['name']:'j'+str(i) for i,x in enumerate(frozen['files'])}
     source={'execution_sha':'synthetic-head','tree':'synthetic-tree'}
-    proof={'scan':{'ocr_used':True,'kind':'raster_pdf'},'status':'PASS','source':source,'steps':{k:'PASS' for k in c.STEPS},'unexpected_outbound':0,'external_browser_requests':0,'external_processor_transport':'FORBIDDEN_AT_RUNTIME','owner':'owner','matter':'matter','job_id':jobs['fields.pdf'],'decision_id':'decision','jobs':jobs}
+    proof={'scan':{'ocr_used':True,'kind':'raster_pdf','language':'eng'},'status':'PASS','source':source,'steps':{k:'PASS' for k in c.STEPS},'unexpected_outbound':0,'external_browser_requests':0,'external_processor_transport':'FORBIDDEN_AT_RUNTIME','owner':'owner','matter':'matter','job_id':jobs['fields.pdf'],'decision_id':'decision','jobs':jobs}
     observer={'manual_note_preserved':True,'foreign_unchanged':True,'RLS':[{'enabled':True} for _ in range(3)],'field_decisions':1,'linked_results':1,'job_count':3,'unconfirmed_calendar_dates':0,'fields':frozen['fields'],
-     'jobs':[{'id':jobs[x['name']],'owner':'owner','hash':x['sha256']} for x in frozen['files']],
+     'jobs':[{'id':jobs[x['name']],'owner':'owner','language':'eng','hash':x['sha256']} for x in frozen['files']],
      'decisions':[{'id':'decision','job':jobs['fields.pdf'],'matter':'matter','actor':'owner'}],
      'documents':[{'id':'doc','job':jobs['fields.pdf'],'matter':'matter','owner':'owner'}]}
     return proof,observer,source
@@ -107,8 +107,8 @@ def test_false_green_or_wrong_identity_rejected(kind):
 
 def test_complete_raw_schema_and_frozen_inputs():
     rows=list(c.schema());names=[m['path'] for m,_ in rows]
-    assert names[-6:]==list(c.ADDITIVE) and not any(n.startswith('migrations/15') or n.startswith('migrations/16') and n not in c.ADDITIVE for n in names)
-    for m,text in rows[-6:]:
+    assert names[-7:]==list(c.ADDITIVE) and not any(n.startswith('migrations/15') or n.startswith('migrations/16') and n not in c.ADDITIVE for n in names)
+    for m,text in rows[-7:]:
         raw=(ROOT/m['path']).read_bytes();assert m['sha256']==hashlib.sha256(raw).hexdigest() and raw==text.encode() and m['selection']=='whole canonical raw Git blob'
     frozen=json.loads((ROOT/'tests/night01_b4/expected.json').read_text())
     for f in frozen['files']:
@@ -173,7 +173,7 @@ def test_digital_control_cannot_satisfy_positive_scan():
     with pytest.raises(ValueError,match='B4_POSITIVE_SCAN_REQUIRED'):c.accept(proof,o,source)
 
 
-def test_positive_fixture_is_real_two_page_raster_and_language_gap_is_explicit():
+def test_positive_raster_and_explicit_missing_language_guard_are_preserved():
     import ast,fitz
     from shared.ocr_language import selected,resolve,OCRLanguageUnconfirmed
     from uploaded_doc.extractor import extract_pdf
@@ -182,11 +182,11 @@ def test_positive_fixture_is_real_two_page_raster_and_language_gap_is_explicit()
         assert len(pdf)==2 and all(not p.get_text().strip() and p.get_images() for p in pdf)
     with fitz.open(ROOT/'tests/night01_b4/fields-digital-control.pdf') as pdf:
         assert 'Osnovni sud u Beogradu' in pdf[1].get_text()
-    # Known d3 gap, not an expected successful B4 acceptance: normal upload
-    # does not supply the mandatory policy and actual extractor refuses OCR.
+    # Normal upload now accepts an explicit source policy. Missing policy
+    # remains a deliberate stop and never silently selects a default.
     tree=ast.parse((ROOT/'routers/smart_intake.py').read_text(encoding='utf-8'))
     upload=next(n for n in tree.body if isinstance(n,ast.AsyncFunctionDef) and n.name=='upload_intake_documents')
-    assert 'ocr_language' not in [a.arg for a in upload.args.args+upload.args.kwonlyargs]
+    assert 'ocr_language' in [a.arg for a in upload.args.args+upload.args.kwonlyargs]
     with selected(None,required=True):
         with pytest.raises(OCRLanguageUnconfirmed,match='OCR_SOURCE_LANGUAGE_UNCONFIRMED'):resolve()
         text,unread,used,pages,confidence=extract_pdf(path)
@@ -220,3 +220,10 @@ def test_cleanup_removes_only_exact_run_and_refuses_foreign_image(tmp_path,monke
     r=SimpleNamespace(BASE=tmp_path,cleanup=lambda s:s==state,run=run,save=lambda n,d:saved.update({n:d}),app_tag=lambda:'exact-test-image')
     with pytest.raises(ValueError,match='B4_IMAGE_OWNER_MISMATCH'):cleanup(r)
     assert len(calls)==1 and all('private' not in n and 'session' not in n and 'env' not in n for n in EXPORT)
+
+
+def test_mismatched_scan_and_durable_language_cannot_pass():
+    p,o,s=good_proof();p['scan']['language']='srp+eng'
+    with pytest.raises(ValueError,match='B4_POSITIVE_SCAN_REQUIRED'):c.accept(p,o,s)
+    p,o,s=good_proof();o['jobs'][0]['language']=None
+    with pytest.raises(ValueError,match='B4_SOURCE_HASH_OR_OWNER_MISMATCH'):c.accept(p,o,s)

@@ -47,6 +47,31 @@ LAB zaobilaženja. B4 SERVICE/BROWSER NOT_RUN/BLOCKED; D2 NOT_RUN.
 Raniji PASS_LOCAL_SCOPED, modeli/P i istorijski servisni dokazi zadržavaju
 svoje ranije granice. Nema produkcionog zaključka ili primene šeme.
 
+
+### B4 — OCR jezik lokalno popravljen, Actions paket osvežen
+
+Program `81e67fddead2ec1c875d8ea975202264c9563fc3`, tree
+`e30eae2e324ee9806747388228b72d91cf265d8a`, nastavlja sa sačuvanog `4e80ec03`.
+[Uska korekcija i ponavljanje](../implementation/night01-b4/OCR_LANGUAGE.md):
+V2 eksplicitan jezik → API validacija → atomski source/job upis SQL173 → radnik.
+Stari NULL poslovi nisu menjani ili nastavljeni; CODE_OFF koristi stari put.
+Prethodni d3 BLOCKED/NO_GO zapis iznad je istorijski, ne status nove korekcije.
+
+**PASS_LOCAL** za prenos i čitljiv raster: stvarni Tesseract 5.5.6, 2 strane/2
+fizička poziva; novi proces iz stvarnog PG17 čita eng iz posla pre OCR-a.
+Nepotvrđen izvor: pregled/0 dodatnih OCR poziva. Loš raster: 1 stvaran pokušaj,
+pregled, bez prikačenog rezultata. 64 API/worker regresije + 28 PG/native provera
++ novi V2 i 3 relevantna browser scenarija PASS. Native PG koristi Auth GUC i
+psycopg; HTTP worker i browser imaju eksplicitne Auth/DB/Storage dvojnike.
+To nije puni GoTrue/PostgREST servisni dokaz niti modelski kvalitet.
+
+[Osvežen paket](../implementation/night01-b4/APPROVAL.md): 49 lokalnih provera
+paketa PASS, 7 neizmenjenih raw Git SQL fajlova iz pregledanog programa,
+jedan ciljani standardni Ubuntu posao, guard/cleanup/verdict bez skip prolaza.
+GO_ZA_ODOBRENJE_B4_CI, ali **B4 stvarni servisni tok NOT_RUN; D2 NOT_RUN**.
+SQL173 je lokalni aditivni predlog; 073–172 nisu menjani. RED logovi i native
+manifesti/cleanup su očuvani, bez push-a, CI-ja, produkcije ili dodatnog troška.
+
 B1 bliža regresija: 174 PASS, dva **postojeća** N03 FD2/FD6 XFAIL (nisu novi
 PASS). Komanda `python ../run_offline_checks.py --analytics-double -q
 tests/test_night01_confirmed_fields.py tests/test_ocr001_finalizacija.py

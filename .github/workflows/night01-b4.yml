@@ -1,7 +1,7 @@
 name: Night01 B4 actual services
 on:
   push:
-    branches: [codex/night-01-b4-lab-review]
+    branches: [codex/night-01-ocr-language-local]
 permissions:
   contents: read
 concurrency:

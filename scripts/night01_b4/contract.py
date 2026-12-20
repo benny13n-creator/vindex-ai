@@ -7,10 +7,10 @@ import re
 import subprocess
 
 REPO='benny13n-creator/vindex-ai'
-BRANCH='codex/night-01-b4-lab-review'
-ANCHOR='d3a14bb356807d901d82a7513a073336e75cd982'
+BRANCH='codex/night-01-ocr-language-local'
+ANCHOR='81e67fddead2ec1c875d8ea975202264c9563fc3'
 ROOT=Path(__file__).resolve().parents[2]
-ADDITIVE=tuple('migrations/'+n for n in ('167_intake_confirmed_fields.sql','168_intake_source_review.sql','169_matter_taxonomy.sql','170_intake_draft.sql','171_serbian_matter_search.sql','172_intake_original_warning.sql'))
+ADDITIVE=tuple('migrations/'+n for n in ('167_intake_confirmed_fields.sql','168_intake_source_review.sql','169_matter_taxonomy.sql','170_intake_draft.sql','171_serbian_matter_search.sql','172_intake_original_warning.sql','173_intake_ocr_source.sql'))
 ALLOWED=('.github/workflows/night01-b4.yml','docs/v2-execution/BENI_REGISTAR_SPRINTOVA.md')
 PREFIXES=('scripts/night01_b4/','tests/night01_b4/','docs/implementation/night01-b4/')
 
@@ -34,7 +34,7 @@ def identity(root,env,event):
     root=Path(root).resolve();require(Path(git(root,'rev-parse','--show-toplevel')).resolve()==root,'B4_CHECKOUT_ROOT_MISMATCH')
     actual=git(root,'rev-parse','--verify','HEAD');tree=git(root,'rev-parse','--verify','HEAD^{tree}')
     require(actual==claimed and git(root,'rev-parse','--verify','refs/remotes/origin/'+BRANCH)==actual,'B4_ACTUAL_CHECKOUT_MISMATCH')
-    require(git(root,'show','-s','--format=%P',actual).split()==[ANCHOR],'B4_SINGLE_REVIEW_COMMIT_ON_D3_REQUIRED')
+    require(git(root,'show','-s','--format=%P',actual).split()==[ANCHOR],'B4_SINGLE_REVIEW_COMMIT_ON_PROGRAM_REQUIRED')
     for obj,kind in [(actual,'commit'),(ANCHOR,'commit'),(tree,'tree')]:require(git(root,'cat-file','-t',obj)==kind,'B4_OBJECT_KIND_MISMATCH')
     changed=git(root,'diff','--name-only',ANCHOR,actual).splitlines()
     require(bool(changed) and all(n in ALLOWED or n.startswith(PREFIXES) for n in changed),'B4_PROGRAM_OR_UNAPPROVED_DELTA')
@@ -66,7 +66,7 @@ def schema(root=ROOT):
     for f in baseline_fragments():yield {'path':f['label'],'executed_sha256':hashlib.sha256(f['sql'].encode()).hexdigest(),'selection':'existing r13 baseline fragment'},f['sql']
     for name in ADDITIVE:
         p=Path(root)/name;raw=p.read_bytes();text=raw.decode('utf-8');require(b'\r' not in raw,'B4_ADDITIVE_REQUIRES_RAW_LF')
-        require(raw==git(root,'cat-file','blob',ANCHOR+':'+name,raw=True),'B4_ADDITIVE_DIFFERS_FROM_APPROVED_D3')
+        require(raw==git(root,'cat-file','blob',ANCHOR+':'+name,raw=True),'B4_ADDITIVE_DIFFERS_FROM_REVIEWED_PROGRAM')
         yield {'path':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'executed_sha256':hashlib.sha256(raw).hexdigest(),'selection':'whole canonical raw Git blob'},text
 
 STEPS=('login','fields','source_page','conflict','replay','poor_scan','summons','RLS','restart_readback','network')
@@ -74,14 +74,14 @@ def accept(proof,observer,source):
     require(proof.get('status')=='PASS','B4_BROWSER_NOT_PASS')
     require(proof.get('source')==source,'B4_BROWSER_SOURCE_MISMATCH')
     require(all(proof.get('steps',{}).get(k)=='PASS' for k in STEPS),'B4_REQUIRED_STEP_MISSING_OR_SKIPPED')
-    require(proof.get('scan',{}).get('ocr_used') is True and proof.get('scan',{}).get('kind')=='raster_pdf','B4_POSITIVE_SCAN_REQUIRED')
+    require(proof.get('scan',{}).get('ocr_used') is True and proof.get('scan',{}).get('kind')=='raster_pdf' and proof.get('scan',{}).get('language')=='eng','B4_POSITIVE_SCAN_REQUIRED')
     require(observer.get('manual_note_preserved') is True and observer.get('foreign_unchanged') is True,'B4_MANUAL_OR_FOREIGN_STATE_CHANGED')
     require(len(observer.get('RLS',[]))==3 and all(x.get('enabled') is True for x in observer['RLS']),'B4_RLS_NOT_CONFIRMED')
     frozen=json.loads((ROOT/'tests/night01_b4/expected.json').read_text(encoding='utf-8'))
     jobs=proof.get('jobs',{});rows=observer.get('jobs',[])
     require(set(jobs)=={x['name'] for x in frozen['files']} and len(set(jobs.values()))==3 and {r['id'] for r in rows}==set(jobs.values()),'B4_JOB_IDENTITY_MISMATCH')
     for f in frozen['files']:
-        matches=[r for r in rows if r['id']==jobs[f['name']] and r['hash']==f['sha256'] and r['owner']==proof.get('owner')]
+        matches=[r for r in rows if r['id']==jobs[f['name']] and r['hash']==f['sha256'] and r['owner']==proof.get('owner') and r.get('language')=='eng']
         require(len(matches)==1,'B4_SOURCE_HASH_OR_OWNER_MISMATCH')
     require(observer.get('decisions')==[{'id':proof.get('decision_id'),'job':jobs['fields.pdf'],'matter':proof.get('matter'),'actor':proof.get('owner')}],'B4_DECISION_LINK_MISMATCH')
     docs=observer.get('documents',[])

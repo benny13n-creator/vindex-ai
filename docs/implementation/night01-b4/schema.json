@@ -1,5 +1,6 @@
 {
-  "program_sha": "d3a14bb356807d901d82a7513a073336e75cd982",
+  "program_sha": "81e67fddead2ec1c875d8ea975202264c9563fc3",
+  "program_tree": "e30eae2e324ee9806747388228b72d91cf265d8a",
   "entries": [
     {
       "path": "supabase_setup.sql",
@@ -331,7 +332,15 @@
       "sha256": "14325a5b9ad0a5d9dd887b3ef476dff3f4af6f92cb6ca8198732bc0bc1aee5ba",
       "executed_sha256": "14325a5b9ad0a5d9dd887b3ef476dff3f4af6f92cb6ca8198732bc0bc1aee5ba",
       "selection": "whole canonical raw Git blob"
+    },
+    {
+      "path": "migrations/173_intake_ocr_source.sql",
+      "bytes": 2770,
+      "sha256": "30e2df96b4b60d5c63a2cad04b39af61a39654a1404ada43949f7f7f194daaf4",
+      "executed_sha256": "30e2df96b4b60d5c63a2cad04b39af61a39654a1404ada43949f7f7f194daaf4",
+      "selection": "whole canonical raw Git blob"
     }
   ],
-  "applied": false
+  "applied_in_Actions": false,
+  "local_173_native_proof": "OCR-native-combined-final.txt"
 }

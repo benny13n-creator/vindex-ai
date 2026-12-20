@@ -13,7 +13,7 @@ SELECT json_build_object(
  'fields',coalesce((SELECT json_build_object('broj_predmeta',p.broj_predmeta,'tuzilac',p.tuzilac,'tuzeni',p.tuzeni,'sud_naziv',p.sud_naziv,'vrednost_spora',p.vrednost_spora::text) FROM public.predmeti p WHERE p.naziv='SYNTHETIC B4 A'),'{}'::json),
  'manual_note_preserved',EXISTS(SELECT FROM public.predmeti WHERE naziv='SYNTHETIC B4 A' AND opis='MANUAL NOTE MUST REMAIN'),
  'foreign_unchanged',EXISTS(SELECT FROM public.predmeti WHERE naziv='SYNTHETIC B4 B' AND opis='FOREIGN MATTER UNCHANGED' AND broj_predmeta IS NULL),
- 'jobs',(SELECT coalesce(json_agg(json_build_object('id',id,'owner',uploaded_by,'hash',content_sha256,'state',status,'linked',assimilation_complete)),'[]'::json) FROM public.intake_jobs),
+ 'jobs',(SELECT coalesce(json_agg(json_build_object('id',id,'owner',uploaded_by,'hash',content_sha256,'language',ocr_language,'state',status,'linked',assimilation_complete)),'[]'::json) FROM public.intake_jobs),
  'documents',(SELECT coalesce(json_agg(json_build_object('id',id,'job',source_intake_job_id,'matter',predmet_id,'owner',user_id,'status',status)),'[]'::json) FROM public.predmet_dokumenti),
  'decisions',(SELECT coalesce(json_agg(json_build_object('id',id,'job',job_id,'matter',predmet_id,'actor',actor_id)),'[]'::json) FROM public.intake_field_applications),
  'RLS',(SELECT json_agg(json_build_object('table',relname,'enabled',relrowsecurity)) FROM pg_class WHERE oid IN ('public.predmeti'::regclass,'public.intake_field_applications'::regclass,'public.intake_drafts'::regclass))

@@ -11,7 +11,7 @@ def event(kind,**data):
 
 def allowed(method,path):
     if method in ('GET','HEAD'):
-        return path in ('/app','/api/version','/__b4/login','/__b4/config','/manifest.json','/api/predmeti','/api/predmeti/forma-opcije') or path.startswith(('/v2/','/static/','/fonts/','/src/')) or bool(re.fullmatch(r'/api/(smart-intake/(jobs/[a-f0-9-]{36}(?:/fields|/original(?:/pages/[0-9]+)?)?|draft)|predmeti/[a-f0-9-]{36}(?:/[a-z-]+)?)',path))
+        return path in ('/app','/api/version','/__b4/login','/__b4/config','/manifest.json','/api/predmeti','/api/predmeti/forma-opcije','/api/smart-intake/capabilities') or path.startswith(('/v2/','/static/','/fonts/','/src/')) or bool(re.fullmatch(r'/api/(smart-intake/(jobs/[a-f0-9-]{36}(?:/fields|/original(?:/pages/[0-9]+)?)?|draft)|predmeti/[a-f0-9-]{36}(?:/[a-z-]+)?)',path))
     return method=='POST' and (path=='/api/smart-intake/documents' or bool(re.fullmatch(r'/api/smart-intake/(jobs/[a-f0-9-]{36}/(fields|finalize|review/resolve)|entities/[a-f0-9-]{36}/correct|draft)',path)))
 
 def make_app():

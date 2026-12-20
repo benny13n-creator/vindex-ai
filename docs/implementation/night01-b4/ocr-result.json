@@ -1,0 +1,31 @@
+{
+  "updated_utc": "2026-12-20T22:49:49.843518+00:00",
+  "program_sha": "81e67fddead2ec1c875d8ea975202264c9563fc3",
+  "program_tree": "e30eae2e324ee9806747388228b72d91cf265d8a",
+  "historical_gap": {
+    "file": "known-gap.json",
+    "program": "d3a14bb3",
+    "preserved": true
+  },
+  "source_language_fix": "PASS_LOCAL",
+  "readable_scan_real_tesseract": "PASS_LOCAL",
+  "actual_tesseract_version": "5.5.6",
+  "actual_pages": 2,
+  "clear_scan_physical_ocr_calls": 2,
+  "unconfirmed_extra_ocr_calls": 0,
+  "poor_scan_extra_ocr_calls": 1,
+  "fresh_process_durable_language": "PASS_LOCAL_PG17_PSYCOpg",
+  "tests": {
+    "api_worker_regression": 64,
+    "pg_and_native_ocr": 28,
+    "ci_package": 49,
+    "browser_scenarios": 4,
+    "new_skip_xfail": 0
+  },
+  "B4_real_GoTrue_PostgREST_Storage_browser": "NOT_RUN",
+  "D2": "NOT_RUN",
+  "push": false,
+  "remote_CI": false,
+  "production": false,
+  "additional_cost": 0
+}
