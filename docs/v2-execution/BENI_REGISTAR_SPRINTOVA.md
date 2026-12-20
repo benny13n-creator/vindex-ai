@@ -1,5 +1,22 @@
 # Beni — evidencija 16 sprintova
 
+## Noćni sprint 01 — lokalni nastavak
+
+Osnovica potvrđena read-only GitHub proverom: main
+`adb211ec7e8dab89381b4ff1c0b8efbd6ef83ea3`, tree
+`3245163cd168531bdb52a40f27aef3d548fc3113`. Zaseban worktree
+`night-01-scan-intake/repository`, grana `codex/night-01-scan-intake-local`.
+Prethodna radna kopija bila je čista i ostala je očuvana. Demo instance nisu
+resetovane. Važeći novi obim je u planu iznad istorijskih odeljaka.
+
+| ID | Status | Izvršeni dokaz / granica | Sledeće |
+| --- | --- | --- | --- |
+| A1–A3 | PASS_LOCAL | Pročitan kanon/plan/registar; odluka i svih 10 zahteva upisani u postojeći plan, bez nove paralelne istine. S14–S16 i raniji ograničeni dokazi očuvani. | A4 |
+| A4 | PREPARED | Nezavisan manifest sedam razvojnih i dva odvojena prihvatna tekstualna izvora; ne tvrdi stvarni OCR/model. | Provera manifesta, zatim B1 |
+
+Ovaj zapis se dopunjava po izvršenoj kapiji. Push, udaljeni CI, merge, deploy,
+produkcija, aktivacija, stvarni model i spoljne radnje nisu deo ovog naloga.
+
 Koordinator ažurira ovaj registar posle proverenog zadatka ili promene izdanja. [Plan svih sprintova](BENI_PLAN_IMPLEMENTACIJE_2026-12-04.md) · [Mandat osnivača](https://github.com/benny13n-creator/vindex-ai/pull/109) · [Izdanje S01](https://github.com/benny13n-creator/vindex-ai/pull/110) · [Nalog za S02](BENI_S02_CODEX.md)
 
 **Aktuelno izdanje, 7. decembar 2026.** PR114/S05 (`ebfbe879`), zatim PR115/S06 (`de42e85d`), PR116/S07 (`0f1b139b`) i zasebni PR117/prijava (`5810bf94`) spojeni su regularno. Poslednji LIVE kod je `5810bf94cb0e3b27a07949d9c6b66d6f16719fef`, tree `a3a6f75a548e23625d7f4023c5f8d38593317c30`. Završni main ima 11/11 SUCCESS: Test Suite [47719160270](https://github.com/benny13n-creator/vindex-ai/actions/runs/47719160270), Production Runtime [47719160272](https://github.com/benny13n-creator/vindex-ai/actions/runs/47719160272), Security [47719160293](https://github.com/benny13n-creator/vindex-ai/actions/runs/47719160293). Jedan CODE_OFF deploy i osnovni javni HTTP/asset smoke potvrđeni su u privatnoj evidenciji izdanja. Osam novih režima ostaje OFF; postojeći Beni/Voice ostaju ON. Nema primene odloženih SQL paketa, novih resursa ili dodatnog troška. Ovo nije aktivna produkciona kvalifikacija S02–S07, N07/P ili beta GO. Ranije beleške ispod su istorijski preseci.
