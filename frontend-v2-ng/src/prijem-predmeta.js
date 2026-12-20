@@ -441,6 +441,25 @@
         izvor.dataset.poreklo = "s08";
         li.append(izvor);
       }
+      var pregled = dok && dok.pregled_izvora;
+      if (pregled && pregled.version === 1 && pregled.source_id === p.id) {
+        var pregledBlok = el("section", "intake__source-review");
+        var vrstaPredloga = {court_summons: "Sudski poziv — predlog za pregled", ambiguous: "Protivrečni signali vrste dokumenta — potreban pregled", lawsuit: "Tužba — predlog za pregled"}[pregled.document_kind];
+        if (vrstaPredloga) pregledBlok.append(el("h3", null, vrstaPredloga));
+        if (pregled.availability === "NOT_PREPARED") pregledBlok.append(el("p", "notice", "Datumi nisu pročitani za ovaj prijem. Proverite original; ovaj pregled ne potvrđuje da nema ročišta ili rokova."));
+        if (pregled.truncated) pregledBlok.append(el("p", "notice", "Pregled nije potpun. Proverite ceo original; prikazani predlozi nisu sve obaveze."));
+        (Array.isArray(pregled.hearing_proposals) ? pregled.hearing_proposals : []).forEach(function (h) {
+          pregledBlok.append(el("p", null, "Predlog ročišta: " + tekst(h.date) + " · " + (tekst(h.time) || "vreme nije navedeno") + " · " + (h.room ? "prostorija " + tekst(h.room) : "prostorija nije navedena") + ". Nije zakazano ovim pregledom."));
+          pregledBlok.append(el("blockquote", null, (h.quote_transliterated ? "Preslovljen izvod: " : "Izvod: ") + tekst(h.source_quote)));
+        });
+        (Array.isArray(pregled.relative_deadlines) ? pregled.relative_deadlines : []).forEach(function (r) {
+          pregledBlok.append(el("p", "notice", "Relativni rok: " + tekst(r.text) + (r.trigger_text ? " " + tekst(r.trigger_text) : " · okidač nije utvrđen") + ". Datum dostave nije potvrđen u ovom prijemu. Kalendarski datum nije izračunat; potrebna je advokatska odluka."));
+          pregledBlok.append(el("blockquote", null, (r.quote_transliterated ? "Preslovljen izvod: " : "Izvod: ") + tekst(r.source_quote)));
+        });
+        li.append(pregledBlok);
+      } else if (dok && (st === "completed" || st === "awaiting_review")) {
+        li.append(el("p", "field__help", "Pregled ročišta i relativnih rokova nije pripremljen u ovom prijemu. Proverite original."));
+      }
       /* QA-02: advokat bira vrstu JEDNOG dokumenta (svaki deo segmentiranog fajla posebno), pre prikačivanja.
        * Šalje se i vrsta koju je video (`prethodna`): novija ispravka iz drugog prozora se ne gazi (409). */
       var vrste = Array.isArray(x.dozvoljene_vrste) ? x.dozvoljene_vrste.map(tekst).filter(Boolean) : [];

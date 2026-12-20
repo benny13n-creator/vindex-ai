@@ -39,6 +39,7 @@
     // shared/intake_extract.py::ENTITY_TYPES
     case_number: "Broj predmeta", judge: "Sudija", plaintiff: "Tužilac", defendant: "Tuženi", court: "Sud",
     deadline: "Rok", amount: "Iznos", law_cited: "Navedeni propis",
+      source_review: "Pregled izvora",
     // raniji prikaz prijema — zadržano
     date: "Datum", contract_party: "Ugovorna strana", claim_basis: "Osnov zahteva"
   };

@@ -520,7 +520,7 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
     res = await asyncio.to_thread(
         lambda: _get_supa().table("intake_jobs")
             .select("id, status, source, attempts, last_error, created_at, completed_at, original_filename, predmet_id, "
-                    "assimilation_complete, finalizing_at")
+                    "assimilation_complete, finalizing_at, content_sha256")
             .eq("id", job_id)
             .eq("uploaded_by", user["user_id"])
             .maybe_single()
@@ -528,7 +528,8 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
     )
     if not res or not res.data:
         raise HTTPException(status_code=404, detail="Posao nije pronađen.")
-    job = res.data
+    job = dict(res.data)
+    job_source_hash = job.pop("content_sha256", None)
     await _require_current_intake_case(_get_supa(), user['user_id'], job)
     # OCR001: `predmet_id` sam po sebi nije dokaz prikačivanja (upisuje se pre dokumenata i ostaje posle
     # delimičnog ishoda). Prikaz čita ovo izvedeno stanje, a interne kolone zauzeća se ne vraćaju.
@@ -580,7 +581,14 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
             "izvorna_lokacija": entity_location(provenance,e),
         } for e in ents]
 
-    entiteti_view = _entiteti_view(entities,document.get("source_provenance") if document else None)
+    def _provenance(doc):
+        doc = doc or {}
+        review = doc.get("source_review")
+        prov = doc.get("source_provenance") or (review.get("provenance") if isinstance(review,dict) else None)
+        return prov if (isinstance(prov,dict) and prov.get("version")==1
+            and prov.get("source_id")==job_id and prov.get("original_sha256")==job_source_hash) else None
+
+    entiteti_view = _entiteti_view(entities, _provenance(document))
 
     # NS008 Task 16 — ispravke advokata iz ISTE kancelarije kao deterministički PREDLOG (ADR-0006), samo za
     # institucionalne entitete (sudija, sud). Vrednost se ne menja; pad pregleda ne obara prikaz posla.
@@ -629,6 +637,12 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
     def _odredio_advokat(doc_id):
         return None if _vrste_adv is None else doc_id in _vrste_adv
 
+    def _source_review(doc):
+        ctx = (doc or {}).get("source_review")
+        return {k:v for k,v in ctx.items() if k != "provenance"} if (isinstance(job_source_hash, str) and re.fullmatch(r"[a-f0-9]{64}", job_source_hash)
+            and isinstance(ctx, dict) and ctx.get("version") == 1
+            and ctx.get("source_id") == job_id and ctx.get("original_sha256") == job_source_hash) else None
+
     await _require_current_intake_case(_get_supa(), user['user_id'], job, refresh=True)
     return {
         "job": job,
@@ -639,7 +653,8 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
             "tip": document["document_type"] if document else None,
             "tip_pouzdanost": document["classification_confidence"] if document else None,
             "ocr_koriscen": document["ocr_used"] if document else None,
-            "poreklo": document.get("source_provenance"),
+            "poreklo": _provenance(document),
+            "pregled_izvora": _source_review(document),
             "tip_moze_biti_zastareo": already_finalized,
             "napomena": (
                 "Posao je vec finalizovan -- ovo je poslednja poznata klasifikacija PRE finalizacije, "
@@ -670,8 +685,9 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
             "tip_odredio_advokat": _odredio_advokat(d["document"]["id"]),
             "tip_pouzdanost": d["document"]["classification_confidence"],
             "ocr_koriscen": d["document"]["ocr_used"],
-            "poreklo": d["document"].get("source_provenance"),
-            "entiteti": _sa_predlozima(_entiteti_view(d["entities"],d["document"].get("source_provenance")), d["entities"]),
+            "poreklo": _provenance(d["document"]),
+            "pregled_izvora": _source_review(d["document"]),
+            "entiteti": _sa_predlozima(_entiteti_view(d["entities"],_provenance(d["document"])), d["entities"]),
             "potrebna_provera": {
                 "razlog": d["review"]["reason"],
                 "polja": d["review"]["low_confidence_fields"],

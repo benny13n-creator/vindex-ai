@@ -46,7 +46,7 @@ _DATUM_REC = re.compile(r"(?<!\d)(\d{1,2})\s*\.\s*(" + "|".join(sorted(_MESECI, 
 _VREME = re.compile(r"(?:\bu\s*|po[čc]etkom\s+u\s*|od\s+)(\d{1,2})\s*[:.,]\s*(\d{2})(?!\d)"
                     r"|(?<!\d)(\d{1,2})\s*[:.,]\s*(\d{2})\s*(?:[čc]as|sat|h\b)"
                     r"|\bu\s*(\d{1,2})\s*(?:[čc]asova|[čc]as|sati|h\b)", re.IGNORECASE)
-_SUDNICA = re.compile(r"sudnic\w*\s*(?:br(?:oj|\.)?\s*)?(\d{1,4}[a-zA-Z]?)\b", re.IGNORECASE)
+_SUDNICA = re.compile(r"\b(?:sudnic\w*|sal[aei])\s*(?:br(?:oj|\.)?\s*)?(\d{1,4}[a-zA-Z]?)\b", re.IGNORECASE)
 # Glagol/izraz zakazivanja: datum POSLE njega je datum ročišta. „neće se održati“ se proverava kao oznaka NE.
 _ZAKAZIVANJE = re.compile(r"zakaz\w*|odr[žz]a(?:će|ce)\s+se|(?<!ne)(?<!ne\s)(?:će|ce)\s+se\s+odr[žz]ati|"
                           r"bi(?:će|ce)\s+odr[žz]an\w*|pristupi(?:te|ti)?\b|pristupe\b|"

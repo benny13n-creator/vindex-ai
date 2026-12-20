@@ -40,17 +40,29 @@ async def create_document(
     ocr_used: bool = False,
     suggested_filename: Optional[str] = None,
     source_provenance: Optional[dict] = None,
+    source_review: Optional[dict] = None,
 ) -> str:
+    if source_review is not None and (not isinstance(source_provenance, dict)
+        or source_review.get('source_id') != intake_job_id
+        or source_review.get('original_sha256') != source_provenance.get('original_sha256')):
+        raise ValueError('INTAKE_REVIEW_SOURCE_UNCONFIRMED')
     from shared.office_execution import current_source
     if current_source() is not None:
+        if source_review is not None:
+            raise ValueError('INTAKE_REVIEW_REQUIRES_QUALIFIED_SCOPED_SCHEMA')
         from shared.office_results import write
         payload={'document_type':document_type,'classification_confidence':classification_confidence,
             'classification_method':classification_method,'ocr_confidence':ocr_confidence,'ocr_used':ocr_used,
             'suggested_filename':suggested_filename}
         if source_provenance is not None:payload['source_provenance']=source_provenance
         return await write('document',payload,intake_job_id)
+    normal_review = source_review
     if source_provenance is not None:
-        raise ValueError('INTAKE_PROVENANCE_REQUIRES_SCOPED_WRITER')
+        # Keep S08's scoped SQL/column untouched. This snapshot is written by
+        # the existing normal-intake writer, after the worker verified bytes.
+        normal_review = {**(source_review or {'version':1,'source_id':intake_job_id,
+            'original_sha256':source_provenance['original_sha256'],'availability':'NOT_PREPARED',
+            'hearing_proposals':[],'relative_deadlines':[]}), 'provenance':source_provenance}
     supa = _get_supa()
     res = await asyncio.to_thread(
         lambda: supa.table("intake_documents").insert({
@@ -61,6 +73,7 @@ async def create_document(
             "ocr_confidence": ocr_confidence,
             "ocr_used": ocr_used,
             "suggested_filename": suggested_filename,
+            **({"source_review":normal_review} if normal_review is not None else {}),
         }).execute()
     )
     document_id = res.data[0]["id"]

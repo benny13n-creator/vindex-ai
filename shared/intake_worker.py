@@ -337,7 +337,7 @@ class IntakeWorker:
 
         raw_bytes = await self._download_and_decrypt(job["storage_path"])
         from shared import intake_provenance
-        provenance_on = bool(protected and intake_provenance.enabled())
+        provenance_on = intake_provenance.enabled()
         if provenance_on:intake_provenance.verify_original(job, raw_bytes)
 
         suffix = self._guess_suffix(None if provenance_on else job.get("original_filename"), job.get("mime_type"))
@@ -440,6 +440,9 @@ class IntakeWorker:
             if provenance_on:
                 provenance_args['source_provenance']=intake_provenance.locate_entities(
                     provenance_args['source_provenance'], entities, text, pages)
+                if not protected:
+                    from shared.intake_review_context import review_context
+                    provenance_args['source_review']=review_context(text,provenance_args['source_provenance'],pages)
 
             document_id = await intake_documents.create_document(
                 job_id,
@@ -460,6 +463,8 @@ class IntakeWorker:
                 e["entity_type"] for e in entities
                 if e["confidence"] < intake_documents.AUTO_ACCEPT_THRESHOLD
             ))
+            if (provenance_args.get('source_review') or {}).get('requires_review'):
+                low_confidence_fields.append('source_review')
             if classification["confidence"] < intake_documents.AUTO_ACCEPT_THRESHOLD:
                 low_confidence_fields = ["document_type"] + low_confidence_fields
             if low_confidence_fields:

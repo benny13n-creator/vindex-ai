@@ -18,7 +18,7 @@ from scripts.s13_finance_lab import schema
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = ["073_intake_foundations.sql", "074_intake_phase1a.sql",
               "093_intake_job_segments.sql", "094_case_assimilation.sql",
-              "095_intake_bulletproofing.sql", "167_intake_confirmed_fields.sql"]
+              "095_intake_bulletproofing.sql", "167_intake_confirmed_fields.sql", "168_intake_source_review.sql"]
 
 
 @pytest.fixture(scope="module")
@@ -192,6 +192,21 @@ def test_receipt_cannot_be_reused_after_owner_reassignment(cluster,data):
         conn.execute('UPDATE predmeti SET user_id=%s WHERE id=%s',(d['other'],d['matter']))
     with pytest.raises(psycopg.errors.SerializationFailure):
         call(cluster,d,p['current'],confirmed(p),actor=d['other'])
+
+
+def test_additive_source_review_persists_with_unchanged_rls(cluster,data):
+    from shared.intake_review_context import review_context
+    d=data;ctx=review_context('SUDSKI POZIV. Dopuna u roku od 8 dana od prijema.',
+        {'source_id':d['job'],'original_sha256':'a'*64})
+    with psycopg.connect(**cluster.db,autocommit=True) as conn:
+        assert conn.execute('SELECT source_review FROM intake_documents WHERE id=%s',(d['doc'],)).fetchone()[0] is None
+        conn.execute('SET ROLE service_role')
+        conn.execute('UPDATE intake_documents SET source_review=%s WHERE id=%s',(Jsonb(ctx),d['doc']))
+    with psycopg.connect(**cluster.db,autocommit=True) as conn:
+        assert conn.execute('SELECT source_review FROM intake_documents WHERE id=%s',(d['doc'],)).fetchone()[0]==ctx
+        conn.execute('SET ROLE authenticated')
+        conn.execute("SELECT set_config('request.jwt.claims',%s,false)",(json.dumps({'sub':d['other'],'role':'authenticated'}),))
+        assert conn.execute('SELECT source_review FROM intake_documents WHERE id=%s',(d['doc'],)).fetchall()==[]
 
 
 @pytest.mark.parametrize('raw,expected', [('18.000 dinara','18000.00'),('20.000,01 RSD','20000.01'),('1200.50','1200.50')])

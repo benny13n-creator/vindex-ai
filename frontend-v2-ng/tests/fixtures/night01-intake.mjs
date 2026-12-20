@@ -7,10 +7,12 @@ import {createHash} from 'node:crypto';
 
 export const token='night01-local-synthetic-only';
 export const authKey='sb-czsxymueizfqrbbgqqob-auth-token';
-export async function start({sources=false}={}) {
-  const pdf=sources?await readFile(new URL('../../../tests/fixtures/night01/pages.pdf',import.meta.url)):null;
+export async function start({sources=false,summons=false}={}) {
+  if(summons)sources=true;
+  const pageNo=summons?1:2;
+  const pdf=sources?await readFile(new URL('../../../tests/fixtures/night01/'+(summons?'summons.pdf':'pages.pdf'),import.meta.url)):null;
   const pdfHash=pdf?createHash('sha256').update(pdf).digest('hex'):null;
-  const png=sources?await readFile(new URL('../../../tests/fixtures/night01/page2.png',import.meta.url)):null;
+  const png=sources?await readFile(new URL('../../../tests/fixtures/night01/'+(summons?'summons-page1.png':'page2.png'),import.meta.url)):null;
   const matters=napraviPredmete('syntheticA',2);
   for(const p of matters) Object.assign(p,{broj_predmeta:null,tuzilac:null,tuzeni:null,sud_naziv:null,vrednost_spora:null});
   matters[0].tuzilac='MANUAL ORIGINAL';
@@ -25,18 +27,25 @@ export async function start({sources=false}={}) {
       value:type==='case_number'?'P 999/26':'SYNTHETIC WRONG',confidence:.99,needs_review:false,corrected:false}));
     job.provera={razlog:'Potrebna pojedinačna potvrda polja'};
     if(sources){
-      job.dokument.poreklo={version:1,source_id:job.id,original_sha256:pdfHash,unit:'page',pages:[{number:1},{number:2}]};
-      job.entiteti.forEach(e=>{e.izvorna_lokacija=e.entity_type==='court'?{status:'FOUND',pages:[2]}:{status:'NOT_LOCATED',pages:[]};});
+      job.dokument.poreklo={version:1,source_id:job.id,original_sha256:pdfHash,unit:'page',pages:summons?[{number:1}]:[{number:1},{number:2}]};
+      job.entiteti.forEach(e=>{e.izvorna_lokacija=e.entity_type==='court'?{status:'FOUND',pages:[pageNo]}:{status:'NOT_LOCATED',pages:[]};});
       job.entiteti.find(e=>e.entity_type==='court').value='Osnovni sud u Beogradu';
+    }
+    if(summons){
+      job.dokument.tip='other';job.dokument.tip_pouzdanost=.4;
+      job.dokument.pregled_izvora={version:1,source_id:job.id,original_sha256:pdfHash,document_kind:'court_summons',truncated:false,
+        hearing_proposals:[{date:'2030-03-15',time:'10:30',room:'2',source_quote:'Rociste 15.03.2030. u 10:30, sala 2.',state:'PROPOSED'}],
+        relative_deadlines:[{text:'8 dana',trigger_text:'od prijema',confirmed_receipt_date:null,calendar_date:null,source_quote:'Dopuna u roku od 8 dana od prijema.',state:'NEEDS_LAWYER_REVIEW'}]};
     }
   }});
   const f=await pokreniFixture(kombinuj(async(req,url,res)=>{
-    if(sources&&/\/api\/smart-intake\/jobs\/[^/]+\/original(?:\/pages\/2)?$/.test(url.pathname)){
+    if(sources&&/\/api\/smart-intake\/jobs\/[^/]+\/original(?:\/pages\/[12])?$/.test(url.pathname)){
       if(req.headers.authorization!=='Bearer '+token){json(res,401,{});return true;}
       calls.original=(calls.original||0)+1;
-      const preview=url.pathname.endsWith('/pages/2');
+      const preview=/\/pages\/[12]$/.test(url.pathname);
+      if(preview&&!url.pathname.endsWith('/pages/'+pageNo)){json(res,422,{});return true;}
       res.writeHead(200,{'Content-Type':preview?'image/png':'application/octet-stream','X-Vindex-Original-SHA256':pdfHash,
-        ...(preview?{'X-Vindex-Original-Page':'2','X-Vindex-Preview-SHA256':createHash('sha256').update(png).digest('hex')}:{})});res.end(preview?png:pdf);return true;
+        ...(preview?{'X-Vindex-Original-Page':String(pageNo),'X-Vindex-Preview-SHA256':createHash('sha256').update(png).digest('hex')}:{})});res.end(preview?png:pdf);return true;
     }
     if(!/\/api\/smart-intake\/jobs\/[^/]+\/fields$/.test(url.pathname))return false;
     const k=users[String(req.headers.authorization||'').replace(/^Bearer /,'')];

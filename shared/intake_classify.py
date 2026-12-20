@@ -69,6 +69,13 @@ def classify_heuristic(text: str) -> tuple[str, float] | None:
     case-matcha pa je 85% prihvatljivo kao heuristički signal, ne slepo
     veruj — LLM fallback postoji baš za slučajeve gde ovo nije dovoljno)."""
     head = (text or "")[:_HEAD_CHARS].upper()
+    # A summons may mention the lawsuit it encloses. That word is not the
+    # title of this document. Existing taxonomy has no summons enum: retain
+    # "other" + mandatory review, never force it into lawsuit/court_decision.
+    title = " ".join(head.split())
+    if "SUDSKI POZIV" in title or "СУДСКИ ПОЗИВ" in title:
+        conflict = any(kw in head for kw in ("TUŽB", "TUZB", "ТУЖБ"))
+        return "other", 0.0 if conflict else 0.4
     # N06: dostavnica/povratnica imenuje URUČENO pismeno („Писмено: пресуда“) — ključna reč posle njenog naslova
     # opisuje drugi dokument, ne ovaj. Tada odlučuje LLM (taksonomija nema tip „dostavnica“, pa je pošten ishod
     # „other“), ne heuristika sa 0.85 za tuđi tip.
