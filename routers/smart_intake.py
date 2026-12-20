@@ -680,20 +680,8 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
     }
 
 
-@router.get("/jobs/{job_id}/original")
-@limiter.limit("20/minute")
-async def intake_job_original(job_id: str, request: Request, user: dict = Depends(get_current_user)):
-    """Preuzmi original upravo ovog prijema pre i posle prikačivanja.
-
-    Identitet izvora i storage putanja dolaze isključivo iz posla koji je
-    server pronašao za prijavljenog vlasnika. Klijent šalje samo job ID;
-    original se dešifruje istim worker putem i proverava prema SHA-256 koji
-    je zabeležen pri prijemu. Preuzimanje ne potvrđuje pregled dokumenta.
-    """
-    from urllib.parse import quote as _quote
-
-    uid = user["user_id"]
-    supa = _get_supa()
+async def _intake_original_bytes(job_id: str, uid: str, supa):
+    """Same owner/current-case/hash boundary for original and derived view."""
     result = await asyncio.to_thread(
         lambda: supa.table("intake_jobs")
             .select("id,uploaded_by,predmet_id,storage_path,original_filename,content_sha256")
@@ -725,6 +713,15 @@ async def intake_job_original(job_id: str, request: Request, user: dict = Depend
         raise HTTPException(status_code=503, detail="Original trenutno nije moguće preuzeti.")
 
     await _require_current_intake_case(supa, uid, job, refresh=True)
+    return job, original, actual_hash
+
+
+@router.get("/jobs/{job_id}/original")
+@limiter.limit("20/minute")
+async def intake_job_original(job_id: str, request: Request, user: dict = Depends(get_current_user)):
+    """Exact original bytes. Downloading does not confirm any field."""
+    from urllib.parse import quote as _quote
+    job, original, actual_hash = await _intake_original_bytes(job_id, user["user_id"], _get_supa())
     name = str(job.get("original_filename") or ("original-" + job_id[:8])).replace("\\", "/").rsplit("/", 1)[-1]
     name = "".join(ch for ch in name if ord(ch) >= 32 and ord(ch) != 127)[:180].strip() or ("original-" + job_id[:8])
     ascii_name = name.encode("ascii", "replace").decode("ascii").replace('"', "").replace("\\", "")
@@ -734,12 +731,36 @@ async def intake_job_original(job_id: str, request: Request, user: dict = Depend
         headers={
             "Content-Disposition": 'attachment; filename="%s"; filename*=UTF-8\'\'%s' % (ascii_name, _quote(name)),
             "Content-Length": str(len(original)),
+            "X-Vindex-Original-SHA256": actual_hash,
             "Cache-Control": "private, no-store",
             "Pragma": "no-cache",
             "X-Content-Type-Options": "nosniff",
             "Vary": "Authorization",
         },
     )
+
+
+@router.get("/jobs/{job_id}/original/pages/{page}")
+@limiter.limit("20/minute")
+async def intake_original_page(job_id: str, page: int, request: Request,
+                               user: dict = Depends(get_current_user)):
+    """Bounded local rendering of the same original. No OCR or stored rewrite."""
+    from fastapi.responses import Response
+    from shared.intake_provenance import render_original_page
+    if not 1 <= page <= 2000:
+        raise HTTPException(422, "Strana nije dostupna.")
+    supa = _get_supa()
+    job, raw, original_hash = await _intake_original_bytes(job_id, user["user_id"], supa)
+    try:
+        png = await asyncio.to_thread(render_original_page, raw, page)
+    except (ValueError, RuntimeError, IndexError):
+        raise HTTPException(422, "Ova strana se ne može prikazati. Preuzmite original za pregled.") from None
+    await _require_current_intake_case(supa, user["user_id"], job, refresh=True)
+    return Response(png, media_type="image/png", headers={
+        "Cache-Control":"private, no-store", "Pragma":"no-cache", "Vary":"Authorization",
+        "X-Content-Type-Options":"nosniff", "X-Vindex-Original-SHA256":original_hash,
+        "X-Vindex-Original-Page":str(page), "X-Vindex-Preview-SHA256":hashlib.sha256(png).hexdigest(),
+    })
 
 
 @router.post("/jobs/{job_id}/review/resolve")

@@ -476,12 +476,20 @@
           dd.dataset.polje = tekst(e.entity_type);
           dd.append(el("span", null, v || "nije pronađeno"));
           var lokacija = e.izvorna_lokacija;
-          if (lokacija && Array.isArray(lokacija.pages) && lokacija.pages.length) {
-            dd.append(el("span", "intake__conf", " · izvorne strane " + lokacija.pages.join(", ")
+          var strane = poreklo && poreklo.version === 1 && poreklo.source_id === p.id && poreklo.unit === "page"
+            && /^[a-f0-9]{64}$/.test(tekst(poreklo.original_sha256)) && Array.isArray(poreklo.pages)
+            && lokacija && ["FOUND", "AMBIGUOUS"].indexOf(lokacija.status) >= 0 && Array.isArray(lokacija.pages) ? lokacija.pages.filter(function (n) {
+              return Number.isInteger(n) && n > 0 && poreklo.pages.some(function (q) { return q.number === n; });
+            }) : [];
+          if (strane.length) {
+            dd.append(el("span", "intake__conf", " · izvorne strane " + strane.join(", ")
               + (lokacija.status === "AMBIGUOUS" ? " (više podudaranja; proverite original)" : "")));
+            strane.forEach(function (n) {
+              dd.append(dugme("Prikaži stranu " + n + " originala", "text-btn", function (b) { preuzmiOriginal(p, b, n, poreklo.original_sha256); }));
+            });
           } else if (lokacija && lokacija.status === "LAWYER_CORRECTED") {
             dd.append(el("span", "intake__flag", " · ručna ispravka; lokacija nove vrednosti nije potvrđena"));
-          } else if (lokacija && lokacija.status === "NOT_LOCATED") {
+          } else {
             dd.append(el("span", "intake__flag", " · tačna lokacija nije potvrđena; proverite original"));
           }
 
@@ -602,22 +610,50 @@
         AUTH_REQUIRED: "Prijava više nije važeća. ", PROTECTION_UNAVAILABLE: "Zaštita od dvostrukog upisa nije dostupna. " }[g.kod] || "Server je odbio zahtev. ") + nista);
     }
 
-    async function preuzmiOriginal(p, b) {
+    async function preuzmiOriginal(p, b, strana, expectedHash) {
       if (p.radi || !zivi(p)) return;
       var moja = gen;
+      if (strana) {
+        var prethodni = p.li.querySelector("img[data-original-page]"); if (prethodni) prethodni.remove();
+        if (p.previewUrl) {
+          root.URL.revokeObjectURL(p.previewUrl);
+          originalUrls = originalUrls.filter(function (x) { return x.url !== p.previewUrl; });
+          p.previewUrl = null;
+        }
+      }
       zakljucaj(p, b, true); javi(p, "ucitavanje", "Preuzimanje originala…");
-      var r = await api.preuzmi("/api/smart-intake/jobs/" + encodeURIComponent(p.id) + "/original", {
-        metod: "GET", token: sesija.token(), tip: "application/octet-stream"
+      var r = await api.preuzmi("/api/smart-intake/jobs/" + encodeURIComponent(p.id) + "/original" + (strana ? "/pages/" + strana : ""), {
+        metod: "GET", token: sesija.token(), tip: strana ? "image/png" : "application/octet-stream"
       });
       if (moja !== gen || !zivi(p)) return;
-      zakljucaj(p, b, false);
+      if (!strana) zakljucaj(p, b, false);
       if (!r.ok) {
+        zakljucaj(p, b, false);
         javi(p, "greska", r.greska && r.greska.kod === "AUTH_REQUIRED"
           ? "Prijava nije važeća. Original nije preuzet."
           : "Original nije dostupan za ovaj prijem. Status obrade i pregled nisu promenjeni.");
         return;
       }
       try {
+        if (strana) {
+          var raw = await r.blob.arrayBuffer();
+          var sha = Array.from(new Uint8Array(await root.crypto.subtle.digest("SHA-256", raw))).map(function (x) { return x.toString(16).padStart(2, "0"); }).join("");
+          if (moja !== gen || !zivi(p)) return;
+          if (sha !== r.previewSha256 || r.originalSha256 !== expectedHash || r.originalPage !== String(strana)) {
+            javi(p, "greska", "Strana nije prikazana: veza sa tačnim originalom nije potvrđena. Ponovo učitajte izvor."); return;
+          }
+          var pdfUrl = root.URL.createObjectURL(r.blob);
+          p.previewUrl = pdfUrl;
+          originalUrls.push({url: pdfUrl, tajmer: 0});
+          var okvir = el("img"); okvir.alt = "Original — strana " + strana;
+          okvir.dataset.originalPage = String(strana); okvir.src = pdfUrl; okvir.referrerPolicy = "no-referrer";
+          okvir.style.width = "100%"; okvir.style.height = "auto";
+          await okvir.decode();
+          if (moja !== gen || !zivi(p)) { root.URL.revokeObjectURL(pdfUrl); return; }
+          p.li.append(okvir);
+          javi(p, "uspeh", "Original, strana " + strana + ". Polje nije posebno označeno unutar strane. Otvaranje nije potvrda polja.");
+          return;
+        }
         var url = root.URL.createObjectURL(r.blob), a = d.createElement("a");
         var unos = { url: url, tajmer: 0 };
         originalUrls.push(unos);
@@ -629,7 +665,9 @@
         }, 10000);
         javi(p, "uspeh", "Preuzimanje originala je pokrenuto. Ovo ne beleži potvrdu pregleda.");
       } catch (_) {
-        javi(p, "greska", "Original je preuzet sa servera, ali pregledač nije pokrenuo preuzimanje.");
+        javi(p, "greska", strana ? "Strana nije prikazana. Preuzmite original za pregled." : "Original je preuzet sa servera, ali pregledač nije pokrenuo preuzimanje.");
+      } finally {
+        if (strana && moja === gen && zivi(p)) zakljucaj(p, b, false);
       }
     }
 

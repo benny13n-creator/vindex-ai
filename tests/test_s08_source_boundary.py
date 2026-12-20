@@ -28,6 +28,7 @@ def test_original_rechecks_current_case_before_releasing_bytes(solo,revocation):
     first=client.get(url,headers=A)
     assert first.status_code==200,first.text
     assert first.content==raw and hashlib.sha256(first.content).hexdigest()==job['content_sha256']
+    assert first.headers['X-Vindex-Original-SHA256']==hashlib.sha256(first.content).hexdigest()
     assert 'no-store' in first.headers['cache-control']
     assert client.get(url,headers=B).status_code==404
     case=next(x for x in db.tabele['predmeti'] if x['id']==pid)
