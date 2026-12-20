@@ -14,3 +14,15 @@ scripts/s13_finance_lab/bootstrap.sql text eol=lf
 
 # CI-only shell preparation must remain executable by Bash on Linux.
 scripts/s12_s13_pg17.sh text eol=lf
+
+# Night 01 frozen originals are binary; preserve PDF xref bytes, never text-normalize.
+tests/fixtures/night01/*.pdf binary
+tests/fixtures/night01/*.png binary
+tests/fixtures/night01/*.json text eol=lf
+# Local additive review SQL uses the same raw bytes on Windows/Ubuntu.
+migrations/167_intake_confirmed_fields.sql text eol=lf
+migrations/168_intake_source_review.sql text eol=lf
+migrations/169_matter_taxonomy.sql text eol=lf
+migrations/170_intake_draft.sql text eol=lf
+migrations/171_serbian_matter_search.sql text eol=lf
+migrations/172_intake_original_warning.sql text eol=lf
