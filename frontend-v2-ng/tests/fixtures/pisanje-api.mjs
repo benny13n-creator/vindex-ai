@@ -615,6 +615,9 @@ export function prijemRuta(korisnici, kuke = {}) {
         const postojeci = Object.values(k.poslovi).find(x => x.kljuc === key);
         if (postojeci && postojeci.hash !== h) return { filename: f.ime, ...receipt, ishod: "odbijeno", ok: false, greska: "Receipt content conflict" };
         if (postojeci) return { filename: f.ime, ...receipt, ok: true, job_id: postojeci.id, already_submitted: true };
+        const checking=deloviT.some(x=>x.polje==='check_original_duplicates' && x.sadrzaj==='true');
+        const confirmed=deloviT.some(x=>x.polje==='confirm_duplicate_originals' && x.sadrzaj==='true');
+        if(checking && !confirmed && Object.values(k.poslovi).some(x=>x.hash===h))return {filename:f.ime,...receipt,ishod:'odbijeno',ok:false,duplicate_original:true,greska:'Isti original je već primljen. Nema nove OCR/model obrade; izričito potvrdite novu dostavu.'};
         const id = (kuke.idPosla || (() => crypto.randomUUID()))();
         k.poslovi[id] = { id, ime: f.ime, kljuc: key, hash: h, receipt_id: receipts[index] || null, status: "received", attempts: 0, predmet_id: null, citanja: 0, dokument: null, entiteti: [], provera: null };
         return { filename: f.ime, ...receipt, ok: true, job_id: id };

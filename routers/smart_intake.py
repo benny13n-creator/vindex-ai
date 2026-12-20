@@ -184,6 +184,8 @@ async def upload_intake_documents(
     files: List[UploadFile] = File(...),
     user: dict = Depends(get_current_user),
     receipt_ids: Annotated[Optional[List[str]], Form()] = None,
+    check_original_duplicates: Annotated[bool, Form()] = False,
+    confirm_duplicate_originals: Annotated[bool, Form()] = False,
 ):
     """Batch upload — 202 + job_id po fajlu ODMAH, obrada (OCR/klasifikacija/
     ekstrakcija) u pozadini preko IntakeWorker-a (shared/intake_worker.py).
@@ -295,6 +297,23 @@ async def upload_intake_documents(
                 continue
             results.append(outcome(ok=True, ishod="prihvaceno", job_id=_existing_job_data["id"], already_submitted=True))
             continue
+
+        # V2 explicitly requests this admission check. Replay above is still
+        # receipt identity; a new delivery never silently becomes the old job.
+        # Legacy/API/email ingress contracts remain unchanged by this UI choice.
+        if check_original_duplicates and not confirm_duplicate_originals and source != "email":
+            try:
+                seen = await asyncio.to_thread(lambda: supa.rpc("intake_original_seen", {
+                    "p_actor":user["user_id"],"p_hash":content_sha256}).execute())
+                if not seen or not isinstance(seen.data,bool):
+                    raise ValueError("ORIGINAL_CHECK_UNCONFIRMED")
+            except Exception:
+                results.append(outcome(ok=False,ishod="nepoznato",greska="Provera prethodnog originala nije dostupna. Nova obrada nije zakazana; proverite prijem pre ponavljanja."))
+                continue
+            if seen.data:
+                results.append(outcome(ok=False,ishod="odbijeno",duplicate_original=True,
+                    greska="Isti original je već primljen u vašem dostupnom toku. Nema nove OCR/model obrade. Ako je ovo nova dostava, izričito potvrdite novi prijem."))
+                continue
 
         if receipt_id is not None:
             # A private deterministic object path is also the durable first-

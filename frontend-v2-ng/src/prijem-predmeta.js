@@ -234,6 +234,9 @@
       var fd = new FormData();
       fajlovi.forEach(function (f) { fd.append("files", f, f.name); });
       receiptIds.forEach(function (id) { fd.append("receipt_ids", id); });
+      fd.append("check_original_duplicates","true");
+      var nova=root.document.getElementById(P+"-nova-dostava");
+      fd.append("confirm_duplicate_originals",nova && nova.checked ? "true":"false");
       var moja = gen;
       saljem = true; $("pd-otpremi").disabled = true; $("pd-otpremi").textContent = "Otpremanje…";
       poruka("pd-poruka", "ucitavanje", "Otpremanje " + fajlovi.length + (fajlovi.length === 1 ? " fajla…" : " fajlova…"));

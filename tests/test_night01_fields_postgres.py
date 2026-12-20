@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = ["073_intake_foundations.sql", "074_intake_phase1a.sql",
               "093_intake_job_segments.sql", "094_case_assimilation.sql",
               "095_intake_bulletproofing.sql", "167_intake_confirmed_fields.sql", "168_intake_source_review.sql",
-              "169_matter_taxonomy.sql", "170_intake_draft.sql", "171_serbian_matter_search.sql"]
+              "169_matter_taxonomy.sql", "170_intake_draft.sql", "171_serbian_matter_search.sql", "172_intake_original_warning.sql"]
 
 
 @pytest.fixture(scope="module")
@@ -298,3 +298,16 @@ def test_serbian_search_forms_courts_ownership_tombstone_and_unchanged_original(
         assert c.execute('SELECT naziv,broj_predmeta,sud_naziv FROM predmeti WHERE id=%s',(d['matter'],)).fetchone()==original
         c.execute('SET ROLE authenticated')
         with pytest.raises(psycopg.errors.InsufficientPrivilege):c.execute('SELECT * FROM search_matter_text(%s,%s,10)',(d['actor'],'Jovic'))
+
+
+def test_duplicate_original_boolean_is_owner_and_current_case_scoped(cluster,data):
+    d=data
+    with psycopg.connect(**cluster.db,autocommit=True) as c:
+        c.execute('SET ROLE service_role')
+        assert c.execute('SELECT intake_original_seen(%s,%s)',(d['actor'],'a'*64)).fetchone()[0] is True
+        assert c.execute('SELECT intake_original_seen(%s,%s)',(d['other'],'a'*64)).fetchone()[0] is False
+        assert c.execute('SELECT intake_original_seen(%s,%s)',(d['actor'],'b'*64)).fetchone()[0] is False
+        c.execute('UPDATE predmeti SET brisanje_zapoceto=now() WHERE id=%s',(d['matter'],))
+        assert c.execute('SELECT intake_original_seen(%s,%s)',(d['actor'],'a'*64)).fetchone()[0] is False
+        c.execute('SET ROLE authenticated')
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):c.execute('SELECT intake_original_seen(%s,%s)',(d['actor'],'a'*64))
