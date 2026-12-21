@@ -34,6 +34,16 @@ def main():
     from scripts.s13_finance_lab.runner import output_path
     base=output_path(args.output);run_id=uuid4().hex;folder=base/run_id;folder.mkdir(parents=True)
     source=fingerprint()
+    # The desktop can inject a multi-entry Git config, which imported tests
+    # partially clear. Use one complete, process-local read-only configuration
+    # for this owned checkout. Do not alter user/global/repository Git settings.
+    for key in list(os.environ):
+        if key.startswith('GIT_CONFIG_'):os.environ.pop(key,None)
+    os.environ.update(GIT_CONFIG_NOSYSTEM='1',GIT_CONFIG_GLOBAL=os.devnull,
+      GIT_CONFIG_COUNT='1',GIT_CONFIG_KEY_0='safe.directory',GIT_CONFIG_VALUE_0=str(ROOT))
+    import subprocess
+    for revision in ('HEAD','f87f9e45','966e0e77'):
+        subprocess.run(['git','cat-file','-e',revision+'^{commit}'],cwd=ROOT,check=True,capture_output=True)
     for key in list(os.environ):
         if key.startswith(('SUPABASE_','OPENAI_','PINECONE_','VINDEX_TEST_DB_','SENTRY_','ELEVENLABS_','SEF_')):
             os.environ.pop(key,None)
