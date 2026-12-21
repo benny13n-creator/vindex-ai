@@ -64,7 +64,7 @@ async def run():
             await page.screenshot(path=OUTPUT/'source-page.png',full_page=True);proof['steps']['source_page']='PASS'
             values={'case_number':'P 123/26','plaintiff':'Ana Test','defendant':'Bora Test','court':'Osnovni sud u Beogradu','amount':'18.000,50 dinara'}
             for k,value in values.items():
-                e=page.locator('.intake__value[data-polje='+k+']');await e.locator('input').fill(value);await e.get_by_role('button').click()
+                e=page.locator('.intake__value[data-polje='+k+']');await e.locator('input').fill(value);await e.get_by_role('button',name='Ispravi / potvrdi polje',exact=True).click()
                 await page.wait_for_function("""([k,v])=>{const e=document.querySelector(`[data-polje="${k}"]`);return e&&e.textContent.includes(v)&&e.textContent.includes("potvrđeno");}""",arg=[k,value])
             resolve=page.get_by_role('button',name='Potvrđujem pregled',exact=True)
             if await resolve.count():await resolve.click()
