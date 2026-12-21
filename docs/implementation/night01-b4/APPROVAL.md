@@ -18,8 +18,9 @@ Ovaj status nije odobrenje za push/CI niti tvrdnja da je B4 završen.
 - Završni paket HEAD/tree i binary patch/hash: sestrinski
   `evidence/B4_FIXTURE_REVIEW_PACKAGE.json`. To je manifest predaje;
   kanonski status ostaje u `BENI_REGISTAR_SPRINTOVA.md`.
-- Paket ima jedan CI/test/docs commit direktno na prethodno odobreni
-  `99e0d7b656943cb42d03f131c9b0db1890c79d28`; aplikacioni program iznad je isti.
+- Lokalna fixture korekcija je `26644bd88692c515fd0d6e444c94b37aca674db1`,
+  direktno na prethodno odobreni99e0d7b6. Završni docs/provenance checkpoint
+  ima tog roditelja; aplikacioni program iznad je isti.
   Nijedan programski fajl ne sme odstupiti u tom poslednjem pakovanju.
 - Ranije očitani main `adb211ec7e8dab89381b4ff1c0b8efbd6ef83ea3` nije proglašen
   aktuelnom integracionom osnovicom. Ovo je ciljana kvalifikacija programa,
@@ -57,7 +58,7 @@ Workflow: `.github/workflows/night01-b4.yml`.
 - Lokalna trigger provera svih postojećih workflow-a: taj push bira samo
   ovaj jedan workflow. Nedostajući korak ili SKIPPED nije PASS.
 - Pre build-a/resursa: public destinacioni repo/event/ref/SHA, stvarni Git
-  HEAD/tree/origin ref i roditelj `99e0d7b6…`, čist checkout i samo dozvoljena
+  HEAD/tree/origin ref i roditelj `26644bd8…`, čist checkout i samo dozvoljena
   završna CI/test/docs delta. Pogrešan/missing podatak je FAIL.
 - Reuse postojećeg `r13_ci_lab` i S13 build helpera; upstream compose/SQL lock
   ostaje `33b35d8bc181dcccec62165fdf9d8e2e9a74a4ed` sa postojećim SHA-256.

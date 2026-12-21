@@ -48,7 +48,8 @@ novi stvarni GoTrue/PostgREST/browser krug prošao.
 - Nema automatskog ponavljanja seed-a: sačuvani privatni config ili prethodna
   dijagnostika odbijaju ponovno kreiranje naloga. Nedostignuti browser/prihvat
   i dalje su FAIL/NOT_RUN, ne SKIPPED PASS.
-- Admission zahteva jedan review commit direktno na prethodno odobreni99,
+- Admission završnog paketa zahteva jednog roditelja26644bd8, lokalnu fixture
+  korekciju direktno na prethodno odobreni99,
   uz stvarni Git SHA/tree/ref, clean checkout i samo B4 CI/test/docs deltu.
   Ta izmena čuva proveru roditelja za novu lokalnu reviziju; ne uklanja zaštite.
 
