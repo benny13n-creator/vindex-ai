@@ -2758,3 +2758,17 @@ Python3.11.15 -X utf8:75 PASS, no skip/xfail. Earlier local run74 PASS/1 FAIL ha
 Windows cp1252 read_text error; retained, UTF8 interpreter run corrects invocation.
 Full B4 remains OPEN until the new actual-services CI completes. D2 NOT_RUN.
 No application, SQL, configuration, dependency or billing change in this fix.
+
+### Night01 B4 — actual fixture PASS; canonical observer correction
+
+Run50847457448, cb6b5af4/treef6b8df0a: REAL GoTrue/PostgREST fixture COMPLETE,
+eight acknowledged stages including both role inserts, exit0. Whole B4 FAIL
+before browser/b4-before export, RuntimeError. Cleanup PASS, zero owned resources.
+Local exact-schema observer test reproduces undefined column predmet_hronologija.vrsta.
+The canonical table has datum_iso but no vrsta. Observer now requires zero ALL
+dated chronology entries in this initially empty synthetic case, a stricter
+condition than filtering a nonexistent type. No schema/business change.
+Native PG17 observer RED1 FAIL -> GREEN1 PASS, two unrelated nodes deselected,
+owned cluster cleanup; Python3.11.15. Original CI/export hashes preserved.
+Full B4, denied-role HTTP coverage, PR regression, D2 and CODE_OFF qualification
+remain OPEN; no merge or deploy. ec5d0615 is the observer correction.
