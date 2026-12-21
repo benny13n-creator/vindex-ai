@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "purpose": "D2 baseline preparation only; no new product phase or real provider",
+  "base": "9a79394e94a0d9bdb61b8d5c578ae05d4dbe5b7c",
+  "case": {"id": "00000000-0000-4000-8000-00000000d201", "owner": "uid-A", "name": "SYNTHETIC D2 P 77/30", "manual_note": "SYNTHETIC D2 manual note stays unchanged."},
+  "other_case": {"id": "00000000-0000-4000-8000-00000000d202", "owner": "uid-B", "name": "SYNTHETIC FOREIGN D2"},
+  "other_owned_case": {"id": "00000000-0000-4000-8000-00000000d205", "owner": "uid-A", "name": "SYNTHETIC OTHER OWNED CASE"},
+  "source": {"id": "00000000-0000-4000-8000-00000000d203", "filename": "original.txt", "text": "SYNTHETIC D2 ORIGINAL. P 77/30. Iznos 1.200,50 RSD.\n"},
+  "draft": {"id": "00000000-0000-4000-8000-00000000d204", "text": "SYNTHETIC D2 P 77/30. Predlog za pregled. Iznos 1.200,50 RSD."},
+  "office_header": "SYNTHETIC D2 OFFICE",
+  "hearing": {"old_date": "2030-03-15", "new_date": "2030-03-22", "time": "10:00", "court": "SYNTHETIC D2 COURT"},
+  "billing": {"amount": "1200.50", "currency": "RSD", "vat_percent": 0, "invoice_status": "nacrt"},
+  "cases": [
+    {"id": "D2-09", "expected": "One scheduled replacement, old hearing retained as postponed; current calendar and reminder sources agree; explicit reminder time remains independently required."},
+    {"id": "D2-WORD", "expected": "Saved draft of this case in DOCX, exact body and office letterhead; export alone changes no business state."},
+    {"id": "D2-GMAIL", "expected": "One Gmail draft with that document attached, explicit authority, no send. No real Gmail operation is authorized in D2."},
+    {"id": "D2-INVOICE", "expected": "No automatic billing from Word export; explicit synthetic entry and invoice approval yields one draft invoice for this case, 1200.50 RSD, no issue/payment/send."},
+    {"id": "D2-ARCHIVE", "expected": "Case-specific archive contains the exact original bytes and the case records; cannot substitute all-user metadata export."},
+    {"id": "D2-REPLAY", "expected": "Repeat reads/exports and protected writes preserve the same business IDs. Delayed/restarted replay is checked separately from immediate replay."},
+    {"id": "D2-RESTART", "expected": "Fresh application process reopens the same result and invoice IDs; JSON repository double proves only this test boundary, not PostgreSQL durability/Auth/RLS."}
+  ],
+  "invariants": ["foreign case unchanged", "saved draft text unchanged", "original bytes unchanged", "no external network", "no SMTP/SEF/Gmail send", "no automatic paid/provider processing"]
+}
