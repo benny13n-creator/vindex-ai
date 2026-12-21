@@ -2813,3 +2813,16 @@ The synthetic origin test serves only its own HTML; not an Auth/DB proof.
 Existing localhost B2 source test additionally proves source button unlocks;
 PASS without program changes, so no alleged unlock defect. Actual full B4 still
 required. Logs: B4-crypto-scoped-final.txt; original failed shell probe retained.
+
+### Night01 B4 — required database-role denial is an explicit gate
+
+The actual-services browser additionally calls apply_intake_fields through
+PostgREST with the real logged-in authenticated role, which lacks EXECUTE on
+this service_role-only writer. Requires HTTP403/42501 and identical observer
+state before/after. This proves that database role boundary, not every business
+role in global RBAC. Existing owner/foreign RLS and normal API positive path
+remain required. Missing rpc_role_denial proof now rejects acceptance. Local
+unit package75 PASS plus added missing-role-proof and identity checks2 PASS;
+these do not prove actual HTTP denial until the new CI runs.
+Run50849645705 preserved: same image wait timeout/actual OCR and login PASS,
+cleanup PASS. New secure-context candidate fd46b2d7 is independently running.
