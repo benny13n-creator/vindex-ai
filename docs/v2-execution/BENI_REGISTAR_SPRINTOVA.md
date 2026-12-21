@@ -2797,3 +2797,19 @@ correction action succeeds on the court row. B4-selector-both-RED-GREEN.txt PASS
 zero external requests, browser closed. 289468ed changes that test action only.
 Previous run713d90f9 continues on its immutable source; its outcome is not
 transferred to this candidate. New full B4 must pass independently.
+
+### Night01 B4 — private HTTP browser WebCrypto qualification
+
+Run50849344134 on713d90f9: actual login/OCR PASS, page2 click completed but
+image wait timed out at browser.py62. Exact application frame now preserved.
+Cleanup PASS. Subsequent immutable c3e38de0 run is separate evidence.
+Local Chromium proves private HTTP app origin has no secure context/SubtleCrypto;
+headless-shell ignores the explicit secure-origin switch. Already installed full
+Chromium (channel=chromium) with exactly app:8000 and api-gw:8000 designated as
+private test secure origins performs real SHA256. No crypto shim, digest bypass,
+Auth/HTTP override in acceptance, new browser dependency, production change or
+new allowed egress. Runtime asserts secure context/SubtleCrypto before login.
+The synthetic origin test serves only its own HTML; not an Auth/DB proof.
+Existing localhost B2 source test additionally proves source button unlocks;
+PASS without program changes, so no alleged unlock defect. Actual full B4 still
+required. Logs: B4-crypto-scoped-final.txt; original failed shell probe retained.
