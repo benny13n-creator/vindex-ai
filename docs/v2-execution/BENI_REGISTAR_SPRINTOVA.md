@@ -3144,3 +3144,19 @@ Sačuvani su OFF factory RED 2/2 i GREEN 42/42. Stvarni kompletan GoTrue/PostgRE
 PG/RLS/Storage/V2 lanac BLOCKED (nema potvrđenog Linux engine-a niti odobrenog #10
 Actions adaptera). Gmail i stručni prihvat NOT_RUN. Nema CI-ja/push-a/merge-a/
 deploy-a/aktivacije ili dodatnog troška. NO_GO za potpuno zatvaranje #10.
+
+### Bojan #10 — završni lokalni presek, 21.12.2026.
+
+Programski HEAD 1468b3e06f78ebf56d595cd5315f935828b0a819, tree
+803f782080315c6f625040010453cb64d08c7b8d, base139d5e22. Jedan review paket:
+docs/implementation/NIGHT01_OUTPUT10.md i NIGHT01_OUTPUT10_REVIEW.json.
+337 PASS, 0 SKIP/XFAIL; strogi gate prethodno odbio 334 PASS + 3 istorijska Git
+SKIP-a (RED ostaje). Procesna Git konfiguracija popravljena samo u LAB launcheru;
+testirani patch dokazano jednak commit delta-i. Native PG17 11/11 faza PASS na
+61ff0217; do1468b3e0 promenjen samo offline launcher. Šest browser scenarija PASS
+na clean1468b3e0 (Word/EML, invoice normal/unknown, ZIP normal/hash/truncated).
+Jedanaest sopstvenih klastera i privatnih konfiguracija provereno odsutno;
+evidence ostaje. Dodatni trošak 0, 0 spoljnih/naplativih poziva.
+PASS_LOCAL_SCOPED nije ceo #10: LIVE_GMAIL_NOT_RUN, LAWYER_ACCEPTANCE_NOT_RUN,
+ceo spis svih modula NOT_VERIFIED, kompletan real-service lanac BLOCKED.
+Nema push-a/CI-ja/merge-a/deploy-a/SQL produkcije/aktivacije. NO_GO za release.

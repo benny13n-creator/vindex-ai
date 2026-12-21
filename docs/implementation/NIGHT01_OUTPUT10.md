@@ -290,3 +290,80 @@ Safe-stop: admission/download/approval OFF, sačuvati postojeće fakture/veze/au
 Storage; ne DROP-ovati podatke ili vraćati nezaštićen aktivni writer kao oporavak.
 CODE_OFF rollback je kod na prethodni zdrav release, bez schema rollback-a;
 ni ta operacija nije izvedena. Postojeći S13/R13.4 i #133/#134 statusi se ne menjaju.
+
+## Završni pregled identiteta i petominutno ponavljanje
+
+Programski kandidat: `1468b3e06f78ebf56d595cd5315f935828b0a819`, tree
+`803f782080315c6f625040010453cb64d08c7b8d`; osnovica ostaje
+`139d5e22003c68c4dc7c7c23b29dc5b20ec605d0`. Završni docs/manifest commit
+ne menja programske fajlove. `NIGHT01_OUTPUT10_REVIEW.json` daje sirove Git blob
+bajtove/SHA-256 svih 48 fajlova programskog kandidata i jedinstvenu mapu kapija.
+SQL174 Git blob je 14258 bajtova, SHA-256
+`0ea273d504b0f52c17e116b57bb7133f4cda617fd9ab9dc05ad8557e0fd277ed`.
+Raniji SQL fajlovi nisu promenjeni. Nema novih zavisnosti/workflow-a/produkcione
+konfiguracije, niti izvršavanja startup SQL-a.
+
+Završni regresioni pokušaj na 61ff0217 je imao 334 PASS + 3 SKIP zbog Git
+istorijskih lookup-a; strogi novi gate ga je pravilno označio FAIL, iako je
+pytest vratio 0. To ostaje u `06-final-regression.log` / manifestu
+`0f0fc423f0824eee968dd0b2d46c08b5`. Zaseban neizmenjen istorijski modul je
+prošao 5/5 (`06-git-skip-diagnostic.log`); objekti nisu nedostajali. LAB launcher
+sada postavlja kompletnu procesnu Git konfiguraciju samo za sopstveni checkout,
+proverava stvarne HEAD i istorijske Git objekte pre kolekcije i ne menja test,
+korisničku/globalnu konfiguraciju ili Git istoriju. Novi pokušaj:
+**337 PASS, 0 SKIP, 0 XFAIL, exit 0**, Python 3.11.15, `06-final-regression-gitfix.log`,
+manifest `final-checkpoint/ec75d2102eaf45c38e342f280e48acfb/manifest.json`.
+Testiran je dirty patch SHA-256
+`17646b6c0466c681ebef085668b32a33060683f68f178f9b4e1833b3d09610a0` nad
+61ff0217; nezavisno je potvrđeno da je identičan commit delta-i 61ff0217→1468b3e0.
+Nijedna preskočena provera nije prihvaćena kao PASS. Ostaju 25 upozorenja o
+postojećim deprecated API-jima/test pluginima i Storage URL normalizaciji.
+
+Native završna proba: `final-native/492c121771bd4a0db043a6d716526823/manifest.json`,
+11/11 faza PASS, PG17.9, clean 61ff0217/tree12b11d58, `source_unchanged=true`.
+Razlika do 1468b3e0 je samo offline testni launcher; svi app/SQL/native proof
+fajlovi su identični. Cleanup=true. Svi stari RED i dva ranija čista ciklusa
+ostaju. `cleanup-readback.json` naknadno potvrđuje odsustvo klastera i privatnih
+app/commit konfiguracija za svih 11 poznatih sopstvenih run-ova, uključujući
+prvi pad završnog Git zapisivanja; nije rađeno novo brisanje drugih resursa.
+
+Šest novih Chromium izvršavanja na CLEAN 1468b3e0/tree803f7820, bez promena tokom
+probe, nalazi se u `final-browser/`: word-eml, invoice, invoice-unknown, archive,
+archive-corrupt i archive-truncated. Svako ima JSON/source identity, execution.log
+i snimke. Sve PASS; 0 spoljnih pokušaja. Pregledani desktop/mobile snimci potvrđuju
+raspored. Jedan browser nije prošao kompletan stvarni DB/Storage/Auth lanac;
+razdvajanje dvojnika je zadržano. Primarna OS/SDK mrežna izolacija van navedenih
+procesnih brojača nije ovim proglašena dokazanom.
+
+Iz korena ovog checkout-a, sa već instaliranim Python zavisnostima i postojećim
+javnim tokenizer cache-om (bez preuzimanja), ponovljivo za manje od pet minuta:
+
+```text
+python -m scripts.output10_lab.check --output ../output10-repeat --tokenizer-cache <postojeci-TIKTOKEN_CACHE_DIR>
+```
+
+Komanda ispisuje novi manifest i čuva stvarne DOCX/EML/ZIP fajlove i JUnit.
+Za zasebnu stvarnu lokalnu DB crash probu (PG17 alati, ne root/admin):
+
+```text
+python -m scripts.output10_lab.invoice --output ../output10-repeat-pg
+python -m scripts.output10_lab.invoice --output ../output10-repeat-pg --different-keys
+```
+
+Svaki poziv mora da završi i potvrdi cleanup pre sledećeg. Za browser se koriste
+postojeći Python Playwright/Chromium i Node: `tests/output10_word_browser.py`,
+`tests/output10_invoice_browser.py`, `tests/output10_archive_browser.py`.
+`OUTPUT10_WORD_FILE`, `OUTPUT10_EML_FILE`, `OUTPUT10_ARCHIVE_FILE` se postavljaju
+na artefakte prethodnog manifest run-a; `OUTPUT10_INVOICE_MANIFEST` na njegovu
+zasebnu native PG probu; `OUTPUT10_EVIDENCE` na novi sopstveni direktorijum.
+Unknown/corrupt/truncated varijante imaju zasebne 0/1 promenljive opisane u testu.
+Ove adrese/fajlovi nisu prava Vindex/Gmail sesija i ne daju pristup produkciji.
+
+Budući CI: Test Suite 2 + Runtime 3 + Security 6 = 11 postojećih poslova nad
+stvarnim PR merge checkout-om. Pored njih nedostaju kvalifikovan #10 servisni
+adapter/dva čista ciklusa i poseban browser/file gate. S17/B4/#9/S13 ograničenja
+grane i V2 NG push-only filter ne smeju dati lažni PASS preskakanjem. Puni SAST/
+Semgrep informativni nalazi i timeout-i moraju biti pročitani, ne izjednačeni sa
+nula nalaza. Nijedan od tih CI poslova nije pokrenut ovim nalogom. Aktuelna
+raspoloživa buduća kvota/trošak je UNKNOWN dok se ne potvrdi pre konkretnog
+odobrenog dispatch-a; izvršene lokalne radnje imaju dodatni trošak 0.

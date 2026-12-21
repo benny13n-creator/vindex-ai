@@ -1,0 +1,391 @@
+{
+  "schema": 1,
+  "decision": "NO_GO_FOR_WHOLE_REQUIREMENT_OR_RELEASE",
+  "base": "139d5e22003c68c4dc7c7c23b29dc5b20ec605d0",
+  "program_head": "1468b3e06f78ebf56d595cd5315f935828b0a819",
+  "program_tree": "803f782080315c6f625040010453cb64d08c7b8d",
+  "authority": "LOCAL_SYNTHETIC_ONLY; no remote authority for requirement 10",
+  "created_utc": "2026-12-21T23:23:26.474602+00:00",
+  "stages": {
+    "word": "PASS_LOCAL_SCOPED",
+    "unsent_eml": "PASS_LOCAL_EML",
+    "live_gmail": "LIVE_GMAIL_NOT_RUN",
+    "invoice": "PASS_LOCAL_PG_SCOPED",
+    "case_snapshot_originals": "PASS_LOCAL_SCOPED",
+    "whole_case_all_modules": "NOT_VERIFIED",
+    "complete_services_chain": "BLOCKED",
+    "lawyer": "LAWYER_ACCEPTANCE_NOT_RUN",
+    "ci": "NOT_RUN",
+    "merge": "NOT_RUN",
+    "deploy": "NOT_RUN",
+    "activation": "OFF"
+  },
+  "regressions": {
+    "passed": 337,
+    "skipped": 0,
+    "xfail": 0,
+    "source_preserved": true,
+    "evidence": "final-checkpoint/ec75d2102eaf45c38e342f280e48acfb/manifest.json",
+    "tested_head": "61ff02172553922e5458a6784294ec21ec68c36b",
+    "tested_dirty_patch_sha256": "17646b6c0466c681ebef085668b32a33060683f68f178f9b4e1833b3d09610a0",
+    "patch_identical_to_committed_delta": true,
+    "network": {
+      "blocked_canary_attempts": 2,
+      "unexpected_outbound_attempts": 0,
+      "allowed_socketpair_connections": 405,
+      "forwarded_tcp_attempts": 405,
+      "loopback_tcp_forwarded": 405,
+      "immediate_successful_loopback_tcp": 0,
+      "external_connections_permitted": 0
+    }
+  },
+  "native_pg": {
+    "postgres": "pg_ctl (PostgreSQL) 17.9",
+    "python": "3.11.15",
+    "phases": {
+      "offline_import_before_database": "PASS",
+      "predecessor_missing_fail_closed": "PASS",
+      "legacy_invoice_preserved": "PASS",
+      "schema": "PASS",
+      "preview_no_approval": "PASS",
+      "negative_before_approval": "PASS",
+      "stale_preview": "PASS",
+      "after_insert_rollback": "PASS",
+      "commit_reply_loss_restart": "PASS",
+      "concurrency": "PASS",
+      "readback_pdf_report_rls": "PASS"
+    },
+    "evidence": "final-native/492c121771bd4a0db043a6d716526823/manifest.json",
+    "head": "61ff02172553922e5458a6784294ec21ec68c36b",
+    "transfer": "Only offline check launcher differs; all application/SQL/native proof files unchanged",
+    "boundary": "REAL_PG_RLS; SYNTHETIC_AUTH_AND_NATIVE_SQL_TRANSPORT; NOT_GOTRUE_POSTGREST",
+    "cleanup": {
+      "api_stopped": true,
+      "postgres": {
+        "removed": true,
+        "server_stopped": true
+      }
+    },
+    "network": {
+      "unexpected_outbound_attempts": 0,
+      "canary_denied": 2,
+      "allowed_loopback": 0
+    }
+  },
+  "browsers": [
+    {
+      "scenario": "word-eml",
+      "evidence": "final-browser/word-eml/browser.json",
+      "status": "PASS",
+      "boundary": "HTTP_AUTH_DB_DOUBLES"
+    },
+    {
+      "scenario": "invoice",
+      "evidence": "final-browser/invoice/invoice-browser.json",
+      "status": "PASS",
+      "boundary": "HTTP_AUTH_DB_DOUBLES"
+    },
+    {
+      "scenario": "invoice-unknown",
+      "evidence": "final-browser/invoice-unknown/invoice-browser.json",
+      "status": "PASS",
+      "boundary": "HTTP_AUTH_DB_DOUBLES"
+    },
+    {
+      "scenario": "archive",
+      "evidence": "final-browser/archive/archive-browser.json",
+      "status": "PASS",
+      "boundary": "HTTP_AUTH_DB_DOUBLES"
+    },
+    {
+      "scenario": "archive-corrupt",
+      "evidence": "final-browser/archive-corrupt/archive-browser.json",
+      "status": "PASS",
+      "boundary": "HTTP_AUTH_DB_DOUBLES"
+    },
+    {
+      "scenario": "archive-truncated",
+      "evidence": "final-browser/archive-truncated/archive-browser.json",
+      "status": "PASS",
+      "boundary": "HTTP_AUTH_DB_DOUBLES"
+    }
+  ],
+  "older_regressions": {
+    "legacy_billing": "83/83 PASS",
+    "obligations": "PASS",
+    "original_account_zip_cache": "119 PASS; superseded in combined 337 scope"
+  },
+  "sql": {
+    "path": "migrations/174_matter_invoice_atomic.sql",
+    "git_blob_bytes": 14258,
+    "sha256": "0ea273d504b0f52c17e116b57bb7133f4cda617fd9ab9dc05ad8557e0fd277ed",
+    "production_applied": false,
+    "target": "only fresh owned local clusters",
+    "future_required_role": "reviewed existing schema owner",
+    "new_rights": "backend-only RPC; authenticated direct invoice INSERT denied; protected invoice and entry guards",
+    "prerequisites": [
+      "canonical 002/003/008/018/043/081/088/104/114/134 contracts",
+      "current RLS/grants/owner/index definitions",
+      "idx_kancelarije_admin unique; canonical membership roles",
+      "exact target/operator/backup and recovery approval"
+    ],
+    "rollout": "Default OFF; no startup migration; drain old binaries before activation; preserve rows/links/audit/storage",
+    "rollback": "CODE_OFF previous healthy code only, no destructive schema reversal; legacy writer is not active-mode recovery"
+  },
+  "open": [
+    {
+      "id": "live_gmail",
+      "missing": "approved test account/scope/consent, drafts-only transport and real provider readback; EML is not Gmail"
+    },
+    {
+      "id": "real_services",
+      "missing": "confirmed existing Linux Docker execution and qualified requirement-10 adapter in existing Actions LAB; no remote authority granted"
+    },
+    {
+      "id": "full_case",
+      "missing": "inventory and qualification of remaining case modules and legacy originals; declared archive is a bounded subset"
+    },
+    {
+      "id": "authorization",
+      "missing": "real GoTrue/PostgREST roles and delegated case-A financial-denial proof; native reader uses a separate owned read-only matter"
+    },
+    {
+      "id": "activation",
+      "missing": "specific SQL/config/operator/rollback approval; memorandum setup and issuer/tax/legal acceptance"
+    },
+    {
+      "id": "capacity",
+      "missing": "real service memory/size-limit/load qualification; limits are proposals, not production SLA"
+    }
+  ],
+  "future_ci": {
+    "status": "NOT_RUN",
+    "required_regular_jobs": [
+      "pytest Python 3.11",
+      "pytest Python 3.13",
+      "Byte-compile production Python",
+      "Import app + full suite production Python",
+      "Build production image and boot-check",
+      "secret-scan",
+      "sast-core",
+      "sast-full",
+      "dependency-scan",
+      "semgrep-core",
+      "semgrep-full"
+    ],
+    "required_extra": [
+      "requirement10 real-services (two fresh owned cycles)",
+      "requirement10 V2/browser/file assertions"
+    ],
+    "branch_limits": "Existing B4/obligations/S13 jobs do not admit this branch; V2 NG push-only filter and S17 branch filter are not requirement-10 proof",
+    "checkout": "All jobs must attest actual PR merge SHA/tree and base/head parents; missing/skipped/wrong checkout is not PASS",
+    "informative_reports": "Read SAST/Semgrep full findings and timeouts; green does not imply zero findings or complete coverage",
+    "extra_job_implementation": "NOT_PREPARED_VERIFIED; existing runner authority must not be bypassed",
+    "future_cost": "UNKNOWN until existing free quota/standard runner/artifact retention is confirmed; do not dispatch"
+  },
+  "operations": {
+    "push": false,
+    "remote_ci": false,
+    "merge": false,
+    "deploy": false,
+    "production_sql": false,
+    "production_config": false,
+    "real_provider_calls": 0,
+    "new_external_spend": 0,
+    "new_cloud_resources": 0
+  },
+  "files": {
+    ".gitattributes": {
+      "git_blob_bytes": 1587,
+      "sha256": "9f988bdf79374d19273692169b559fb8f2a8dd8738babc4656a7c2675b6c337b"
+    },
+    "docs/implementation/NIGHT01_OUTPUT10.md": {
+      "git_blob_bytes": 20649,
+      "sha256": "889a9d83171a7d312b3643e9a14411fa2a26e6d8f6b3e7e5c31301a564466317"
+    },
+    "docs/v2-execution/BENI_REGISTAR_SPRINTOVA.md": {
+      "git_blob_bytes": 447413,
+      "sha256": "954adcf4326f079c816dedc80c5f1516e0cb03857ff9380c2a2281aa741768d7"
+    },
+    "frontend-v2-ng/src/api.js": {
+      "git_blob_bytes": 19217,
+      "sha256": "f6b4e29fb8b2065a932ab1464268f615d6635395429f9be9683cd19a99221258"
+    },
+    "frontend-v2-ng/src/app.js": {
+      "git_blob_bytes": 70828,
+      "sha256": "36efdb189bffd1e79c558d31807b5576cda3304d7e7965806a467c8b8105795a"
+    },
+    "frontend-v2-ng/src/nacrt-predmeta.js": {
+      "git_blob_bytes": 73452,
+      "sha256": "79ec5910904d463eed098ba498802176d4f29dcecec1e88ddf43c09101dc0da5"
+    },
+    "frontend-v2-ng/src/naplata-predmeta.js": {
+      "git_blob_bytes": 34685,
+      "sha256": "4c656d4ef7780edd394d8f33365286de1de3293d0b58925bc0ab4c9318b4a8e1"
+    },
+    "frontend-v2-ng/tests/fixtures/output10-server.mjs": {
+      "git_blob_bytes": 8702,
+      "sha256": "8b13158e4f089fb9b8025ec1486ca1a653c6d1fad24488dcaf5e8a704ca40a28"
+    },
+    "frontend-v2-ng/tests/fixtures/pisanje-api.mjs": {
+      "git_blob_bytes": 54919,
+      "sha256": "9f714f1d118cf3ea723e58727250c4c840becea371baba18c75ade855e323d99"
+    },
+    "migrations/174_matter_invoice_atomic.sql": {
+      "git_blob_bytes": 14258,
+      "sha256": "0ea273d504b0f52c17e116b57bb7133f4cda617fd9ab9dc05ad8557e0fd277ed"
+    },
+    "routers/billing.py": {
+      "git_blob_bytes": 69864,
+      "sha256": "f8916d115864022099b9f0c602a2d597c1ea674a7923aa8e0d49e147f1578be9"
+    },
+    "routers/billing_reports.py": {
+      "git_blob_bytes": 32726,
+      "sha256": "0d828c7a360a35ef0daf9a49822427caf96cc3ede9c38c8c26edfcac7b8c1b3a"
+    },
+    "routers/data_export.py": {
+      "git_blob_bytes": 13537,
+      "sha256": "ebd4d6f234f9ecf8f8746b991becd7cee6cff86a437e7d3e4227c20d02967a23"
+    },
+    "routers/drafting.py": {
+      "git_blob_bytes": 134298,
+      "sha256": "5f453dca094df96bad8f83d30866e8a8ae3d140ebfd40faf18f5f5900e0997fd"
+    },
+    "routers/smart_intake.py": {
+      "git_blob_bytes": 193686,
+      "sha256": "599fc30764abb50c246534a5c761d978f0cf655bcc7d05ab3c1248553959f6ae"
+    },
+    "scripts/output10_lab/__init__.py": {
+      "git_blob_bytes": 85,
+      "sha256": "f3f80661a375f627afe13dba0693400a3e6c601ee4ffe2bd475c7b2529ebdff0"
+    },
+    "scripts/output10_lab/app.py": {
+      "git_blob_bytes": 4297,
+      "sha256": "7d399ce1cb27b72f03fb26bdb21623094ac8ce31a9dc8cb427a82cd53ed5180c"
+    },
+    "scripts/output10_lab/check.py": {
+      "git_blob_bytes": 5356,
+      "sha256": "d06d8e4f0274912748ab9b50ce3ee286a68dc91cfd334a2b714a0f2c4051ea13"
+    },
+    "scripts/output10_lab/dependencies.py": {
+      "git_blob_bytes": 616,
+      "sha256": "bf6fec23618c7300214379aad79f12c6374193eecdb18b707703398bed12e02f"
+    },
+    "scripts/output10_lab/invoice.py": {
+      "git_blob_bytes": 27545,
+      "sha256": "7a04abc0ce0e23d7fe16a270b04ba9bbeb9638538d0be8d1eb9d542bad06061c"
+    },
+    "scripts/output10_lab/network.py": {
+      "git_blob_bytes": 1912,
+      "sha256": "90f962f136e7711782c4414878168e4f6e6265043071284359898e8d13771c82"
+    },
+    "scripts/output10_lab/pg.py": {
+      "git_blob_bytes": 3815,
+      "sha256": "dd756c543adff99f62b02855c3e6ba397de8f76430ca1bfb7b2235940c58a30e"
+    },
+    "scripts/output10_lab/source.py": {
+      "git_blob_bytes": 1285,
+      "sha256": "ee14a5e6a44573f7486950eeddd28d47fa0b04df89e8dadb9f710c2a62637ca2"
+    },
+    "scripts/output10_lab/tls.py": {
+      "git_blob_bytes": 568,
+      "sha256": "e99a672846a6d884ec38f770a0f58abf36dcb152374852a0e5abed84790f5814"
+    },
+    "shared/audit_immutable.py": {
+      "git_blob_bytes": 28994,
+      "sha256": "a00ce668f816698fbfa20de8b4c39156203acc7812eb584fb436e7e8d3890257"
+    },
+    "shared/intake_storage_bounded.py": {
+      "git_blob_bytes": 1788,
+      "sha256": "9738b6127eb0bf2a37d4a0f947529dc8a2be7c09f527a082afd5ada1665c85a6"
+    },
+    "shared/intake_worker.py": {
+      "git_blob_bytes": 45938,
+      "sha256": "0c207e8965abe7987b0530750335e385ebce5294cc1399a51cfe3060d8656b4d"
+    },
+    "shared/matter_archive.py": {
+      "git_blob_bytes": 10729,
+      "sha256": "73c57abe3ccacc8380c83e4b803779df65c796909691358b1dbfe547d367a4e3"
+    },
+    "shared/matter_invoice.py": {
+      "git_blob_bytes": 8214,
+      "sha256": "264da056ef560c917629d05e0b9630acbd3e79568eb2a6502cc8871406554a13"
+    },
+    "shared/matter_output_docx.py": {
+      "git_blob_bytes": 10199,
+      "sha256": "bb6c6fc4f0f6b5b43650cd79a0b08154ff6a92dd7f72b65c1396964b39f877d8"
+    },
+    "shared/matter_output_eml.py": {
+      "git_blob_bytes": 4845,
+      "sha256": "84d375da25c823761cb687d9cb18fc068456d37d47186ade5dab77ebd9df6fa0"
+    },
+    "shared/office_memorandum.py": {
+      "git_blob_bytes": 1868,
+      "sha256": "7d26b61f9b7ca4e9a15053a60a71e41f91ed8148c6a66a938ea7763d05e4c7ec"
+    },
+    "static/sw.js": {
+      "git_blob_bytes": 10238,
+      "sha256": "df232acd20d77a1d98ba3afbc05027460b8238aab71fa156147cf175db073e36"
+    },
+    "tests/fixtures/output10/expected.json": {
+      "git_blob_bytes": 3055,
+      "sha256": "d963b75721ffe0b17cc0bb55b5747e9bd45c45cb8eccbc9d0de41da26583a1fb"
+    },
+    "tests/fixtures/output10/office-x.png": {
+      "git_blob_bytes": 785,
+      "sha256": "4e7c03a422be1212fda7d97c8f677213ccdca25d127aa65097e2a8e34db5d7e6"
+    },
+    "tests/fixtures/output10/original-1.pdf": {
+      "git_blob_bytes": 1404,
+      "sha256": "e365e59237cc0bd0766da9f7d9290f1cdc2e6a7a2ad531eb92995b35b976954b"
+    },
+    "tests/fixtures/output10/original-2.pdf": {
+      "git_blob_bytes": 1404,
+      "sha256": "eb4efae7f95e73d8b39af6e639fbab86298f28c437bea7e8dac4ae9100cde509"
+    },
+    "tests/output10_archive_browser.py": {
+      "git_blob_bytes": 5952,
+      "sha256": "0d87765870bed1d7d97b54932799a7a2dbdda22e22c0275a10b6b1bae45e0011"
+    },
+    "tests/output10_harness.py": {
+      "git_blob_bytes": 3173,
+      "sha256": "5608413f2fb500967ff97a43d088303f39d313fb670da06636685729e6ffb6ca"
+    },
+    "tests/output10_invoice_boundary_probe.py": {
+      "git_blob_bytes": 2045,
+      "sha256": "55ea94ac45556087a047bdcfc2cb8586a754835e5b306bdcb0dce715870d5425"
+    },
+    "tests/output10_invoice_browser.py": {
+      "git_blob_bytes": 7090,
+      "sha256": "10e8d1bffc660d4738998cf9a522009eae1eb70c1181f9acb5dc76cb0b0e635f"
+    },
+    "tests/output10_word_browser.py": {
+      "git_blob_bytes": 8336,
+      "sha256": "626b556ae91594fc84baa9b35d208417a8b4a8fd87d097555b5ac4158d03f18f"
+    },
+    "tests/test_output10_archive.py": {
+      "git_blob_bytes": 9948,
+      "sha256": "d411de0e5deb0d3946435d2908014d1561d71a50e9c7b14668e04a6cc5222f66"
+    },
+    "tests/test_output10_bounded_storage.py": {
+      "git_blob_bytes": 2013,
+      "sha256": "ae4e70f48c4deb08455cd23c224e0a20550568191f703b845ec0c37f00f6e707"
+    },
+    "tests/test_output10_eml.py": {
+      "git_blob_bytes": 5344,
+      "sha256": "a27c13cb4a66b250b0eea71b48382be5a906bc3f395e72c2d7390190f1edfafa"
+    },
+    "tests/test_output10_invoice.py": {
+      "git_blob_bytes": 3743,
+      "sha256": "eba3b6b9276e058692ae1553939e9dcf132d31fee851f8d95cdf27850a02249e"
+    },
+    "tests/test_output10_manifest.py": {
+      "git_blob_bytes": 2655,
+      "sha256": "d4980b060cfca97a14cdc1f61aa70be2b1fb7dbffd9b59f58de4f6e48cb3720b"
+    },
+    "tests/test_output10_word.py": {
+      "git_blob_bytes": 7049,
+      "sha256": "318712b26fa756f7522fde22cd174b607ee2f7101478b2b906ee6d2dbf53e2e8"
+    }
+  }
+}
