@@ -3061,3 +3061,25 @@ Nema izmene SQL datoteka ili produkcionog writer-a. Dve nove regresije
 proveravaju redosled i odbijanje nedostajuće kolone pre seeding-a: ukupno
 17/17 lokalnih CI contract provera PASS, network `342666c20f64412281dbcea3da1eb027`.
 Novi udaljeni servisni prolaz ostaje obavezan; sama korekcija nije prihvat.
+
+## Bojan #10 — novi lokalni ugovor, 21. decembar 2026.
+
+Prethodni #134 je naknadno MERGED/VERIFIED_LIVE_CODE_OFF na `139d5e22003c68c4dc7c7c23b29dc5b20ec605d0`,
+tree `11aa3142891ff95bb90ba85a3b22ccc2cf0717d3`. GitHub main i Render LIVE ponovo
+očitani read-only pre #10 i podudaraju se; raniji zapisi ostaju istorijski.
+#134: 12/12 PR, 11/11 post-merge, 11/11 servisnih koraka i 7/7 javnih read-only
+smoke provera. Privatni završni dokaz: `evidence/OBLIGATIONS-RELEASE-PACKAGE.json`,
+PR #134. Novi režim nije aktiviran. Taj PASS i ovlašćenje nisu #10 prihvat/push.
+
+`codex/night01-output10-local-20261221` je zaseban čist worktree iz tog main-a.
+Korak 0: **PASS_LOCAL_INPUT_ORACLE** — `tests/test_output10_manifest.py`, 7 PASS,
+exit 0, Python 3.11.15; `output10-evidence/00-manifest.log`, mrežni dokaz
+`78f172d281ef488c98bb1c4000b6e8d6`: 0 neočekivanih izlaznih pokušaja, 2 blokirane
+canary kontrole. Oracle je zamrznut pre programskih izlaza: A/B u X i nezavisni
+Y, rev2/napomena, dva različita PDF originala sa istim izdvojenim tekstom i
+prikaznim nazivom, logo i nezavisan decimalni iznos 2400.90 RSD. Pet namerno
+oštećenih kopija oracle-a obara proveru. Ovo nije aplikacioni ili servisni PASS.
+
+Mapa postojećih writer-a, prava, trajnosti i granica je u
+`docs/implementation/NIGHT01_OUTPUT10.md`. Koraci 1–5 NOT_RUN u ovom checkpoint-u.
+Nema produkcionog .env-a, push-a, CI-ja, merge-a, deploy-a, aktivacije ili troška.

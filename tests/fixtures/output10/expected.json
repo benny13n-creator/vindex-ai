@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "scope": "SYNTHETIC ONLY; frozen before application output",
+  "office_x": "00000000-0010-4000-8000-000000000001",
+  "office_y": "00000000-0010-4000-8000-000000000002",
+  "owner_x": "00000000-0010-4000-8000-000000000011",
+  "reader_x": "00000000-0010-4000-8000-000000000012",
+  "owner_y": "00000000-0010-4000-8000-000000000013",
+  "matter_a": "00000000-0010-4000-8000-000000000101",
+  "matter_b": "00000000-0010-4000-8000-000000000102",
+  "matter_y": "00000000-0010-4000-8000-000000000103",
+  "draft_a": "00000000-0010-4000-8000-000000000201",
+  "draft_b": "00000000-0010-4000-8000-000000000202",
+  "selected_revision": 2,
+  "text_revision_1": "Poštovani, iznos je 18.000 dinara.\nAdvokatska napomena ostaje.",
+  "text_revision_2": "Poštovani, iznos je 20.000 dinara.\nAdvokatska napomena ostaje.\n\f\nСинтетички други лист — ћирилица, čćžšđ.",
+  "draft_b_text": "SYNTHETIC B ONLY. Ne sme preći u A.",
+  "client_a": "SYNTHETIC Klijent A",
+  "client_b": "SYNTHETIC Klijent B",
+  "recipient": "synthetic-a@example.invalid",
+  "subject": "Sintetički pregled — predmet A",
+  "mail_body": "Poštovani,\nU prilogu je sačuvana revizija 2. Ništa nije poslato.",
+  "billing": {
+    "entry_1": "00000000-0010-4000-8000-000000000301",
+    "entry_2": "00000000-0010-4000-8000-000000000302",
+    "unapproved_work": "00000000-0010-4000-8000-000000000303",
+    "entry_1_rsd": "1200.50",
+    "entry_2_rsd": "800.25",
+    "base_rsd": "2000.75",
+    "vat_percent": "20.00",
+    "vat_rsd": "400.15",
+    "total_rsd": "2400.90",
+    "currency": "RSD",
+    "expected_status": "izdata",
+    "date": "2030-03-10",
+    "due": "2030-04-09",
+    "invoices_before_approval": 0,
+    "invoices_after_replay_and_restart": 1,
+    "paid": false
+  },
+  "originals": [
+    {
+      "id": "00000000-0010-4000-8000-000000000401",
+      "file": "original-1.pdf",
+      "display_name": "dokaz.pdf",
+      "sha256": "e365e59237cc0bd0766da9f7d9290f1cdc2e6a7a2ad531eb92995b35b976954b"
+    },
+    {
+      "id": "00000000-0010-4000-8000-000000000402",
+      "file": "original-2.pdf",
+      "display_name": "dokaz.pdf",
+      "sha256": "eb4efae7f95e73d8b39af6e639fbab86298f28c437bea7e8dac4ae9100cde509"
+    }
+  ],
+  "logo_sha256": "4e7c03a422be1212fda7d97c8f677213ccdca25d127aa65097e2a8e34db5d7e6",
+  "external_send_calls": 0,
+  "paid_calls": 0
+}
