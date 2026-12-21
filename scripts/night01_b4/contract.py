@@ -69,7 +69,7 @@ def schema(root=ROOT):
         require(raw==git(root,'cat-file','blob',ANCHOR+':'+name,raw=True),'B4_ADDITIVE_DIFFERS_FROM_REVIEWED_PROGRAM')
         yield {'path':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'executed_sha256':hashlib.sha256(raw).hexdigest(),'selection':'whole canonical raw Git blob'},text
 
-STEPS=('login','fields','source_page','conflict','replay','poor_scan','summons','RLS','restart_readback','network')
+STEPS=('login','rpc_role_denial','fields','source_page','conflict','replay','poor_scan','summons','RLS','restart_readback','network')
 def accept(proof,observer,source):
     require(proof.get('status')=='PASS','B4_BROWSER_NOT_PASS')
     require(proof.get('source')==source,'B4_BROWSER_SOURCE_MISMATCH')

@@ -85,11 +85,12 @@ def good_proof():
 
 def test_exact_positive_measurement():assert c.accept(*good_proof())['status']=='PASS'
 
-@pytest.mark.parametrize('kind',['skip','missing','wrong_checkout','duplicate','missing_document','same_total_wrong_job','wrong_hash','wrong_owner','wrong_matter','note','RLS','date','amount','egress','model_policy'])
+@pytest.mark.parametrize('kind',['skip','missing','role_denial','wrong_checkout','duplicate','missing_document','same_total_wrong_job','wrong_hash','wrong_owner','wrong_matter','note','RLS','date','amount','egress','model_policy'])
 def test_false_green_or_wrong_identity_rejected(kind):
     proof,o,source=good_proof()
     if kind=='skip':proof['steps']['source_page']='SKIPPED'
     elif kind=='missing':del proof['steps']['replay']
+    elif kind=='role_denial':del proof['steps']['rpc_role_denial']
     elif kind=='wrong_checkout':proof['source']={'execution_sha':'old'}
     elif kind=='duplicate':o['field_decisions']=2
     elif kind=='missing_document':o['documents']=[]

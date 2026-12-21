@@ -39,6 +39,17 @@ async def run():
         try:
             version=await page.request.get(BASE+'/api/version');v=await version.json();require(v.get('identity_proven') and v.get('commit')==source['execution_sha'],'B4_LIVE_BUILD_MISMATCH')
             session=await login(cfg['actors'][0]);proof['steps']['login']='PASS'
+            # Authenticated browser role must not call the service-role writer directly.
+            cfg_public=await(await page.request.get(BASE+'/__b4/config')).json()
+            denied_before=(await control('snapshot'))['state']
+            forbidden=await page.request.post('http://api-gw:8000/rest/v1/rpc/apply_intake_fields',
+                headers={'apikey':cfg_public['anon'],'Authorization':'Bearer '+session['access_token']},
+                data={'p_actor':cfg['actors'][0]['id'],'p_job':str(uuid4()),'p_expected':None,'p_confirmed':None,'p_replace':[]})
+            require(forbidden.status==403 and (await forbidden.json()).get('code')=='42501','B4_UNPRIVILEGED_RPC_NOT_DENIED')
+            denied_after=(await control('snapshot'))['state']
+            require(denied_before==denied_after,'B4_UNPRIVILEGED_RPC_CHANGED_STATE')
+            proof['steps']['rpc_role_denial']='PASS'
+
             async def get(path):
                 r=await page.request.get(BASE+path,headers={'Authorization':'Bearer '+session['access_token']});require(r.status==200,'B4_API_READ_FAILED');return await r.json()
             async def upload(name):
