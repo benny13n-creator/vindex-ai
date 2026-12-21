@@ -1,269 +1,270 @@
 {
-  "program_sha": "af8d94a617411021bc76a0a6c21836d878645821",
+  "program_sha": "68daec1ef6e5740e778d0255eb00cbbf17b316d1",
+  "source_bytes": "raw Git blobs; executable selection hashes shown separately",
   "schema": [
     {
       "path": "supabase_setup.sql",
-      "bytes": 27796,
-      "sha256": "c1d741764c867f01dfaaff30a58f089a31817eabf6f604631484f94ac4b2a48e",
+      "bytes": 27149,
+      "sha256": "3451a551ce353bf4430647fd480a4702c6930213940a6ce5f1bbc9db9a372f1f",
       "executed_sha256": "3451a551ce353bf4430647fd480a4702c6930213940a6ce5f1bbc9db9a372f1f",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/002_klijenti_crm.sql",
-      "bytes": 11387,
-      "sha256": "c1cdc6efe69a8b3dc9fba41a0d96baa18adb72d3bb80e3e545e2c49c22346ced",
+      "bytes": 11154,
+      "sha256": "09b232322efc9fb1b21972fd084693265161ab72c9ab1780f5b4eeeab3d94cf1",
       "executed_sha256": "09b232322efc9fb1b21972fd084693265161ab72c9ab1780f5b4eeeab3d94cf1",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/014_security_fixes.sql",
-      "bytes": 1485,
-      "sha256": "386f5d26653e14239e88ddaf14e73f31ee4286092afc90163184c3452a628d8c",
+      "bytes": 1460,
+      "sha256": "e4eb8b8d8a5c1c533bba363167dda025582447dd32c82f9ebaf377ab36069e4d",
       "executed_sha256": "62513a98a1f46e7a954cfb6a4502313076637c154349c67f8af22bf787a11ccf",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/015_predmeti_extra_fields.sql",
-      "bytes": 337,
-      "sha256": "bc53b78478a3aa91af557ddfd486a700e44a30962fa6aded28a5dd43c7099ea9",
+      "bytes": 329,
+      "sha256": "fbfd9af276fc61daf369e87f06c0259320b6b01e3e2b45832684e760bde3b081",
       "executed_sha256": "fbfd9af276fc61daf369e87f06c0259320b6b01e3e2b45832684e760bde3b081",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/016_evidence_vault.sql",
-      "bytes": 2461,
-      "sha256": "53eb4f4dcd0b27ac957204771f35b95c5341e34b0f88ae9b2fe76ea62bbd2127",
+      "bytes": 2414,
+      "sha256": "95505a51a619237d56e77019d960ef5085780a084497ef68e4baaaadf2fb4c4c",
       "executed_sha256": "95505a51a619237d56e77019d960ef5085780a084497ef68e4baaaadf2fb4c4c",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/018_kancelarija.sql",
-      "bytes": 2650,
-      "sha256": "d32a758ec74ea52f59a443ce13f336950598f00e45ae821a6ebd005481867fe5",
+      "bytes": 2599,
+      "sha256": "17337143d08e9d38ead052d6ae94f049f2fd785b44edeba866581061db0b8aee",
       "executed_sha256": "17337143d08e9d38ead052d6ae94f049f2fd785b44edeba866581061db0b8aee",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/042_mesecna_upotreba_db.sql",
-      "bytes": 761,
-      "sha256": "eb847822a0d1aba7959ac0f9f1b6ff3ae378424e3ecba87e3846c0e11e3a1e86",
+      "bytes": 748,
+      "sha256": "2b57d6b782df91559349143d01516fc4b041b24eb0d22348aad58c3595808e33",
       "executed_sha256": "2b57d6b782df91559349143d01516fc4b041b24eb0d22348aad58c3595808e33",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/045_firm_intelligence.sql",
-      "bytes": 10861,
-      "sha256": "55862b3dc11f920483dc8b2fe7335cdd0564fad792df3fd89df768c1f99c933d",
+      "bytes": 10639,
+      "sha256": "12b5fbaa14fdbfe0a5868648bb90512ce3dbada86bbfae290b09da8cd9a6eb43",
       "executed_sha256": "7d588d0cbed3bc52ef80f7e8b6204369bcd00b8c91a63147189bf3e33db3f172",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/054_predmet_delegiranja.sql",
-      "bytes": 2082,
-      "sha256": "3e8a39caa3a45378d81964e5d3400c4324119962cd43772f11007efb902ea5b1",
+      "bytes": 2048,
+      "sha256": "4568ef159afa65d458f8cbc05c59ce4a4e7e9c49fa613c5d5d75334b40072505",
       "executed_sha256": "4568ef159afa65d458f8cbc05c59ce4a4e7e9c49fa613c5d5d75334b40072505",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/060_digitalna_imovina_activation.sql",
-      "bytes": 1239,
-      "sha256": "999f4786a1b3bb57653a4273a0b79481b8fedf7577bcd7dff1acdf87d303b2b1",
+      "bytes": 1219,
+      "sha256": "970c1837ed9f186fdd2cbda50c54d064c6f82a74dd758f5465929d1844cbd163",
       "executed_sha256": "970c1837ed9f186fdd2cbda50c54d064c6f82a74dd758f5465929d1844cbd163",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/061_fix_missing_profiles_columns.sql",
-      "bytes": 4715,
-      "sha256": "d9f6962a577ff1c4ac9811e55ce0a74623aa953ae923ebcc3128168f68d1bda0",
+      "bytes": 4627,
+      "sha256": "f12f40d9be89877fe27b86345a4f12ca41e990dd6270e414db7f7c9f58c62efe",
       "executed_sha256": "f12f40d9be89877fe27b86345a4f12ca41e990dd6270e414db7f7c9f58c62efe",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/062_digitalna_imovina_standalone.sql",
-      "bytes": 2350,
-      "sha256": "62aea96d7d1bac20caff82c6824d10dca96cb548e0486521d8d1943c29f5bd93",
+      "bytes": 2312,
+      "sha256": "d6145c465f50054942e77d6286730131ffe6bf2b66b2815eb417333fc8a238d4",
       "executed_sha256": "d6145c465f50054942e77d6286730131ffe6bf2b66b2815eb417333fc8a238d4",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/063_entitlement_system.sql",
-      "bytes": 4761,
-      "sha256": "cdfcb2b2465e59d7d043aeeb714951e6225b04caea452daf019590d463d585c3",
+      "bytes": 4687,
+      "sha256": "9250c488a309ea1d6402c99d800e1cfe29dbadea55462dba0567f798eed6c85f",
       "executed_sha256": "9250c488a309ea1d6402c99d800e1cfe29dbadea55462dba0567f798eed6c85f",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/064_feature_registry.sql",
-      "bytes": 13960,
-      "sha256": "e8cb91672a1b03135c680d33698afcc5bb85181788d9e6c3d319bba42a50bbc3",
+      "bytes": 13797,
+      "sha256": "b37faefa9d311fd1000337907d99205c5e64346b43b7795ef4ad38b62de19f99",
       "executed_sha256": "b37faefa9d311fd1000337907d99205c5e64346b43b7795ef4ad38b62de19f99",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/065_feature_registry_v2.sql",
-      "bytes": 18090,
-      "sha256": "b7ab2d6924a4466cedac2968ef2d5f1d0426f1cabbe40b6fec76b67e062dc664",
+      "bytes": 17861,
+      "sha256": "549c7c139d947cba552a717e2d6875c43f97a1872b429b95fb22b3cfa4b0ace6",
       "executed_sha256": "549c7c139d947cba552a717e2d6875c43f97a1872b429b95fb22b3cfa4b0ace6",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/069_feature_registry_credit_multiplier.sql",
-      "bytes": 2071,
-      "sha256": "f1adb14f163b3805731433739cdacf701aa1ca3e0e0e2280df5c802f1cfafdda",
+      "bytes": 2043,
+      "sha256": "6ac95243e96024bde0e1c907b6a3c89ea7bc90877b9544bb1665f117fadeda4f",
       "executed_sha256": "6ac95243e96024bde0e1c907b6a3c89ea7bc90877b9544bb1665f117fadeda4f",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/070_feature_registry_feature_type.sql",
-      "bytes": 4437,
-      "sha256": "3beeb68be0057c22f075289f0ddbe639ca14317f19edbcec3a24676a0412b290",
+      "bytes": 4371,
+      "sha256": "c8515869a7a9450058a9b836e9b120ab2b51ae1d345743982ad7f5f6460fb203",
       "executed_sha256": "c8515869a7a9450058a9b836e9b120ab2b51ae1d345743982ad7f5f6460fb203",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/071_business_groups.sql",
-      "bytes": 7894,
-      "sha256": "e5ef98db9894e29cb07ca765d016a32bec91248727665ad10c67c45f50a52a4b",
+      "bytes": 7773,
+      "sha256": "31a0fb7555c0f4a42afc2879ac5f0b3b2d9827956d3e8099daf1e97815dd0525",
       "executed_sha256": "31a0fb7555c0f4a42afc2879ac5f0b3b2d9827956d3e8099daf1e97815dd0525",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/073_intake_foundations.sql",
-      "bytes": 19153,
-      "sha256": "6673c841117633e77271e211447d1197f34e4b8a955922be5b7dbb2894ec2528",
+      "bytes": 18789,
+      "sha256": "98420db12a5d6b66b5d1a045796248013a0a3de134b5354f1d2115e818be0269",
       "executed_sha256": "98420db12a5d6b66b5d1a045796248013a0a3de134b5354f1d2115e818be0269",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/074_intake_phase1a.sql",
-      "bytes": 11619,
-      "sha256": "e1cbb7579439fda8f8ff79c519f276ca34fd63058f2cc4a4e5d3a76fbd24c290",
+      "bytes": 11443,
+      "sha256": "f9c91185269adaf305910682cbd6bff9a029f810f13b7fe3106bd3cbcf052954",
       "executed_sha256": "f9c91185269adaf305910682cbd6bff9a029f810f13b7fe3106bd3cbcf052954",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/088_staging_memory.sql",
-      "bytes": 3518,
-      "sha256": "e77bc0c5c7f73fa6cde6a75534fd3f2cffbe63c1190b2cfa87496352ab6c8e47",
+      "bytes": 3453,
+      "sha256": "ba88fc1b4344953150adfe1b4f1b99cf1210fd6517650979e0d3c045f84b33f5",
       "executed_sha256": "ba88fc1b4344953150adfe1b4f1b99cf1210fd6517650979e0d3c045f84b33f5",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/090_ledger_correlation_id.sql",
-      "bytes": 3233,
-      "sha256": "50e9c57f3629a40bed654592bd6e197b8113c4131262de18717a411329d7ac4b",
+      "bytes": 3183,
+      "sha256": "943397e19caefbcad793927d92ff56f61ad1a14506f932a202cf1d9abfb08e89",
       "executed_sha256": "1f5d937cec1bc67f5f44d28293a173ca19d7fd4f9ad3934678e8618030d01970",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/091_event_bus_atomic_claim.sql",
-      "bytes": 4856,
-      "sha256": "370d1b0e2a9dd213b4491f1a59c4b4f4b0f8c70695da57857735b9a267be414d",
+      "bytes": 4782,
+      "sha256": "49fe52208a09894693f654cbecbd2bb6b5340e79b80dd6be8efff48c27b8a9c8",
       "executed_sha256": "49fe52208a09894693f654cbecbd2bb6b5340e79b80dd6be8efff48c27b8a9c8",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/092_finalize_atomic_claim.sql",
-      "bytes": 4733,
-      "sha256": "a36257139394de020a64d871996471adddd772b93131a7d2bdffc4d379ef9ce1",
+      "bytes": 4652,
+      "sha256": "5f4c7d2a89dcf28529abaf6e973c79c27f7f8a617432279ab2e5bffa220554f5",
       "executed_sha256": "5f4c7d2a89dcf28529abaf6e973c79c27f7f8a617432279ab2e5bffa220554f5",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/093_intake_job_segments.sql",
-      "bytes": 6410,
-      "sha256": "f1008bccab4ecc7a0c3e72211aeda22ebf2e13bdc1b2dc2d923c72a3038736cf",
+      "bytes": 6323,
+      "sha256": "e474d59b86a3a8ef9b7e8387d45a688c85971a9d9d955284eb00fa22a98fe68f",
       "executed_sha256": "e474d59b86a3a8ef9b7e8387d45a688c85971a9d9d955284eb00fa22a98fe68f",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/094_case_assimilation.sql",
-      "bytes": 5531,
-      "sha256": "ca3621217f6dcbb26262a411d84968f4dbf35745220dfe25e9485806cebabff3",
+      "bytes": 5456,
+      "sha256": "8ffb5f64686af3e9d5d76a83ceacbc5fca8369ad61a579e53fd5a3d25c9c60a1",
       "executed_sha256": "8ffb5f64686af3e9d5d76a83ceacbc5fca8369ad61a579e53fd5a3d25c9c60a1",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/095_intake_bulletproofing.sql",
-      "bytes": 7764,
-      "sha256": "5b35dacb92a23de6d1498bdf69d52d3fcd54b5d7710858c5e4a8e26541e96a3e",
+      "bytes": 7645,
+      "sha256": "0a126a427b1c4a9a3e839278784c5c46079525991f15e37ef627e7c47f89ee96",
       "executed_sha256": "0a126a427b1c4a9a3e839278784c5c46079525991f15e37ef627e7c47f89ee96",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/103_lambda002_profiles_column_lockdown.sql",
-      "bytes": 3187,
-      "sha256": "0a77055f16e6009b09e4b82b9a34d26573ac4bb9d6c8745c3be79c7cf11d4190",
+      "bytes": 3136,
+      "sha256": "0b347e14a95973b9b3f88c0678012df24ced5516e3dc01e1f61f4eb8ed6b12b4",
       "executed_sha256": "0b347e14a95973b9b3f88c0678012df24ced5516e3dc01e1f61f4eb8ed6b12b4",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/105_lambda008_predmet_dokumenti_missing_columns.sql",
-      "bytes": 1587,
-      "sha256": "f17473830306c0ef091e5b2442a9918e07c6841a1740309becdb0eac6330c6b8",
+      "bytes": 1563,
+      "sha256": "42c42cd0ce94db973b141a54713aa591acc118ce84c0dd851f590ecc5607e770",
       "executed_sha256": "42c42cd0ce94db973b141a54713aa591acc118ce84c0dd851f590ecc5607e770",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/106_phoenix_predmet_dokumenti_redni_broj_unique.sql",
-      "bytes": 1894,
-      "sha256": "c6f781771a20be2a5ad6a85ce061cb3a5d0a0b40b521e5646f7a3e063e0411c5",
+      "bytes": 1865,
+      "sha256": "87f324e984f9a6e9bac2f55b1ce62c89eb7245ac4254d19885831414aa4947fc",
       "executed_sha256": "87f324e984f9a6e9bac2f55b1ce62c89eb7245ac4254d19885831414aa4947fc",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/107_beta_gate_credit_race_closure.sql",
-      "bytes": 8899,
-      "sha256": "13a49fd6b8328201cf8a8fb6231cbaa5752c6e1e79abee4fd664f0f6c8404760",
+      "bytes": 8703,
+      "sha256": "f7029d06ba0dd12dfbc118fc98d798a687e3b5501cccb327b01e229e0b74987c",
       "executed_sha256": "f7029d06ba0dd12dfbc118fc98d798a687e3b5501cccb327b01e229e0b74987c",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/108_atomic_usage_counters.sql",
-      "bytes": 7837,
-      "sha256": "2696de0cc3b87ea4b2b83b657faefd8441bc558ff76b1c9def52a350ce06d33e",
+      "bytes": 7673,
+      "sha256": "68026911eb5a9c34c1341a11682b6dc525290fbfaf16113244895c04cded7240",
       "executed_sha256": "68026911eb5a9c34c1341a11682b6dc525290fbfaf16113244895c04cded7240",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/110_rls_lockdown_idempotent.sql",
-      "bytes": 8641,
-      "sha256": "3cbff3255f7bfa22ff63270d1d55dc29eb7abe2bea8644c57ca9e2e4029635fe",
+      "bytes": 8467,
+      "sha256": "9d275840540fd8e9d2dbb0b8b905264ddcd797be3c779df2485d1aa84366b1b4",
       "executed_sha256": "9d275840540fd8e9d2dbb0b8b905264ddcd797be3c779df2485d1aa84366b1b4",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/114_predmet_tombstone.sql",
-      "bytes": 2727,
-      "sha256": "bbebeda4296d1b0e6eedad6f324f3a67de371fb3af90d1fbf310ede296f74c87",
+      "bytes": 2669,
+      "sha256": "01c15539a2f6aaea0b30a2f4bedb556e994bde84f0e4944aee3c428089037845",
       "executed_sha256": "01c15539a2f6aaea0b30a2f4bedb556e994bde84f0e4944aee3c428089037845",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/128_rollout_entitlement.sql",
-      "bytes": 7686,
-      "sha256": "80b10295a5715719a24d3625a67aee72be77b54a2ddc8c906cdcbb94c43e4e78",
+      "bytes": 7547,
+      "sha256": "50764e290dcdb7d3d96c2ee1ad8aa46e77968e727e569661f2e933f073aafcbc",
       "executed_sha256": "50764e290dcdb7d3d96c2ee1ad8aa46e77968e727e569661f2e933f073aafcbc",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/134_v2_mutation_idempotency.sql",
-      "bytes": 5601,
-      "sha256": "948715923f477644ded2a958e19faf887336d259269b396d2310e5471f8c9a5d",
+      "bytes": 5508,
+      "sha256": "b5331a895480262cdf2986d0dff7f4435f2ef06dbdfa20b5c2579bc824920aec",
       "executed_sha256": "b5331a895480262cdf2986d0dff7f4435f2ef06dbdfa20b5c2579bc824920aec",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/141_staging_memory_bez_direktnog_upisa.sql",
-      "bytes": 6964,
-      "sha256": "fb006428ae515004ba15f48bb475735387f66ec271dfa8712aa0f22943708994",
+      "bytes": 6878,
+      "sha256": "0ae517f318233c4364fce6233d98b5b0f26b4b78c7bd875f564c51b01680187d",
       "executed_sha256": "0ae517f318233c4364fce6233d98b5b0f26b4b78c7bd875f564c51b01680187d",
       "selection": "existing r13 statement_text selection"
     },
     {
       "path": "migrations/147_p0_definer_view_rpc_lockdown.sql",
-      "bytes": 11663,
-      "sha256": "a5fff260d4f36b825b5e8f410fce23e647b65b79eaf82391cbcf4ce6d68b248f",
+      "bytes": 11491,
+      "sha256": "8c583379fe21a66b26f46f94d97ea9346197fd3e31e60c76f486f8933b993d67",
       "executed_sha256": "5ab42d3db3796727fd5293aa5e2046116edfc3a26ecba31f32271c6881023b3b",
       "selection": "existing r13 statement_text selection"
     },

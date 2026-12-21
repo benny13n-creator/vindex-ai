@@ -1,7 +1,10 @@
-> Latest release qualification: actual B4 on1db8c4e1 PASS (50851103953),
-> including authenticated-role denial and cleanup. Subsequent CODE_OFF program
-> af8d94a6 requires fresh B4 and regular PR133 CI. Historical records below are
-> preserved and do not assert current release approval. No production activation.
+> Latest actual B4: eff28321/tree970cb364 PASS (50853531601), all11 steps and
+> cleanup. Full Test Suite on the same integrated tree FAILED6 on each Python
+> version; logs preserved. Program68daec1e contains five targeted test-contract
+> corrections and strict raster diagnostics (no application/SQL changes).
+> Linux raster determinism is still unresolved, so merge/deploy remain gated.
+> This package binds a fresh B4 cycle to that program; historical records below
+> remain evidence of their own revision, not current release approval.
 
 # Night 01 — osvežen ciljani B4 Actions paket
 
