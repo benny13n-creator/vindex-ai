@@ -54,6 +54,18 @@ def enqueue_intake_job(b, p):
     return jid
 
 
+def enqueue_intake_job_with_source(b,p):
+    old=next((j for j in b.tabele.get('intake_jobs',[]) if j.get('idempotency_key')==p['p_idempotency_key']),None)
+    fields={'ocr_language':p['p_ocr_language'],'mime_type':p['p_mime_type'],'original_filename':p['p_original_filename']}
+    if old:
+        if any(old.get(k)!=v for k,v in fields.items() if k!='original_filename') or old['content_sha256']!=p['p_content_sha256'] or old['uploaded_by']!=p['p_uploaded_by']:
+            raise ValueError('INTAKE_SOURCE_POLICY_CONFLICT')
+        return old['id']
+    jid=enqueue_intake_job(b,p)
+    next(j for j in b.tabele['intake_jobs'] if j['id']==jid).update(fields)
+    return jid
+
+
 def claim_intake_job(b, p):
     sada = _sada()
     kandidati = [j for j in b.tabele.get("intake_jobs", []) if j["status"] == p["p_from_status"]
@@ -113,6 +125,7 @@ def ukljuci(baza):
         baza.podrazumevano.setdefault(t, {}).update(kol)
     baza.rpc_impl.update({
         "enqueue_intake_job": enqueue_intake_job,
+        "enqueue_intake_job_with_source": enqueue_intake_job_with_source,
         "claim_intake_job": claim_intake_job,
         "complete_intake_job": complete_intake_job,
         "fail_intake_job": fail_intake_job,

@@ -2,7 +2,8 @@
 // Svaki handler: vlasnik iz `Authorization: Bearer <token>` (inače 401); telo
 // `user_id` se IGNORIŠE kao u api.py; tuđ objekat → 404 kao u api.py.
 // Kuke: `kuke.pre(putanja, korisnik)` → Promise (kašnjenje) ili {status, telo}
-// ili {prekid: true} (veza se prekida posle prijema tela).
+// ili {prekid: true} (prazan TCP prekid), odnosno {nepotpunOdgovor: true}
+// (primljen zahtev, započet HTTP odgovor čije telo nije dovršeno).
 
 import { json } from "./api-fixture.mjs";
 
@@ -19,6 +20,12 @@ function korisnik(req, korisnici) {
 async function kuka(kuke, put, k, req, res) {
   if (!kuke.pre) return false;
   const z = await kuke.pre(put, k ? k.id : null);
+  if (z && z.nepotpunOdgovor) {
+    // Headers make the response boundary observable; a bare socket reset can
+    // trigger Chromium transport retries despite a single application fetch.
+    res.writeHead(200, {"Content-Type":"application/json", "Content-Length":"100", "Connection":"close"});
+    res.end('{"predmet":'); return true;
+  }
   if (z && z.prekid) { req.socket.destroy(); return true; }
   if (z && z.status) { json(res, z.status, z.telo ?? { detail: "fixture" }); return true; }
   return res.destroyed;
@@ -44,6 +51,7 @@ export function novPredmetRuta(korisnici, kuke = {}) {
     const p = { id: `${k.id}-nov${++brojac}`, user_id: k.id, naziv, opis: String(b.opis || ""), tip: b.tip || "opsti", status: "aktivan",
       broj_predmeta: null, tuzilac: null, tuzeni: null, vrednost_spora: null, created_at: new Date(sada).toISOString(),
       updated_at: new Date(sada).toISOString(), brisanje_zapoceto: null };
+    for (const key of ["postupak","oblast","zahtev","faza","nasa_stranka_ime","nasa_stranka_uloga"]) if(key in b)p[key]=b[key];
     k.predmeti.push(p);
     (kuke.upisano || (() => {}))(p, b);
     let telo = { predmet: p };
@@ -229,6 +237,10 @@ export function rocistaRuta(korisnici, kuke = {}) {
 }
 
 /* GET /api/search: samo podaci pozivaoca; kuke.nepotpuno = ["dokumenti"] simulira pad grane. */
+function srpskiSearch(v){
+  const from='абвгдђежзијклљмнњопрстћуфхцчџш',to='a b v g d dj e z z i j k l lj m n nj o p r s t c u f h c c dz s'.split(' ');
+  return [...String(v||'').toLowerCase()].map(c=>from.includes(c)?to[from.indexOf(c)]:c==='đ'?'dj':c).join('').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+}
 export function pretragaRuta(korisnici, kuke = {}) {
   return async (req, url, res) => {
     if (url.pathname !== "/api/search" || req.method !== "GET") return false;
@@ -241,11 +253,12 @@ export function pretragaRuta(korisnici, kuke = {}) {
     const sadrzi = (v) => String(v || "").toLowerCase().includes(q);
     const moji = k.predmeti.filter(p => p.user_id === k.id);
     const out = { q, predmeti: [], dokumenti: [], beleske: [], hronologija: [] };
-    if (!nep.includes("predmeti")) out.predmeti = moji.filter(p => sadrzi(p.naziv)).map(p => ({ tip: "predmet", id: p.id, naziv: p.naziv, preview: "", meta: { status: p.status } }));
+    if (!nep.includes("predmeti")) out.predmeti = moji.filter(p => {const n=srpskiSearch(q);return n && (['naziv','opis','sud_naziv','tuzilac','tuzeni'].some(k=>srpskiSearch(p[k]).includes(n)) || srpskiSearch(p.broj_predmeta).replace(/ /g,'').includes(n.replace(/ /g,'')));}).map(p => ({ tip: "predmet", id: p.id, naziv: p.naziv, preview: [p.broj_predmeta,p.sud_naziv].filter(Boolean).join(' · '), meta: { status: p.status } }));
     if (!nep.includes("dokumenti")) out.dokumenti = (k.dokumentiPretraga || []).filter(d => sadrzi(d.naziv_fajla)).map(d => ({ tip: "dokument", id: d.id, naziv: d.naziv_fajla, preview: "", meta: { predmet_id: d.predmet_id } }));
     if (!nep.includes("beleske")) out.beleske = Object.entries(k.beleske || {}).flatMap(([pid, l]) => l.filter(b => sadrzi(b.sadrzaj)).map(b => ({ tip: "beleska", id: b.id, naziv: b.sadrzaj.slice(0, 60), preview: b.sadrzaj, meta: { predmet_id: pid } })));
     out.ukupno = out.predmeti.length + out.dokumenti.length + out.beleske.length;
     if (nep.length) out.nepotpuno = nep;
+    if(kuke.legacy)out.serbian_matter_search_available=false;
     json(res, 200, out);
     return true;
   };
@@ -603,6 +616,9 @@ export function prijemRuta(korisnici, kuke = {}) {
         const postojeci = Object.values(k.poslovi).find(x => x.kljuc === key);
         if (postojeci && postojeci.hash !== h) return { filename: f.ime, ...receipt, ishod: "odbijeno", ok: false, greska: "Receipt content conflict" };
         if (postojeci) return { filename: f.ime, ...receipt, ok: true, job_id: postojeci.id, already_submitted: true };
+        const checking=deloviT.some(x=>x.polje==='check_original_duplicates' && x.sadrzaj==='true');
+        const confirmed=deloviT.some(x=>x.polje==='confirm_duplicate_originals' && x.sadrzaj==='true');
+        if(checking && !confirmed && Object.values(k.poslovi).some(x=>x.hash===h))return {filename:f.ime,...receipt,ishod:'odbijeno',ok:false,duplicate_original:true,greska:'Isti original je već primljen. Nema nove OCR/model obrade; izričito potvrdite novu dostavu.'};
         const id = (kuke.idPosla || (() => crypto.randomUUID()))();
         k.poslovi[id] = { id, ime: f.ime, kljuc: key, hash: h, receipt_id: receipts[index] || null, status: "received", attempts: 0, predmet_id: null, citanja: 0, dokument: null, entiteti: [], provera: null };
         return { filename: f.ime, ...receipt, ok: true, job_id: id };

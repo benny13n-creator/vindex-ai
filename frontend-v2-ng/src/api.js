@@ -333,7 +333,10 @@
     catch (e) { return greska("NETWORK_ERROR", "Fajl nije primljen do kraja.", odgovor.status); }
     if (!blob || !blob.size) return greska("INVALID_RESPONSE", "Server je vratio prazan fajl.", odgovor.status);
     var m = /filename="([^"]{1,120})"/.exec(odgovor.headers.get("Content-Disposition") || "");
-    return { ok: true, status: odgovor.status, blob: blob, ime: m ? m[1] : "" };
+    return { ok: true, status: odgovor.status, blob: blob, ime: m ? m[1] : "",
+      originalSha256: odgovor.headers.get("X-Vindex-Original-SHA256") || null,
+      originalPage: odgovor.headers.get("X-Vindex-Original-Page") || null,
+      previewSha256: odgovor.headers.get("X-Vindex-Preview-SHA256") || null };
   }
 
   root.VxApi = Object.freeze({ get: get, send: send, preuzmi: preuzmi });

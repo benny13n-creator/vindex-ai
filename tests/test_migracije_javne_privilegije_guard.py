@@ -22,7 +22,13 @@ import pytest
 
 MIG = Path(__file__).resolve().parent.parent / "migrations"
 PRVA = 147
-DOZVOLJENI_GRANTOVI: set[tuple[str, str]] = set()      # (fajl, normalizovana naredba) — samo posle pregleda
+# Individually reviewed read-only grants: both tables enforce current-owner
+# RLS, have no authenticated writes and expose no writer RPC. Native PG tests
+# prove owner/foreign reads and denied EXECUTE. No blanket role/table allowance.
+DOZVOLJENI_GRANTOVI: set[tuple[str, str]] = {
+    ("167_intake_confirmed_fields.sql", "GRANT SELECT ON public.intake_field_applications TO authenticated"),
+    ("170_intake_draft.sql", "GRANT SELECT ON public.intake_drafts TO authenticated"),
+}
 _IME = r'(?:"?public"?\s*\.\s*)?"?(\w+)"?'
 _JAVNE = re.compile(r"\b(anon|authenticated|public)\b", re.I)
 
@@ -108,6 +114,18 @@ def test_nova_migracija_ne_ostavlja_javne_privilegije(putanja):
 
 
 ZATVORI = "\nREVOKE ALL ON {k} public.x FROM PUBLIC, anon, authenticated;"
+
+
+@pytest.mark.parametrize("fajl,tabela", [
+    ("167_intake_confirmed_fields.sql", "intake_field_applications"),
+    ("170_intake_draft.sql", "intake_drafts"),
+])
+def test_night01_reviewed_read_grant_is_exact_not_a_role_exception(fajl, tabela):
+    sql = f"GRANT SELECT ON public.{tabela} TO authenticated;"
+    assert prekrsaji(sql, fajl) == []
+    assert prekrsaji(sql, "different.sql")
+    assert prekrsaji(sql.replace("SELECT", "SELECT, INSERT"), fajl)
+    assert prekrsaji(sql.replace("authenticated", "anon"), fajl)
 
 
 @pytest.mark.parametrize("sql", [

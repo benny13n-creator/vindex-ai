@@ -131,6 +131,7 @@ def _make_supa(predmeti=None, klijenti=None, dokumenti=None, billing=None, hron=
         _cache[name] = tbl
         return tbl
 
+    supa.rpc.return_value.execute.return_value = MagicMock(data=predmeti if predmeti is not None else [SAMPLE_PREDMET])
     supa.table.side_effect = _table
     return supa
 
@@ -278,8 +279,16 @@ def test_search_bez_q_422(client):
 
 def test_search_requires_auth():
     c = TestClient(api.app, raise_server_exceptions=False)
-    r = c.get("/api/search?q=test")
+    # Explicit local audit transport: this auth test must not contact any DB.
+    audit=MagicMock()
+    read=audit.table.return_value.select.return_value
+    read.order.return_value.limit.return_value.execute.return_value=MagicMock(data=[],count=0)
+    audit.table.return_value.insert.return_value.execute.return_value=MagicMock(data=[{"id":"synthetic-audit"}])
+    with patch("api._get_supa",return_value=audit):
+        r = c.get("/api/search?q=test")
     assert r.status_code == 401
+    audit.table.assert_called_with("audit_immutable")
+    assert audit.table.return_value.insert.call_count==1
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

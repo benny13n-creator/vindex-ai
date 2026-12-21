@@ -39,6 +39,7 @@
     // shared/intake_extract.py::ENTITY_TYPES
     case_number: "Broj predmeta", judge: "Sudija", plaintiff: "Tužilac", defendant: "Tuženi", court: "Sud",
     deadline: "Rok", amount: "Iznos", law_cited: "Navedeni propis",
+      source_review: "Pregled izvora",
     // raniji prikaz prijema — zadržano
     date: "Datum", contract_party: "Ugovorna strana", claim_basis: "Osnov zahteva"
   };
@@ -70,6 +71,7 @@
     radni: "Radni",                                    // static/vindex.js (oznaka liste predmeta)
     // routers/intake.py (šabloni predmeta) i routers/integracije.py (uvoz)
     gradjansko: "Građansko", izvrsenje: "Izvršenje", clio_import: "Uvezen iz Clio-a",
+    parnica: "Parnica", vanparnicni: "Vanparnični postupak", drugi: "Drugi postupak",
     // nov-predmet.js::KLJUC (nazivi su ključevi koje advokat bira u istom polju)
     radni_spor: "Radni spor", ugovorni_spor: "Ugovorni spor", naknada_stete: "Naknada štete",
     potrosacki_spor: "Potrošački spor", nasledstvo: "Nasledstvo", krivicni: "Krivični", upravni: "Upravni",
@@ -82,6 +84,9 @@
   /* Genome `stranke[].uloga` (routers/case_dna.py: tuzilac|tuzeni|svedok|vestak|zastupnik|ostalo); prikazuje se
    * malim slovom, unutar reda. */
   var ULOGE = { tuzilac: "tužilac", tuzeni: "tuženi", svedok: "svedok", vestak: "veštak", zastupnik: "zastupnik",
+                umesac:"umešač", okrivljeni:"okrivljeni", osteceni:"oštećeni", privatni_tuzilac:"privatni tužilac",
+                izvrsni_poverilac:"izvršni poverilac", izvrsni_duznik:"izvršni dužnik", predlagac:"predlagač",
+                protivnik_predlagaca:"protivnik predlagača", stranka:"stranka",
                 ostalo: "ostalo" };
 
   function tekst(v) { return String(v == null ? "" : v).trim(); }

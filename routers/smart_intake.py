@@ -163,6 +163,34 @@ def _encrypt(raw: bytes) -> bytes:
     return base64.urlsafe_b64encode(nonce + encrypted)
 
 
+def _require_night01():
+    from shared.intake_provenance import enabled
+    if not enabled():raise HTTPException(404,"Ovaj režim prijema nije dostupan.")
+
+
+@router.get("/capabilities")
+async def intake_capabilities(user=Depends(get_current_user)):
+    from shared.intake_provenance import enabled
+    from shared.ocr_language import LANGUAGES
+    return {"ocr_language_confirmation":enabled(),"ocr_languages":sorted(LANGUAGES) if enabled() else []}
+
+
+@router.get("/draft")
+async def read_intake_draft(user=Depends(get_current_user)):
+    _require_night01()
+    from shared.intake_draft import draft
+    return await draft(_get_supa(), user["user_id"])
+
+
+@router.post("/draft")
+async def save_intake_draft(body: dict=Body(...), user=Depends(get_current_user)):
+    _require_night01()
+    from shared.intake_draft import draft
+    if body.get("content") is None:
+        raise HTTPException(422,"Nedostaje unos prijema.")
+    return await draft(_get_supa(),user["user_id"],body.get("expected"),body.get("content"))
+
+
 @router.post("/documents", status_code=202)
 @limiter.limit("20/minute")
 async def upload_intake_documents(
@@ -170,11 +198,20 @@ async def upload_intake_documents(
     files: List[UploadFile] = File(...),
     user: dict = Depends(get_current_user),
     receipt_ids: Annotated[Optional[List[str]], Form()] = None,
+    check_original_duplicates: Annotated[bool, Form()] = False,
+    confirm_duplicate_originals: Annotated[bool, Form()] = False,
+    ocr_language: Annotated[Optional[str], Form()] = None,
 ):
     """Batch upload — 202 + job_id po fajlu ODMAH, obrada (OCR/klasifikacija/
     ekstrakcija) u pozadini preko IntakeWorker-a (shared/intake_worker.py).
     Nikad sinhrono čeka tu obradu — to je cela poenta Postgres-backed
     queue-a (ADR-0002)."""
+    from shared.intake_provenance import enabled as source_policy_enabled
+    from shared.ocr_language import LANGUAGES
+    policy_on=source_policy_enabled()
+    if ocr_language is not None:
+        if ocr_language not in LANGUAGES:raise HTTPException(422,"OCR jezik izvora nije potvrđen.")
+        if not policy_on:raise HTTPException(409,"Potvrda OCR jezika trenutno nije dostupna. Ništa nije primljeno.")
     from shared.email_ingress_context import intake_source
     source = intake_source(user["user_id"], receipt_ids)
     if not files:
@@ -208,6 +245,13 @@ async def upload_intake_documents(
 
     for _idx, f in enumerate(files):
         receipt_id = normalized_receipt_ids[_idx]
+        suffix = Path(f.filename or "").suffix.lower()
+        expected_language = ocr_language if suffix in ('.pdf','.jpg','.jpeg','.png') else None
+        canonical_mime = {'.pdf':'application/pdf','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png',
+                          '.docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','.txt':'text/plain'}.get(suffix)
+        read_columns="id,content_sha256,storage_path"+(",ocr_language,mime_type" if policy_on else "")
+        def same_policy(row):
+            return not policy_on or (row.get('ocr_language')==expected_language and row.get('mime_type')==canonical_mime)
 
         def outcome(**values):
             value = {"filename": f.filename, **values}
@@ -269,7 +313,7 @@ async def upload_intake_documents(
         # except bloku ispod).
         try:
             _existing_job = await asyncio.to_thread(
-                lambda: supa.table("intake_jobs").select("id,content_sha256,storage_path").eq("idempotency_key", idempotency_key).maybe_single().execute()
+                lambda: supa.table("intake_jobs").select(read_columns).eq("idempotency_key", idempotency_key).maybe_single().execute()
             )
         except Exception:
             _existing_job = None
@@ -279,8 +323,28 @@ async def upload_intake_documents(
                 results.append(outcome(ok=False, ishod="odbijeno",
                     greska="Ovaj prijem je već vezan za drugačiji sadržaj. Započnite novi prijem za izmenjeni fajl."))
                 continue
+            if not same_policy(_existing_job_data):
+                results.append(outcome(ok=False,ishod="odbijeno",greska="Ovaj prijem je već vezan za drugačiju OCR politiku. Postojeći posao nije promenjen."))
+                continue
             results.append(outcome(ok=True, ishod="prihvaceno", job_id=_existing_job_data["id"], already_submitted=True))
             continue
+
+        # V2 explicitly requests this admission check. Replay above is still
+        # receipt identity; a new delivery never silently becomes the old job.
+        # Legacy/API/email ingress contracts remain unchanged by this UI choice.
+        if check_original_duplicates and not confirm_duplicate_originals and source != "email":
+            try:
+                seen = await asyncio.to_thread(lambda: supa.rpc("intake_original_seen", {
+                    "p_actor":user["user_id"],"p_hash":content_sha256}).execute())
+                if not seen or not isinstance(seen.data,bool):
+                    raise ValueError("ORIGINAL_CHECK_UNCONFIRMED")
+            except Exception:
+                results.append(outcome(ok=False,ishod="nepoznato",greska="Provera prethodnog originala nije dostupna. Nova obrada nije zakazana; proverite prijem pre ponavljanja."))
+                continue
+            if seen.data:
+                results.append(outcome(ok=False,ishod="odbijeno",duplicate_original=True,
+                    greska="Isti original je već primljen u vašem dostupnom toku. Nema nove OCR/model obrade. Ako je ovo nova dostava, izričito potvrdite novi prijem."))
+                continue
 
         if receipt_id is not None:
             # A private deterministic object path is also the durable first-
@@ -318,6 +382,9 @@ async def upload_intake_documents(
                 if stored_receipt_hash != content_sha256:
                     results.append(outcome(ok=False, ishod="odbijeno", greska="Ovaj receipt_id je već vezan za drugačiji sadržaj."))
                     continue
+                if policy_on and object_metadata.get('vindex_receipt_ocr_language') != (expected_language or 'unconfirmed'):
+                    results.append(outcome(ok=False,ishod="odbijeno",greska="Potvrđeni OCR jezik ne odgovara prvom prijemu. Postojeći original nije promenjen."))
+                    continue
                 receipt_object_exists = True
 
         if not receipt_object_exists:
@@ -329,7 +396,7 @@ async def upload_intake_documents(
                         file_options={
                             "content-type": "application/octet-stream",
                             "upsert": "false",
-                            **({"metadata": {"vindex_receipt_sha256": content_sha256}} if receipt_id is not None else {}),
+                            **({"metadata": {"vindex_receipt_sha256": content_sha256, **({"vindex_receipt_ocr_language":expected_language or "unconfirmed"} if policy_on else {})}} if receipt_id is not None else {}),
                         },
                     )
                 )
@@ -347,7 +414,7 @@ async def upload_intake_documents(
                     after_hash = ((after_error or {}).get("metadata") or {}).get("vindex_receipt_sha256")
                 except Exception:
                     after_hash = None
-                if after_hash == content_sha256:
+                if after_hash == content_sha256 and (not policy_on or ((after_error or {}).get('metadata') or {}).get('vindex_receipt_ocr_language') == (expected_language or 'unconfirmed')):
                     receipt_object_exists = True
                 elif after_hash is not None:
                     results.append(outcome(ok=False, ishod="odbijeno", greska="Ovaj receipt_id je već vezan za drugačiji sadržaj."))
@@ -364,6 +431,7 @@ async def upload_intake_documents(
                 uploaded_by=user["user_id"],
                 kancelarija_id=None,  # Faza 1: office-scoped review queue (dizajn review §26.9) — nije reseno ovde
                 idempotency_key=idempotency_key,
+                **({"source_metadata":{"ocr_language":expected_language,"original_filename":f.filename,"mime_type":canonical_mime}} if policy_on else {}),
             )
         except Exception as exc:
             logger.error("[SMART_INTAKE] enqueue greška za %s: %s", f.filename, exc)
@@ -387,13 +455,13 @@ async def upload_intake_documents(
             # by the persisted job as its current storage_path.
             try:
                 confirmed = await asyncio.to_thread(
-                    lambda: supa.table("intake_jobs").select("id,content_sha256,storage_path")
+                    lambda: supa.table("intake_jobs").select(read_columns)
                         .eq("idempotency_key", idempotency_key).maybe_single().execute()
                 )
                 confirmed_job = confirmed.data if confirmed else None
             except Exception:
                 confirmed_job = None
-            if confirmed_job and confirmed_job.get("content_sha256") == content_sha256:
+            if confirmed_job and confirmed_job.get("content_sha256") == content_sha256 and same_policy(confirmed_job):
                 if confirmed_job.get("storage_path") != storage_key:
                     try:
                         await asyncio.to_thread(lambda: bucket.remove([storage_key]))
@@ -402,7 +470,8 @@ async def upload_intake_documents(
                 results.append(outcome(ok=True, ishod="prihvaceno", job_id=confirmed_job["id"], already_submitted=True))
             elif confirmed_job:
                 try:
-                    await asyncio.to_thread(lambda: bucket.remove([storage_key]))
+                    if confirmed_job.get("storage_path") != storage_key:
+                        await asyncio.to_thread(lambda: bucket.remove([storage_key]))
                 except Exception:
                     pass
                 results.append(outcome(ok=False, ishod="odbijeno", greska="Ovaj prijem je već vezan za drugačiji sadržaj."))
@@ -418,7 +487,7 @@ async def upload_intake_documents(
             # race/retry returned somebody else's already-accepted job.
             try:
                 confirmed = await asyncio.to_thread(
-                    lambda: supa.table("intake_jobs").select("id,content_sha256,storage_path")
+                    lambda: supa.table("intake_jobs").select(read_columns)
                         .eq("idempotency_key", idempotency_key).maybe_single().execute()
                 )
                 confirmed_job = confirmed.data if confirmed else None
@@ -428,7 +497,7 @@ async def upload_intake_documents(
                 results.append(outcome(ok=False, ishod="nepoznato",
                     greska="Posao je možda primljen, ali njegovo stanje nije potvrđeno. Ponovite isti prijem sa istim receipt_id."))
                 continue
-            if confirmed_job.get("content_sha256") != content_sha256:
+            if confirmed_job.get("content_sha256") != content_sha256 or not same_policy(confirmed_job):
                 if confirmed_job.get("storage_path") != storage_key:
                     try:
                         await asyncio.to_thread(lambda: bucket.remove([storage_key]))
@@ -445,7 +514,8 @@ async def upload_intake_documents(
                 continue
             job_id = confirmed_job["id"]
 
-        # Best-effort follow-up upis (original_filename/mime_type) — NIJE deo
+        # Provenance ON: metadata is already atomic; never overwrite it here.
+        # Legacy OFF: best-effort follow-up upis (original_filename/mime_type) — NIJE deo
         # atomske enqueue_intake_job RPC transakcije (ADR-0001), namerno: to
         # bi značilo menjanje potpisa RPC-a koji je već pokrenut u produkciji
         # (migracija 073). Ova dva polja su pomoćna metapodatka za Fazu 1A
@@ -453,7 +523,7 @@ async def upload_intake_documents(
         # pouzdanost — ako ovaj upis padne, posao i dalje postoji i biće
         # obrađen (extractor pada na .pdf kao razuman podrazumevani izbor).
         try:
-            await asyncio.to_thread(
+            if not policy_on:await asyncio.to_thread(
                 lambda: supa.table("intake_jobs")
                     .update({"original_filename": f.filename, "mime_type": f.content_type})
                     .eq("id", job_id)
@@ -520,7 +590,7 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
     res = await asyncio.to_thread(
         lambda: _get_supa().table("intake_jobs")
             .select("id, status, source, attempts, last_error, created_at, completed_at, original_filename, predmet_id, "
-                    "assimilation_complete, finalizing_at")
+                    "assimilation_complete, finalizing_at, content_sha256")
             .eq("id", job_id)
             .eq("uploaded_by", user["user_id"])
             .maybe_single()
@@ -528,7 +598,8 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
     )
     if not res or not res.data:
         raise HTTPException(status_code=404, detail="Posao nije pronađen.")
-    job = res.data
+    job = dict(res.data)
+    job_source_hash = job.pop("content_sha256", None)
     await _require_current_intake_case(_get_supa(), user['user_id'], job)
     # OCR001: `predmet_id` sam po sebi nije dokaz prikačivanja (upisuje se pre dokumenata i ostaje posle
     # delimičnog ishoda). Prikaz čita ovo izvedeno stanje, a interne kolone zauzeća se ne vraćaju.
@@ -575,10 +646,19 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
             "confidence": e["confidence"],
             "needs_review": (not e["reviewed"]) and e["confidence"] < intake_documents.AUTO_ACCEPT_THRESHOLD,
             "corrected": e["reviewed"],
+            "review_state": ("CORRECTED" if e.get("corrected_value") and e.get("corrected_value") != e.get("value")
+                             else "CONFIRMED") if e["reviewed"] else "PROPOSED",
             "izvorna_lokacija": entity_location(provenance,e),
         } for e in ents]
 
-    entiteti_view = _entiteti_view(entities,document.get("source_provenance") if document else None)
+    def _provenance(doc):
+        doc = doc or {}
+        review = doc.get("source_review")
+        prov = doc.get("source_provenance") or (review.get("provenance") if isinstance(review,dict) else None)
+        return prov if (isinstance(prov,dict) and prov.get("version")==1
+            and prov.get("source_id")==job_id and prov.get("original_sha256")==job_source_hash) else None
+
+    entiteti_view = _entiteti_view(entities, _provenance(document))
 
     # NS008 Task 16 — ispravke advokata iz ISTE kancelarije kao deterministički PREDLOG (ADR-0006), samo za
     # institucionalne entitete (sudija, sud). Vrednost se ne menja; pad pregleda ne obara prikaz posla.
@@ -627,6 +707,12 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
     def _odredio_advokat(doc_id):
         return None if _vrste_adv is None else doc_id in _vrste_adv
 
+    def _source_review(doc):
+        ctx = (doc or {}).get("source_review")
+        return {k:v for k,v in ctx.items() if k != "provenance"} if (isinstance(job_source_hash, str) and re.fullmatch(r"[a-f0-9]{64}", job_source_hash)
+            and isinstance(ctx, dict) and ctx.get("version") == 1
+            and ctx.get("source_id") == job_id and ctx.get("original_sha256") == job_source_hash) else None
+
     await _require_current_intake_case(_get_supa(), user['user_id'], job, refresh=True)
     return {
         "job": job,
@@ -637,7 +723,8 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
             "tip": document["document_type"] if document else None,
             "tip_pouzdanost": document["classification_confidence"] if document else None,
             "ocr_koriscen": document["ocr_used"] if document else None,
-            "poreklo": document.get("source_provenance"),
+            "poreklo": _provenance(document),
+            "pregled_izvora": _source_review(document),
             "tip_moze_biti_zastareo": already_finalized,
             "napomena": (
                 "Posao je vec finalizovan -- ovo je poslednja poznata klasifikacija PRE finalizacije, "
@@ -668,8 +755,9 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
             "tip_odredio_advokat": _odredio_advokat(d["document"]["id"]),
             "tip_pouzdanost": d["document"]["classification_confidence"],
             "ocr_koriscen": d["document"]["ocr_used"],
-            "poreklo": d["document"].get("source_provenance"),
-            "entiteti": _sa_predlozima(_entiteti_view(d["entities"],d["document"].get("source_provenance")), d["entities"]),
+            "poreklo": _provenance(d["document"]),
+            "pregled_izvora": _source_review(d["document"]),
+            "entiteti": _sa_predlozima(_entiteti_view(d["entities"],_provenance(d["document"])), d["entities"]),
             "potrebna_provera": {
                 "razlog": d["review"]["reason"],
                 "polja": d["review"]["low_confidence_fields"],
@@ -678,20 +766,8 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
     }
 
 
-@router.get("/jobs/{job_id}/original")
-@limiter.limit("20/minute")
-async def intake_job_original(job_id: str, request: Request, user: dict = Depends(get_current_user)):
-    """Preuzmi original upravo ovog prijema pre i posle prikačivanja.
-
-    Identitet izvora i storage putanja dolaze isključivo iz posla koji je
-    server pronašao za prijavljenog vlasnika. Klijent šalje samo job ID;
-    original se dešifruje istim worker putem i proverava prema SHA-256 koji
-    je zabeležen pri prijemu. Preuzimanje ne potvrđuje pregled dokumenta.
-    """
-    from urllib.parse import quote as _quote
-
-    uid = user["user_id"]
-    supa = _get_supa()
+async def _intake_original_bytes(job_id: str, uid: str, supa):
+    """Same owner/current-case/hash boundary for original and derived view."""
     result = await asyncio.to_thread(
         lambda: supa.table("intake_jobs")
             .select("id,uploaded_by,predmet_id,storage_path,original_filename,content_sha256")
@@ -723,6 +799,15 @@ async def intake_job_original(job_id: str, request: Request, user: dict = Depend
         raise HTTPException(status_code=503, detail="Original trenutno nije moguće preuzeti.")
 
     await _require_current_intake_case(supa, uid, job, refresh=True)
+    return job, original, actual_hash
+
+
+@router.get("/jobs/{job_id}/original")
+@limiter.limit("20/minute")
+async def intake_job_original(job_id: str, request: Request, user: dict = Depends(get_current_user)):
+    """Exact original bytes. Downloading does not confirm any field."""
+    from urllib.parse import quote as _quote
+    job, original, actual_hash = await _intake_original_bytes(job_id, user["user_id"], _get_supa())
     name = str(job.get("original_filename") or ("original-" + job_id[:8])).replace("\\", "/").rsplit("/", 1)[-1]
     name = "".join(ch for ch in name if ord(ch) >= 32 and ord(ch) != 127)[:180].strip() or ("original-" + job_id[:8])
     ascii_name = name.encode("ascii", "replace").decode("ascii").replace('"', "").replace("\\", "")
@@ -732,12 +817,36 @@ async def intake_job_original(job_id: str, request: Request, user: dict = Depend
         headers={
             "Content-Disposition": 'attachment; filename="%s"; filename*=UTF-8\'\'%s' % (ascii_name, _quote(name)),
             "Content-Length": str(len(original)),
+            "X-Vindex-Original-SHA256": actual_hash,
             "Cache-Control": "private, no-store",
             "Pragma": "no-cache",
             "X-Content-Type-Options": "nosniff",
             "Vary": "Authorization",
         },
     )
+
+
+@router.get("/jobs/{job_id}/original/pages/{page}")
+@limiter.limit("20/minute")
+async def intake_original_page(job_id: str, page: int, request: Request,
+                               user: dict = Depends(get_current_user)):
+    """Bounded local rendering of the same original. No OCR or stored rewrite."""
+    from fastapi.responses import Response
+    from shared.intake_provenance import render_original_page
+    if not 1 <= page <= 2000:
+        raise HTTPException(422, "Strana nije dostupna.")
+    supa = _get_supa()
+    job, raw, original_hash = await _intake_original_bytes(job_id, user["user_id"], supa)
+    try:
+        png = await asyncio.to_thread(render_original_page, raw, page)
+    except (ValueError, RuntimeError, IndexError):
+        raise HTTPException(422, "Ova strana se ne može prikazati. Preuzmite original za pregled.") from None
+    await _require_current_intake_case(supa, user["user_id"], job, refresh=True)
+    return Response(png, media_type="image/png", headers={
+        "Cache-Control":"private, no-store", "Pragma":"no-cache", "Vary":"Authorization",
+        "X-Content-Type-Options":"nosniff", "X-Vindex-Original-SHA256":original_hash,
+        "X-Vindex-Original-Page":str(page), "X-Vindex-Preview-SHA256":hashlib.sha256(png).hexdigest(),
+    })
 
 
 @router.post("/jobs/{job_id}/review/resolve")
@@ -1325,6 +1434,13 @@ async def _create_new_predmet_from_value_map(
     a LATER incoming document auto-attach to this same case instead of
     unconditionally creating a duplicate (shared/case_assimilation.py::
     resolve_case_ownership). Returns (predmet_id, naziv)."""
+    # V2 attaches the original first; structured facts require their own
+    # atomic field decision, never a confidence-derived confirmation.
+    from shared.case_taxonomy import validate as validate_taxonomy
+    taxonomy = validate_taxonomy(body.model_dump(exclude_none=True))
+    if body.reviewed_fields_only:
+        value_map = {}
+        case_number = None
     if body.naziv and body.naziv.strip():
         naziv = body.naziv.strip()[:200]
     elif value_map.get("plaintiff") and value_map.get("defendant"):
@@ -1360,6 +1476,7 @@ async def _create_new_predmet_from_value_map(
                 "tip":     "opsti",
                 "status":  "aktivan",
                 "broj_predmeta": case_number,
+                **taxonomy,
             }).execute()
         )
     except Exception as exc:
@@ -1367,18 +1484,50 @@ async def _create_new_predmet_from_value_map(
             raise
         # Predmet ovog posla već postoji (drugi proces ili raniji pokušaj čiji je odgovor izgubljen) — isti predmet.
         postojeci = await asyncio.to_thread(
-            lambda: supa.table("predmeti").select("id, naziv, brisanje_zapoceto")
+            lambda: supa.table("predmeti").select("*")
                 .eq("id", novi_id).eq("user_id", uid).limit(1).execute()
         )
         if not postojeci.data or postojeci.data[0].get("brisanje_zapoceto"):
             raise HTTPException(status_code=409, detail="Predmet ovog dokumenta nije dostupan; osvežite stanje dokumenta.")
+        if any(postojeci.data[0].get(k) != v for k,v in taxonomy.items()):
+            raise HTTPException(409, "Podaci ranije otvorenog predmeta se razlikuju. Proverite ga pre izmene.")
         return postojeci.data[0]["id"], postojeci.data[0].get("naziv") or naziv
     if not pred_r.data:
         raise HTTPException(status_code=500, detail="Kreiranje predmeta nije uspelo.")
     return pred_r.data[0]["id"], naziv
 
 
+class ApplyFieldsReq(BaseModel):
+    expected: dict
+    confirmed: list[dict] = Field(min_length=1, max_length=5)
+    replace: list[str] = Field(default_factory=list, max_length=5)
+
+
+@router.get("/jobs/{job_id}/fields")
+async def preview_confirmed_fields(job_id: str, user: dict = Depends(get_current_user)):
+    _require_night01()
+    from shared.intake_field_review import field_review
+    return await field_review(_get_supa(), user["user_id"], job_id)
+
+
+@router.post("/jobs/{job_id}/fields")
+@limiter.limit("30/minute")
+async def apply_confirmed_fields(job_id: str, body: ApplyFieldsReq, request: Request,
+                                 user: dict = Depends(get_current_user)):
+    _require_night01()
+    from shared.intake_field_review import field_review
+    return await field_review(_get_supa(), user["user_id"], job_id,
+                              expected=body.expected, confirmed=body.confirmed, replace=body.replace)
+
+
 class FinalizeReq(BaseModel):
+    reviewed_fields_only: bool = False  # old clients retain their contract
+    postupak: Optional[str] = Field(default=None, max_length=40)
+    oblast: Optional[str] = Field(default=None, max_length=100)
+    zahtev: Optional[str] = Field(default=None, max_length=160)
+    faza: Optional[str] = Field(default=None, max_length=100)
+    nasa_stranka_ime: Optional[str] = Field(default=None, max_length=300)
+    nasa_stranka_uloga: Optional[str] = Field(default=None, max_length=40)
     naziv: Optional[str] = Field(default=None, max_length=200)
     klijent_strana: Optional[str] = Field(default=None, max_length=20)  # "plaintiff" | "defendant" | None
     klijent_ime_override: Optional[str] = Field(default=None, max_length=200)
@@ -1635,6 +1784,12 @@ async def _finalize_intake_job_jezgro(
     predmet. Sada je zasticeno claim_intake_finalize() RPC-om (migracija
     092), istim SELECT...FOR UPDATE SKIP LOCKED obrascem kao claim_intake_job."""
     uid = user["user_id"]
+    from shared.case_taxonomy import validate as validate_taxonomy
+    taxonomy = validate_taxonomy(body.model_dump(exclude_none=True))
+    if body.predmet_id and taxonomy:
+        raise HTTPException(422, "Podatke postojećeg predmeta menjajte u predmetu, odvojeno od prikačivanja.")
+    if body.klijent_strana and body.postupak and body.postupak != 'parnica':
+        raise HTTPException(422, "Automatsko povezivanje te uloge nije podržano za izabrani postupak.")
     supa = _get_supa()
 
     job_res = await asyncio.to_thread(
@@ -1782,6 +1937,7 @@ async def _finalize_intake_job_jezgro(
             e["entity_type"]: (e.get("corrected_value") or e.get("value"))
             for e in d["entities"]
             if (e.get("corrected_value") or e.get("value"))
+            and (not body.reviewed_fields_only or e.get("reviewed") is True)
         }
         per_doc_value_maps.append(vm)
         # BA-01: dokument može navesti više dokazanih rokova (više `deadline` entiteta). `value_map` je rečnik po
@@ -1886,10 +2042,12 @@ async def _finalize_intake_job_jezgro(
         # OCR001: nastavak ide samo u predmet POZIVAOCA (ranije bez provere vlasnika — predmet je dolazio iz
         # sopstvenog reda, ali stanje posla nije dokaz vlasništva nad predmetom).
         pred_res = await asyncio.to_thread(
-            lambda: supa.table("predmeti").select("naziv").eq("id", predmet_id).eq("user_id", uid).maybe_single().execute()
+            lambda: supa.table("predmeti").select("*" if taxonomy else "naziv").eq("id", predmet_id).eq("user_id", uid).maybe_single().execute()
         )
         if not pred_res or not pred_res.data:
             raise HTTPException(status_code=404, detail="Predmet za prikačivanje nije pronađen.")
+        if any(pred_res.data.get(k) != v for k,v in taxonomy.items()):
+            raise HTTPException(409, "Podaci predmeta iz prethodnog pokušaja se razlikuju. Proverite predmet.")
         naziv = (pred_res.data or {}).get("naziv", "") if pred_res else ""
         logger.warning(
             "[SMART_INTAKE] finalize job=%s RESUME -- predmet=%s već kreiran u prethodnom (verovatno prekinutom) pokušaju; preskačem kreiranje predmeta/klijenta/roka, nastavljam samo dokumenta.",
@@ -1932,6 +2090,8 @@ async def _finalize_intake_job_jezgro(
                     ),
                 )
             if ownership["outcome"] == "attach":
+                if taxonomy:
+                    raise HTTPException(409, "Postoji predmet sa tim brojem. Otvorite ga i proverite odredište; podaci nisu prepisani.")
                 predmet_id = ownership["predmet_id"]
                 naziv = ownership["naziv"]
                 _new_case_number = None

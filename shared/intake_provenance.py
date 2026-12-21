@@ -11,6 +11,22 @@ def digest(value):
     return hashlib.sha256(value).hexdigest()
 
 
+def render_original_page(raw, page):
+    """Existing local PDF library only; no OCR, extraction or model call.
+
+    The output is a view, never a new original or a verified field.
+    """
+    import fitz
+    if type(page) is not int or not 1 <= page <= 2000 or len(raw)>25*1024*1024 or not raw.startswith(b'%PDF-'):
+        raise ValueError('ORIGINAL_VIEW_UNAVAILABLE')
+    with fitz.open(stream=raw, filetype='pdf') as pdf:
+        if pdf.needs_pass or page>len(pdf):raise IndexError('ORIGINAL_PAGE_UNAVAILABLE')
+        p=pdf[page-1]
+        if p.rect.width*p.rect.height*1.25**2>16_000_000:
+            raise ValueError('ORIGINAL_VIEW_LIMIT')
+        return p.get_pixmap(matrix=fitz.Matrix(1.25,1.25),alpha=False).tobytes('png')
+
+
 def verify_original(job, raw):
     if digest(raw) != job.get('content_sha256'):
         raise ValueError('INTAKE_ORIGINAL_HASH_MISMATCH')

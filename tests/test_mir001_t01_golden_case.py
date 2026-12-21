@@ -38,19 +38,59 @@ def test_sedam_razlicitih_procesnih_dokumenata_stabilnih_identiteta():
     assert sum(1 for d in gc.DOKUMENTI if "IZJASNJENJE" in gc.tekst(d) and "NALAZ" in gc.tekst(d)) == 1
 
 
-_HES = ("import hashlib,sys; sys.path.insert(0, '.'); from tests import mir001_golden_case as gc; "
-        "print(' '.join(hashlib.sha256(gc.bajtovi(d)).hexdigest() for d in gc.DOKUMENTI + [gc.KASNIJI, gc.B_DOKUMENT]))")
-
-
-def test_korpus_je_deterministicki_isti_bajtovi_u_dva_procesa():
+def test_korpus_je_deterministicki_isti_bajtovi_u_dva_procesa(tmp_path):
     """Dva ODVOJENA procesa sa različitim PYTHONHASHSEED → isti sha256 za svih 9 PDF-ova."""
     import os
     import subprocess
     import sys
     koren = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    izlazi = [subprocess.run([sys.executable, "-c", _HES], cwd=koren, capture_output=True, text=True, check=True,
+    # Preserve the actual synthetic bytes when a dependency/platform changes
+    # the raster fixture. Never replace byte equality with text/pixel equality.
+    script = ("import pathlib,hashlib,sys; from tests import mir001_golden_case as gc; "
+              "rows=[gc.bajtovi(d) for d in gc.DOKUMENTI+[gc.KASNIJI,gc.B_DOKUMENT]]; "
+              "folder=pathlib.Path(sys.argv[1]);folder.mkdir(); "
+              "[(folder/str(i)).write_bytes(raw) for i,raw in enumerate(rows)]; "
+              "print(' '.join(hashlib.sha256(raw).hexdigest() for raw in rows))")
+    izlazi = [subprocess.run([sys.executable, "-c", script, str(tmp_path/seme)], cwd=koren,
+                             capture_output=True, text=True, check=True,
                              env={**os.environ, "PYTHONHASHSEED": seme}).stdout.strip().splitlines()[-1] for seme in ("1", "4242")]
+    if izlazi[0] != izlazi[1]:
+        import fitz
+        import hashlib
+        import json
+        differences=[]
+        for i in range(9):
+            a,b=(tmp_path/'1'/str(i)).read_bytes(),(tmp_path/'4242'/str(i)).read_bytes()
+            if a==b:continue
+            item={'input_index':i,'lengths':[len(a),len(b)],
+                  'first_byte_differences':[(j,x,y) for j,(x,y) in enumerate(zip(a,b)) if x!=y][:24]}
+            with fitz.open(stream=a,filetype='pdf') as da,fitz.open(stream=b,filetype='pdf') as db:
+                item['object_differences']=[j for j in range(1,min(da.xref_length(),db.xref_length())) if da.xref_object(j)!=db.xref_object(j)]
+                item['stream_differences']=[j for j in range(1,min(da.xref_length(),db.xref_length())) if da.xref_stream(j)!=db.xref_stream(j)]
+                item['pixel_hashes']=[hashlib.sha256(d[0].get_pixmap().samples).hexdigest() for d in (da,db)]
+            differences.append(item)
+        print('GOLDEN_RASTER_BYTE_DIAGNOSTIC '+json.dumps({'engine':fitz.VersionBind,'differences':differences}))
     assert izlazi[0] == izlazi[1] and len(izlazi[0].split()) == 9
+
+
+def test_raster_container_preserves_source_pixels_without_a_text_layer():
+    import fitz
+    rows=gc.DOKUMENTI[4]['redovi']
+    with fitz.open() as source:
+        page=source.new_page(width=595,height=842)
+        writer=fitz.TextWriter(page.rect)
+        for i,row in enumerate(rows):writer.append((50,80+i*30),row,font=fitz.Font('helv'),fontsize=18)
+        writer.write_text(page)
+        expected=page.get_pixmap(dpi=200)
+        expected_shape=(expected.width,expected.height,expected.n)
+        expected_pixels=expected.samples
+    with fitz.open(stream=gc.skeniran_pdf(rows),filetype='pdf') as document:
+        assert len(document)==1 and document[0].get_text()==''
+        images=document[0].get_images()
+        assert len(images)==1
+        image=fitz.Pixmap(document,images[0][0])
+        assert (image.width,image.height,image.n)==expected_shape
+        assert image.samples==expected_pixels
 
 
 def test_bar_jedan_skeniran_bez_tekstualnog_sloja_sa_poznatim_tekstom():

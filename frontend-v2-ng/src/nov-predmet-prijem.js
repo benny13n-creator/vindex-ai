@@ -27,6 +27,7 @@
     var gen = 0, radi = false, predlog = null, klijent = null, coi = null, kPretraga = null, tajmerPretrage = null, sumnja = null;
 
     var prijem = root.VxPrijemPredmeta.napravi({ sesija: sesija, api: api, prefiks: "nd",
+      taksonomija:o.taksonomija,
       naOtvoren: function (id) { var a = $("nd-otvori-predmet"); a.href = o.adresaPredmeta(id, "pregled"); $("nd-otvoren").hidden = false;
         if (o.osveziListu) o.osveziListu(); } });
 
@@ -151,6 +152,7 @@
 
     async function otvori() {
       if (radi || $("npo-otvori").disabled) return;
+      if(o.taksonomija && o.taksonomija.greska()) { poruka("greska",o.taksonomija.greska()); return; }
       if (!prijavljen()) { poruka("greska", "Niste prijavljeni. Ništa nije poslato."); return; }
       var moja = gen;
       radi = true; uskladi(); poruka("ucitavanje", "Otvaranje predmeta…");
@@ -177,6 +179,7 @@
       var telo = { klijent_id: kid, naziv: naziv, opis: tekst($("npo-opis").value).slice(0, 4000),
         tip: tekst($("npo-vrsta").value).slice(0, 50) || "opsti", vrsta_spora: tekst($("npo-vrsta").value).slice(0, 100),
         vrednost_spora: tekst($("npo-vrednost").value).slice(0, 100), protivna_strana: tekst($("npo-protivna").value).slice(0, 200) };
+      if(o.taksonomija)Object.assign(telo,o.taksonomija.vrednosti());
       if (predlog && ispravanDatum(predlog.prvi_rok) && $("npo-rok-upisi").checked) {
         telo.prvi_rok = predlog.prvi_rok; telo.rok_opis = tekst(predlog.rok_opis).slice(0, 300) || "Rok iz opisa problema";
       }
@@ -234,7 +237,7 @@
     }
     var odjavi = sesija.naPromenu(function (novo, staro) { if (novo.korisnik !== staro.korisnik || novo.stanje !== staro.stanje) ocisti(); });
     rezim("rucno");
-    return { ocisti: ocisti, rezim: rezim, zaustavi: function () { odjavi(); ocisti(); } };
+    return { ocisti: ocisti, rezim: rezim, idsPrijema:prijem.idsPrijema, obnoviPrijem:function(ids){rezim("dokument");prijem.obnoviPrijem(ids);}, zaustavi: function () { odjavi(); ocisti(); } };
   }
 
   root.VxNovPredmetPrijem = Object.freeze({ napravi: napravi });

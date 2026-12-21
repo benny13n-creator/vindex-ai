@@ -56,6 +56,7 @@
       generacija++;
       if (kontroler) { kontroler.abort(); kontroler = null; }
       forma.reset();
+      if(o.taksonomija)o.taksonomija.ocisti();
       zakljucaj(false);
       postaviPoruku(null);
       $("nov-naziv").removeAttribute("aria-invalid");
@@ -63,6 +64,7 @@
 
     async function posalji() {
       if (salje) return;
+      if(o.taksonomija && o.taksonomija.greska()) { postaviPoruku("greska",o.taksonomija.greska()); return; }
       var naziv = $("nov-naziv").value.trim();
       if (!naziv) {
         $("nov-naziv").setAttribute("aria-invalid", "true");
@@ -72,6 +74,7 @@
       }
       $("nov-naziv").removeAttribute("aria-invalid");
       var telo = { naziv: naziv.slice(0, NAJVISE.naziv) };
+      if(o.taksonomija)Object.assign(telo,o.taksonomija.vrednosti());
       var tip = tipZaSlanje($("nov-tip").value);
       if (tip) telo.tip = tip.slice(0, NAJVISE.tip);
       var opis = $("nov-opis").value.trim();
@@ -115,7 +118,7 @@
     });
 
     return {
-      otvori: function () { ocisti(); setTimeout(function () { $("nov-naziv").focus(); }, 0); },
+      otvori: function () { ocisti(); if(o.taksonomija)o.taksonomija.ucitaj(); setTimeout(function () { $("nov-naziv").focus(); }, 0); },
       zatvori: ocisti,
       zaustavi: function () { odjavi(); ocisti(); },
     };

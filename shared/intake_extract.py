@@ -390,6 +390,8 @@ async def extract_free_text_entities(text: str) -> dict:
     free_text_types = ("judge", "plaintiff", "defendant", "court", "law_cited")
     fallback = {t: (None, 0.0) for t in free_text_types}
 
+    from shared.model_purpose import model_for
+    selected_model=model_for("intake_entities")
     oai = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY", ""))
     excerpt = _kljucne_sekcije(text)
 
@@ -397,7 +399,7 @@ async def extract_free_text_entities(text: str) -> dict:
         try:
             r = await _pozovi_extract_api(
                 oai,
-                model="gpt-4o-mini",
+                model=selected_model,
                 messages=[
                     {"role": "system", "content": _LLM_SYSTEM},
                     {"role": "user", "content": excerpt},

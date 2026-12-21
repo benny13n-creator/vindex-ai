@@ -1,5 +1,129 @@
 # Beni — evidencija 16 sprintova
 
+## Noćni sprint 01 — lokalni nastavak
+
+Osnovica potvrđena read-only GitHub proverom: main
+`adb211ec7e8dab89381b4ff1c0b8efbd6ef83ea3`, tree
+`3245163cd168531bdb52a40f27aef3d548fc3113`. Zaseban worktree
+`night-01-scan-intake/repository`, grana `codex/night-01-scan-intake-local`.
+Prethodna radna kopija bila je čista i ostala je očuvana. Demo instance nisu
+resetovane. Važeći novi obim je u planu iznad istorijskih odeljaka.
+
+| ID | Status | Izvršeni dokaz / granica | Sledeće |
+| --- | --- | --- | --- |
+| A1–A3 | PASS_LOCAL | Pročitan kanon/plan/registar; odluka i svih 10 zahteva upisani u postojeći plan, bez nove paralelne istine. S14–S16 i raniji ograničeni dokazi očuvani. | A4 |
+| A4 | PASS_LOCAL | UTF-8 JSON provera: 9 jedinstvenih slučajeva, split 7/2; SHA-256 manifesta b8084e0af46d4a8cd830172b3d0ecac98d0df74ba49352a7b3dda4197dedf89a. Početni Windows cp1252 decode FAIL je sačuvan; eksplicitni UTF-8 prolazi. Tekstualni fixture-i nisu OCR/model kvalifikacija. Checkpoint 9978e0f9. | B1 |
+| B1 | PASS_LOCAL_SCOPED | RED: `tests/test_night01_confirmed_fields.py` upisivao nerevidirani P 999/26. GREEN: novi režim ne upisuje nerevidirana polja; `tests/test_night01_fields_postgres.py` 17 PASS na sopstvenom PG17 + očišćen klaster; browser `frontend-v2-ng/tests/night01-fields.mjs` pet polja, konflikt, replay, refresh, drugi predmet netaknut. Detalji u [ugovoru](../implementation/NIGHT01_FIELD_CONTRACT.md). | B2; objedinjeni stvarni servisni lanac ostaje B4 |
+| B2 | PASS_LOCAL_SCOPED | RED na f0891fe2: nema otvaranja konkretne strane. Drugi RED je pokazao da PDF iframe URL nije dokaz prikazanog sadržaja. Postojeći lokalni parser sada daje ograničen PNG iste strane, sa proverama original/preview SHA i pristupa pred predaju. Browser `tests/night01-source.mjs`: dekodirani pikseli strane 2, pogrešan hash i drugi source ID odbijeni, 99% pogrešan broj NOT_LOCATED/nepotvrđen; snimak piksela pregledan. Python source/provenance regresija 30 PASS, exit 0, mreža 0; `node tests/live-api.mjs` 49/49 PASS; B1 fields browser ponovo PASS. | B3; stvarni OCR/model kvalitet NOT_RUN |
+| B3 | PASS_LOCAL_SCOPED | RED 3 FAIL/2 PASS na 617bd217; popravljeni poziv uz tužbu i sala. [Dokaz/ugovor](../implementation/NIGHT01_SUMMONS_REVIEW.md): 310 PASS + 2 istorijska XFAIL, PG17 18 PASS i cleanup; normalni API/worker čuva/čita snapshot uz servisne dvojnike; V2 summons browser PASS i pregledan snimak, 0 odluka/slanja/kalendarskih upisa. Relativni rok ostaje bez datuma dostave i izračunatog datuma. | B4 |
+| B4 | BLOCKED | Postojeći PG17 jeste izvršen, ali na ovom hostu nema Docker CLI-ja/potvrđenog GoTrue/PostgREST targeta. Linux r13 launcher ne može se kvalifikovano pokrenuti kao Windows servis. API/browser dvojnik nije objedinjeni servisni dokaz. Potrebna je tačna buduća proba na odobrenom Ubuntu LAB-u sa 167/168; nema udaljenog CI-ja u ovom nalogu. | Prvi nezavisan C1 |
+| C1 | PASS_LOCAL_SCOPED | Odvojeni postupak/oblast/zahtev/faza i naša stranka/uloga, bez retagiranja starih redova. 47 API/regresionih PASS (exit 0, mreža 0), PG17 20 PASS + cleanup, V2 taxonomy PASS sa pregledanim A/B snimcima; legacy nov-predmet 41/41. [Ugovor i RED](../implementation/NIGHT01_MATTER_TAXONOMY.md). Lokalni predlog SQL169, nije primenjen udaljeno. | C2; stvarni GoTrue/PostgREST ostaje B4 BLOCKED |
+| C2 | PASS_LOCAL_SCOPED | Trajni nezavršeni prijem u postojećem Smart Intake domenu: eksplicitno sačuvaj/učitaj, version CAS/readback, bez finalnog predmeta. API RED 404 → GREEN; PG17 21 PASS + cleanup; V2 browser refresh/drugi predmet/ponovni ulaz, isti posao i kontrolisani 503 PASS. [Granice](../implementation/NIGHT01_UNFINISHED_INTAKE.md). | C3; B4 ostaje BLOCKED |
+| C3 | PASS_LOCAL_SCOPED | Normalizovana vlasnička pretraga bez menjanja originala ili poslovnog identiteta. RED → 36 API/regresionih PASS (mreža 0); PG17 22 PASS + cleanup, Cyrillic/Latin/diacritics/broj, zasebni sudovi i owner/tombstone. V2 search PASS. Lokalni SQL171 predlog. [Dokaz](../implementation/NIGHT01_SEARCH.md). | C4 |
+| C5 | PASS_LOCAL_SCOPED / SERVICE_BLOCKED | 290 PASS + 2 historické N03 XFAIL, exit 0, mreža 0. V2 dve sintetičke sesije/različiti poslovi/sačuvan prijem/nema A→B curenja PASS; osam namenskih browser scenarija, legacy API 49/49, nov predmet 41/41, pretraga/ročišta 38/38, prijem 53/53. PG23 dokaz važi za neizmenjeni SQL. [Izvršenje i ručna komanda](../implementation/NIGHT01_INTEGRATION.md). Objedinjeni GoTrue/PostgREST ostaje B4 BLOCKED, nije pun servisni GO. | Nezavisan D1; D2 NOT_RUN zbog B4 |
+| D1 | PASS_LOCAL_SCOPED / REAL_MODEL_NOT_RUN | Statički inventar: 81 izvorni fajl, 177 mesta sa model argumentom, 139 gpt4o hints, 163 literal reference, 0 parse errors; nije potpun runtime graf. Dve postojeće intake namene imaju zasebnu serversku konfiguraciju uz iste gpt-4o-mini defaults. RED 2 FAIL → 40 PASS, exit 0/mreža 0. [Obim, fallback i paket](../implementation/NIGHT01_MODEL_PREPARATION.md). | Zamena/realna kvalifikacija modela ostaje otvorena |
+| D2 | NOT_RUN | A–C nemaju kompletan B4 servisni dokaz; ne otvaraju se zavisne nove #9/#10 funkcije ni finansije/Gmail. Četiri obavezna izlaza ostaju u kanonu. | Posle B4 i punog A–C prihvata |
+| D3 | PASS_LOCAL_HANDOFF | Lokalni checkpoint-i i vodič su sačuvani. Konačan program SHA/tree i patch/evidence manifest su u predaji. Nema push-a, udaljenog CI-ja, merge-a, deploy-a ili aktivacije. | Jedan konkretan nastavak: B4 na odobrenom postojećem Ubuntu LAB-u |
+| C4 | PASS_LOCAL_SCOPED | Upozorenje za identične originalne bajtove pre novog Storage/queue/worker koraka, vlasnički boolean bez tuđih ID-eva. Potvrđeni baseline RED (novi receipt je prihvaćen) → 41 PASS; stvarni IntakeWorker: 0 novih čitanja/model poziva na duplikatu. PG17 23 PASS + cleanup, V2 duplicate PASS. Nova verzija istog teksta nije duplikat bajtova; eksplicitna nova dostava ostaje zasebna. [Granice](../implementation/NIGHT01_DUPLICATE_ORIGINAL.md). | C5 |
+
+
+### B4 — lokalno pripremljen ciljani Actions paket (d3a14bb3)
+
+Paket je odvojen na lokalnoj grani `codex/night-01-b4-lab-review`; d3 program/tree
+ostaju neizmenjeni. [Tačan paket i granice](../implementation/night01-b4/APPROVAL.md).
+Jedan standardni Ubuntu posao koristi postojeći r13 launcher, stvarne
+GoTrue/PostgREST/Storage/PG/RLS i V2, lokalne modele bez provider-a; dodaje samo
+CI/test/docs fajlove. Push/CI nisu izvršeni. Lokalno 48 PASS, bez novih
+SKIP/XFAIL i neočekivanog mrežnog poziva; dva RED-a paketa su očuvana.
+
+B4 nije zatvoren: stvarni lokalni `extract_pdf` nad čitljivim dvostranim rasterom
+vraća `is_scanned=True`, `ocr_used=False` jer normalni prijem ne prenosi
+potvrđeni `ocr_language` koji radnik uz provenance zahteva. Digitalni PDF
+nije zamena za pozitivan sken. Novi `B4_POSITIVE_SCAN_REQUIRED` sprečava lažni
+zeleni zbir. [Opažena granica](../implementation/night01-b4/known-gap.json).
+**NO_GO za CI koji zatvara B4 na d3**; pre toga usko povezati potvrđeni jezik
+izvora sa normalnim V2/API/trajnim poslom/radnikom, bez implicitnog jezika ili
+LAB zaobilaženja. B4 SERVICE/BROWSER NOT_RUN/BLOCKED; D2 NOT_RUN.
+Raniji PASS_LOCAL_SCOPED, modeli/P i istorijski servisni dokazi zadržavaju
+svoje ranije granice. Nema produkcionog zaključka ili primene šeme.
+
+
+### B4 — OCR jezik lokalno popravljen, Actions paket osvežen
+
+Program `81e67fddead2ec1c875d8ea975202264c9563fc3`, tree
+`e30eae2e324ee9806747388228b72d91cf265d8a`, nastavlja sa sačuvanog `4e80ec03`.
+[Uska korekcija i ponavljanje](../implementation/night01-b4/OCR_LANGUAGE.md):
+V2 eksplicitan jezik → API validacija → atomski source/job upis SQL173 → radnik.
+Stari NULL poslovi nisu menjani ili nastavljeni; CODE_OFF koristi stari put.
+Prethodni d3 BLOCKED/NO_GO zapis iznad je istorijski, ne status nove korekcije.
+
+**PASS_LOCAL** za prenos i čitljiv raster: stvarni Tesseract 5.5.6, 2 strane/2
+fizička poziva; novi proces iz stvarnog PG17 čita eng iz posla pre OCR-a.
+Nepotvrđen izvor: pregled/0 dodatnih OCR poziva. Loš raster: 1 stvaran pokušaj,
+pregled, bez prikačenog rezultata. 64 API/worker regresije + 28 PG/native provera
++ novi V2 i 3 relevantna browser scenarija PASS. Native PG koristi Auth GUC i
+psycopg; HTTP worker i browser imaju eksplicitne Auth/DB/Storage dvojnike.
+To nije puni GoTrue/PostgREST servisni dokaz niti modelski kvalitet.
+
+[Osvežen paket](../implementation/night01-b4/APPROVAL.md): 49 lokalnih provera
+paketa PASS, 7 neizmenjenih raw Git SQL fajlova iz pregledanog programa,
+jedan ciljani standardni Ubuntu posao, guard/cleanup/verdict bez skip prolaza.
+GO_ZA_ODOBRENJE_B4_CI, ali **B4 stvarni servisni tok NOT_RUN; D2 NOT_RUN**.
+SQL173 je lokalni aditivni predlog; 073–172 nisu menjani. RED logovi i native
+manifesti/cleanup su očuvani, bez push-a, CI-ja, produkcije ili dodatnog troška.
+
+### B4 — prvi Actions FAIL i lokalno zatvoren fixture preduslov
+
+Odobreni 99e0d7b6/tree 6e54675e je push-ovan bez force-a; izvršen je samo jedan
+[CI 50747582640](https://github.com/benny13n-creator/vindex-ai/actions/runs/50747582640),
+FAIL `B4_REAL_FIXTURE_FAILED` pre browsera; cleanup PASS. Taj FAIL ostaje istorijski
+sačuvan. Novi kandidat nije push-ovan i nema novog CI-ja.
+
+[Dokaz i korekcija](../implementation/night01-b4/FIXTURE_FIX.md): zamrznuti CI
+manifest ima 50 istih executed hash-eva i nema002 koji definiše user_roles.
+Stvarni lokalni PG 17.9 reprodukuje upis uloge sa 42P01, posle uspešnog Auth/profil
+DB koraka; HTTP/Auth transport su izričiti dvojnici. Originalni CI HTTP odgovor
+nije izvezen i ne proglašava se neposredno opaženim. B4 bootstrap sada koristi
+postojeći kanonski 002, bez promene migracionih fajlova/produkcije. Pozitivan seed
+čuva oba aktera/uloge/predmeta, bez jobs/documents/field decisions.
+
+LOCAL_FIXTURE_FIX_PASS: 74 lokalna package/diagnostic testa + 2 native provere
+PASS, bez SKIP/XFAIL. Stari manifest ostaje negativna kontrola; seed replay se
+odbija bez novih zahteva. Sadržajno prazna dijagnostika ima strogu allowlist-u
+faza/statusa/kodova i ne izvozi tajne/tela/stderr. Klasteri i privatni sintetički
+config-i očišćeni. Aplikacioni kod, prethodni OCR 64/28/browser dokazi i SQL 073–173
+su neizmenjeni; nije ponovljen nepogođeni skup. Novi HEAD/tree je u lokalnoj predaji.
+
+**Novi CI NOT_RUN; puni B4 nije zatvoren; D2 NOT_RUN.** Bez push-a, CI pokretanja,
+produkcije, deploy-a, aktivacije ili dodatnog troška u ovoj lokalnoj korekciji.
+
+B1 bliža regresija: 174 PASS, dva **postojeća** N03 FD2/FD6 XFAIL (nisu novi
+PASS). Komanda `python ../run_offline_checks.py --analytics-double -q
+tests/test_night01_confirmed_fields.py tests/test_ocr001_finalizacija.py
+tests/test_n03_deadline_gates.py tests/test_ns3_n05_klijent_veza_smart_intake.py`.
+Privatni dokaz `night-01-scan-intake/B1-regression-with-local-telemetry.txt`,
+network `4436acbb714a417e9f0c71d1ae467faa`: exit 0, nula neočekivanih mrežnih
+pokušaja i nula dozvoljenih spoljnih veza. Wrapper koristi postojeći tokenizer
+cache, važeći certifi CA bundle (Windows store na ovom nalogu baca ASN1 pri
+samom ssl.create_default_context), lokalni analytics dvojnik i postojeću
+fail-fast mrežnu zaštitu. Početni crveni rezultati nisu obrisani: bez wrappera
+69 FAIL/59 ERROR zbog TLS import-a/tokenizer preuzimanja; sa cache-om 174 PASS
+ali network guard exit 1 zbog četiri telemetry pokušaja. Tri reprezentativna
+N03 testa na zasebnom **neizmenjenom adb211ec** takođe daju blokirane analytics
+pozive (3 test PASS, guard exit 1), iz istog neizmenjenog routers/analytics.py.
+Ovo nije dokaz produkcionog egress-a; spoljna veza nije dozvoljena.
+
+B1 browser regresija `node frontend-v2-ng/tests/live-prijem.mjs`: 53/53 PASS,
+exit 0. Pre usklađivanja očekivanja 49/53: četiri reda su izričito promenjena
+zbog novog ugovora (95% i dalje predlog, novi reviewed_fields_only zahtev,
+pojedinačne potvrde dostupne i nakon prikačivanja). Nisu promenjene kontrole
+prava, oporavka, dupliranja, XSS-a, tokena ili mreže. Početni i završni log su
+sačuvani kao B1-ui-regression-RED/GREEN.txt. Sedam sopstvenih pokušaja klastera
+(uključujući početne neuspehe) imaju potvrđeno gašenje i uklonjene data folder-e.
+
+Ovaj zapis se dopunjava po izvršenoj kapiji. Push, udaljeni CI, merge, deploy,
+produkcija, aktivacija, stvarni model i spoljne radnje nisu deo ovog naloga.
+
 Koordinator ažurira ovaj registar posle proverenog zadatka ili promene izdanja. [Plan svih sprintova](BENI_PLAN_IMPLEMENTACIJE_2026-12-04.md) · [Mandat osnivača](https://github.com/benny13n-creator/vindex-ai/pull/109) · [Izdanje S01](https://github.com/benny13n-creator/vindex-ai/pull/110) · [Nalog za S02](BENI_S02_CODEX.md)
 
 **Aktuelno izdanje, 7. decembar 2026.** PR114/S05 (`ebfbe879`), zatim PR115/S06 (`de42e85d`), PR116/S07 (`0f1b139b`) i zasebni PR117/prijava (`5810bf94`) spojeni su regularno. Poslednji LIVE kod je `5810bf94cb0e3b27a07949d9c6b66d6f16719fef`, tree `a3a6f75a548e23625d7f4023c5f8d38593317c30`. Završni main ima 11/11 SUCCESS: Test Suite [47719160270](https://github.com/benny13n-creator/vindex-ai/actions/runs/47719160270), Production Runtime [47719160272](https://github.com/benny13n-creator/vindex-ai/actions/runs/47719160272), Security [47719160293](https://github.com/benny13n-creator/vindex-ai/actions/runs/47719160293). Jedan CODE_OFF deploy i osnovni javni HTTP/asset smoke potvrđeni su u privatnoj evidenciji izdanja. Osam novih režima ostaje OFF; postojeći Beni/Voice ostaju ON. Nema primene odloženih SQL paketa, novih resursa ili dodatnog troška. Ovo nije aktivna produkciona kvalifikacija S02–S07, N07/P ili beta GO. Ranije beleške ispod su istorijski preseci.
@@ -2619,3 +2743,197 @@ Novi build-regresioni test najpre FAIL na starom generatoru, zatim ceo modul
 `python -m unittest -v tests.test_s13_real_services_acceptance`: **31 PASS**,
 Python 3.11.15. Novi servisni CI mora zasebno potvrditi DENIED=0 i ceo prihvat.
 Prethodni FAIL i ograničeni PASS_LOCAL ne prepisuju se.
+
+### Night01 B4 — host diagnostic import FAIL retained
+
+Run [50845792768](https://github.com/benny13n-creator/vindex-ai/actions/runs/50845792768),
+job 156929555448, dd7a45a3/tree3400eddb: source admission PASS, owned image/services
+prepared; host ModuleNotFoundError before public fixture diagnostic. Child fixture
+outcome is unconfirmed. No browser acceptance. Cleanup PASS, zero owned containers,
+networks and volumes. No PR, merge or deploy. Previous RED50747582640 preserved.
+Local stdlib-only reproduction proves fixture_diagnostic imported httpx through
+fixture constants. 1e504f63 moves only constants to fixture_contract, preserving
+strict field/code/order validation and actual GoTrue/PostgREST fixture.
+Python3.11.15 -X utf8:75 PASS, no skip/xfail. Earlier local run74 PASS/1 FAIL had
+Windows cp1252 read_text error; retained, UTF8 interpreter run corrects invocation.
+Full B4 remains OPEN until the new actual-services CI completes. D2 NOT_RUN.
+No application, SQL, configuration, dependency or billing change in this fix.
+
+### Night01 B4 — actual fixture PASS; canonical observer correction
+
+Run50847457448, cb6b5af4/treef6b8df0a: REAL GoTrue/PostgREST fixture COMPLETE,
+eight acknowledged stages including both role inserts, exit0. Whole B4 FAIL
+before browser/b4-before export, RuntimeError. Cleanup PASS, zero owned resources.
+Local exact-schema observer test reproduces undefined column predmet_hronologija.vrsta.
+The canonical table has datum_iso but no vrsta. Observer now requires zero ALL
+dated chronology entries in this initially empty synthetic case, a stricter
+condition than filtering a nonexistent type. No schema/business change.
+Native PG17 observer RED1 FAIL -> GREEN1 PASS, two unrelated nodes deselected,
+owned cluster cleanup; Python3.11.15. Original CI/export hashes preserved.
+Full B4, denied-role HTTP coverage, PR regression, D2 and CODE_OFF qualification
+remain OPEN; no merge or deploy. ec5d0615 is the observer correction.
+
+### Night01 B4 — actual login/OCR PASS, scoped source-page selector
+
+Run50848374556 on ce5c993a/tree25523b3c: actual fixture/roles PASS, read-only
+observer PASS, actual GoTrue login PASS; raster PDF durable job and real OCR
+eng/tesseract5.5.0 confirmed. Whole B4 FAIL in FIELDS/click before source_page.
+Old diagnostic truncated application frame; exact historical locator exception
+text was deliberately not exported. Several fields offer page2 buttons; a
+controlled Chromium DOM test proves global strict selector rejects ambiguity
+and exact court-row selector succeeds, zero outbound. c411852b scopes that
+one click and retains content-free application frame locations for next run.
+This is synthetic selector evidence, not whole B4 PASS. Original screenshot,
+JSONs and hash-verified exports retained. Cleanup PASS/zero owned resources.
+Command: node tests/night01_b4/selector.mjs, owned TEMP/TMP=../runtime: PASS.
+Initial local missing package path and default Windows TEMP permission errors
+retained separately; no dependencies installed. Application/schema unchanged.
+
+### Night01 B4 — same selector ambiguity at correction boundary
+
+The same controlled Chromium fixture now contains original-page AND correction
+buttons. Unnamed row.get_by_role(button) also rejects ambiguity; exact named
+correction action succeeds on the court row. B4-selector-both-RED-GREEN.txt PASS,
+zero external requests, browser closed. 289468ed changes that test action only.
+Previous run713d90f9 continues on its immutable source; its outcome is not
+transferred to this candidate. New full B4 must pass independently.
+
+### Night01 B4 — private HTTP browser WebCrypto qualification
+
+Run50849344134 on713d90f9: actual login/OCR PASS, page2 click completed but
+image wait timed out at browser.py62. Exact application frame now preserved.
+Cleanup PASS. Subsequent immutable c3e38de0 run is separate evidence.
+Local Chromium proves private HTTP app origin has no secure context/SubtleCrypto;
+headless-shell ignores the explicit secure-origin switch. Already installed full
+Chromium (channel=chromium) with exactly app:8000 and api-gw:8000 designated as
+private test secure origins performs real SHA256. No crypto shim, digest bypass,
+Auth/HTTP override in acceptance, new browser dependency, production change or
+new allowed egress. Runtime asserts secure context/SubtleCrypto before login.
+The synthetic origin test serves only its own HTML; not an Auth/DB proof.
+Existing localhost B2 source test additionally proves source button unlocks;
+PASS without program changes, so no alleged unlock defect. Actual full B4 still
+required. Logs: B4-crypto-scoped-final.txt; original failed shell probe retained.
+
+### Night01 B4 — required database-role denial is an explicit gate
+
+The actual-services browser additionally calls apply_intake_fields through
+PostgREST with the real logged-in authenticated role, which lacks EXECUTE on
+this service_role-only writer. Requires HTTP403/42501 and identical observer
+state before/after. This proves that database role boundary, not every business
+role in global RBAC. Existing owner/foreign RLS and normal API positive path
+remain required. Missing rpc_role_denial proof now rejects acceptance. Local
+unit package75 PASS plus added missing-role-proof and identity checks2 PASS;
+these do not prove actual HTTP denial until the new CI runs.
+Run50849645705 preserved: same image wait timeout/actual OCR and login PASS,
+cleanup PASS. New secure-context candidate fd46b2d7 is independently running.
+
+### Night01 — actual B4 PASS, CODE_OFF release correction and PR133
+
+PR133 is Draft. Base adb211ec, actual B4 head1db8c4e1/tree370bc46c,
+run50851103953/job156950012971: PASS with real GoTrue/PostgREST/PG17/RLS/Storage,
+local real Tesseract5.5.0 OCR, browser field confirmation/conflict/replay,
+source pixels/hash, poor scan, summons/unknown delivery, foreign RLS denial,
+direct authenticated-role writer HTTP403/42501 with unchanged state, app-only
+restart/readback and cleanup. Zero unexpected processor/browser egress. Local
+model/vector doubles remain explicit; no legal/provider/P qualification.
+Earlier fd46b2d7 run50850736389 also PASS but lacks the added role gate; not the
+final role evidence. All earlier FAILs and screenshots preserved.
+
+CODE_OFF local review found3 FAIL: catalog exposed new taxonomy and draft/fields
+read routes touched absent additive schema even with existing provenance flag
+OFF. af8d94a6 gates these existing new routes/catalog/inputs using the EXISTING
+VINDEX_BENI_DOCUMENT_PROVENANCE_ENABLED flag (default OFF); no new flag or
+production setting change. Legacy oblast/create/upload/finalize keep their old
+contract; UI omits new duplicate RPC request and reviewed-fields-only mode when
+OFF, hides taxonomy/draft controls, keeps legacy receipt identity. No SQL changed.
+Explicit ON synthetic tests preserve feature assertions. SW numeric cache183.
+
+Local Python3.11.15:126 PASS targeted package/API/regressions; extended OFF GET/POST
+subset5 PASS, no DB factory/RPC/table called;26 native PG17.9 SQL/RLS tests PASS
+and cleanup. Seven named browser scenarios PASS; legacy new matter41/41 and
+intake53/53 PASS. Initial intake50/53 FAIL retained: Night01 assertions used a
+fixture without explicit ON capabilities. Fixture now supplies ON; original
+assertions retained. Actual OFF multipart proof is separate and checks no new
+RPC/fields-only request. No business-rule weakening.
+
+First PR regular CI on1db8c4e1 failed COLLECTION, not business assertions:
+Test Suite50851797641 and Runtime50851797118 could not import scripts from nested
+B4 tests under bare pytest. New scoped conftest restores exact repo import root;
+stdlib-only cold subprocess from different cwd PASS. Native fixture also gets
+fresh owned namespace and canonical PG binary discovery when explicit local vars
+are absent. Root production-parity container dispatches only owned PG commands
+to its existing unprivileged postgres OS account, never runs PG as root or
+adopts the shared suite database. Actual server version is recorded. This Linux
+root branch remains to be proved in required new CI; native local pass is Windows.
+Security50851797031 SUCCESS is historical for prior tree, not new candidate PASS.
+
+Required final qualification: B4 push source/tree equals PR integrated TREE;
+PR Test Suite2 + Runtime3 + Security6 jobs actually complete on current merge
+checkout, review informational reports. Old/branch-gated SKIPPED jobs are not PASS.
+New B4/regular CI must cover the CODE_OFF correction; old green is not transferred.
+D2 remains NOT_RUN, #9/#10 and full canon are not declared complete. No S14/new
+sprint started. No production migration, config/key/plan change, activation,
+real case/message/model call or extra cost. Merge/deploy remain gated.
+
+### Night01 PR133 - final B4 PASS and full-suite regression corrections
+
+eff28321/tree970cb364: B4 run50853531601/job156956492564 PASS, all11 required
+steps and owned cleanup, real GoTrue/PostgREST/PG17/RLS/Storage/V2/local OCR.
+Generic PR merge7f84a078 has the exact same tree and parents adb211ec/eff28321.
+Nine named browser scenarios rerun on exact eff28321: PASS, including legacy
+new-matter41/41 and intake53/53; final clean identity checked before/after.
+
+Test Suite50853544509: both interpreters FAIL6,15624 PASS,189 SKIP,2 XFAIL.
+The complete logs are preserved. No merge/deploy while this gate is red.
+Minimal test corrections (no SQL/application changes):
+- cold admission checked in a separate stdlib-only process; no assumption that
+  unrelated suites have not imported the existing r13 launcher;
+- exact parameter census includes three reviewed non-identity Night01 inputs;
+  authenticated uploaded_by assertion remains;
+- sanitizer assertion examines the actual named AST function, not900 characters;
+- two individually reviewed SELECT-only authenticated grants entered in the
+  existing exact-file/exact-statement registry. Current-owner RLS/no public
+  writer is independently proved by native PG; no blanket grant exception,
+  role/RLS/SQL change or scanner exception. Added negative checks reject INSERT,
+  anon, and identical grant text in a different migration.
+These four modules:167 PASS offline Python3.11.15, zero unexpected outbound.
+
+Remaining raster determinism failure is NOT declared fixed: unchanged golden
+corpus generator produces one different scanned PDF in CI. Windows with the
+exact CI PyMuPDF distribution2.3 does not reproduce the Linux mismatch. New
+diagnostics preserve both synthetic byte sets and report differing object/
+stream indices and pixel hashes on failure; original nine-file byte equality
+assertion remains. Local diagnostic node1 PASS is not Linux acceptance.
+Prior B4/CI FAILs, all original assertions and189/2 historical skips preserved.
+Security50853544718:6/6 SUCCESS,1888 Bandit/58 Semgrep informational findings;
+no Semgrep hits on added lines;10 Bandit hits confined to reviewed LAB/tooling.
+Existing api.py system-call taint-rule timeout remains an explicit boundary.
+Merge/deploy NOT_RUN until required checks and the raster question resolve.
+
+### Night01 - raster diagnostic resolved, exact pixels preserved
+
+c539ec6b/treeb0432e4e, PR merge08772b8b: B4 run50857867748 PASS all11+cleanup;
+19 exported artifacts hash-verified. Security50857879922 all6 SUCCESS, exactly
+the same1888/58 finding fingerprints and existing api.py timeout. Full Test
+Suite50857879885 now FAIL1/15631 PASS/189 SKIP/2 XFAIL on both interpreters:
+all five prior contract failures removed; only scanned Golden Case remains.
+
+Actual Linux PyMuPDF engine2.3 diagnostics locate the difference in resource
+object3 and its content stream6: generated image-resource name differs between
+two fresh processes, while both rendered pixel SHA256 values equal
+728c4d99453d0e563f4e0e48a3d08805506917ba0205da72b5f233f33c6de8c7.
+Both CI FAIL logs and Windows non-reproduction remain saved. The corpus
+generator is byte-identical to adb211ec; static equality is not called a
+separate Linux baseline execution.
+
+Minimal test-fixture-only correction: keep MuPDF rasterization, replace only
+the image PDF container with already-used ReportLab invariant=1. No new
+dependency, application/parser/OCR behavior or expected text is changed.
+Additional control compares exact embedded RGB samples and dimensions with
+the independently rendered source and requires one page/no text layer. The
+original nine-file byte-equality assertion and failure diagnostics remain.
+Python3.11.15 and3.13.12 local module:23 PASS,1 existing real-OCR SKIP each,
+zero unexpected outbound; that SKIP is not OCR acceptance. Existing real B4
+OCR PASS is separate; full Runtime must actually execute its OCR proof.
+Fresh B4 and mandatory full CI on the new candidate are still required before
+merge/deploy. Production/config/schema/flags remain unchanged; extra cost0.

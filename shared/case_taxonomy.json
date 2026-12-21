@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "procedures": [
+    {"value":"parnica","label":"Parnica","roles":[{"value":"tuzilac","label":"Tužilac"},{"value":"tuzeni","label":"Tuženi"},{"value":"umesac","label":"Umešač"}]},
+    {"value":"krivicni","label":"Krivični postupak","roles":[{"value":"okrivljeni","label":"Okrivljeni"},{"value":"osteceni","label":"Oštećeni"},{"value":"privatni_tuzilac","label":"Privatni tužilac"}]},
+    {"value":"izvrsenje","label":"Izvršni postupak","roles":[{"value":"izvrsni_poverilac","label":"Izvršni poverilac"},{"value":"izvrsni_duznik","label":"Izvršni dužnik"}]},
+    {"value":"vanparnicni","label":"Vanparnični postupak","roles":[{"value":"predlagac","label":"Predlagač"},{"value":"protivnik_predlagaca","label":"Protivnik predlagača"}]},
+    {"value":"drugi","label":"Drugi postupak — uloga za pregled","roles":[{"value":"stranka","label":"Stranka"}]}
+  ]
+}

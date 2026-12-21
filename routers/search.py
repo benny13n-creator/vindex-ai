@@ -37,24 +37,34 @@ def _db(fn):
 
 # ─── Per-type search helpers ──────────────────────────────────────────────────
 
+class _LegacyMatterResults(list):
+    normalized = False
+
+
 def _search_predmeti(supa, uid: str, q: str, limit: int) -> list[dict]:
-    q2 = q.replace("%", "")
-    r  = (supa.table("predmeti")
-          .select("id, naziv, opis, tip, status")
-          .eq("user_id", uid)
-          .or_(f"naziv.ilike.%{q2}%,opis.ilike.%{q2}%")
-          .limit(limit)
-          .execute())
-    return [
+    # Actor is supplied only by get_current_user. SQL normalizes inside the
+    # owner-filtered query; no broad download or interpolated OR expression.
+    result_type=list
+    try:
+        r = supa.rpc("search_matter_text", {"p_actor":uid,"p_query":q,"p_limit":limit}).execute()
+    except Exception as exc:
+        # Existing installations without the additive read RPC keep their old
+        # owner-filtered search. Other DB/auth failures NEVER take this path.
+        if str(getattr(exc,"code","")) not in {"PGRST202","42883"}:raise
+        q2="".join(c for c in q if c not in "%_,().")
+        r=(supa.table("predmeti").select("id,naziv,opis,tip,status").eq("user_id",uid)
+           .or_(f"naziv.ilike.%{q2}%,opis.ilike.%{q2}%").limit(limit).execute())
+        result_type=_LegacyMatterResults
+    return result_type([
         {
             "tip":        "predmet",
             "id":         row["id"],
             "naziv":      row.get("naziv") or "",
-            "preview":    (row.get("opis") or "")[:100],
+            "preview":    " · ".join(x for x in [row.get("broj_predmeta"),row.get("sud_naziv"),(row.get("opis") or "")[:100]] if x),
             "meta":       {"status": row.get("status"), "tip": row.get("tip")},
         }
         for row in (r.data or [])
-    ]
+    ])
 
 
 def _search_klijenti(supa, uid: str, q: str, limit: int) -> list[dict]:
@@ -362,6 +372,7 @@ async def global_search(
     # rather than genuinely finding nothing. `nepotpuno` now names exactly
     # which categories degraded, so the caller can tell the difference.
     nepotpuno: list[str] = []
+    normalized_matters=True
     for tip, res in zip(tasks.keys(), results):
         if isinstance(res, Exception):
             logger.warning("[SEARCH] tip=%s greška: %s", tip, res)
@@ -369,6 +380,7 @@ async def global_search(
             nepotpuno.append(tip)
         else:
             grouped[tip] = res
+            if tip=="predmeti" and getattr(res,"normalized",True) is False:normalized_matters=False
 
     # NS3-N12: ništa iz predmeta u brisanju — ni sam predmet, ni zapis koji nosi `meta.predmet_id` tog predmeta.
     for tip in list(grouped):
@@ -399,6 +411,7 @@ async def global_search(
 
     ukupno = sum(len(v) for v in grouped.values())
     response = {"q": q, "ukupno": ukupno, **grouped}
+    if not normalized_matters:response["serbian_matter_search_available"]=False
     if nepotpuno:
         response["nepotpuno"] = nepotpuno
     return response

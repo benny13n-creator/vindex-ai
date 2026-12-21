@@ -45,6 +45,7 @@ async def enqueue_job(
     uploaded_by: str,
     kancelarija_id: Optional[str] = None,
     idempotency_key: Optional[str] = None,
+    source_metadata: Optional[dict] = None,
 ) -> str:
     """Atomska Upload Transaction (job + audit_log + outbox event u jednoj
     Postgres transakciji, preko enqueue_intake_job RPC). Idempotentna — isti
@@ -52,16 +53,18 @@ async def enqueue_job(
     if source not in _VALID_SOURCES:
         raise ValueError(f"intake_queue: '{source}' nije validan izvor {_VALID_SOURCES}.")
 
-    result = await asyncio.to_thread(
-        lambda: _get_supa().rpc("enqueue_intake_job", {
-            "p_source": source,
-            "p_content_sha256": content_sha256,
-            "p_storage_path": storage_path,
-            "p_uploaded_by": uploaded_by,
-            "p_kancelarija_id": kancelarija_id,
-            "p_idempotency_key": idempotency_key,
-        }).execute()
-    )
+    params = {"p_source":source,"p_content_sha256":content_sha256,"p_storage_path":storage_path,
+              "p_uploaded_by":uploaded_by,"p_kancelarija_id":kancelarija_id,"p_idempotency_key":idempotency_key}
+    rpc = "enqueue_intake_job"
+    if source_metadata is not None:
+        from shared.ocr_language import LANGUAGES
+        if set(source_metadata)!={'ocr_language','original_filename','mime_type'}:
+            raise ValueError("INVALID_INTAKE_SOURCE_METADATA")
+        if source_metadata['ocr_language'] is not None and source_metadata['ocr_language'] not in LANGUAGES:
+            raise ValueError("OCR_SOURCE_LANGUAGE_UNCONFIRMED")
+        rpc = "enqueue_intake_job_with_source"
+        params.update({'p_'+key:value for key,value in source_metadata.items()})
+    result = await asyncio.to_thread(lambda: _get_supa().rpc(rpc, params).execute())
     job_id = result.data
     if not job_id:
         raise RuntimeError("intake_queue.enqueue_job: RPC nije vratio job_id.")

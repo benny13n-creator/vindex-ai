@@ -1,5 +1,44 @@
 # Redosled implementacije autonomnog rada Benija
 
+## Važeći nastavak: Noćni sprint 01 — faze 0, 1 i 2
+
+Izvor odluke je osnivačev dostavljeni nalog „VINDEX — NOĆNI SPRINT 01“.
+Ovaj odeljak menja neposredni redosled rada: prvo zaključavanje ugovora,
+zatim sken do potvrđenih polja predmeta, pa prijem i pretraga. Raniji raspored
+S01–S13 i njihove istorijske razvojne/CI potvrde ne predstavljaju prihvat ovih
+novih zahteva. Očuvani su njihovi dokazi i bezbednosni, pravni i izvršni ugovori.
+S14–S16 ostaju postojeće kapije izolacije, oporavka i konkretnog izdanja;
+ovaj nalog im ne menja obim i ne daje pilot/launch GO.
+
+### Deset obaveznih zahteva
+
+| # | Zahtev i granica |
+| --- | --- |
+| 1 | Potvrđena ili ispravljena polja skena upisuju se u prava polja predmeta, sa poreklom/odlukom; nerevidirana polja i postojeće vrednosti čuvaju se do izričitog razrešenja konflikta. |
+| 2 | Neizvesno i kritično polje ima izvornu stranu/isečak ili jasno odsustvo pouzdane lokacije. Pouzdanost modela nije verifikacija. |
+| 3 | Sudski poziv, ročište i rok od prijema ostaju odvojeni; bez potvrđene dostave nema izračunatog kalendarskog datuma roka od prijema. |
+| 4 | Novi predmet počinje čist, sa ulogama odgovarajućeg postupka. |
+| 5 | Nezavršen unos se pouzdano čuva i nastavlja; nacrt nije finalni predmet. |
+| 6 | Postupak, pravna oblast, zahtev i faza su odvojeni podaci; nema pogađanja istorijskih zapisa. |
+| 7 | Pretraga uvažava ćirilicu/latinicu, kvačice i zapise broja, uz očuvan original i prava; isti broj drugog suda nije isti predmet. |
+| 8 | Isti originalni bajtovi daju privatno upozorenje pre OCR/modela; nova verzija i isti izvedeni tekst nisu isti original. |
+| 9 | Jedinstven pregled obaveza ima vreme podsetnika i pravilnu zamenu odloženog ročišta, uz očuvane odluke. |
+| 10 | Sva četiri izlaza su obavezna: Word na memorandumu; Gmail nacrt sa prilogom; obračun i faktura; izvoz celog spisa sa originalima. Nijedan nije opcioni. Spoljna radnja i finansijski upis traže svoj prihvat. |
+
+Vindex je izvor podataka i prava; Beni je jedini izvršilac postojećeg toka.
+Dot je opcioni Premium pristup istom toku, bez drugog izvršnog mehanizma.
+Planirane su tri tarife; njihov sadržaj i cene nisu zaključani. Zamena
+GPT-4o/mini je obavezna buduća kvalifikacija, a ne dozvola za promenu aktivnog
+modela ili plaćeni poziv. Pinecone zamena i dokazana izolacija su tvrda kapija
+pre stvarnih poverljivih spisa. Cilj implementacije 20. januar 2027. nije
+automatski GO za pilot ili launch. Ovaj nastavak dozvoljava samo lokalni
+sintetički razvoj; ne nastavlja ranije odobreni produkcioni deploy.
+
+Nezavisna početna očekivanja su u `tests/fixtures/night01/manifest.json`.
+Development i acceptance primeri su odvojeni; tekstualni fixture nije dokaz
+kvaliteta skena/OCR-a/modela. Izvršavanje i stvarne granice vodi postojeći
+[registar](BENI_REGISTAR_SPRINTOVA.md#noćni-sprint-01--lokalni-nastavak).
+
 [Evidencija programa](BENI_REGISTAR_SPRINTOVA.md) · [Izvršni nalog za Sprint 01](BENI_S01_CODEX.md) · [Izvršni nalog za Sprint 02](BENI_S02_CODEX.md)
 
 Radna procena od 4. decembra 2026. za Bennyja, Codex i prvog korisnika Bojana. Osnovica za procenu je `f4c6469` na glavnoj grani. [Mandat osnivača i njegov status](https://github.com/benny13n-creator/vindex-ai/pull/109) određuje cilj. [PAD-001](../v2/VINDEX_V2_PRODUCT_ARCHITECTURE_DECISION_PAD_001.md), [izvršni pravac V2](VINDEX_V2_FOUNDER_EXECUTION_DIRECTION.md) i [pravila automatizacije](../adr/0017-automation-safety-levels.md) određuju sistem evidencije, ovlašćenja i način izdavanja.

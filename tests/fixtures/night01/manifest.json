@@ -1,0 +1,108 @@
+{
+  "synthetic": true,
+  "scope": "Independent input/expected facts; not generated from model output; text fixtures do not qualify OCR.",
+  "cases": [
+    {
+      "id": "clean",
+      "split": "development",
+      "text": "SYNTHETIC. Osnovni sud u Beogradu. P 123/26. Tužilac: Ana Test. Tuženi: Bora Test. Vrednost spora 18.000,00 dinara.",
+      "expected": {
+        "court": "Osnovni sud u Beogradu",
+        "case_number": "P 123/26",
+        "plaintiff": "Ana Test",
+        "defendant": "Bora Test",
+        "amount": "18.000,00 dinara"
+      }
+    },
+    {
+      "id": "poor-scan",
+      "split": "development",
+      "text": "SYNTHETIC. P 12?/26. Iznos 1?.000 dinara. Nečitljiv deo izvornika.",
+      "expected": {
+        "review_required": true,
+        "verified_case_number": null,
+        "verified_amount": null
+      }
+    },
+    {
+      "id": "summons",
+      "split": "development",
+      "text": "SYNTHETIC. SUDSKI POZIV. Ročište 15.03.2030. u 10:30, sala 2. Dopuna u roku od 8 dana od prijema. Datum dostave nije poznat.",
+      "expected": {
+        "type": "court_summons",
+        "hearing_date": "2030-03-15",
+        "hearing_time": "10:30",
+        "place": "sala 2",
+        "receipt_confirmed": false,
+        "calendar_deadline": null
+      }
+    },
+    {
+      "id": "lawsuit",
+      "split": "development",
+      "text": "SYNTHETIC. TUŽBA radi naknade štete. Parnica iz radnog odnosa. Zahteva se 18.000,00 dinara.",
+      "expected": {
+        "type": "lawsuit",
+        "procedure": "parnica",
+        "area": "radni_odnos",
+        "claim": "naknada_stete",
+        "phase": null
+      }
+    },
+    {
+      "id": "contradictory",
+      "split": "development",
+      "text": "SYNTHETIC. SUDSKI POZIV. Prilog: TUŽBA. Predmet P 123/26; u drugom zaglavlju P 789/26. Ročište 15.03.2030.",
+      "expected": {
+        "review_required": true,
+        "force_document_type": false,
+        "verified_case_number": null
+      }
+    },
+    {
+      "id": "duplicate",
+      "split": "development",
+      "same_bytes_as": "clean",
+      "expected": {
+        "duplicate_of": "clean",
+        "new_ocr_calls": 0,
+        "new_model_calls": 0
+      }
+    },
+    {
+      "id": "new-version",
+      "split": "development",
+      "same_name_as": "clean",
+      "text": "SYNTHETIC. Osnovni sud u Beogradu. P 123/26. Tužilac: Ana Test. Tuženi: Bora Test. Vrednost spora 20.000,00 dinara. Ispravka prethodnog izvora.",
+      "expected": {
+        "duplicate_of": null,
+        "amount": "20.000,00 dinara",
+        "preserve_previous": true
+      }
+    },
+    {
+      "id": "accept-claim",
+      "split": "acceptance",
+      "text": "SYNTHETIC. Viši sud u Novom Sadu. P 456/27. Tužilac: Ceca Primer. Tuženi: Darko Primer. Vrednost 35.000,00 dinara.",
+      "expected": {
+        "court": "Viši sud u Novom Sadu",
+        "case_number": "P 456/27",
+        "plaintiff": "Ceca Primer",
+        "defendant": "Darko Primer",
+        "amount": "35.000,00 dinara"
+      }
+    },
+    {
+      "id": "accept-summons",
+      "split": "acceptance",
+      "text": "SYNTHETIC. POZIV za ročište 22.04.2031. u 09:15, sala 4. Odgovor u roku od 15 dana od dostave. Dostava nije potvrđena.",
+      "expected": {
+        "type": "court_summons",
+        "hearing_date": "2031-04-22",
+        "hearing_time": "09:15",
+        "place": "sala 4",
+        "calendar_deadline": null
+      }
+    }
+  ]
+}

@@ -164,6 +164,12 @@ def napravi_supa(sema: dict, redovi: dict | None = None, greske: dict | None = N
         dnevnik["tabele"].append(ime)
         return _Upit(dnevnik, ime, sema, redovi.get(ime, []), greske.get(ime))
 
+    def _rpc(name,*a,**kw):
+        if name=='search_matter_text':
+            # This fixture models the pre-171 catalog, not an installed RPC.
+            e=Exception('LOCAL_MISSING_RPC');e.code='PGRST202';raise e
+        raise AssertionError('Unexpected RPC in legacy schema fixture')
+    m.rpc.side_effect=_rpc
     m.table.side_effect = _table
     m._dnevnik = dnevnik
     return m
