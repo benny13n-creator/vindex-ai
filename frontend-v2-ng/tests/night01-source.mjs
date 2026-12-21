@@ -15,6 +15,7 @@ try{
   await court.getByRole('button',{name:'Prikaži stranu 2 originala',exact:true}).click({timeout:4000});
   const frame=page.getByRole('img',{name:'Original — strana 2',exact:true});await frame.waitFor();
   assert.match(await frame.getAttribute('src'),/^blob:/);
+  assert.equal(await court.getByRole('button',{name:'Prikaži stranu 2 originala',exact:true}).isEnabled(),true,'source page action must unlock after rendering');
   assert(await frame.evaluate(img=>img.naturalWidth>0&&img.naturalHeight>0&&img.complete));
   const number=page.locator('.intake__value[data-polje=case_number]');
   assert.match(await number.innerText(),/tačna lokacija nije potvrđena/);

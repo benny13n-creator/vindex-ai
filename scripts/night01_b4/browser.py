@@ -21,7 +21,7 @@ async def run():
     OUTPUT.mkdir(exist_ok=True);cfg=json.loads((CONTROL/'b4-private.json').read_text());expected=cfg['expected'];source=json.loads((CONTROL/'b4-source.json').read_text())
     proof={'status':'FAIL','source':source,'steps':{},'external_browser_requests':0,'owner':cfg['actors'][0]['id'],'matter':cfg['matter'],'jobs':{}};phase='LOGIN';page=None
     async with async_playwright() as pw:
-        browser=await pw.chromium.launch(headless=True,args=['--no-sandbox']);ctx=await browser.new_context(service_workers='block',accept_downloads=True)
+        browser=await pw.chromium.launch(channel='chromium',headless=True,args=['--no-sandbox','--unsafely-treat-insecure-origin-as-secure=http://app:8000,http://api-gw:8000']);ctx=await browser.new_context(service_workers='block',accept_downloads=True)
         async def network(route):
             u=urlsplit(route.request.url)
             if (u.scheme,u.hostname,u.port) not in [('http','app',8000),('http','api-gw',8000)]:
@@ -30,7 +30,7 @@ async def run():
         await ctx.route('**/*',network);page=await ctx.new_page();page.set_default_timeout(45000)
         def is_response(r,method,path):return r.request.method==method and urlsplit(r.url).path==path
         async def login(actor):
-            await page.goto(BASE+'/__b4/login');await page.locator('#email').fill(actor['email']);await page.locator('#password').fill(actor['password'])
+            await page.goto(BASE+'/__b4/login');require(await page.evaluate('()=>window.isSecureContext && !!window.crypto.subtle'),'B4_WEBCRYPTO_CONTEXT_REQUIRED');await page.locator('#email').fill(actor['email']);await page.locator('#password').fill(actor['password'])
             async with page.expect_response(lambda r:is_response(r,'POST','/auth/v1/token')) as future:await page.get_by_role('button',name='Prijavi se preko GoTrue-a').click()
             r=await future.value;require(r.status==200,'B4_GOTRUE_LOGIN_FAILED');session=await r.json();require(session['user']['id']==actor['id'],'B4_GOTRUE_OWNER_MISMATCH')
             await page.get_by_text('GoTrue prijava potvrđena',exact=True).wait_for();return session
