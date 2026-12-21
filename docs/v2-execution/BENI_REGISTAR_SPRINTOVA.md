@@ -2788,3 +2788,12 @@ JSONs and hash-verified exports retained. Cleanup PASS/zero owned resources.
 Command: node tests/night01_b4/selector.mjs, owned TEMP/TMP=../runtime: PASS.
 Initial local missing package path and default Windows TEMP permission errors
 retained separately; no dependencies installed. Application/schema unchanged.
+
+### Night01 B4 — same selector ambiguity at correction boundary
+
+The same controlled Chromium fixture now contains original-page AND correction
+buttons. Unnamed row.get_by_role(button) also rejects ambiguity; exact named
+correction action succeeds on the court row. B4-selector-both-RED-GREEN.txt PASS,
+zero external requests, browser closed. 289468ed changes that test action only.
+Previous run713d90f9 continues on its immutable source; its outcome is not
+transferred to this candidate. New full B4 must pass independently.
