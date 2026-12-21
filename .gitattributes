@@ -27,3 +27,8 @@ migrations/170_intake_draft.sql text eol=lf
 migrations/171_serbian_matter_search.sql text eol=lf
 migrations/172_intake_original_warning.sql text eol=lf
 migrations/173_intake_ocr_source.sql text eol=lf
+
+# #10 frozen synthetic originals must retain their exact input bytes.
+tests/fixtures/output10/*.pdf binary
+tests/fixtures/output10/*.png binary
+tests/fixtures/output10/*.json text eol=lf

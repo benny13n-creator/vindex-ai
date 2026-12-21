@@ -26,6 +26,12 @@ def test_two_real_pdfs_same_text_different_bytes():
             assert len(doc)==1
             contents.append(doc[0].get_text())
     assert contents[0]==contents[1] and contents[0].strip()
+def test_git_checkout_filters_preserve_originals_on_windows():
+    import subprocess
+    for row in EXPECTED['originals']:
+        p='tests/fixtures/output10/'+row['file']
+        raw=subprocess.check_output(['git','-c','core.autocrlf=true','cat-file','--filters','--path='+p,'HEAD:'+p])
+        assert hashlib.sha256(raw).hexdigest()==row['sha256']
 @pytest.mark.parametrize('corruption',['amount','scope','duplicate','paid','revision'])
 def test_oracle_rejects_corrupted_copy(corruption):
     d=copy.deepcopy(EXPECTED)

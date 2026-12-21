@@ -3083,3 +3083,10 @@ oštećenih kopija oracle-a obara proveru. Ovo nije aplikacioni ili servisni PAS
 Mapa postojećih writer-a, prava, trajnosti i granica je u
 `docs/implementation/NIGHT01_OUTPUT10.md`. Koraci 1–5 NOT_RUN u ovom checkpoint-u.
 Nema produkcionog .env-a, push-a, CI-ja, merge-a, deploy-a, aktivacije ili troška.
+
+Korak0 portability dopuna: početni checkpoint `c56bf7d4` je sadržao PDF koji
+Git tretira kao tekst. `00-checkout-RED.json` dokazuje promenjen hash pod
+Windows checkout filterom, bez promene izvornika. Uski binary/JSON LF atributi
+prate postojeći Night01 obrazac, bez promene očekivanja. Sada 8/8 PASS,
+`00-manifest-portability-GREEN.log`, network `374ce85702604b0bb8cce4507a83ed1f`,
+0 neočekivanih izlaznih pokušaja. Korak1 tek sledi.
