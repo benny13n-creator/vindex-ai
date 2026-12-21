@@ -56,3 +56,25 @@ def test_lab_envelope_rejects_external_business_actions():
     from scripts.night01_obligations.app import allowed
     assert allowed('GET','/api/obaveze') and allowed('POST','/api/obaveze/rok/'+'a'*36+'/podsetnik')
     for method,path in [('POST','/api/email/send'),('POST','/billing/entries'),('POST','/api/mailboxes/gmail/connect'),('GET','/api/admin/env')]:assert not allowed(method,path)
+
+def test_whole_audit090_dependency_follows043():
+    from scripts.night01_obligations.runner import schema
+    rows=list(schema());whole=[(m,text) for m,text in rows if m.get('selection')=='existing complete canonical Git blob, disposable LAB only']
+    names=[m['path'] for m,_ in whole]
+    assert names.index('migrations/043_security_bulletproof.sql')<names.index('migrations/090_ledger_correlation_id.sql')
+    sql=next(text for m,text in whole if m['path']=='migrations/090_ledger_correlation_id.sql')
+    assert 'ALTER TABLE public.audit_immutable  ADD COLUMN IF NOT EXISTS correlation_id TEXT;' in sql
+
+def test_missing_audit_rest_column_stops_fixture_before_seeding(monkeypatch,tmp_path):
+    from scripts.night01_obligations import fixture
+    monkeypatch.setenv('R13_NIGHT01_OBLIGATIONS','1');monkeypatch.setenv('SUPABASE_URL','http://api-gw:8000');monkeypatch.setenv('SUPABASE_SERVICE_KEY','synthetic')
+    class HTTP:
+        def __enter__(self):return self
+        def __exit__(self,*args):pass
+        def get(self,path,params):
+            assert 'correlation_id' in params['select']
+            from types import SimpleNamespace
+            return SimpleNamespace(status_code=400)
+    monkeypatch.setattr(fixture.httpx,'Client',lambda **kw:HTTP())
+    monkeypatch.setattr(fixture,'seed',lambda *args:pytest.fail('must not seed with missing audit dependency'))
+    with pytest.raises(RuntimeError,match='OB_AUDIT_SCHEMA_NOT_READY'):fixture.main()

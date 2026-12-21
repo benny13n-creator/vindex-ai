@@ -11,6 +11,8 @@ def main():
     control=Path('/lab/control')
     h={'apikey':os.environ['SUPABASE_SERVICE_KEY'],'Authorization':'Bearer '+os.environ['SUPABASE_SERVICE_KEY'],'Prefer':'return=representation'}
     with httpx.Client(base_url='http://api-gw:8000',headers=h,trust_env=False,timeout=20) as client:
+        response=client.get('/rest/v1/audit_immutable',params={'select':'id,seq,entry_hash,correlation_id,metadata','limit':1})
+        if response.status_code!=200:raise RuntimeError('OB_AUDIT_SCHEMA_NOT_READY')
         seed(control,client)
         cfg=json.loads((control/'b4-private.json').read_text());uid=cfg['actors'][0]['id'];matter=cfg['matter']
         def post(table,row):

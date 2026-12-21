@@ -34,6 +34,7 @@ async def run():
         try:
             version=await(await page.request.get(BASE+'/api/version')).json();require(version.get('identity_proven') and version['commit']==source['execution_sha'],'OB_LIVE_BUILD_MISMATCH')
             session=await login(cfg['actors'][0]);proof['steps']['login']='PASS'
+            phase='CONFIRMED_SOURCES'
             before=await get();require({x['id'] for x in before['items']}=={cfg['hearing']},'OB_UNCONFIRMED_DEADLINE_VISIBLE')
             await request('POST','/api/rokovi/'+cfg['deadline']+'/potvrdi',{})
             current=await get();require({(x['kind'],x['id']) for x in current['items']}=={('rociste',cfg['hearing']),('rok',cfg['deadline'])},'OB_CONFIRMED_SOURCES_MISMATCH')

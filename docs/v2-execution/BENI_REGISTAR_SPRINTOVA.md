@@ -3046,3 +3046,18 @@ redovnih 11 poslova moraju tek dobiti stvaran PASS na jednom PR merge
 checkout-u. Source/acceptance/cleanup verdict i izvoz log dokaza su obavezni;
 preskočeno nije PASS. Konačni identiteti i udaljeni ishodi evidentiraju se u
 release paketu i PR opisu, bez izmišljanja završnog rezultata u ovom zapisu.
+
+Prvi servisni CI `50889841499`, job `157082942780`, head `73ede144`, merge
+`48849879681d30fb2ce445c2c2f76334b1eb5a6d`, tree
+`6be8e6ac255ee8ab6a3641ab59a69824326657a8`: FAIL posle uspešne stvarne GoTrue
+prijave, na potvrdi roka (HTTP 503). Cleanup PASS: nula preostalih sopstvenih
+kontejnera, mreža i volumena. RED je sačuvan u
+`evidence/obligations-ci-50889841499-RED.json`; nije preimenovan u PASS.
+Postojeći B4 bootstrap namerno učitava samo events deo090, pa u novom LAB-u
+nedostaje `audit_immutable.correlation_id` koji canonical audit writer šalje
+preko REST-a. Uska LAB korekcija učitava ceo postojeći090 posle043 i pre
+fixture-a proverava stvarnu REST projekciju svih potrebnih audit kolona.
+Nema izmene SQL datoteka ili produkcionog writer-a. Dve nove regresije
+proveravaju redosled i odbijanje nedostajuće kolone pre seeding-a: ukupno
+17/17 lokalnih CI contract provera PASS, network `342666c20f64412281dbcea3da1eb027`.
+Novi udaljeni servisni prolaz ostaje obavezan; sama korekcija nije prihvat.

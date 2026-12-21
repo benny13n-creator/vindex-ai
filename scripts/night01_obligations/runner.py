@@ -22,7 +22,9 @@ def folder():return Path(os.environ['RUNNER_TEMP'])/('vindex-night01-obligations
 def schema():
     yield from life.c.schema()
     import hashlib
-    for prefix in ('005_','043_','081_','126_','127_','129_'):
+    # Baseline090 deliberately selects only events declarations. This flow also
+    # uses the canonical audit writer over REST, so include whole090 after043.
+    for prefix in ('005_','043_','081_','090_','126_','127_','129_'):
         paths=list((c.ROOT/'migrations').glob(prefix+'*.sql'));c.require(len(paths)==1,'OB_SCHEMA_SOURCE_AMBIGUOUS')
         p=paths[0];raw=life.c.git(c.ROOT,'cat-file','blob','HEAD:'+p.relative_to(c.ROOT).as_posix(),raw=True)
         yield {'path':p.relative_to(c.ROOT).as_posix(),'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'selection':'existing complete canonical Git blob, disposable LAB only'},raw.decode('utf-8')
