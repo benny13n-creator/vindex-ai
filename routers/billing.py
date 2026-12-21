@@ -822,6 +822,7 @@ async def faktura_create(
 @limiter.limit('20/minute')
 async def matter_invoice_preview(body:FakturaReq,request:Request,user:dict=Depends(get_current_user)):
     from shared import matter_invoice
+    matter_invoice.outputs.require()
     value=await matter_invoice.run(_get_supa(),user['user_id'],body,False)
     return JSONResponse(value,headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
 

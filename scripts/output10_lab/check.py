@@ -1,0 +1,80 @@
+"""Repeatable local offline regressions; explicit Auth/DB/Storage test doubles.
+
+python -m scripts.output10_lab.check --output <outside-source> --tokenizer-cache <existing-cache>
+No installation, download, production configuration, or resource adoption.
+Native PostgreSQL and browser gates are separate commands and statuses.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import sys
+from uuid import uuid4
+from scripts.output10_lab.source import ROOT,fingerprint
+
+TESTS=(
+ 'tests/test_output10_manifest.py','tests/test_output10_word.py','tests/test_output10_eml.py',
+ 'tests/test_output10_invoice.py','tests/output10_invoice_boundary_probe.py',
+ 'tests/test_output10_archive.py','tests/test_output10_bounded_storage.py',
+ 'tests/test_ns005_t8_nacrti.py','tests/test_ns005_t10_naplata.py','tests/test_n5_naplata.py',
+ 'tests/test_n5_false_success.py','tests/test_billing_reports.py','tests/test_lambda008_certification.py',
+ 'tests/test_s13_lab_bootstrap.py','tests/test_intake_original_file_storage.py',
+ 'tests/test_n04_case_export_integrity.py','tests/test_c1_export_stages.py',
+ 'tests/test_ns3_export_audit_fail_closed.py','tests/test_ns2b_export_audit_ordering.py',
+ 'tests/test_night01_obligations.py','tests/test_night01_confirmed_fields.py',
+ 'tests/test_wave11_release_identity.py',
+)
+
+def main():
+    parser=argparse.ArgumentParser();parser.add_argument('--output',required=True);parser.add_argument('--tokenizer-cache',required=True)
+    args=parser.parse_args()
+    if (ROOT/'.env').exists():raise ValueError('OUTPUT10_ENV_FILE_REFUSED')
+    cache=Path(args.tokenizer_cache).resolve()
+    if not (cache/'9b5ad71b2ce5302211f9c61530b329a4922fc6a4').is_file():raise ValueError('OUTPUT10_EXISTING_TOKENIZER_CACHE_REQUIRED')
+    from scripts.s13_finance_lab.runner import output_path
+    base=output_path(args.output);run_id=uuid4().hex;folder=base/run_id;folder.mkdir(parents=True)
+    source=fingerprint()
+    for key in list(os.environ):
+        if key.startswith(('SUPABASE_','OPENAI_','PINECONE_','VINDEX_TEST_DB_','SENTRY_','ELEVENLABS_','SEF_')):
+            os.environ.pop(key,None)
+    os.environ.update(PYTHON_DOTENV_DISABLED='1',PYTHONUTF8='1',TIKTOKEN_CACHE_DIR=str(cache),
+      BENI_NIGHT_NETWORK_EVIDENCE=str(folder/'network.json'),NIGHT01_OUTPUT10_EVIDENCE=str(folder))
+    # Guard before importing application modules or collecting tests.
+    from tests.beni_night import offline as guard
+    from scripts.output10_lab.tls import prepare
+    prepare()
+    import pytest
+    from types import SimpleNamespace
+    from tests.ns005_harness import Baza
+    telemetry=[];audit=Baza({'audit_immutable':[]})
+    class LocalTelemetry:
+        def table(self,name):
+            assert name=='usage_events';return self
+        def insert(self,row):
+            telemetry.append({'feature':row['feature'],'action':row['action']})
+            return SimpleNamespace(execute=lambda:SimpleNamespace(data=[]))
+    class NamedTransportDoubles:
+        @pytest.fixture(autouse=True)
+        def default_transports(self,monkeypatch):
+            import routers.analytics as analytics
+            import api
+            monkeypatch.setattr(analytics,'_get_supa',lambda:LocalTelemetry())
+            monkeypatch.setattr(api,'_get_supa',lambda:audit)
+    junit=folder/'junit.xml'
+    code=pytest.main(['-q','-p','tests.beni_night.offline','-p','no:cacheprovider',
+      '--basetemp='+str(folder/'pytest-temp'),'--junitxml='+str(junit),'--tb=short',*TESTS],plugins=[NamedTransportDoubles()])
+    unchanged=fingerprint()==source
+    from defusedxml import ElementTree
+    cases=ElementTree.parse(junit).findall('.//testcase') if junit.is_file() else []
+    skipped=sum(c.find('skipped') is not None for c in cases)
+    failed=sum(c.find('failure') is not None or c.find('error') is not None for c in cases)
+    result={'source':source,'source_unchanged':unchanged,'python':sys.version,'tests':list(TESTS),'executed':len(cases),
+      'skipped':skipped,'failed':failed,'exit_code':int(code),'network':guard.snapshot(),'local_telemetry_calls':len(telemetry),
+      'boundary':'ASGI/renderers/AES real; Auth/DB/Storage/analytics transports explicitly doubled; NOT_REAL_SERVICES'}
+    success=code==0 and unchanged and bool(cases) and skipped==0 and failed==0 and guard.counts['unexpected_outbound_attempts']==0
+    result['status']='PASS_LOCAL' if success else 'FAIL'
+    (folder/'manifest.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
+    print(json.dumps({'status':result['status'],'executed':len(cases),'manifest':str(folder/'manifest.json')}))
+    return 0 if success else 1
+
+if __name__=='__main__':raise SystemExit(main())

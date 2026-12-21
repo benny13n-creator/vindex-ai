@@ -185,3 +185,108 @@ konkretnog odobrenja nema produkcione primene. Aktivacija zahteva pražnjenje st
 binarnih instanci i kvalifikaciju stvarnih uloga. Poslovni klijent sa nekvalifikovanim
 PIB-om blokira; trenutna sintetička proba pokriva fizičko lice. Stručna/porezna
 valjanost nije prihvaćena. Bez nove šeme režim mora ostati OFF.
+
+## 4 — originali: PASS_LOCAL_SCOPED; tvrdnja o celom spisu ostaje ograničena
+
+Nova autentifikovana GET/POST `/api/export/predmet/{id}` putanja i V2 dugme
+iz istog predmeta koriste snapshot fingerprint. B4 `_intake_original_bytes` ostaje
+jedini original reader; dodat je opcioni bounded wire read u postojećem radniku.
+Obični pozivaoci bez max_bytes zadržavaju isti SDK/decrypt put. Novi transport
+koristi postojeći Storage3 sync klijent, bez redirect-a/unbounded fallback-a;
+proverava Content-Length, encoding i stvarno primljene bajtove pre dešifrovanja.
+Nije uveden novi upload, arhiva originala ni crypto format. OfficeSourceContext
+bez bounded ugovora se izričito odbija, ne pretvara u ručni upload.
+
+`04-archive-RED.log`: nepostojeća ruta 404. `04-targeted-checkpoint.log`:
+23 PASS bez SKIP/XFAIL, exit 0. Dva različita PDF-a istog naziva i istog teksta
+su nezavisno raspakovana i poređena bajt-po-bajt sa zamrznutim fixture-ima;
+manifest daje ID, izvorni ID/verziju-hash, bezbedno jedinstveno ime, bajtove i hash.
+Sačuvani DOCX/EML se čitaju bez nove generacije; istorija nacrta i napomena ostaju.
+B/Y nisu u A; B ima svoj snapshot. Nepotpun stvarni query rezultat, nedostupan/
+izmenjen original, neproverljivo poreklo, stari snapshot, opoziv na završnoj granici,
+failed audit i limiti odbijaju arhivu. Tempfile se zatvara pri grešci i prekidu
+iteratora; pravo i OFF se proveravaju pre prvog i narednih blokova. Već predati
+bajtovi se ne mogu naknadno povući. Server ne tvrdi da je download primljen.
+
+Predloženi review limiti: 25 MiB original/izlaz, 64 MiB ukupnih ulaznih bajtova,
+72 MiB ZIP, 200 redova po kategoriji, 2 MiB metadata, 64 KiB transportni blok.
+Arhiva je u sopstvenom TemporaryFile-u, ne u celini u RAM-u. AES/base64 i browser
+Blob i dalje imaju ograničen memorijski overhead; produkcioni kapacitet/peak RSS
+nisu izmereni. Prekoračenje nema delimičan uspeh. Ne podržava se neproverljiv
+legacy original bez B4 veze; takav predmet je BLOCKED, ništa se tiho ne izostavlja.
+
+V2 `tests/output10_archive_browser.py`: `04-browser-fixed.log` PASS, stvarni
+Chromium preuzima ASGI-proizveden ZIP kroz HTTP dvojnik; nezavisno raspakivanje,
+refresh, B fail-closed, desktop/mobile i 0 spoljnih pokušaja. Pogrešan hash i
+stvarno skraćen lokalni HTTP odgovor: `04-browser-corrupt.log` i
+`04-browser-truncated.log` PASS, 0 downloads. Prvi UI FAIL/snimak ostaju:
+test je koristio nepostojeću `/pregled` hash rutu; ispravljen je samo test na
+redovan `#/predmeti/{id}`. Browser nije dokaz stvarnog Auth/Storage/DB lanca.
+
+Važna granica: ZIP je `qualified_case_snapshot_v1`, čiji UI i manifest navode
+kategorije (dokumenti/originali, nacrti/revizije, beleške, hronologija, ročišta,
+komentari, N5 i fakture). Drugi moduli nisu kvalifikovani. Ovaj ograničen dokaz
+**nije PASS za apsolutnu tvrdnju ceo spis svih modula**. Legacy poreklo, kompletnost
+ostalih relevantnih proizvoda i pravo delegiranog korisnika zahtevaju dopunu.
+
+## 5 — zajednička kapija i regresije
+
+`python -m scripts.output10_lab.check --output <outside-source> --tokenizer-cache <existing-cache>`
+je verzionisana offline komanda bez instalacije/preuzimanja. Preduslovi:
+postojeći Python 3.11 + repo zavisnosti, postojeći javni tokenizer cache, Git
+objekti i odsustvo `.env`. Mreža je fail-fast zaključana pre aplikacionih importa;
+Auth/DB/Storage/analytics su imenovani dvojnici. JUnit, source fingerprint,
+brojači stvarnih pokušaja i artefakti idu u nov UUID direktorijum van izvora.
+Prvi launcher ImportError (pogrešno ime lokalnog TLS helpera) je sačuvan u
+`05-repeatable-first.log`; ispravljen samo poziv helpera. `05-repeatable-second.log`
+ima 333 PASS, 0 SKIP/XFAIL, source unchanged, exit 0 (pre 4 dodatne OFF/batch probe).
+Posle završnog pregleda pronađene su dve OFF factory greške: novi invoice preview
+/ ZIP POST su konstruisali DB klijent pre require(). `05-off-factory-RED.log`:
+2 FAIL; minimalni guard pre factory, `05-off-factory-GREEN.log`: 42 PASS.
+Završni zajednički skup na checkpoint-u beleži se ispod, bez zamene starog RED-a.
+
+Postojeći regresioni API skup za original/account ZIP/audit/cache:
+`04-regression-first.log` 119 PASS. Postojeći neizmenjeni V2 `live-naplata.mjs`:
+83/83 PASS (`05-legacy-billing-browser.log`), uključuje OFF legacy nacrt fakture,
+unknown upis, izolaciju, desktop/mobile i 0 spoljnih pokušaja. Postojeći
+`night01-obligations.mjs` PASS (`05-obligations-browser.log`), vreme podsetnika,
+replay/reload/opoziv izvora/OFF, 0 spoljnih pokušaja. Koristi se postojeći JS
+Playwright paket iz Python instalacije kroz lokalni ESM resolver, bez npm install-a.
+
+**PASS_REAL_SERVICES_LAB: BLOCKED.** Windows ima PG17, ali nema potvrđenog
+postojećeg živog Linux Docker engine-a niti WSL distribucije. Postojeći r13/B4
+launcher je Ubuntu/Actions-only i vezan za svoje odobrene grane i šeme; ne menja
+se njegov autoritet radi lokalnog prolaza i ne šalje se remote job. Novi #10
+servisni adapter/scenario, tačan merge checkout i dvostruki čisti GoTrue →
+PostgREST → PG/RLS → Storage → API → V2 prihvat tek treba kvalifikovati na tom
+postojećem LAB-u pod posebnim ovlašćenjem. Pojedinačne native PG i browser probe
+se ne sabiraju u lažni kompletan servisni PASS.
+
+## 6 — lokalna odluka i preostale release kapije
+
+| Tvrdnja | Stanje | Otvorena granica |
+| --- | --- | --- |
+| Word na memorandumu | PASS_LOCAL_SCOPED | Pravi servisni tok, korisnička stručna ocena |
+| Isti DOCX u neposlatoj EML | PASS_LOCAL_EML | LIVE_GMAIL_NOT_RUN; nema Gmail writer-a/scope odobrenja |
+| Eksplicitna faktura | PASS_LOCAL_PG_SCOPED | Auth/SQL transport dvojnik, SQL174 nije produkciono odobren |
+| Originali u case snapshot-u | PASS_LOCAL_SCOPED | Ceo spis svih modula/legacy nije kvalifikovan |
+| OFF i relevantne regresije | PASS u navedenim lokalnim proverama | Puni runtime/CI nije izvršen |
+| Jedna dvostruka puna servisna proba | BLOCKED | Nepotvrđen lokalni Linux engine i nepripremljen/nekvalifikovan #10 Actions adapter |
+| LAWYER_ACCEPTANCE | NOT_RUN | Lični pregled stručnjaka |
+| CI / MERGE / DEPLOY / ACTIVATION | NOT_RUN | Nema #10 udaljenog/release ovlašćenja |
+
+Odluka: **NO_GO za zatvaranje celog #10 / merge / aktivaciju.** Lokalni parcijalni
+kandidat je sačuvan za review; nema automatske pretpostavke potpunosti ni Gmail-a.
+Bez push-a, PR-a, udaljenog CI-ja, produkcionog SQL-a/poziva, slanja ili troška.
+Jedan bezbedan sledeći korak je pregled ovog paketa i priprema posebnog #10
+servisnog adaptera u postojećem besplatnom Actions LAB-u; ne novi servis/baza.
+
+CODE_OFF kod ne zahteva SQL174: nijedan novi put nije izvršiv dok zastavica nije
+uključena. Nema startup DDL-a niti promene produkcione konfiguracije u diff-u.
+SQL174 ostaje izdvojen lokalni predlog (tačni Git blob bytes/hash u release manifestu).
+Za buduću odluku: target/operator/backup-restore/preflight/RLS/effective grants i
+zabrana starih worker/API binarija dok je režim ON moraju biti konkretno potvrđeni.
+Safe-stop: admission/download/approval OFF, sačuvati postojeće fakture/veze/audit i
+Storage; ne DROP-ovati podatke ili vraćati nezaštićen aktivni writer kao oporavak.
+CODE_OFF rollback je kod na prethodni zdrav release, bez schema rollback-a;
+ni ta operacija nije izvedena. Postojeći S13/R13.4 i #133/#134 statusi se ne menjaju.

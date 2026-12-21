@@ -766,7 +766,7 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
     }
 
 
-async def _intake_original_bytes(job_id: str, uid: str, supa):
+async def _intake_original_bytes(job_id: str, uid: str, supa, *, max_bytes: int | None = None):
     """Same owner/current-case/hash boundary for original and derived view."""
     result = await asyncio.to_thread(
         lambda: supa.table("intake_jobs")
@@ -790,7 +790,7 @@ async def _intake_original_bytes(job_id: str, uid: str, supa):
     try:
         from shared.intake_worker import worker as _intake_worker
 
-        original = await _intake_worker._download_and_decrypt(storage_path)
+        original = await _intake_worker._download_and_decrypt(storage_path) if max_bytes is None else await _intake_worker._download_and_decrypt(storage_path,max_bytes=max_bytes)
         actual_hash = hashlib.sha256(original).hexdigest()
         if actual_hash != expected_hash:
             raise ValueError("original hash mismatch")

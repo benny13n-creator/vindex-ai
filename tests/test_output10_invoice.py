@@ -33,6 +33,13 @@ def test_output10_off_is_read_write_closed_before_database(flow):
     assert c.get('/billing/report/faktura/x.csv',params={'predmet_id':E['matter_a']},headers=zaglavlje('A')).status_code==404
     assert not b.dnevnik
 
+def test_preview_off_does_not_construct_database_client(flow):
+    c,b,mp=flow;mp.setenv('VINDEX_MATTER_OUTPUTS_ENABLED','0')
+    import routers.billing as router
+    def forbidden():raise AssertionError('OFF_DATABASE_FACTORY_CALLED')
+    mp.setattr(router,'_get_supa',forbidden)
+    assert c.post('/billing/faktura/pregled',headers=zaglavlje('A'),json=request()).status_code==404
+
 def test_no_approval_no_financial_effect(flow):
     c,b,mp=flow
     assert c.post('/billing/faktura',headers=zaglavlje('A'),json=request()).status_code==409

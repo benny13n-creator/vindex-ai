@@ -537,6 +537,8 @@
 
   function ocistiPredmet() {
     detaljPodaci = null;
+    spisGeneracija++; if (spisAbort) spisAbort.abort();
+    if ($("spis-output10")) $("spis-output10").remove();
     if ($("predmet-izvori-upozorenje")) $("predmet-izvori-upozorenje").remove();
     if ($("iz-poruka")) izvestajPoruka(null);
     $("predmet-naslov").textContent = "";
@@ -622,10 +624,47 @@
     izvestajPoruka("uspeh", "Izveštaj „" + (r.ime || "vindex-predmet.pdf") + "“ je preuzet.");
   }
 
+  var spisGeneracija = 0, spisAbort = null;
+  async function pripremiSpis(id) {
+    var gen = spisGeneracija; spisAbort = new AbortController(); var signal = spisAbort.signal;
+    var box = el("section", "notice"); box.id = "spis-output10";
+    var state = el("p", "field__help", "Provera potpunog izvoza…"); state.setAttribute("role", "status");
+    box.append(state); $("iz-pdf").parentElement.after(box);
+    var path = "/api/export/predmet/" + encodeURIComponent(id);
+    var r = await window.VxApi.get(path, {token:window.VxSesija.token(), signal:signal});
+    if (signal.aborted || gen !== spisGeneracija || !detaljPodaci || detaljPodaci.predmet.id !== id) return;
+    if (r.ok && r.podaci.enabled === false) {box.remove();return;}
+    if (!r.ok || r.podaci.enabled !== true || !/^[0-9a-f]{64}$/.test(r.podaci.snapshot || "")) {
+      state.textContent = "Potpun izvoz nije dostupan. Originali i pregled spisa moraju biti potvrđeni.";return;
+    }
+    var snapshot = r.podaci.snapshot;
+    state.textContent = "Originali, sačuvani nacrti i revizije, beleške, hronologija, ročišta, komentari i finansijski zapisi ovog predmeta. Ostali moduli nisu obuhvaćeni. Manifest navodi granice; ništa se ne šalje.";
+    var button = el("button", "text-btn text-btn--line", "Preuzmi spis sa originalima"); button.type = "button";box.append(button);
+    button.addEventListener("click", async function () {
+      button.disabled = true;state.textContent = "Priprema i provera originala…";
+      var file = await window.VxApi.preuzmi(path, {token:window.VxSesija.token(),telo:{snapshot:snapshot},tip:"application/zip",signal:signal});
+      if (signal.aborted || gen !== spisGeneracija || !detaljPodaci || detaljPodaci.predmet.id !== id) return;
+      if (!file.ok) {state.textContent = "Izvoz nije dovršen. Osvežite predmet i proverite dostupnost originala. Nema potvrde potpunog izvoza.";return;}
+      try {
+        if (!/^[0-9a-f]{64}$/.test(file.archiveSha256 || "") || Number(file.declaredBytes) !== file.blob.size) throw Error("incomplete");
+        var digest = await crypto.subtle.digest("SHA-256", await file.blob.arrayBuffer());
+        var hash = Array.from(new Uint8Array(digest)).map(function(x){return x.toString(16).padStart(2,"0");}).join("");
+        if (hash !== file.archiveSha256) throw Error("integrity");
+        if (signal.aborted || gen !== spisGeneracija) return;
+        var url = URL.createObjectURL(file.blob), a = document.createElement("a");
+        a.href=url;a.download=file.ime || "Spis.zip";document.body.append(a);a.click();a.remove();
+        setTimeout(function(){URL.revokeObjectURL(url);},1000);
+        state.textContent="Arhiva je proverena i predata pregledaču za preuzimanje. Manifest opisuje njen obuhvat.";
+      } catch (error) {state.textContent="Arhiva nije primljena cela ili integritet nije potvrđen. Fajl nije preuzet.";}
+      button.disabled=false;
+    });
+  }
+
   function prikaziPredmetPodatke(v) {
     ocistiPredmet();
     detaljPodaci = { predmet: v.predmet, dokumenti: v.dokumenti };
     var p = v.predmet;
+    pripremiSpis(p.id);
     if (v.dokumentiDostupni === false) {
       var warning = el("p", "notice", "Dokumenti i aktuelnost izvora trenutno nisu dostupni. Sačuvani nacrti ostaju dostupni za pregled. Ovo nije potvrda da predmet nema dokumenata.");
       warning.id = "predmet-izvori-upozorenje"; warning.setAttribute("role", "status");

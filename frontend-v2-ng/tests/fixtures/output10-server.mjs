@@ -22,6 +22,8 @@ let invoices=[],previews=[],approvals=[],loseInvoice=process.env.OUTPUT10_LOSE_I
 let prepares=[],downloads=[],emlPrepares=[],emlDownloads=[],enabled=true,failed=false;
 const raw=await readFile(process.env.OUTPUT10_WORD_FILE);
 const eml=process.env.OUTPUT10_EML_FILE?await readFile(process.env.OUTPUT10_EML_FILE):null;
+const archive=process.env.OUTPUT10_ARCHIVE_FILE?await readFile(process.env.OUTPUT10_ARCHIVE_FILE):null;
+let archiveRequests=0;
 const meta={id:'00000000-0010-4000-8000-000000000901',kind:'docx',revision:2,text_sha256:sha(E.text_revision_2),
  sha256:sha(raw),bytes:raw.length,filename:'Nacrt-rev-2.docx',memorandum_sha256:'c'.repeat(64)};
 const handler=async(req,url,res)=>{
@@ -30,7 +32,19 @@ const handler=async(req,url,res)=>{
   const b=JSON.parse(await citajTelo(req));enabled=b.enabled??enabled;failed=b.failed??failed;json(res,200,{ok:true});return true;
  }
  if(p==='/api/output10-test/observation'){
-  json(res,200,{prepares,downloads,emlPrepares,emlDownloads,invoices,previews,approvals,drafts_unchanged:JSON.stringify(drafts)===initial,mutations:mutations.length});return true;
+  json(res,200,{prepares,downloads,emlPrepares,emlDownloads,invoices,previews,approvals,archiveRequests,drafts_unchanged:JSON.stringify(drafts)===initial,mutations:mutations.length});return true;
+ }
+ if(p.startsWith('/api/export/predmet/')){
+  if(req.headers.authorization!=='Bearer '+token){json(res,401,{});return true;}
+  if(!archive||!enabled){json(res,200,{enabled:false});return true;}
+  if(p!=='/api/export/predmet/'+E.matter_a){json(res,409,{detail:'SYNTHETIC_UNVERIFIED_ORIGINAL'});return true;}
+  if(req.method==='GET'){json(res,200,{enabled:true,snapshot:sha(archive),documents:2});return true;}
+  const b=JSON.parse(await citajTelo(req));if(b.snapshot!==sha(archive)){json(res,409,{});return true;}
+  archiveRequests++;
+  res.writeHead(200,{'Content-Type':'application/zip','Content-Length':archive.length,
+    'X-Vindex-Archive-SHA256':process.env.OUTPUT10_CORRUPT_ARCHIVE==='1'?'0'.repeat(64):sha(archive),
+    'Content-Disposition':'attachment; filename="Spis-A.zip"','Cache-Control':'private, no-store'});
+  res.end(process.env.OUTPUT10_TRUNCATE_ARCHIVE==='1'?archive.subarray(0,archive.length-20):archive);return true;
  }
  if(p==='/api/workspace'){json(res,200,{danas:[],kriticno:[],predstojece:[],za_pregled:[],na_cekanju:[],zavrseno_nedavno:[],ukupno_aktivnih:0,degradirani_izvori:[],provera_potpuna:true});return true;}
  if(p.startsWith('/billing/predmet/')&&p.endsWith('/izdavanje')){

@@ -17,6 +17,21 @@ from shared.deps import _get_supa, get_current_user
 logger = logging.getLogger("vindex.data_export")
 router = APIRouter(prefix="/api/export", tags=["export"])
 
+from shared.matter_archive import Selection as MatterArchiveSelection
+
+@router.get('/predmet/{predmet_id}')
+async def matter_archive_context(predmet_id:str,user:dict=Depends(get_current_user)):
+    from shared import matter_output_docx as output
+    from shared import matter_archive
+    if not output.enabled():return {'enabled':False}
+    return await matter_archive.context(_get_supa(),user['user_id'],predmet_id)
+
+@router.post('/predmet/{predmet_id}')
+async def matter_archive_download(predmet_id:str,body:MatterArchiveSelection,user:dict=Depends(get_current_user)):
+    from shared import matter_archive
+    matter_archive.out.require()
+    return await matter_archive.build(_get_supa(),user['user_id'],predmet_id,body)
+
 _README = """VINDEX AI — Export podataka
 Datum: {datum}
 Korisnik: {email}

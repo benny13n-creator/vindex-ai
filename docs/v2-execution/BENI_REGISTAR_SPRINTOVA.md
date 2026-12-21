@@ -3128,3 +3128,19 @@ ograničenja: docs/implementation/NIGHT01_OUTPUT10.md, odeljak 3.
 SQL174 je isključivo lokalni aditivni predlog, nema produkcione primene/prava.
 OFF čuva stari billing put; stvarni GoTrue/PostgREST/Storage/V2 lanac BLOCKED,
 Gmail NOT_RUN, izvoz celog spisa još nije prošao. Nema push-a/CI-ja/deploy-a/troška.
+
+### Bojan #10 — etapa 4 i zajednička lokalna kapija (nije ceo zahtev zatvoren)
+
+Case snapshot s originalima PASS_LOCAL_SCOPED: 23 ciljana testa, dva originalna
+PDF-a istog naziva/teksta uz različite bajtove, čitanje kanonskim B4 reader-om,
+granice veličine/prava/hash, bez delimičnog ZIP uspeha, cleanup. V2 Chromium
+normalan, corrupt hash i skraćen HTTP tok imaju zasebne dokaze. Nije kvalifikovan
+ceo spis svih modula ili legacy original bez dokazive B4 veze. Detalji/komande:
+docs/implementation/NIGHT01_OUTPUT10.md odeljci 4–6 i scripts/output10_lab/check.py.
+Regresije: 119 API/original/account-export provera PASS, legacy naplata browser
+83/83 PASS, postojeći #9 podsetnici browser PASS. Zajednička komanda prvobitno
+333 PASS, potom 4 strože OFF/batch kontrole; novi konačan rezultat se dopunjuje.
+Sačuvani su OFF factory RED 2/2 i GREEN 42/42. Stvarni kompletan GoTrue/PostgREST/
+PG/RLS/Storage/V2 lanac BLOCKED (nema potvrđenog Linux engine-a niti odobrenog #10
+Actions adaptera). Gmail i stručni prihvat NOT_RUN. Nema CI-ja/push-a/merge-a/
+deploy-a/aktivacije ili dodatnog troška. NO_GO za potpuno zatvaranje #10.
