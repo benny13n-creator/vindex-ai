@@ -2772,3 +2772,19 @@ Native PG17 observer RED1 FAIL -> GREEN1 PASS, two unrelated nodes deselected,
 owned cluster cleanup; Python3.11.15. Original CI/export hashes preserved.
 Full B4, denied-role HTTP coverage, PR regression, D2 and CODE_OFF qualification
 remain OPEN; no merge or deploy. ec5d0615 is the observer correction.
+
+### Night01 B4 — actual login/OCR PASS, scoped source-page selector
+
+Run50848374556 on ce5c993a/tree25523b3c: actual fixture/roles PASS, read-only
+observer PASS, actual GoTrue login PASS; raster PDF durable job and real OCR
+eng/tesseract5.5.0 confirmed. Whole B4 FAIL in FIELDS/click before source_page.
+Old diagnostic truncated application frame; exact historical locator exception
+text was deliberately not exported. Several fields offer page2 buttons; a
+controlled Chromium DOM test proves global strict selector rejects ambiguity
+and exact court-row selector succeeds, zero outbound. c411852b scopes that
+one click and retains content-free application frame locations for next run.
+This is synthetic selector evidence, not whole B4 PASS. Original screenshot,
+JSONs and hash-verified exports retained. Cleanup PASS/zero owned resources.
+Command: node tests/night01_b4/selector.mjs, owned TEMP/TMP=../runtime: PASS.
+Initial local missing package path and default Windows TEMP permission errors
+retained separately; no dependencies installed. Application/schema unchanged.
