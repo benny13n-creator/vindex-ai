@@ -77,3 +77,15 @@ def test_collector_rejects_untrusted_or_false_green_diagnostic(tmp_path,change):
 
 def test_no_child_diagnostic_does_not_invent_an_endpoint(tmp_path):
     assert fixture_diagnostic(tmp_path,7)=={'ok':False,'stage':'BOOTSTRAP','status':None,'code':'PROCESS_EXIT','completed':[],'exit':7}
+
+
+def test_host_diagnostic_needs_only_stdlib(tmp_path):
+    import subprocess,sys
+    result=subprocess.run([sys.executable,'-S','-c',
+        "from scripts.night01_b4.runner import fixture_diagnostic; from pathlib import Path; "
+        "import sys; d=fixture_diagnostic(Path(sys.argv[1]),7); "
+        "assert d['code']=='PROCESS_EXIT' and d['exit']==7; "
+        "assert 'httpx' not in sys.modules; print('HOST_STDLIB_PASS')",str(tmp_path)],
+        capture_output=True,text=True,timeout=15)
+    assert result.returncode==0,result.stderr
+    assert result.stdout.strip()=='HOST_STDLIB_PASS'

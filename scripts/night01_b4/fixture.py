@@ -4,8 +4,7 @@ from pathlib import Path
 from uuid import uuid4,UUID
 import httpx
 
-STAGES=('AUTH_OWNER','PROFILE_OWNER','ROLE_OWNER','AUTH_FOREIGN','PROFILE_FOREIGN','ROLE_FOREIGN','MATTER_OWNER','MATTER_FOREIGN')
-CODES=frozenset(('OK','HTTP_FAILURE','42P01','23505','23503','23514','42501','PGRST205','PGRST204','INVALID_JSON','INVALID_REPLY','TIMEOUT','CONNECT_ERROR','TRANSPORT_ERROR','UNEXPECTED','PROCESS_EXIT','DIAGNOSTIC_INVALID'))
+from scripts.night01_b4.fixture_contract import STAGES,CODES
 
 class FixtureFailure(ValueError):
     """Only a constant safe code escapes, never an HTTP body or credentials."""

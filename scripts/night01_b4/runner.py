@@ -93,7 +93,7 @@ def cleanup(r):
 def fixture_diagnostic(control,exit_code):
     # Only the fixed schema below is exported. Never copy child stderr, bodies,
     # private session files or arbitrary JSON fields into public CI evidence.
-    from scripts.night01_b4.fixture import STAGES,CODES
+    from scripts.night01_b4.fixture_contract import STAGES,CODES
     fallback={'ok':False,'stage':'BOOTSTRAP','status':None,'code':'PROCESS_EXIT','completed':[]}
     path=Path(control)/'b4-fixture-result.json'
     if not path.exists():return {**fallback,'exit':exit_code}
