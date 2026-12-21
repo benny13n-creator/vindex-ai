@@ -712,6 +712,8 @@ app.include_router(interni_router)
 app.include_router(push_router)
 app.include_router(export_router)
 app.include_router(drafting_router)
+from routers.obligations import router as obligations_router
+app.include_router(obligations_router)
 from routers.beni import router as beni_router
 app.include_router(beni_router)
 from routers.office_mandates import install_routes as _install_office_mandates

@@ -16,13 +16,13 @@ resetovane. Važeći novi obim je u planu iznad istorijskih odeljaka.
 | B1 | PASS_LOCAL_SCOPED | RED: `tests/test_night01_confirmed_fields.py` upisivao nerevidirani P 999/26. GREEN: novi režim ne upisuje nerevidirana polja; `tests/test_night01_fields_postgres.py` 17 PASS na sopstvenom PG17 + očišćen klaster; browser `frontend-v2-ng/tests/night01-fields.mjs` pet polja, konflikt, replay, refresh, drugi predmet netaknut. Detalji u [ugovoru](../implementation/NIGHT01_FIELD_CONTRACT.md). | B2; objedinjeni stvarni servisni lanac ostaje B4 |
 | B2 | PASS_LOCAL_SCOPED | RED na f0891fe2: nema otvaranja konkretne strane. Drugi RED je pokazao da PDF iframe URL nije dokaz prikazanog sadržaja. Postojeći lokalni parser sada daje ograničen PNG iste strane, sa proverama original/preview SHA i pristupa pred predaju. Browser `tests/night01-source.mjs`: dekodirani pikseli strane 2, pogrešan hash i drugi source ID odbijeni, 99% pogrešan broj NOT_LOCATED/nepotvrđen; snimak piksela pregledan. Python source/provenance regresija 30 PASS, exit 0, mreža 0; `node tests/live-api.mjs` 49/49 PASS; B1 fields browser ponovo PASS. | B3; stvarni OCR/model kvalitet NOT_RUN |
 | B3 | PASS_LOCAL_SCOPED | RED 3 FAIL/2 PASS na 617bd217; popravljeni poziv uz tužbu i sala. [Dokaz/ugovor](../implementation/NIGHT01_SUMMONS_REVIEW.md): 310 PASS + 2 istorijska XFAIL, PG17 18 PASS i cleanup; normalni API/worker čuva/čita snapshot uz servisne dvojnike; V2 summons browser PASS i pregledan snimak, 0 odluka/slanja/kalendarskih upisa. Relativni rok ostaje bez datuma dostave i izračunatog datuma. | B4 |
-| B4 | BLOCKED | Postojeći PG17 jeste izvršen, ali na ovom hostu nema Docker CLI-ja/potvrđenog GoTrue/PostgREST targeta. Linux r13 launcher ne može se kvalifikovano pokrenuti kao Windows servis. API/browser dvojnik nije objedinjeni servisni dokaz. Potrebna je tačna buduća proba na odobrenom Ubuntu LAB-u sa 167/168; nema udaljenog CI-ja u ovom nalogu. | Prvi nezavisan C1 |
+| B4 | PASS_CI_SCOPED | PR133: stvarni GoTrue/PostgREST/PG17/RLS/Storage/V2/OCR tok, 11 koraka i cleanup; run50861309286. Kvalifikovani tree314383e8, main9a79394e. Raniji BLOCKED/FAIL zapisi ispod ostaju istorijski. | D2 samo lokalna priprema, bez aktivacije |
 | C1 | PASS_LOCAL_SCOPED | Odvojeni postupak/oblast/zahtev/faza i naša stranka/uloga, bez retagiranja starih redova. 47 API/regresionih PASS (exit 0, mreža 0), PG17 20 PASS + cleanup, V2 taxonomy PASS sa pregledanim A/B snimcima; legacy nov-predmet 41/41. [Ugovor i RED](../implementation/NIGHT01_MATTER_TAXONOMY.md). Lokalni predlog SQL169, nije primenjen udaljeno. | C2; stvarni GoTrue/PostgREST ostaje B4 BLOCKED |
 | C2 | PASS_LOCAL_SCOPED | Trajni nezavršeni prijem u postojećem Smart Intake domenu: eksplicitno sačuvaj/učitaj, version CAS/readback, bez finalnog predmeta. API RED 404 → GREEN; PG17 21 PASS + cleanup; V2 browser refresh/drugi predmet/ponovni ulaz, isti posao i kontrolisani 503 PASS. [Granice](../implementation/NIGHT01_UNFINISHED_INTAKE.md). | C3; B4 ostaje BLOCKED |
 | C3 | PASS_LOCAL_SCOPED | Normalizovana vlasnička pretraga bez menjanja originala ili poslovnog identiteta. RED → 36 API/regresionih PASS (mreža 0); PG17 22 PASS + cleanup, Cyrillic/Latin/diacritics/broj, zasebni sudovi i owner/tombstone. V2 search PASS. Lokalni SQL171 predlog. [Dokaz](../implementation/NIGHT01_SEARCH.md). | C4 |
 | C5 | PASS_LOCAL_SCOPED / SERVICE_BLOCKED | 290 PASS + 2 historické N03 XFAIL, exit 0, mreža 0. V2 dve sintetičke sesije/različiti poslovi/sačuvan prijem/nema A→B curenja PASS; osam namenskih browser scenarija, legacy API 49/49, nov predmet 41/41, pretraga/ročišta 38/38, prijem 53/53. PG23 dokaz važi za neizmenjeni SQL. [Izvršenje i ručna komanda](../implementation/NIGHT01_INTEGRATION.md). Objedinjeni GoTrue/PostgREST ostaje B4 BLOCKED, nije pun servisni GO. | Nezavisan D1; D2 NOT_RUN zbog B4 |
 | D1 | PASS_LOCAL_SCOPED / REAL_MODEL_NOT_RUN | Statički inventar: 81 izvorni fajl, 177 mesta sa model argumentom, 139 gpt4o hints, 163 literal reference, 0 parse errors; nije potpun runtime graf. Dve postojeće intake namene imaju zasebnu serversku konfiguraciju uz iste gpt-4o-mini defaults. RED 2 FAIL → 40 PASS, exit 0/mreža 0. [Obim, fallback i paket](../implementation/NIGHT01_MODEL_PREPARATION.md). | Zamena/realna kvalifikacija modela ostaje otvorena |
-| D2 | NOT_RUN | A–C nemaju kompletan B4 servisni dokaz; ne otvaraju se zavisne nove #9/#10 funkcije ni finansije/Gmail. Četiri obavezna izlaza ostaju u kanonu. | Posle B4 i punog A–C prihvata |
+| D2 | PASS_LOCAL_PREPARATION_SCOPED / ACCEPTANCE_OPEN | [Nezavisan popis i zateceno stanje](../implementation/NIGHT01_D2_BASELINE.md): isti sinteticki predmet, Word i draft faktura, odlaganje i keyed V2 replay; lokalni Auth/DB dvojnici. Arhiva bez originala FAIL; legacy bez kljuca posle30s FAIL_SCOPED; Gmail/vreme podsetnika/realni D2 servisi otvoreni. Strogi assessor vraca exit1. | Nije kompletan prihvat #9/#10 niti novi sprint |
 | D3 | PASS_LOCAL_HANDOFF | Lokalni checkpoint-i i vodič su sačuvani. Konačan program SHA/tree i patch/evidence manifest su u predaji. Nema push-a, udaljenog CI-ja, merge-a, deploy-a ili aktivacije. | Jedan konkretan nastavak: B4 na odobrenom postojećem Ubuntu LAB-u |
 | C4 | PASS_LOCAL_SCOPED | Upozorenje za identične originalne bajtove pre novog Storage/queue/worker koraka, vlasnički boolean bez tuđih ID-eva. Potvrđeni baseline RED (novi receipt je prihvaćen) → 41 PASS; stvarni IntakeWorker: 0 novih čitanja/model poziva na duplikatu. PG17 23 PASS + cleanup, V2 duplicate PASS. Nova verzija istog teksta nije duplikat bajtova; eksplicitna nova dostava ostaje zasebna. [Granice](../implementation/NIGHT01_DUPLICATE_ORIGINAL.md). | C5 |
 
@@ -2937,3 +2937,127 @@ zero unexpected outbound; that SKIP is not OCR acceptance. Existing real B4
 OCR PASS is separate; full Runtime must actually execute its OCR proof.
 Fresh B4 and mandatory full CI on the new candidate are still required before
 merge/deploy. Production/config/schema/flags remain unchanged; extra cost0.
+
+
+### Night01 D2 — lokalni popis, postojece ponasanje i otvoreni prihvat
+
+Osnovica main `9a79394e94a0d9bdb61b8d5c578ae05d4dbe5b7c`, tree
+`314383e8932234ffec0910e65de79d46ee105867`; prethodna47192e1a radna kopija
+je ostala cista. Zaseban worktree `night-01-scan-intake/d2-repository`, grana
+`codex/night01-d2-local-20261221`. AGENTS.md nije pronadjen u ovom stablu ili
+njegovim direktnim precima. Izvorni D2 nalog procitan iz poznate osnivaceve
+prilozene datoteke: priprema slucajeva za #9/#10, ne nova poslovna faza.
+
+Prethodna B4 kapija je zatvorena stvarnim run50861309286, PR13312/12 i main
+postmerge11/11; CODE_OFF deploy dep-dckn5pmq1p3s73af0jog ima isti9a79394e i
+8/8 read-only smoke. Ovim lokalnim nastavkom taj deploy nije ponavljan,
+konfiguracija i flagovi nisu citani/menjani, niti je Beni aktiviran.
+
+[Dokumentovani ugovor i komande](../implementation/NIGHT01_D2_BASELINE.md).
+Novi nezavisni JSON pokriva sedam ID-eva; stvarni ASGI pozivi na istom
+sintetickom predmetu daju DOCX sa sacuvanim tekstom i memorandumom, jednu
+izricito odobrenu testnu stavku i jednu fakturu NACRT1200.50RSD. Word ne
+stvara automatski naplatu. Tri sveza procesa citaju isti sacuvani JSON
+testnog repository-ja; to nije realna PostgreSQL/Auth/PostgREST trajnost.
+V2 isti Idempotency-Key vraca HTTP200/idempotent-replayed i iste ID-eve,
+i posle kontrolisanih60s; legacy zahtev bez kljuca pravi drugo zakazano
+rociste van postojeceg30s prozora. Te dve tvrdnje nisu pomesane.
+
+Kalendar cuva oznaceno staro odlozeno rociste, novo zakazano i raniju ljudsku
+audit odluku; podsetnicki izvor bira samo novo. Licno vreme podsetnika i
+fizicka dostava nisu ovim dokazani. Svi novi izlazi pripadaju istom predmetu;
+tudj i drugi sopstveni predmet i rucna napomena ostaju neizmenjeni.
+Arhivski kontra-primer: postojeci9-clani GDPR ZIP sadrzi metapodatke svih
+sopstvenih predmeta, ali0 originalnih fajlova. To je FAIL za buduci #10, ne
+curenje tudjoj kancelariji. Gmail writer/prilog nije pronadjen, aktuelni
+mailbox ugovor je readonly; pravi Gmail i spoljne radnje NOT_RUN.
+
+Provere: prvi D2+neposredne audit/podsetnik/N5/export regresije59PASS,exit0
+(log D2-targeted-regression, network80dc0b57e33a4c9f98294a04646daead).
+Dopunjena V2/restart baterija8PASS,exit0 (D2-v2-replay-run,
+network6724314de90b49bfbf61de7060556f99). Novi cvorovi nemaju SKIP/XFAIL.
+Pozitivna opažanja i strogi assessor su odvojeni: assessor vraca exit1 dok
+postojiFAIL/NOT_RUN/BLOCKED. Zavrsni ponovljeni ciljani dokaz i identitet
+testiranog sadrzaja su u jednom `evidence/D2-LOCAL-PACKAGE.json`.
+Sacuvani su pocetni fixture/JSON/Word-merenje FAIL-ovi; nisu produkcioni kvarovi.
+
+D2_PREPARATION_PASS_LOCAL_SCOPED, #9/#10_ACCEPTANCE_OPEN. Realni lokalni
+servisni tok BLOCKED: ovaj Windows host nema potvrden Docker/GoTrue/PostgREST
+target. Raniji B4 i S13 dokazi ostaju u svojim opsezima, nisu zamenjeni mockom.
+Nema poslovnog koda/SQL/config/workflow/promene, novih zavisnosti, push-a,
+CI-ja, merge-a, deploy-a, aktivacije, pravih spisa ili dodatnog troska.
+Sledeca stvarna razvojna celina zahteva poseban obuhvat za otvorene #9/#10;
+D2 je pripremio primere i dokaz, nije pokrenuo tu fazu ili novi sprint.
+
+### Night01 #9 — jedinstvene Obaveze i izbor vremena, lokalna implementacija
+
+Novi izričiti nalog osnivača odobrava #9 nakon D2; ranija zabrana pokretanja
+te faze više ne važi za ovaj uski lokalni obim. Zasebna grana
+`codex/night01-obligations-local-20261221`, osnovica `fc980a7c549d27eaee4861fe34f6b330f6094373`.
+Main ponovo očitan read-only: `9a79394e94a0d9bdb61b8d5c578ae05d4dbe5b7c`.
+Prethodni worktree-ovi, D2 i B4 dokazi ostali su netaknuti.
+
+[Ugovor, komande i granice](../implementation/NIGHT01_OBLIGATIONS.md).
+Postojeći Danas → Obaveze sada pod default-OFF Night01 kapijom objedinjeno
+prikazuje potvrđene rokove i zakazana ročišta, uz korisnikov datum i vreme
+podsetnika u Europe/Belgrade. Jedini novi trajni upis je postojeći append-only
+audit sa revizijom izvora; nema nove šeme, pravne odluke, queue-a ili writer-a
+za ročišta. Readback razrešava izgubljenu potvrdu; promena izvora/prava daje
+zastoj, bez lažnog uspeha. Odloženo ročište izlazi iz aktivnog pregleda, novo
+ročište ne nasleđuje izbor; stare odluke se ne brišu.
+
+| Kapija | Ishod | Dokaz |
+|---|---|---|
+| Početni nedostatak | RED | `obligations-RED.log`: 404 na neizmenjenoj osnovici |
+| Nova ruta i negativne granice | PASS 14/14 | `obligations-api-expanded.log`, ASGI/Auth/DB dvojnici |
+| Trajni izbor i novi proces | PASS 1/1 | `obligations-postgres-final.log`, PG17.9, stvarni commit/nezavisno čitanje, jedan red posle replay-a; Auth GUC/psycopg zamene |
+| V2 korisnički put | PASS | `obligations-browser-timer.log` + JSON/snimci; stvarni Chromium, lokalni HTTP dvojnici, timer/reload/odlaganje/OFF/mobile |
+| Postojeći V2 Danas | PASS 54/54 | `obligations-live-danas.log`, originalne assertions |
+| Pogođene Python regresije | PASS 57/57 ukupno | `obligations-regression.log`, uključuje novih 14; bez SKIP/XFAIL |
+| Stvarni GoTrue/PostgREST servisni prihvat | NOT_RUN | Ovaj Windows host nema potvrđen aktivni kompletan servisni LAB; raniji B4 nije dokaz nove rute |
+| Udaljeni CI / merge / deploy / aktivacija | NOT_RUN | Izričito van ovog naloga; produkcija nije menjana |
+
+Podsetnik je u aplikaciji pri otvorenom/osveženom pregledu, nije potvrda
+telefonske ili druge spoljne dostave. Zatvoren browser nema obećanu dostavu.
+Radna lista zadataka/Case Actions ostaje u svom postojećem ugovoru.
+`NIGHT01_09_PASS_LOCAL_SCOPED`; puna servisna i produkciona kvalifikacija
+ostaju otvorene. Završni SHA/tree i otisci svih izvršenih fajlova su u jednom
+`evidence/OBLIGATIONS-LOCAL-PACKAGE.json`. PostgreSQL manifest potvrđuje
+čišćenje sopstvenog klastera. Spoljni/naplativi pozivi 0, dodatni trošak 0.
+#10, S14 i sledeći sprint nisu započeti.
+
+#### #9 — naknadno odobren završni servisni/CI paket
+
+Osnivač je odobrio push i, tek posle svih kapija, merge i jedan CODE_OFF
+deploy bez produkcionih migracija, aktivacije i dodatnog troška. Preflight
+ponovo potvrđuje main `9a79394e94a0d9bdb61b8d5c578ae05d4dbe5b7c`, čist
+`0bff9ab755993508101fd7d6e8fd50f0ee2850db`/tree
+`db7a4ee2c2dc99be8adb4b7e9b1f3b1ed856edfe`, isti postojeći Render servis,
+auto-deploy/previews OFF i odsutnu novu provenance kapiju. Nema promene plana,
+konfiguracije ili naplate; koristi se ranije potvrđeni Actions limit $0 i
+javni standardni runner, bez upload-a artefakata/cache-a novog LAB posla.
+
+Programski fajlovi iz `0bff9ab7` su očuvani. Nova delta povezuje samo
+`night01-obligations.yml`, privatni servisni scenario i CI contract testove.
+15/15 lokalnih kontrola porekla/checkout-a/rezultata/allowlist-e je PASS,
+`obligations-ci-contract.log`, network `59421c1a20924ddd8042b884e00bb457`.
+Stari Python/V2/PG dokazi ostaju u prethodnom opsegu. Novi servisni prihvat i
+redovnih 11 poslova moraju tek dobiti stvaran PASS na jednom PR merge
+checkout-u. Source/acceptance/cleanup verdict i izvoz log dokaza su obavezni;
+preskočeno nije PASS. Konačni identiteti i udaljeni ishodi evidentiraju se u
+release paketu i PR opisu, bez izmišljanja završnog rezultata u ovom zapisu.
+
+Prvi servisni CI `50889841499`, job `157082942780`, head `73ede144`, merge
+`48849879681d30fb2ce445c2c2f76334b1eb5a6d`, tree
+`6be8e6ac255ee8ab6a3641ab59a69824326657a8`: FAIL posle uspešne stvarne GoTrue
+prijave, na potvrdi roka (HTTP 503). Cleanup PASS: nula preostalih sopstvenih
+kontejnera, mreža i volumena. RED je sačuvan u
+`evidence/obligations-ci-50889841499-RED.json`; nije preimenovan u PASS.
+Postojeći B4 bootstrap namerno učitava samo events deo090, pa u novom LAB-u
+nedostaje `audit_immutable.correlation_id` koji canonical audit writer šalje
+preko REST-a. Uska LAB korekcija učitava ceo postojeći090 posle043 i pre
+fixture-a proverava stvarnu REST projekciju svih potrebnih audit kolona.
+Nema izmene SQL datoteka ili produkcionog writer-a. Dve nove regresije
+proveravaju redosled i odbijanje nedostajuće kolone pre seeding-a: ukupno
+17/17 lokalnih CI contract provera PASS, network `342666c20f64412281dbcea3da1eb027`.
+Novi udaljeni servisni prolaz ostaje obavezan; sama korekcija nije prihvat.
