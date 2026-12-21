@@ -64,3 +64,9 @@ def test_source_creation_replay_does_not_replace_manual_taxonomy():
     with patch('routers.smart_intake._get_supa',return_value=supa),pytest.raises(HTTPException) as failure:
         asyncio.run(_create_new_predmet_from_value_map('actor',body,{},'dokument',{'id':'job'},None))
     assert failure.value.status_code==409
+
+
+import pytest as _night_pytest
+@_night_pytest.fixture(autouse=True)
+def _night01_feature_on(monkeypatch):
+    monkeypatch.setenv('VINDEX_BENI_DOCUMENT_PROVENANCE_ENABLED','1')

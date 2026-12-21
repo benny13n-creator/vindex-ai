@@ -39,7 +39,10 @@
     }
     $('nov-draft-sacuvaj').addEventListener('click',save);$('nov-draft-nastavi').addEventListener('click',function(){read(true);});
     o.sesija.naPromenu(reset);
-    return {otvori:function(){reset();read(false);},zatvori:reset};
+    return {otvori:async function(){reset();$('nov-sacuvani-prijem').hidden=true;var g=gen;
+      var r=await o.api.get('/api/smart-intake/capabilities',{token:o.sesija.token()});
+      if(g!==gen || !r.ok || !r.podaci || r.podaci.ocr_language_confirmation!==true)return;
+      $('nov-sacuvani-prijem').hidden=false;read(false);},zatvori:reset};
   }
   root.VxIntakeDraft=Object.freeze({napravi:napravi});
 })(window);

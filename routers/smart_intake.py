@@ -163,6 +163,11 @@ def _encrypt(raw: bytes) -> bytes:
     return base64.urlsafe_b64encode(nonce + encrypted)
 
 
+def _require_night01():
+    from shared.intake_provenance import enabled
+    if not enabled():raise HTTPException(404,"Ovaj režim prijema nije dostupan.")
+
+
 @router.get("/capabilities")
 async def intake_capabilities(user=Depends(get_current_user)):
     from shared.intake_provenance import enabled
@@ -172,12 +177,14 @@ async def intake_capabilities(user=Depends(get_current_user)):
 
 @router.get("/draft")
 async def read_intake_draft(user=Depends(get_current_user)):
+    _require_night01()
     from shared.intake_draft import draft
     return await draft(_get_supa(), user["user_id"])
 
 
 @router.post("/draft")
 async def save_intake_draft(body: dict=Body(...), user=Depends(get_current_user)):
+    _require_night01()
     from shared.intake_draft import draft
     if body.get("content") is None:
         raise HTTPException(422,"Nedostaje unos prijema.")
@@ -1498,6 +1505,7 @@ class ApplyFieldsReq(BaseModel):
 
 @router.get("/jobs/{job_id}/fields")
 async def preview_confirmed_fields(job_id: str, user: dict = Depends(get_current_user)):
+    _require_night01()
     from shared.intake_field_review import field_review
     return await field_review(_get_supa(), user["user_id"], job_id)
 
@@ -1506,6 +1514,7 @@ async def preview_confirmed_fields(job_id: str, user: dict = Depends(get_current
 @limiter.limit("30/minute")
 async def apply_confirmed_fields(job_id: str, body: ApplyFieldsReq, request: Request,
                                  user: dict = Depends(get_current_user)):
+    _require_night01()
     from shared.intake_field_review import field_review
     return await field_review(_get_supa(), user["user_id"], job_id,
                               expected=body.expected, confirmed=body.confirmed, replace=body.replace)

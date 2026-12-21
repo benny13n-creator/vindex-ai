@@ -247,7 +247,7 @@
       fajlovi.forEach(function (f) { fd.append("files", f, f.name); });
       receiptIds.forEach(function (id) { fd.append("receipt_ids", id); });
       if (ocrLanguage) fd.append("ocr_language", ocrLanguage);
-      fd.append("check_original_duplicates","true");
+      if(ocrPolicyAvailable)fd.append("check_original_duplicates","true");
       var nova=root.document.getElementById(P+"-nova-dostava");
       fd.append("confirm_duplicate_originals",nova && nova.checked ? "true":"false");
       var moja = gen;
@@ -571,7 +571,7 @@
       } else if (pr === "NEPOTPUNO") { var nd = el("p", "notice", "Prikačivanje ovog dokumenta drugom vašem predmetu nije završeno. Nastavite ga iz tog predmeta."); nd.dataset.stanje = "greska"; li.append(nd); }
       else if (pr === "PRIKACENO" && ispravanId(j.predmet_id) && j.predmet_id === trenutni.id) li.append(el("p", "intake__done", "Prikačeno ovom predmetu."));
       else if (pr === "PRIKACENO" && ispravanId(j.predmet_id)) li.append(el("p", "notice", "Ovaj dokument je već prikačen drugom vašem predmetu (" + tekst(j.predmet_id) + ")."));
-      if (pr === "PRIKACENO" && ispravanId(j.predmet_id)) {
+      if (ocrPolicyAvailable && pr === "PRIKACENO" && ispravanId(j.predmet_id)) {
         var pregledPolja = el("section", "intake__field-review");
         pregledPolja.append(dugme("Pregledaj upis potvrđenih polja", "text-btn", function (b) { pregledajPolja(p, pregledPolja, b); }));
         li.append(pregledPolja);
@@ -768,7 +768,7 @@
         trenutni.otvara = p.id;                                 // vlasnik otvaranja: samo ovaj posao sme da ga ponovi
       }
       zakljucaj(p, b, true); javi(p, "ucitavanje", pid ? "Prikačivanje dokumenta predmetu…" : "Otvaranje predmeta iz dokumenta…");
-      telo.reviewed_fields_only = true;
+      if(ocrPolicyAvailable)telo.reviewed_fields_only = true;
       p.od = Date.now();                                        // praćenje stanja posle prikačivanja ima svoj rok
       /* OCR001: `ok` je true SAMO za potvrđeno potpuno prikačivanje; false nosi `prikacivanje` (DELIMICNO/NIJE_PRIKACENO). */
       if (!pid) p.otvara = true;                                // dok ishod nije poznat, ovaj posao možda otvara predmet

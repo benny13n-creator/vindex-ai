@@ -163,7 +163,7 @@
           <h1 class="sheet__title matter__title" id="nov-naslov" tabindex="-1">Nov predmet</h1>
           <p class="matter__ref">Predmet se otvara nazivom, iz opisa problema ili iz dokumenta.</p>
         </div>
-        <div class="matter__body" id="nov-sacuvani-prijem">
+        <div class="matter__body" id="nov-sacuvani-prijem" hidden>
           <p class="field__help">Sačuvajte naziv, opis, podatke postupka i već otpremljene prijeme. Neotpremljene fajlove birate ponovo. Predlozi iz opisa, izbor klijenta i potvrde prava se ponovo pregledaju. Ovo ne otvara predmet.</p>
           <p id="nov-draft-stanje" role="status" aria-live="polite">Čuvanje još nije provereno.</p>
           <button class="text-btn" type="button" id="nov-draft-sacuvaj" disabled>Sačuvaj nezavršeni prijem</button>
@@ -175,7 +175,7 @@
           <button class="rezimi__item" type="button" id="nov-rezim-opis">Iz opisa problema</button>
           <button class="rezimi__item" type="button" id="nov-rezim-dokument">Iz dokumenta</button>
         </div>
-        <div class="form matter__body" id="nov-taksonomija">
+        <div class="form matter__body" id="nov-taksonomija" hidden>
           <div class="field"><label class="field__label" for="nov-tax-postupak">Postupak</label>
             <select class="field__input" id="nov-tax-postupak" disabled><option value="">— postupak nije određen —</option></select></div>
           <div class="field"><label class="field__label" for="nov-tax-oblast">Oblast</label><input class="field__input" id="nov-tax-oblast" maxlength="100" placeholder="Na primer: radni odnos"></div>

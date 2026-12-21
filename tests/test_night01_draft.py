@@ -18,3 +18,9 @@ async def test_normal_draft_route_auth_actor_and_no_matter_writer():
             s.table.assert_not_called()
             r=await c.post('/api/smart-intake/draft',json={"expected":1,"content":{"fields":{"token":"secret"},"jobs":[]}})
             assert r.status_code==422
+
+
+import pytest as _night_pytest
+@_night_pytest.fixture(autouse=True)
+def _night01_feature_on(monkeypatch):
+    monkeypatch.setenv('VINDEX_BENI_DOCUMENT_PROVENANCE_ENABLED','1')

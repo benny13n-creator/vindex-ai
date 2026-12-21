@@ -33,6 +33,8 @@
       if (moja!==gen) return; k=null;
       var por=d.getElementById("nov-tax-stanje");
       if (!r.ok) { por.textContent="Izbor postupka trenutno nije dostupan. Polja ostaju neodređena."; return; }
+      if(r.podaci.enabled===false){katalog=null;d.getElementById("nov-taksonomija").hidden=true;return;}
+      d.getElementById("nov-taksonomija").hidden=false;
       katalog=r.podaci; var vrednost=$("postupak").value;
       $("postupak").replaceChildren(opcija("", "— postupak nije određen —"));
       katalog.procedures.forEach(function (p) { $("postupak").append(opcija(p.value,p.label)); });
@@ -40,7 +42,7 @@
       uloge();
     }
     function vrednosti() {
-      var out={}; POLJA.forEach(function (p) { var v=$(p).value.trim(); if(v) out[p]=v; }); return out;
+      if(!katalog)return {}; var out={}; POLJA.forEach(function (p) { var v=$(p).value.trim(); if(v) out[p]=v; }); return out;
     }
     function greska() {
       var v=vrednosti();

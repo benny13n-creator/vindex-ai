@@ -52,6 +52,7 @@ export async function start({sources=false,summons=false,manual=false}={}) {
     if(manual && req.method==='GET' && url.pathname==='/api/__night01/source'){
       res.writeHead(200,{'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="synthetic-pages.pdf"','Cache-Control':'no-store'});res.end(pdf);return true;
     }
+    if(url.pathname==='/api/smart-intake/capabilities'){json(res,200,{ocr_language_confirmation:true,ocr_languages:['eng','srp+eng','srp_latn+eng']});return true;}
     if(url.pathname==='/api/smart-intake/draft'){
       const u=users[(req.headers.authorization||'').replace(/^Bearer /,'')];
       if(!u){json(res,401,{});return true;}

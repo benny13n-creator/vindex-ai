@@ -12,10 +12,15 @@ FIELDS={'postupak':40,'oblast':100,'zahtev':160,'faza':100,'nasa_stranka_ime':30
 
 
 def options():
+    from shared.intake_provenance import enabled
+    if not enabled():return {"version":1,"enabled":False,"procedures":[]}
     return json.loads(json.dumps(_OPTIONS))
 
 
 def validate(body, existing=None):
+    from shared.intake_provenance import enabled
+    if any(k in body for k in FIELDS if k != "oblast") and not enabled():
+        raise HTTPException(404,"Podaci postupka trenutno nisu dostupni.")
     changes={}
     for key,limit in FIELDS.items():
         if key not in body:continue

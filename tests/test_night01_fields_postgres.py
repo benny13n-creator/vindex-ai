@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import tempfile
 from uuid import uuid4
 
 import psycopg
@@ -25,17 +26,50 @@ MIGRATIONS = ["073_intake_foundations.sql", "074_intake_phase1a.sql",
 @pytest.fixture(scope="module")
 def cluster():
     # Explicit test-owned child; never discover/adopt an existing cluster.
-    parent = Path(os.environ["NIGHT01_RUNTIME"]).resolve()
+    from scripts.test_db import pronadji_pg_bin, _pokreni, _exe
+    bindir = Path(os.environ['NIGHT01_PG_BIN']) if os.environ.get('NIGHT01_PG_BIN') else pronadji_pg_bin()
+    if not bindir or not (bindir/_exe('initdb')).is_file():
+        raise RuntimeError('NIGHT01_NATIVE_PG_BIN_REQUIRED')
+    if os.environ.get('NIGHT01_RUNTIME'):
+        parent = Path(os.environ['NIGHT01_RUNTIME']).resolve()
+    else:
+        # Fresh test-owned namespace, never adopt the generic suite database.
+        owned = Path(tempfile.mkdtemp(prefix='vindex-night01-',dir=os.environ.get('RUNNER_TEMP')))
+        parent = owned/'night-01-scan-intake'/'runtime'
+        parent.mkdir(parents=True)
+        for folder in (owned,parent.parent,parent):folder.chmod(0o711)
     assert parent.name == "runtime" and parent.parent.name == "night-01-scan-intake"
     home = parent / str(uuid4())
     home.mkdir(parents=True, exist_ok=False)
-    pg = OwnedPostgres(home, Path(os.environ["NIGHT01_PG_BIN"]), home.name)
+    pg_type = OwnedPostgres
+    if hasattr(os,'geteuid') and os.geteuid()==0:
+        # The production-parity container runs tests as root. PostgreSQL must
+        # run as the already provisioned unprivileged CI postgres OS account.
+        assert os.environ.get('GITHUB_ACTIONS')=='true', 'NIGHT01_ROOT_ONLY_IN_EXISTING_CI'
+        import pwd,shutil
+        account=pwd.getpwnam('postgres');dispatch=shutil.which('runuser')
+        assert dispatch, 'NIGHT01_CI_RUNUSER_REQUIRED'
+        home.chmod(0o711)
+        class RunnerPostgres(OwnedPostgres):
+            def command(self,binary,*args,check=True):
+                self.check_owner()
+                for file in (self.home,self.home/'owner.json',self.home/'password'):
+                    if file.exists():
+                        assert not file.is_symlink() and (file==self.home or file.parent==self.home)
+                        os.chown(file,account.pw_uid,account.pw_gid)
+                result=_pokreni([dispatch,'-u','postgres','--',str(self.bin/_exe(binary)),*map(str,args)],timeout=60)
+                if check and result.returncode:
+                    raise RuntimeError('NIGHT01_CI_PG_COMMAND_FAILED_'+binary)
+                return result
+        pg_type=RunnerPostgres
+    pg = pg_type(home,bindir,home.name)
     files = schema.FILES + ['migrations/114_predmet_tombstone.sql'] + ['migrations/'+n for n in MIGRATIONS]
     proof = {"kind": "NIGHT01_CANONICAL_PG", "auth": "GUC_TEST_DOUBLE", "transport": "PSYCOPG",
              "files": [{"path": n, "bytes":len((ROOT/n).read_bytes()), "sha256": hashlib.sha256((ROOT/n).read_bytes()).hexdigest()} for n in files]}
     try:
         proof["server"] = pg.start()
         with psycopg.connect(**pg.db, autocommit=True) as conn:
+            proof["server_version"]=conn.execute("SHOW server_version").fetchone()[0]
             schema.apply(conn, secrets.token_urlsafe(32))
             # Storage is unused; only 073's catalog dependency is a stand-in.
             conn.execute("CREATE SCHEMA storage; CREATE TABLE storage.buckets(id text PRIMARY KEY,name text,public boolean)")

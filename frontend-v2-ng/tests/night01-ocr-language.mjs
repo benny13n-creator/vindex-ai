@@ -31,7 +31,7 @@ try{
  assert.equal(await page.locator('#pd-ocr-policy').isVisible(),false);
  await page.setInputFiles('#pd-fajlovi',{name:'legacy.txt',mimeType:'text/plain',buffer:Buffer.from('SYNTHETIC LEGACY')});await page.click('#pd-otpremi');
  await page.waitForFunction(()=>document.querySelector('#pd-poruka').textContent.includes('Dokumenti su primljeni'));
- assert(!bodies.at(-1).includes('name="ocr_language"'));assert.equal(external.length,0);
+ assert(!bodies.at(-1).includes('name="ocr_language"'));assert(!bodies.at(-1).includes('name="check_original_duplicates"'));assert(!bodies.at(-1).includes('name="reviewed_fields_only"'));assert.equal(external.length,0);
  console.log('PASS OCR UI: explicit selection -> actual multipart; blank default/reset; changed unknown receipt policy blocked; same policy preserves receipt; CODE_OFF hidden/legacy unchanged; external requests 0. Auth/DB/OCR doubles, not services proof.');
 }catch(e){await page.screenshot({path:out+'/OCR-UI-FAIL.png',fullPage:true});throw e;}
 finally{await ctx.close();await browser.close();await f.zatvori();}

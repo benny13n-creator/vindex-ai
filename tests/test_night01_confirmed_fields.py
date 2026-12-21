@@ -49,3 +49,9 @@ async def test_safe_errors(code,status):
     with pytest.raises(HTTPException) as failure:
         await field_review(supa,'00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002')
     assert failure.value.status_code==status and 'SENSITIVE' not in failure.value.detail
+
+
+import pytest as _night_pytest
+@_night_pytest.fixture(autouse=True)
+def _night01_feature_on(monkeypatch):
+    monkeypatch.setenv('VINDEX_BENI_DOCUMENT_PROVENANCE_ENABLED','1')

@@ -48,6 +48,9 @@ async function scenario(kuke = {}, { token = TA, korisnik = "kA", w = 1440, h = 
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
   const spoljni = [];
   await ctx.route("**/*", r => { const u = new URL(r.request().url()); if (u.hostname === "127.0.0.1") return r.continue(); spoljni.push(u.href); return r.abort(); });
+  // These Night01 assertions explicitly exercise the enabled field-review contract.
+  // CODE_OFF without additive schema is covered separately in night01-ocr-language.
+  await ctx.route('**/api/smart-intake/capabilities',r=>r.fulfill({status:200,json:{ocr_language_confirmation:true,ocr_languages:['eng','srp+eng','srp_latn+eng']}}));
   // OCR001-STATUS-RECOVERY: praćenje stanja čeka 10 s; ovaj test proverava SADRŽAJ prikaza, pa taj razmak sabija na 3 s
   // (tempo za koji su pisani njegovi rokovi). Stvarni razmak, 429, rok i „viseći“ zahtev meri tests/live-prijem-pracenje.mjs.
   await ctx.addInitScript(() => { const st = window.setTimeout; window.setTimeout = (fn, ms, ...a) => st(fn, ms === 10000 ? 3000 : ms, ...a); });
