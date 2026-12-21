@@ -58,7 +58,7 @@ async def run():
             proof['scan']={'kind':'raster_pdf','ocr_used':j['dokument']['ocr_koriscen'],'language':j['dokument']['poreklo']['ocr_language'],'review_reason':j.get('potrebna_provera')}
             require(proof['scan']['ocr_used'] is True and proof['scan']['language']=='eng','B4_POSITIVE_SCAN_NOT_READ')
             row=page.locator('.intake__value[data-polje=court]');await row.locator('input').wait_for()
-            await page.get_by_role('button',name='Prikaži stranu 2 originala',exact=True).click()
+            await row.get_by_role('button',name='Prikaži stranu 2 originala',exact=True).click()
             await page.locator('img[data-original-page="2"]').wait_for()
             await page.wait_for_function("""()=>{const e=document.querySelector('img[data-original-page=\"2\"]');return e&&e.complete&&e.naturalWidth>0}""")
             await page.screenshot(path=OUTPUT/'source-page.png',full_page=True);proof['steps']['source_page']='PASS'
@@ -109,7 +109,7 @@ async def run():
             proof.update(external_processor_transport='FORBIDDEN_AT_RUNTIME',status='PASS');proof['steps']['network']='PASS'
             (OUTPUT/'network.json').write_text(json.dumps({'app_events':events,'local_adapters':adapters,'scope':'observed Python DNS/TCP and browser requests; Docker internal network independent; not global OS egress audit'}))
         except Exception as e:
-            proof['failure']={'phase':phase,'type':type(e).__name__,'code':str(e) if re.fullmatch('B4_[A-Z0-9_]+',str(e)) else 'B4_ASSERTION_OR_TRANSPORT_ERROR','frames':[{'file':Path(f.filename).name,'function':f.name,'line':f.lineno} for f in traceback.extract_tb(e.__traceback__)[-4:]]}
+            proof['failure']={'phase':phase,'type':type(e).__name__,'code':str(e) if re.fullmatch('B4_[A-Z0-9_]+',str(e)) else 'B4_ASSERTION_OR_TRANSPORT_ERROR','frames':[{'file':Path(f.filename).name,'function':f.name,'line':f.lineno} for f in traceback.extract_tb(e.__traceback__)]}
             if page and phase not in ('LOGIN','RLS') and '/__b4/login' not in page.url:await page.screenshot(path=OUTPUT/'failure.png',full_page=True)
             raise
         finally:
