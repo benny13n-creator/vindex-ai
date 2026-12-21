@@ -161,11 +161,24 @@ def test_verdict_needs_actual_run_cleanup_and_same_source(tmp_path):
 
 def test_missing_event_fails_safely_before_lab_import(monkeypatch):
     import sys
-    from scripts.night01_b4.runner import source
-    monkeypatch.delenv('GITHUB_EVENT_PATH',raising=False)
-    assert 'scripts.r13_ci_lab.runner' not in sys.modules
-    with pytest.raises(ValueError,match='B4_EVENT_FILE_REQUIRED'):source()
-    assert 'scripts.r13_ci_lab.runner' not in sys.modules
+    import os
+    # Other suites legitimately import the launcher. Prove cold admission in
+    # its own process instead of assuming the full suite's import order.
+    code = """import sys
+from scripts.night01_b4.runner import source
+assert 'scripts.r13_ci_lab.runner' not in sys.modules
+try:
+    source()
+except ValueError as exc:
+    assert str(exc) == 'B4_EVENT_FILE_REQUIRED'
+else:
+    raise AssertionError('missing event admitted')
+assert 'scripts.r13_ci_lab.runner' not in sys.modules
+"""
+    env = {k:v for k,v in os.environ.items() if k != 'GITHUB_EVENT_PATH'}
+    result = subprocess.run([sys.executable, '-S', '-c', code], cwd=ROOT,
+                            env=env, capture_output=True, text=True, timeout=20)
+    assert result.returncode == 0, result.stderr
 
 
 def test_digital_control_cannot_satisfy_positive_scan():

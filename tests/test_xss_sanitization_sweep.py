@@ -235,9 +235,12 @@ class TestApiPyPredmetiHandlersUseSanitizer:
         assert 'sanitize_user_input(body.get("opis"' in snippet
 
     def test_update_predmet_sanitizes_text_fields(self, api_src):
-        idx = api_src.find('async def update_predmet(')
-        assert idx != -1
-        snippet = api_src[idx:idx + 900]
+        import ast
+        node = next(n for n in ast.parse(api_src).body
+                    if isinstance(n, ast.AsyncFunctionDef) and n.name == 'update_predmet')
+        # Bound the assertion to the actual writer, not a fixed character
+        # window displaced by the owner-bound taxonomy precondition.
+        snippet = ast.get_source_segment(api_src, node)
         assert "sanitize_user_input" in snippet
 
     def test_dodaj_belesku_sanitizes_sadrzaj(self, api_src):

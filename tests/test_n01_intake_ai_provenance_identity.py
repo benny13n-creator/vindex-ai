@@ -387,6 +387,8 @@ def test_upload_endpoint_takes_no_client_identity_and_enqueues_authenticated_use
     params = set(inspect.signature(upload_intake_documents).parameters)
     # S15 receipt provenance is data, not caller-supplied identity. Keep an exact
     # field census while allowing this reviewed optional receipt reference.
-    assert params == {"request", "files", "user", "receipt_ids"}
+    # Night01 adds source policy and explicit duplicate handling, never identity.
+    assert params == {"request", "files", "user", "receipt_ids",
+                      "ocr_language", "check_original_duplicates", "confirm_duplicate_originals"}
     src = inspect.getsource(upload_intake_documents)
     assert 'uploaded_by=user["user_id"]' in src

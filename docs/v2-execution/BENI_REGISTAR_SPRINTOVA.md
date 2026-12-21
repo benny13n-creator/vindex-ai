@@ -2874,3 +2874,38 @@ New B4/regular CI must cover the CODE_OFF correction; old green is not transferr
 D2 remains NOT_RUN, #9/#10 and full canon are not declared complete. No S14/new
 sprint started. No production migration, config/key/plan change, activation,
 real case/message/model call or extra cost. Merge/deploy remain gated.
+
+### Night01 PR133 - final B4 PASS and full-suite regression corrections
+
+eff28321/tree970cb364: B4 run50853531601/job156956492564 PASS, all11 required
+steps and owned cleanup, real GoTrue/PostgREST/PG17/RLS/Storage/V2/local OCR.
+Generic PR merge7f84a078 has the exact same tree and parents adb211ec/eff28321.
+Nine named browser scenarios rerun on exact eff28321: PASS, including legacy
+new-matter41/41 and intake53/53; final clean identity checked before/after.
+
+Test Suite50853544509: both interpreters FAIL6,15624 PASS,189 SKIP,2 XFAIL.
+The complete logs are preserved. No merge/deploy while this gate is red.
+Minimal test corrections (no SQL/application changes):
+- cold admission checked in a separate stdlib-only process; no assumption that
+  unrelated suites have not imported the existing r13 launcher;
+- exact parameter census includes three reviewed non-identity Night01 inputs;
+  authenticated uploaded_by assertion remains;
+- sanitizer assertion examines the actual named AST function, not900 characters;
+- two individually reviewed SELECT-only authenticated grants entered in the
+  existing exact-file/exact-statement registry. Current-owner RLS/no public
+  writer is independently proved by native PG; no blanket grant exception,
+  role/RLS/SQL change or scanner exception. Added negative checks reject INSERT,
+  anon, and identical grant text in a different migration.
+These four modules:167 PASS offline Python3.11.15, zero unexpected outbound.
+
+Remaining raster determinism failure is NOT declared fixed: unchanged golden
+corpus generator produces one different scanned PDF in CI. Windows with the
+exact CI PyMuPDF distribution2.3 does not reproduce the Linux mismatch. New
+diagnostics preserve both synthetic byte sets and report differing object/
+stream indices and pixel hashes on failure; original nine-file byte equality
+assertion remains. Local diagnostic node1 PASS is not Linux acceptance.
+Prior B4/CI FAILs, all original assertions and189/2 historical skips preserved.
+Security50853544718:6/6 SUCCESS,1888 Bandit/58 Semgrep informational findings;
+no Semgrep hits on added lines;10 Bandit hits confined to reviewed LAB/tooling.
+Existing api.py system-call taint-rule timeout remains an explicit boundary.
+Merge/deploy NOT_RUN until required checks and the raster question resolve.

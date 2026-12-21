@@ -42,14 +42,38 @@ _HES = ("import hashlib,sys; sys.path.insert(0, '.'); from tests import mir001_g
         "print(' '.join(hashlib.sha256(gc.bajtovi(d)).hexdigest() for d in gc.DOKUMENTI + [gc.KASNIJI, gc.B_DOKUMENT]))")
 
 
-def test_korpus_je_deterministicki_isti_bajtovi_u_dva_procesa():
+def test_korpus_je_deterministicki_isti_bajtovi_u_dva_procesa(tmp_path):
     """Dva ODVOJENA procesa sa različitim PYTHONHASHSEED → isti sha256 za svih 9 PDF-ova."""
     import os
     import subprocess
     import sys
     koren = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    izlazi = [subprocess.run([sys.executable, "-c", _HES], cwd=koren, capture_output=True, text=True, check=True,
+    # Preserve the actual synthetic bytes when a dependency/platform changes
+    # the raster fixture. Never replace byte equality with text/pixel equality.
+    script = ("import pathlib,hashlib,sys; from tests import mir001_golden_case as gc; "
+              "rows=[gc.bajtovi(d) for d in gc.DOKUMENTI+[gc.KASNIJI,gc.B_DOKUMENT]]; "
+              "folder=pathlib.Path(sys.argv[1]);folder.mkdir(); "
+              "[(folder/str(i)).write_bytes(raw) for i,raw in enumerate(rows)]; "
+              "print(' '.join(hashlib.sha256(raw).hexdigest() for raw in rows))")
+    izlazi = [subprocess.run([sys.executable, "-c", script, str(tmp_path/seme)], cwd=koren,
+                             capture_output=True, text=True, check=True,
                              env={**os.environ, "PYTHONHASHSEED": seme}).stdout.strip().splitlines()[-1] for seme in ("1", "4242")]
+    if izlazi[0] != izlazi[1]:
+        import fitz
+        import hashlib
+        import json
+        differences=[]
+        for i in range(9):
+            a,b=(tmp_path/'1'/str(i)).read_bytes(),(tmp_path/'4242'/str(i)).read_bytes()
+            if a==b:continue
+            item={'input_index':i,'lengths':[len(a),len(b)],
+                  'first_byte_differences':[(j,x,y) for j,(x,y) in enumerate(zip(a,b)) if x!=y][:24]}
+            with fitz.open(stream=a,filetype='pdf') as da,fitz.open(stream=b,filetype='pdf') as db:
+                item['object_differences']=[j for j in range(1,min(da.xref_length(),db.xref_length())) if da.xref_object(j)!=db.xref_object(j)]
+                item['stream_differences']=[j for j in range(1,min(da.xref_length(),db.xref_length())) if da.xref_stream(j)!=db.xref_stream(j)]
+                item['pixel_hashes']=[hashlib.sha256(d[0].get_pixmap().samples).hexdigest() for d in (da,db)]
+            differences.append(item)
+        print('GOLDEN_RASTER_BYTE_DIAGNOSTIC '+json.dumps({'engine':fitz.VersionBind,'differences':differences}))
     assert izlazi[0] == izlazi[1] and len(izlazi[0].split()) == 9
 
 
