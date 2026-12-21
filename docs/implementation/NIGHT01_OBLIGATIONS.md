@@ -109,3 +109,41 @@ preskočen posao računa kao PASS. Udaljeni CI i deploy nisu odobreni ovim korak
 Nema izmene workflow-a, zavisnosti, produkcione konfiguracije, migracija,
 billing-a, Gmail/OAuth-a, voice/avatar-a, novih servisa ili dodatnog troška.
 #10 i sledeći sprint nisu pokrenuti. Svi raniji D2 i B4 dokazi ostaju sačuvani.
+
+## Naknadno odobren servisni/CI i CODE_OFF paket
+
+Osnivač je potom odobrio push, servisni prihvat, CI i uslovni merge/jedan
+CODE_OFF deploy, bez migracija produkcije, aktivacije ili dodatnog troška.
+Program ostaje tačno `0bff9ab7`; dopuna je samo workflow, LAB scenario i
+njegove proverljive kapije u `scripts/night01_obligations/`.
+
+Postojeći r13/B4 launcher, zaključani upstream, standardni Ubuntu 24.04 runner,
+Docker internal network, GoTrue, PostgREST, PostgreSQL/RLS i isti V2 koriste se
+ponovo. Nema novog cloud resursa, produkcionog kredencijala ni artifact/cache
+upload-a. Generisane LAB tajne ostaju privatne, a izvoze se samo dozvoljeni
+rezultati i sintetički snimci u logu. Sirove postojeće kanonske SQL datoteke
+učitavaju se samo u novom, vlasnički potvrđenom, privremenom LAB-u; nema nove
+migracione datoteke ili produkcione primene.
+
+Workflow `night01-obligations.yml` prihvata samo isti javni repo, njegovu
+odobrenu head granu i main base. Pre LAB-a runner potvrđuje stvarni Git HEAD,
+tree, PR merge ref i tačne base/head roditelje. Metadata merge hint nije
+autoritativan. Nedostajući objekti, pogrešno poreklo, checkout ili programska
+izmena posle odobrenog `0bff9ab7` zaustavljaju rad. Lokalna CI delta ima 15/15
+PASS sa sintetičkim eventima i stvarnim lokalnim Git objektima.
+
+Servisni scenario mora stvarno izvršiti: GoTrue login, potvrdu postojećeg
+sintetičkog roka, dva izvora u V2, izbor vremena, nezavisni SQL readback,
+replay, refresh, restart samo aplikacije, isti ID izbora, promenu izvora,
+postponement kroz postojećeg writer-a, novu obavezu bez starog vremena,
+tuđ API pristup i direktan authenticated RLS, zatim OFF bez novih upisa i
+zabranu spoljne mreže. LAB menja samo sopstvenu privremenu konfiguraciju pri
+OFF probi. Cleanup je obavezan i pri FAIL-u; završni verdict odbija nedostajući,
+preskočen ili neuspešan korak. Pre izdavanja se proverava i 11 redovnih CI
+poslova na istom integrisanom kandidatu, bez preuzimanja starog zelenog statusa.
+
+Rezultati udaljenog izvršavanja nisu unapred PASS: konačni run/head/base/merge/
+tree, pregled i deploy identitet biće u jednom privatnom release paketu i PR
+opisu. Bez njihovog potvrđenog prolaza nema merge-a/deploy-a. Render read-only
+preflight potvrđuje postojeći `vindex-ai`, auto-deploy OFF, previews OFF i
+odsutnu novu provenance kapiju. Postojeći Beni/voice režimi se ne menjaju.

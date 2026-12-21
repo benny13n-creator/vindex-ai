@@ -3025,3 +3025,24 @@ ostaju otvorene. Završni SHA/tree i otisci svih izvršenih fajlova su u jednom
 `evidence/OBLIGATIONS-LOCAL-PACKAGE.json`. PostgreSQL manifest potvrđuje
 čišćenje sopstvenog klastera. Spoljni/naplativi pozivi 0, dodatni trošak 0.
 #10, S14 i sledeći sprint nisu započeti.
+
+#### #9 — naknadno odobren završni servisni/CI paket
+
+Osnivač je odobrio push i, tek posle svih kapija, merge i jedan CODE_OFF
+deploy bez produkcionih migracija, aktivacije i dodatnog troška. Preflight
+ponovo potvrđuje main `9a79394e94a0d9bdb61b8d5c578ae05d4dbe5b7c`, čist
+`0bff9ab755993508101fd7d6e8fd50f0ee2850db`/tree
+`db7a4ee2c2dc99be8adb4b7e9b1f3b1ed856edfe`, isti postojeći Render servis,
+auto-deploy/previews OFF i odsutnu novu provenance kapiju. Nema promene plana,
+konfiguracije ili naplate; koristi se ranije potvrđeni Actions limit $0 i
+javni standardni runner, bez upload-a artefakata/cache-a novog LAB posla.
+
+Programski fajlovi iz `0bff9ab7` su očuvani. Nova delta povezuje samo
+`night01-obligations.yml`, privatni servisni scenario i CI contract testove.
+15/15 lokalnih kontrola porekla/checkout-a/rezultata/allowlist-e je PASS,
+`obligations-ci-contract.log`, network `59421c1a20924ddd8042b884e00bb457`.
+Stari Python/V2/PG dokazi ostaju u prethodnom opsegu. Novi servisni prihvat i
+redovnih 11 poslova moraju tek dobiti stvaran PASS na jednom PR merge
+checkout-u. Source/acceptance/cleanup verdict i izvoz log dokaza su obavezni;
+preskočeno nije PASS. Konačni identiteti i udaljeni ishodi evidentiraju se u
+release paketu i PR opisu, bez izmišljanja završnog rezultata u ovom zapisu.
