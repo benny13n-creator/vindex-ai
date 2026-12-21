@@ -555,6 +555,10 @@ a.chrono__text, a.people__name { color: var(--text-1); }
 .today__item[data-vrsta="rociste"] .today__kind { color: var(--text-2); }
 .today__what { color: var(--text-1); overflow-wrap: anywhere; }
 .today__case { color: var(--text-2); font-size: var(--fs-meta); overflow-wrap: anywhere; }
+.today__reminder { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-2) var(--sp-4); padding: var(--sp-2) 0; }
+.today__reminder > [role="status"] { flex-basis: 100%; }
+.today__reminder > label { width: min(100%, 300px); min-width: 0; }
+.today__reminder input { max-width: 100%; box-sizing: border-box; }
 .today__day { margin: var(--sp-4) 0 0; color: var(--text-2); font-size: var(--fs-meta); }
 @media (max-width: 859px) { .today__item { grid-template-columns: minmax(0, 1fr) auto; } .today__what, .today__case { grid-column: 1 / -1; } }
 .intake { padding: 14px 0; border-bottom: 1px solid var(--line); }

@@ -53,6 +53,17 @@
     DETERMINISTIC: "izračunato iz kataloga rokova", SYSTEM: "zabeležio sistem", LEGACY_UNKNOWN: "poreklo nepoznato", ai: "predložio sistem" };
   function porekloTekst(v) { return POREKLO[tekst(v)] || "poreklo nije zabeleženo"; }
   function ispravanId(v) { return /^[A-Za-z0-9_-]{1,64}$/.test(tekst(v)); }
+  function validObligations(y) {
+    if (y.enabled === false) return true;
+    if (y.enabled !== true || !Array.isArray(y.items) || y.timezone !== "Europe/Belgrade" || !Number.isFinite(Date.parse(y.read_at))) return false;
+    var keys = new Set(), states = { UNSET: 1, CANCELLED: 1, SCHEDULED: 1, DUE: 1, SOURCE_CHANGED: 1 };
+    return y.items.every(function (v) {
+      if (!v || (v.kind !== "rok" && v.kind !== "rociste") || !ispravanId(v.id) || !ispravanId(v.matter_id) || typeof v.label !== "string" || typeof v.matter_name !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v.date) || typeof v.time !== "string" || !/^[a-f0-9]{64}$/.test(v.source_revision) || typeof v.source_current !== "boolean" || !v.reminder || !states[v.reminder.state]) return false;
+      if (v.reminder.at !== null && !Number.isFinite(Date.parse(v.reminder.at))) return false;
+      if (v.reminder.decision_id !== null && !ispravanId(v.reminder.decision_id)) return false;
+      var key = v.kind + ":" + v.id; if (keys.has(key)) return false; keys.add(key); return true;
+    });
+  }
 
   /* Čist sastav (bez DOM-a): ista pravila kao v2/domain/danas.js::sastavi + sastaviKalendar. */
   function sastavi(kand, kal, nazivIzRegistra) {
@@ -95,7 +106,7 @@
   function napravi(o) {
     var d = root.document, $ = function (id) { return d.getElementById(id); };
     var sesija = o.sesija, api = o.api, adresaPredmeta = o.adresaPredmeta, nazivPredmeta = o.nazivPredmeta || null;
-    var gen = 0, k1 = null, k2 = null, otvoren = false, korisnik = null;
+    var gen = 0, k1 = null, k2 = null, k3 = null, otvoren = false, korisnik = null, reminderTimer = null;
 
     function el(tag, cls, t) { var e = d.createElement(tag); if (cls) e.className = cls; if (t != null) e.textContent = t; return e; }
     function stanje(id, st, t) { var n = $(id); if (!st) { n.hidden = true; n.textContent = ""; delete n.dataset.stanje; return; } n.hidden = false; n.dataset.stanje = st; n.textContent = t; }
@@ -106,7 +117,9 @@
       $("da-poruka").append(d.createTextNode(" "), b);
     }
     function ocisti() {
-      gen++; k1 = prekini(k1); k2 = prekini(k2); korisnik = null;
+      gen++; k1 = prekini(k1); k2 = prekini(k2); k3 = prekini(k3); korisnik = null;
+      if (reminderTimer !== null) { clearTimeout(reminderTimer); reminderTimer = null; }
+      $("da-kalendar").closest("section").hidden = false;
       ["da-obaveze", "da-predlozi", "da-kalendar"].forEach(function (id) { $(id).replaceChildren(); });
       ["da-stanje", "da-obaveze-stanje", "da-predlozi-stanje", "da-kalendar-stanje", "da-napomena", "da-poruka"].forEach(function (id) { stanje(id, null); });
     }
@@ -127,7 +140,46 @@
        * promenio posle njegove potvrde. Ne tvrdi se da je rok nevažeći. */
       if(x.sourceScope&&x.sourceCurrent===false)li.append(el('span','review__meta','Potvrda je sačuvana, ali aktuelni izvor ili njegova revizija nisu potvrđeni. Spoljašnja upotreba i podsetnici su zaustavljeni do novog pregleda.'));
       if (x.izvorUklonjen) li.append(el("span", "review__meta", "Posle vaše potvrde iz predmeta je uklonjen dokument. Ne zna se da li je ovaj rok poticao iz njega — proverite da li i dalje važi."));
+      if (x.sourceRevision) li.append(reminderControl(x));
       return li;
+    }
+
+    function localReminder(at) {
+      if (!at) return "";
+      var parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(at));
+      var values = {}; parts.forEach(function (p) { values[p.type] = p.value; });
+      return values.year + "-" + values.month + "-" + values.day + "T" + values.hour + ":" + values.minute;
+    }
+    function reminderControl(x) {
+      var box = el("div", "today__reminder"), selected = x.reminder || {}, mine = gen;
+      var status = el("span", "review__meta"), state = selected.state;
+      status.setAttribute("role", "status");
+      status.textContent = state === "DUE" ? "Vreme je za podsetnik u aplikaciji." : state === "SOURCE_CHANGED" ? "Obaveza ili izvor su promenjeni. Raniji podsetnik zahteva nov izbor." : state === "CANCELLED" ? "Podsetnik je uklonjen; obaveza ostaje otvorena." : selected.at ? "Podsetnik u aplikaciji: " + localReminder(selected.at).replace("T", " ") + " (Beograd)." : "Vreme podsetnika nije izabrano.";
+      var label = el("label", "field", "Datum i vreme podsetnika (Beograd)");
+      var input = el("input", "field__input"); input.type = "datetime-local";
+      input.setAttribute("aria-label", "Vreme podsetnika: " + x.opis); input.value = localReminder(selected.at);
+      label.append(input);
+      var save = el("button", "text-btn text-btn--line", "Sačuvaj podsetnik"), cancel = el("button", "text-btn", "Ukloni podsetnik");
+      save.type = cancel.type = "button"; cancel.hidden = !selected.at;
+      var busy = false;
+      if (x.sourceCurrent === false) { input.disabled = save.disabled = cancel.disabled = true; status.textContent = "Aktuelni izvor nije potvrđen. Podsetnik je zaustavljen do provere izvora."; }
+      async function write(value) {
+        if (busy || mine !== gen) return;
+        var session = sesija.stanje();
+        if (session.stanje !== sesija.STANJA.PRIJAVLJEN || session.korisnik !== korisnik) return;
+        if (value !== null && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) { status.textContent = "Izaberite datum i vreme podsetnika."; return; }
+        busy = true; save.disabled = cancel.disabled = true; status.textContent = "Čuva se izbor…";
+        var r = await api.send("/api/obaveze/" + x.vrsta + "/" + encodeURIComponent(x.id) + "/podsetnik", { token: sesija.token(), telo: { local_time: value, source_revision: x.sourceRevision, previous_decision_id: selected.decision_id || null }, oblik: function (y) { return y.ok === true && y.reminder && typeof y.reminder.decision_id === "string"; } });
+        if (mine !== gen || sesija.stanje().korisnik !== korisnik) return;
+        busy = false;
+        if (r.ok) { stanje("da-poruka", "uspeh", value === null ? "Podsetnik je uklonjen. Obaveza nije završena." : "Izbor podsetnika u aplikaciji je sačuvan. Ništa nije poslato spolja."); await ucitaj(); return; }
+        save.disabled = cancel.disabled = false;
+        if (r.status === 409 || r.status === 503 || (r.greska || {}).ishodNepoznat) {
+          stanje("da-poruka", "nepoznato", "Izbor nije potvrđen. Pregled se ponovo čita — proverite sačuvano vreme pre ponavljanja."); await ucitaj();
+        } else status.textContent = r.status === 422 ? "Vreme nije prihvaćeno. Izaberite buduće, jednoznačno vreme u Beogradu." : "Izbor nije sačuvan. Ponovo se prijavite ako je sesija istekla.";
+      }
+      save.addEventListener("click", function () { write(input.value); }); cancel.addEventListener("click", function () { write(null); });
+      box.append(status, label, save, cancel); return box;
     }
 
     function redPredloga(x, moja) {
@@ -223,28 +275,38 @@
 
     async function ucitaj() {
       var s = sesija.stanje();
-      var moja = ++gen; k1 = prekini(k1); k2 = prekini(k2);
+      var moja = ++gen; k1 = prekini(k1); k2 = prekini(k2); k3 = prekini(k3);
+      if (reminderTimer !== null) { clearTimeout(reminderTimer); reminderTimer = null; }
       korisnik = s.korisnik;
       if (s.stanje !== sesija.STANJA.PRIJAVLJEN) { stanje("da-stanje", "greska", "Niste prijavljeni."); return; }
-      k1 = new AbortController(); k2 = new AbortController();
+      k1 = new AbortController(); k2 = new AbortController(); k3 = new AbortController();
       stanje("da-stanje", "ucitavanje", "Učitavanje obaveza i rokova…");
       var od = pomeraj(-DANA_UNAZAD), t = sesija.token();
       var rez = await Promise.all([
         api.get("/api/rokovi/kandidati", { token: t, signal: k1.signal, parametri: { od: od, dana: DANA_UNAPRED }, oblik: function (x) { return Array.isArray(x.rokovi); } }),
         api.get("/api/kalendar/pregled", { token: t, signal: k2.signal, parametri: { od: od, "do": pomeraj(DANA_UNAPRED) }, oblik: function (x) { return Array.isArray(x.dogadjaji); } }),
+        api.get("/api/obaveze", { token: t, signal: k3.signal, oblik: validObligations }),
       ]);
       if (moja !== gen || sesija.stanje().korisnik !== korisnik) return;
-      k1 = null; k2 = null;
+      k1 = null; k2 = null; k3 = null;
       var rk = rez[0], rc = rez[1];
       if ((!rk.ok && rk.greska && rk.greska.kod === "ABORTED") || (!rc.ok && rc.greska && rc.greska.kod === "ABORTED")) return;
       ["da-obaveze", "da-predlozi", "da-kalendar"].forEach(function (id) { $(id).replaceChildren(); });
-      if (!rk.ok && !rc.ok) {
+      if (!rk.ok && !rc.ok && !(rez[2].ok && rez[2].podaci.enabled === true)) {
         stanje("da-stanje", "greska", rk.greska && rk.greska.kod === "AUTH_REQUIRED" ? "Prijava više nije važeća. Obaveze se ne prikazuju." : "Obaveze i rokovi nisu učitani zbog greške. Ovo nije prazan dan.");
         ["da-obaveze-stanje", "da-predlozi-stanje", "da-kalendar-stanje"].forEach(function (id) { stanje(id, null); });
         return;
       }
       var kal = rc.ok ? rc.podaci : null, kand = rk.ok ? rk.podaci : null;
       var x = sastavi(kand, kal, nazivPredmeta);
+      var unified = rez[2].ok && rez[2].podaci.enabled === true, unifiedData = unified ? rez[2].podaci : null;
+      $("da-kalendar").closest("section").hidden = unified;
+      if (unified) {
+        var all = unifiedData.items.map(function (v) { return { vrsta: v.kind, id: v.id, opis: v.label, predmetId: v.matter_id, predmet: v.matter_name, vreme: v.time, datumIso: v.date, razlika: razlika(v.date), sourceRevision: v.source_revision, sourceCurrent: v.source_current, reminder: v.reminder }; });
+        x.grupe = GRUPE.concat([["kasnije", "Kasnije — narednih 30 dana"]]).map(function (g) { return { kljuc: g[0], naziv: g[1], stavke: all.filter(function (v) { return (grupa(v.razlika) || (v.razlika > DANA_OBAVEZE ? "kasnije" : null)) === g[0]; }) }; }).filter(function (g) { return g.stavke.length; });
+        var next = unifiedData.items.filter(function (v) { return v.reminder && v.reminder.state === "SCHEDULED"; }).map(function (v) { return Date.parse(v.reminder.at) - Date.parse(unifiedData.read_at); }).filter(function (v) { return v > 0; });
+        if (next.length) reminderTimer = setTimeout(function () { reminderTimer = null; if (otvoren) ucitaj(); }, Math.min(Math.min.apply(null, next) + 10, 2147483647));
+      }
       var nepotpuno = [];
       if (!rk.ok) nepotpuno.push("rokovi nisu učitani");
       if (!rc.ok) nepotpuno.push("ročišta nisu učitana");
@@ -253,13 +315,15 @@
       if (kand && kand.odseceno) nepotpuno.push("rokova ima više nego što je prikazano");
       if (kand && kand.provera_izvora_dostupna === false) nepotpuno.push("provera izvora predloga i potvrđenih rokova nije dostupna");
       if (kal && kal.truncated) nepotpuno.push("ročišta ima više nego što je prikazano");
+      if (!rez[2].ok && rez[2].status !== 404) nepotpuno.push("izbori podsetnika nisu učitani");
       nepotpuno = nepotpuno.filter(function (v, i, a) { return a.indexOf(v) === i; });
       stanje("da-stanje", nepotpuno.length ? "nepotpuno" : null, nepotpuno.length ? "Pregled NIJE potpun: " + nepotpuno.join("; ") + "." : "");
 
       // Obaveze (7 dana i propušteno)
       if (!rk.ok && !x.grupe.length) stanje("da-obaveze-stanje", "greska", "Rokovi nisu učitani; ovde mogu nedostajati obaveze.");
-      else if (!x.grupe.length) stanje("da-obaveze-stanje", "prazno", nepotpuno.length ? "U učitanim podacima nema obaveza za narednih 7 dana." : "Nema potvrđenih rokova ni ročišta za narednih 7 dana, niti propuštenih u poslednjih 90 dana.");
+      else if (!x.grupe.length) stanje("da-obaveze-stanje", "prazno", nepotpuno.length ? "U učitanim podacima nema obaveza za narednih " + (unified ? "30" : "7") + " dana." : "Nema potvrđenih rokova ni ročišta za narednih " + (unified ? "30" : "7") + " dana, niti propuštenih u poslednjih 90 dana.");
       else stanje("da-obaveze-stanje", null);
+      if (unified) $("da-obaveze").append(el("p", "field__help", "Jedan pregled potvrđenih rokova i zakazanih ročišta za narednih 30 dana, uz propuštene iz poslednjih 90 dana. Podsetnik se prikazuje ovde kada otvorite ili osvežite pregled; nije potvrda spoljne dostave."));
       x.grupe.forEach(function (g) {
         var sek = el("section", "today__group");
         sek.append(el("h3", "answer__h", g.naziv + " (" + g.stavke.length + ")"));
@@ -297,7 +361,7 @@
 
     return {
       otvori: function () { otvoren = true; ocisti(); ucitaj(); },
-      zatvori: function () { otvoren = false; gen++; k1 = prekini(k1); k2 = prekini(k2); },
+      zatvori: function () { otvoren = false; gen++; k1 = prekini(k1); k2 = prekini(k2); k3 = prekini(k3); if (reminderTimer !== null) { clearTimeout(reminderTimer); reminderTimer = null; } },
       zaustavi: function () { odjavi(); ocisti(); },
     };
   }

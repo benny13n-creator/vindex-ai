@@ -2988,3 +2988,40 @@ Nema poslovnog koda/SQL/config/workflow/promene, novih zavisnosti, push-a,
 CI-ja, merge-a, deploy-a, aktivacije, pravih spisa ili dodatnog troska.
 Sledeca stvarna razvojna celina zahteva poseban obuhvat za otvorene #9/#10;
 D2 je pripremio primere i dokaz, nije pokrenuo tu fazu ili novi sprint.
+
+### Night01 #9 — jedinstvene Obaveze i izbor vremena, lokalna implementacija
+
+Novi izričiti nalog osnivača odobrava #9 nakon D2; ranija zabrana pokretanja
+te faze više ne važi za ovaj uski lokalni obim. Zasebna grana
+`codex/night01-obligations-local-20261221`, osnovica `fc980a7c549d27eaee4861fe34f6b330f6094373`.
+Main ponovo očitan read-only: `9a79394e94a0d9bdb61b8d5c578ae05d4dbe5b7c`.
+Prethodni worktree-ovi, D2 i B4 dokazi ostali su netaknuti.
+
+[Ugovor, komande i granice](../implementation/NIGHT01_OBLIGATIONS.md).
+Postojeći Danas → Obaveze sada pod default-OFF Night01 kapijom objedinjeno
+prikazuje potvrđene rokove i zakazana ročišta, uz korisnikov datum i vreme
+podsetnika u Europe/Belgrade. Jedini novi trajni upis je postojeći append-only
+audit sa revizijom izvora; nema nove šeme, pravne odluke, queue-a ili writer-a
+za ročišta. Readback razrešava izgubljenu potvrdu; promena izvora/prava daje
+zastoj, bez lažnog uspeha. Odloženo ročište izlazi iz aktivnog pregleda, novo
+ročište ne nasleđuje izbor; stare odluke se ne brišu.
+
+| Kapija | Ishod | Dokaz |
+|---|---|---|
+| Početni nedostatak | RED | `obligations-RED.log`: 404 na neizmenjenoj osnovici |
+| Nova ruta i negativne granice | PASS 14/14 | `obligations-api-expanded.log`, ASGI/Auth/DB dvojnici |
+| Trajni izbor i novi proces | PASS 1/1 | `obligations-postgres-final.log`, PG17.9, stvarni commit/nezavisno čitanje, jedan red posle replay-a; Auth GUC/psycopg zamene |
+| V2 korisnički put | PASS | `obligations-browser-timer.log` + JSON/snimci; stvarni Chromium, lokalni HTTP dvojnici, timer/reload/odlaganje/OFF/mobile |
+| Postojeći V2 Danas | PASS 54/54 | `obligations-live-danas.log`, originalne assertions |
+| Pogođene Python regresije | PASS 57/57 ukupno | `obligations-regression.log`, uključuje novih 14; bez SKIP/XFAIL |
+| Stvarni GoTrue/PostgREST servisni prihvat | NOT_RUN | Ovaj Windows host nema potvrđen aktivni kompletan servisni LAB; raniji B4 nije dokaz nove rute |
+| Udaljeni CI / merge / deploy / aktivacija | NOT_RUN | Izričito van ovog naloga; produkcija nije menjana |
+
+Podsetnik je u aplikaciji pri otvorenom/osveženom pregledu, nije potvrda
+telefonske ili druge spoljne dostave. Zatvoren browser nema obećanu dostavu.
+Radna lista zadataka/Case Actions ostaje u svom postojećem ugovoru.
+`NIGHT01_09_PASS_LOCAL_SCOPED`; puna servisna i produkciona kvalifikacija
+ostaju otvorene. Završni SHA/tree i otisci svih izvršenih fajlova su u jednom
+`evidence/OBLIGATIONS-LOCAL-PACKAGE.json`. PostgreSQL manifest potvrđuje
+čišćenje sopstvenog klastera. Spoljni/naplativi pozivi 0, dodatni trošak 0.
+#10, S14 i sledeći sprint nisu započeti.
