@@ -1,0 +1,94 @@
+"""Run with an existing Python Playwright installation; no install/network.
+
+OUTPUT10_WORD_FILE: DOCX from the ASGI/OOXML gate. OUTPUT10_EVIDENCE: owned folder.
+Optional OUTPUT10_LEGACY_SOURCE is the unmodified JS for the RED control.
+HTTP/Auth/DB are explicit local doubles; this is not the real-services gate.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+from urllib.request import urlopen, Request
+from playwright.sync_api import sync_playwright
+
+ROOT=Path(__file__).resolve().parents[1]
+OUT=Path(os.environ['OUTPUT10_EVIDENCE']);OUT.mkdir(exist_ok=True)
+E=json.loads((ROOT/'tests/fixtures/output10/expected.json').read_text(encoding='utf-8'))
+
+def main():
+    child=subprocess.Popen(['node','frontend-v2-ng/tests/fixtures/output10-server.mjs'],cwd=ROOT,
+                           stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    browser=None
+    try:
+        line=child.stdout.readline()
+        assert line, 'Local fixture did not report readiness'
+        info=json.loads(line);base='http://127.0.0.1:'+str(info['port'])
+        blocked=[];errors=[]
+        with sync_playwright() as p:
+            browser=p.chromium.launch()
+            ctx=browser.new_context(viewport={'width':1440,'height':1000},accept_downloads=True,reduced_motion='reduce')
+            def route(r):
+                if r.request.url.startswith(base+'/') or r.request.url.startswith('blob:'):return r.continue_()
+                blocked.append('external');r.abort()
+            ctx.route('**/*',route)
+            legacy=os.environ.get('OUTPUT10_LEGACY_SOURCE')
+            if legacy:ctx.route('**/src/nacrt-predmeta.js',lambda r:r.fulfill(path=legacy,content_type='text/javascript'))
+            ctx.add_init_script("""if(!sessionStorage.getItem('init')){sessionStorage.setItem('init','1');localStorage.setItem('sb-czsxymueizfqrbbgqqob-auth-token',JSON.stringify({access_token:'SYNTHETIC-OUTPUT10-X',refresh_token:'synthetic',expires_at:2000000000,user:{id:'kA'}}));}""")
+            page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
+            address=base+'/?rezim=live#/predmeti/'+info['matter']+'/nacrt/'+info['draft']
+            try:
+                page.goto(address)
+                page.locator('#nc-output-revision').wait_for(timeout=10000)
+                assert page.locator('#nc-output-revision').input_value()=='2'
+                page.locator('#nc-tekst').fill(E['text_revision_2']+'\nUNSAVED MUST NOT EXPORT')
+                with page.expect_download() as event:
+                    page.get_by_role('button',name='Preuzmi sačuvanu reviziju na memorandumu',exact=True).click()
+                target=OUT/'browser-rev2.docx';event.value.save_as(target)
+                expected=Path(os.environ['OUTPUT10_WORD_FILE']).read_bytes()
+                assert target.read_bytes()==expected
+                page.get_by_text('Preuzeta sačuvana revizija 2. Nacrt nije promenjen.',exact=True).wait_for()
+                page.screenshot(path=str(OUT/'word-desktop.png'),full_page=True)
+                page.reload();page.locator('#nc-output-revision').wait_for()
+                assert page.locator('#nc-tekst').input_value()==E['text_revision_2']
+                page.set_viewport_size({'width':390,'height':844})
+                page.keyboard.press('Escape')
+                page.wait_for_function("getComputedStyle(document.querySelector('.sidenav')).visibility==='hidden'")
+                page.locator('#nc-output-revision').scroll_into_view_if_needed()
+                geometry=page.evaluate("""() => ({width:innerWidth,scrollX,
+                  card:document.querySelector('#nc-saved-output').getBoundingClientRect().toJSON(),
+                  shell:getComputedStyle(document.querySelector('.shell')).gridTemplateColumns,
+                  view:document.documentElement.dataset})""")
+                assert geometry['card']['left']>=0 and geometry['card']['right']<=geometry['width']
+                page.screenshot(path=str(OUT/'word-mobile.png'),full_page=True)
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                page.goto(base+'/?rezim=live#/predmeti/'+info['other_matter']+'/nacrt/'+info['other_draft'])
+                page.locator('#nc-output-revision').wait_for()
+                assert page.locator('#nc-tekst').input_value()==E['draft_b_text']
+                assert page.locator('#nc-output-revision').input_value()=='1'
+                # Unavailability must not fall through to the autosaving legacy action.
+                req=Request(base+'/api/output10-test/control',data=b'{"failed":true}',headers={'Content-Type':'application/json'})
+                with urlopen(req) as response:assert response.status==200
+                page.reload();page.get_by_text('Sačuvani izvoz nije dostupan.',exact=False).wait_for()
+                assert page.locator('#nc-docx').is_hidden()
+                assert not errors and not blocked
+                with urlopen(base+'/api/output10-test/observation') as response:observed=json.load(response)
+                assert observed['drafts_unchanged'] and observed['mutations']==0
+                assert len(observed['prepares'])==len(observed['downloads'])==1
+                assert observed['prepares'][0]['draft']==info['draft']
+                result={'result':'PASS','boundary':'Chromium V2 with local HTTP/Auth/DB doubles',
+                        'download_sha256':hashlib.sha256(expected).hexdigest(),'observed':observed,
+                        'external_attempts':len(blocked),'page_errors':errors}
+                (OUT/'browser.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
+                print('PASS: saved rev2; exact DOCX bytes; 0 autosave; refresh; case B; mobile; unavailable fail-closed; 0 external attempts')
+            except BaseException:
+                page.screenshot(path=str(OUT/'FAIL.png'),full_page=True)
+                raise
+            finally:ctx.close();browser.close();browser=None
+    finally:
+        if browser:browser.close()
+        child.terminate()
+        try:child.communicate(timeout=10)
+        except subprocess.TimeoutExpired:child.kill();child.communicate(timeout=5)
+
+if __name__=='__main__':main()

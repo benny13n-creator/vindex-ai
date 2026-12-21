@@ -3090,3 +3090,17 @@ Windows checkout filterom, bez promene izvornika. Uski binary/JSON LF atributi
 prate postojeći Night01 obrazac, bez promene očekivanja. Sada 8/8 PASS,
 `00-manifest-portability-GREEN.log`, network `374ce85702604b0bb8cce4507a83ed1f`,
 0 neočekivanih izlaznih pokušaja. Korak1 tek sledi.
+
+### Bojan #10 — etapa 1, lokalni checkpoint
+
+Osnovica 139d5e22; stage 0 c56bf7d4/57381b1f je sačuvan. Word PASS_LOCAL_SCOPED:
+41 ciljana/regresiona testa, 0 SKIP/XFAIL, exit 0; V2 Chromium bira sačuvanu rev2,
+čuva/preuzima iste DOCX bajtove, 0 autosave upisa, B netaknut, refresh i mobile.
+OOXML i ograničeno stvarno otvaranje u Word-u potvrđuju memorandum/logo,
+napomenu, prelom i oba pisma. Auth/DB/Storage dvojnici nisu real-service dokaz.
+RED/GREEN i komande: docs/implementation/NIGHT01_OUTPUT10.md, privatni
+output10-evidence/01-word-RED.log, 01-ui-RED.log, 01-word-regression.log,
+01-ui-final.log i browser.json. Novi default-OFF VINDEX_MATTER_OUTPUTS_ENABLED;
+bez produkcione konfiguracije, migracija, aktivacije, push-a, CI-ja ili troška.
+Gmail/faktura/ceo spis još nisu prihvaćeni. Servisni LAB: BLOCKED (Windows,
+postojeći Linux/Actions launcher i odbijen Docker engine); nije korišćena druga baza.

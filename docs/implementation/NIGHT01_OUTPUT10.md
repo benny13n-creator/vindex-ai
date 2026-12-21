@@ -40,12 +40,55 @@ upisan kao odobrena N5 stavka. Odobrenje fakture vezuje tačan pregledani skup.
 4. ZIP: jedan predmet, kompletan snapshot, svi obavezni originalni bajtovi,
    bezbedna jedinstvena imena, hash/size/ID, završna prava pre prvog bajta,
    bez javnog URL-a/keša; nedostajući original ili batch nije potpun uspeh.
-5. Jedan V2/GoTrue/PostgREST/PG/RLS/Storage tok dvaput od nule. Lokalni Windows
-   host nema Docker binarni fajl; ne povezivati slučajnu bazu. PG17 je dostupan.
-   Postojeći Ubuntu Actions LAB ostaje kandidat za buduće odobreno izvršavanje.
+5. Jedan V2/GoTrue/PostgREST/PG/RLS/Storage tok dvaput od nule. Docker nije u PATH-u;
+   naknadno je pronađen postojeći korisnički CLI 29.10.2. Read-only `version`
+   dobija odbijen pristup lokalnom engine-u (server nije potvrđen). Postojeći
+   r13 launcher zahteva Linux, Python 3.11 i odobren Actions događaj; ne lažirati
+   te uslove na Windows-u. PG17 sam nije dokaz servisnog lanca. Ne povezivati
+   slučajnu bazu niti menjati prava. Servisna kapija zasad BLOCKED.
 6. Jedan paket po stvarnim rezultatima. PASS_LOCAL, REAL_SERVICES, stvarni Gmail,
    pravnik, CI, merge, deploy i activation se ne poistovećuju.
 
 Početno stanje: koraci 1–5 NOT_RUN; nije prihvaćen nijedan novi izlaz.
 Dokazi komandi idu u sesijski `../output10-evidence`; tajne/runtime odvojeno
 u sopstveni `../output10-runtime`. Stari runtime/evidence i WIP nisu dirani.
+
+## 1 — Word: PASS_LOCAL_SCOPED
+
+Početni API RED: `01-word-RED.log` (nova ruta 404); UI RED nad neizmenjenim
+JS iz `57381b1f`: `01-ui-RED.log` / `01-ui-RED.png` (nema birača revizije).
+Nova ruta bira tačnu sačuvanu reviziju i memorandum iz postojeće kancelarije,
+čuva šifrovan DOCX u postojećem privatnom bucket-u i njegov identitet/otisak
+u postojećem immutable audit-u. Nema nove šeme, servisa, zavisnosti ni pravnog
+odobrenja. Konfigurisan memorandum je potreban; nepotpun/nepostojeći je 409.
+Ovaj uski tok podržava radni odgovor klijentu; ne zaobilazi N07 za sudske dokumente.
+
+Zasebna zastavica `VINDEX_MATTER_OUTPUTS_ENABLED` je podrazumevano OFF.
+Postojeća zastavica porekla dokumenata ga ne uključuje. OFF ne čita bazu/Storage.
+Korisnik u V2 bira sačuvanu reviziju; nesnimljen editor ne menja ni fajl ni bazu.
+Prava, izabrani otisak, memorandum i stanje nacrta se ponovo proveravaju pre
+čuvanja i pre predaje bajtova; opažena promena prekida preuzimanje.
+
+Izvršeno: `run_output10_offline.py --analytics-double -q`
+`tests/test_output10_manifest.py tests/test_output10_word.py`
+`tests/test_ns005_t8_nacrti.py tests/test_wave11_release_identity.py --tb=short`
+→ **41 PASS, 0 SKIP/XFAIL**, exit 0; `01-word-regression.log`, mrežni zapis
+`b0df373e0271401998d455366d6996d8`: 0 neočekivanih izlaznih pokušaja.
+Auth, DB i Storage ovde su eksplicitni dvojnici; stvarni ASGI, renderer i
+OOXML/enkripcija/readback se izvršavaju. Uključene su istorijska rev1, rev2,
+revokacija/promenjen tekst/memorandum/OFF na poslednjoj granici i drugi predmet.
+
+`OUTPUT10_WORD_FILE=<word-rev2.docx> OUTPUT10_EVIDENCE=<owned-folder>`
+`python tests/output10_word_browser.py` → PASS, `01-ui-final.log`, `browser.json`.
+Stvarni V2 Chromium, HTTP/Auth/DB dvojnici: isti DOCX po bajtovima, 0 autosave
+upisa, refresh, B netaknut, nedostupnost fail-closed, desktop/mobile i 0 spoljnih
+pokušaja. Pregledani su `word-desktop.png` i `word-mobile.png`. Raniji nepotpun
+fixture nije označio aktuelan izvor, pa je editor pravilno bio read-only;
+sačuvano u `01-ui-fixture-failure.log`, ispravljen samo fixture.
+
+DOCX je otvoren u postojećem Microsoft Word-u: dve strane, logo/header/footer,
+PAGE 1/2, 20.000, napomena, latinica i ćirilica. Word je prikazao licencni dijalog;
+ništa nije aktivirano/prijavljeno/sačuvano. Ovo je ograničen vizuelni pregled,
+ne stručni prihvat. OOXML proverava i logo/hash, prelom i odsustvo spoljnih relacija.
+Browser/Word procesi otvoreni ovom probom su zatvoreni; sintetički artefakti i
+RED/GREEN dokazi ostaju. Puni servisni lanac ostaje zasebna kapija.

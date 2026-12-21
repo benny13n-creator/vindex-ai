@@ -58,6 +58,9 @@
     var ZA_GENERISAN = "Tekst nacrta (izmene ovde ulaze samo u .docx koji preuzmete; ne čuvaju se na serveru)";
     function ocistiNacrt() {
       nacrt = null; genOt++; radiOvera=false;
+      if ($('nc-saved-output')) $('nc-saved-output').remove();
+      $('nc-docx').hidden = false;
+      $('nc-docx').disabled = false;
       if($("nc-instruction"))$("nc-instruction").remove();
       if ($('nc-dopuna')) $('nc-dopuna').remove();
       if ($("nc-n06-poredjenje")) $("nc-n06-poredjenje").remove();
@@ -385,7 +388,55 @@
       $("nc-tekst").value = nacrt.tekst;
       $("nc-rezultat").hidden = false;
       prikaziOtvoren();
+      if (nacrt.tip === TIP_ODGOVOR_KLIJENTU) ucitajIzvoz(moja);
       $("nc-naslov-nacrta").setAttribute("tabindex", "-1"); $("nc-naslov-nacrta").focus();
+    }
+
+    async function ucitajIzvoz(moja) {
+      var mid=trenutni.id, sid=nacrt.sid;
+      nacrt.savedOutput={loading:true}; $('nc-docx').disabled=true;
+      var base='/api/predmeti/'+encodeURIComponent(mid)+'/nacrti/'+encodeURIComponent(sid);
+      var r=await api.get(base+'/izvoz',{token:sesija.token(),oblik:function(x){return typeof x.enabled==='boolean';}});
+      if(moja!==genOt || !nacrt || nacrt.sid!==sid || !trenutni || trenutni.id!==mid)return;
+      if(r.ok && r.podaci.enabled===false){nacrt.savedOutput=null;$('nc-docx').disabled=false;return;}
+      $('nc-docx').hidden=true;
+      var card=el('section','notice');card.id='nc-saved-output';
+      $('nc-akcije').after(card);
+      if(!r.ok || !Array.isArray(r.podaci.revisions) || !r.podaci.memorandum){
+        card.append(el('p',null,'Sačuvani izvoz nije dostupan. Proverite memorandum kancelarije i osvežite nacrt. Nacrt nije promenjen.'));
+        nacrt.savedOutput={blocked:true};return;
+      }
+      var state=r.podaci, select=el('select');select.id='nc-output-revision';
+      var label=el('label','field__label','Sačuvana revizija za Word');label.htmlFor=select.id;
+      state.revisions.forEach(function(v){var opt=el('option',null,'Revizija '+v.revision);opt.value=String(v.revision);select.append(opt);});
+      select.value=String(state.current_revision);
+      var button=el('button','btn','Preuzmi sačuvanu reviziju na memorandumu');button.type='button';
+      var message=el('p');message.setAttribute('role','status');
+      card.append(el('h3',null,'Word na memorandumu'),el('p',null,state.memorandum.naziv),label,select,
+        el('p',null,'Izvozi se izabrani sačuvani tekst. Nesačuvane izmene u editoru se ne unose u fajl.'),button,message);
+      nacrt.savedOutput={state:state};
+      button.onclick=async function(){
+        if(button.disabled)return;button.disabled=true;select.disabled=true;
+        var selected=state.revisions.find(function(v){return String(v.revision)===select.value;});
+        message.textContent='Čuvanje izabrane revizije…';
+        var prepared=await api.send(base+'/docx-artefakt',{metod:'POST',token:sesija.token(),
+          telo:{revision:selected.revision,text_sha256:selected.sha256,memorandum_sha256:state.memorandum.sha256},
+          oblik:function(x){return typeof x.id==='string' && x.kind==='docx' && x.revision===selected.revision;}});
+        if(moja!==genOt || !nacrt || nacrt.sid!==sid || !trenutni || trenutni.id!==mid)return;
+        if(!prepared.ok){message.textContent='Priprema nije potvrđena. Osvežite sačuvane izlaze pre ponavljanja.';button.disabled=false;select.disabled=false;return;}
+        var file=await api.preuzmi('/api/predmeti/'+encodeURIComponent(mid)+'/izlazi/'+encodeURIComponent(prepared.podaci.id),{metod:'GET',token:sesija.token(),tip:DOCX});
+        if(moja!==genOt || !nacrt || nacrt.sid!==sid || !trenutni || trenutni.id!==mid)return;
+        button.disabled=false;select.disabled=false;
+        if(!file.ok){message.textContent='Sačuvani fajl nije preuzet. Osvežite izlaze; nacrt nije promenjen.';return;}
+        nacrt.savedOutput.artifact=prepared.podaci;
+        preuzmiBlob(file);
+        message.textContent='Preuzeta sačuvana revizija '+selected.revision+'. Nacrt nije promenjen.';
+      };
+    }
+
+    function preuzmiBlob(file) {
+      var url=URL.createObjectURL(file.blob),a=el('a');a.href=url;a.download=file.ime||'Nacrt.docx';d.body.append(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(url);},10000);
     }
     async function sacuvaj() {
       if (!nacrt || !nacrt.sid || nacrt.status !== "pending" || radiOvera) return false;
@@ -781,6 +832,7 @@
 
     async function docx() {
       if (!nacrt || !trenutni) return;
+      if (nacrt.savedOutput) return;
       var t = $("nc-tekst").value;
       if (!t.trim()) { poruka("nc-docx-poruka", "greska", "Nacrt je prazan."); return; }
       var r;
