@@ -2,7 +2,7 @@
 import {readFile,writeFile} from 'node:fs/promises';
 import {pokreniFixture,json} from './api-fixture.mjs';
 import {napraviPredmete,predmetiRuta,predmetDetaljRuta,kombinuj} from './predmeti-api.mjs';
-import {nacrtRuta,citajTelo} from './pisanje-api.mjs';
+import {nacrtRuta,naplataRuta,citajTelo} from './pisanje-api.mjs';
 import {createHash} from 'node:crypto';
 const E=JSON.parse(await readFile(new URL('../../../tests/fixtures/output10/expected.json',import.meta.url),'utf8'));
 const sha=b=>createHash('sha256').update(b).digest('hex');
@@ -13,6 +13,12 @@ const drafts=[{id:E.draft_a,predmet_id:E.matter_a,naziv:'Dopis A',tekst:E.text_r
  {id:E.draft_b,predmet_id:E.matter_b,naziv:'Dopis B',tekst:E.draft_b_text,rev:1,sha256:sha(E.draft_b_text)}]
  .map(x=>({...x,tip:'odgovor_klijentu',status:'pending',client_reply:{approval_available:false,stanje_izvora:'AKTUELNI_SNAPSHOT'},created_at:'2030-03-10T08:00:00Z'}));
 const users={[token]:{id:'kA',predmeti:matters,staging:drafts}},initial=JSON.stringify(drafts);
+users[token].stavke=[1,2].map(n=>({id:E.billing['entry_'+n],user_id:'kA',predmet_id:E.matter_a,
+ opis:'SYNTHETIC approved N5 '+n,iznos_rsd:Number(E.billing['entry_'+n+'_rsd']),datum:'2030-03-10',obracunato:false,tip:'ostalo'}));
+const INVOICE=process.env.OUTPUT10_INVOICE_MANIFEST?JSON.parse(await readFile(process.env.OUTPUT10_INVOICE_MANIFEST,'utf8')):null;
+const invoiceRow=INVOICE?INVOICE.after_restart.invoices[0]:null;
+const invoicePdf=INVOICE?await readFile(new URL('invoice.pdf','file:///'+process.env.OUTPUT10_INVOICE_MANIFEST.replaceAll('\\','/'))):null;
+let invoices=[],previews=[],approvals=[],loseInvoice=process.env.OUTPUT10_LOSE_INVOICE_REPLY==='1';
 let prepares=[],downloads=[],emlPrepares=[],emlDownloads=[],enabled=true,failed=false;
 const raw=await readFile(process.env.OUTPUT10_WORD_FILE);
 const eml=process.env.OUTPUT10_EML_FILE?await readFile(process.env.OUTPUT10_EML_FILE):null;
@@ -24,9 +30,36 @@ const handler=async(req,url,res)=>{
   const b=JSON.parse(await citajTelo(req));enabled=b.enabled??enabled;failed=b.failed??failed;json(res,200,{ok:true});return true;
  }
  if(p==='/api/output10-test/observation'){
-  json(res,200,{prepares,downloads,emlPrepares,emlDownloads,drafts_unchanged:JSON.stringify(drafts)===initial,mutations:mutations.length});return true;
+  json(res,200,{prepares,downloads,emlPrepares,emlDownloads,invoices,previews,approvals,drafts_unchanged:JSON.stringify(drafts)===initial,mutations:mutations.length});return true;
  }
  if(p==='/api/workspace'){json(res,200,{danas:[],kriticno:[],predstojece:[],za_pregled:[],na_cekanju:[],zavrseno_nedavno:[],ukupno_aktivnih:0,degradirani_izvori:[],provera_potpuna:true});return true;}
+ if(p.startsWith('/billing/predmet/')&&p.endsWith('/izdavanje')){
+  if(!INVOICE){json(res,200,{enabled:false});return true;}
+  json(res,200,{enabled:true,clients:p.includes(E.matter_a)?[{id:'00000000-0010-4000-8000-000000000501',name:E.client_a,eligible:true}]:[],invoices:p.includes(E.matter_a)?invoices:[]});return true;
+ }
+ if(p==='/billing/faktura/pregled'&&INVOICE){
+  const b=JSON.parse(await citajTelo(req));previews.push(b);
+  if(b.predmet_id!==E.matter_a||b.output10.explicit_approval){json(res,409,{});return true;}
+  json(res,200,{invoice_created:false,fingerprint:'d'.repeat(64),preview:{base_rsd:2000.75,vat_rsd:400.15,total_rsd:2400.90,currency:'RSD'}});return true;
+ }
+ if(p==='/billing/faktura'&&req.method==='POST'&&INVOICE){
+  const b=JSON.parse(await citajTelo(req));approvals.push(b);
+  if(b.predmet_id!==E.matter_a||b.output10?.explicit_approval!==true||b.output10.expected_fingerprint!=='d'.repeat(64)||!b.output10.key){json(res,409,{});return true;}
+  const f={id:invoiceRow[0],user_id:'kA',predmet_id:E.matter_a,broj_fakture:invoiceRow[1],number:invoiceRow[1],status:'izdata',iznos_sa_pdv:2400.90,output10_key:b.output10.key};
+  if(!invoices.length)invoices.push(f);
+  users[token].fakture=invoices;
+  for(const e of users[token].stavke){e.faktura_id=f.id;e.obracunato=true;}
+  if(loseInvoice){loseInvoice=false;json(res,503,{detail:'SYNTHETIC_COMMIT_REPLY_LOST'});return true;}
+  json(res,200,{success:true,faktura:f,sent:false,paid:false});return true;
+ }
+ if(INVOICE&&p==='/billing/faktura/'+invoiceRow[0]+'/pdf'){
+  res.writeHead(200,{'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="Faktura.pdf"'});res.end(invoicePdf);return true;
+ }
+ if(INVOICE&&p==='/billing/report/faktura/'+invoiceRow[0]+'.csv'){
+  if(url.searchParams.get('predmet_id')!==E.matter_a){json(res,404,{});return true;}
+  res.writeHead(200,{'Content-Type':'text/csv','Content-Disposition':'attachment; filename="Izvestaj.csv"'});
+  res.end('Predmet ID;Faktura ID;Ukupno RSD;Valuta;Status\n'+E.matter_a+';'+invoiceRow[0]+';2400.90;RSD;izdata\n');return true;
+ }
  if(!p.includes('/izvoz')&&!p.includes('/docx-artefakt')&&!p.includes('/izlazi/')&&!p.includes('/poruke/eml'))return false;
  if(req.headers.authorization!=='Bearer '+token){json(res,401,{});return true;}
  if(failed){json(res,503,{});return true;}
@@ -49,7 +82,7 @@ const handler=async(req,url,res)=>{
  json(res,404,{});return true;
 };
 const mutations=[];
-const f=await pokreniFixture(kombinuj(handler,nacrtRuta(users,{upisano:(p,b)=>mutations.push({p,b})}),predmetiRuta(users),predmetDetaljRuta(users,{})));
+const f=await pokreniFixture(kombinuj(handler,nacrtRuta(users,{upisano:(p,b)=>mutations.push({p,b})}),naplataRuta(users),predmetiRuta(users),predmetDetaljRuta(users,{})));
 console.log(JSON.stringify({port:f.port,token,matter:E.matter_a,draft:E.draft_a,other_matter:E.matter_b,other_draft:E.draft_b}));
 let stopping=false;
 async function stop(){if(stopping)return;stopping=true;await f.zatvori();process.exit(0);}

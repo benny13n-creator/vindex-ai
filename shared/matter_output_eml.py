@@ -68,7 +68,7 @@ async def prepare(supa,uid,mid,body):
           'attachment_sha256':attachment['sha256'],'sha256':word.sha(raw),'bytes':len(raw),
           'filename':'Neposlata-poruka.eml','storage_path':path,'message_fingerprint':identity}
     from shared.audit_immutable import log_action
-    await log_action(word.ACTION,user_id=uid,resource_type='matter_output',resource_id=aid,metadata=meta)
+    await log_action(word.ACTION,user_id=uid,resource_type='matter_output',resource_id=mid+'/'+aid,metadata=meta)
     saved=(await asyncio.to_thread(word.records,supa,uid,mid)).get(aid)
     if saved!=meta:raise HTTPException(503,'Ishod čuvanja nije potvrđen. Proverite sačuvane poruke pre ponavljanja.')
     await download(supa,uid,mid,aid)

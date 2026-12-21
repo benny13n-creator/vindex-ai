@@ -42,7 +42,10 @@ upisan kao odobrena N5 stavka. Odobrenje fakture vezuje tačan pregledani skup.
    bez javnog URL-a/keša; nedostajući original ili batch nije potpun uspeh.
 5. Jedan V2/GoTrue/PostgREST/PG/RLS/Storage tok dvaput od nule. Docker nije u PATH-u;
    naknadno je pronađen postojeći korisnički CLI 29.10.2. Read-only `version`
-   dobija odbijen pristup lokalnom engine-u (server nije potvrđen). Postojeći
+   u sandbox-u dobija odbijen pristup. Naknadna odobrena read-only provera
+   stvarnog korisničkog context-a dockerDesktopLinuxEngine traje do ograničenja
+   od 15 s bez odgovora servera. WSL lista je prazna. Engine nije potvrđen niti
+   pokrenut; ne diraju se tuđi kontejneri. Postojeći
    r13 launcher zahteva Linux, Python 3.11 i odobren Actions događaj; ne lažirati
    te uslove na Windows-u. PG17 sam nije dokaz servisnog lanca. Ne povezivati
    slučajnu bazu niti menjati prava. Servisna kapija zasad BLOCKED.
@@ -130,3 +133,55 @@ provider ishoda koji bi se automatski ponavljao. To ostaje NOT_RUN, uz potreban
 poseban nalog/scope/pristanak i dokumentovan bezbedan transport. Ceo #10 nije
 zatvoren ovom tehničkom alternativom. Aplikacioni restart sa stvarnim trajnim
 servisima takođe ostaje u kapiji 5, ne izvodi se iz memorijskog harness-a.
+
+
+## 3 — faktura: PASS_LOCAL_PG_SCOPED; puna servisna kapija otvorena
+
+Početni `03-invoice-RED.log` dokazuje izgubljen odgovor posle INSERT-a u starom
+writer-u: faktura bez vezanih stavki. To je ASGI/DB double dokaz mehanizma,
+ne stvarni crash. OFF zadržava stari writer i njegova ograničenja. Novi režim
+koristi isti billing API, N5 stavke i kanonske fakture, uz najmanju novu SQL
+transakciju `migrations/174_matter_invoice_atomic.sql` (samo LAB/predlog).
+Pregled nema broj/upis. Eksplicitno odobrenje vezuje klijenta, kancelariju,
+stavke, iznos, PDV/osnov, oba datuma i fingerprint; NUMERIC obračun je
+2000.75 + 400.15 = 2400.90 RSD. Bez slanja, SEF-a, plaćanja ili nove tarife.
+
+Stvarni PG17.9/RLS, Python 3.11.15, odvojeni API proces i nezavisna konekcija:
+`python -m scripts.output10_lab.invoice --output <owned-folder>` i ista komanda
+sa `--different-keys` → oba PASS, redom manifesti
+`0610f206df5a432fa00690d496792f10` i `98d61678e0bc4e738df7d3f8cc08fd52`.
+Jedanaest faza uključuje pogrešan prethodnik/rollback bez delte, očuvan stari
+račun, zabrane bez odobrenja i pogrešnog klijenta/predmeta, promenu klijenta,
+realan rollback posle INSERT-a, konkurentne prve zahteve i izgubljen ACK.
+Nezavisna DB sesija vidi commit i obe veze pre nasilnog gašenja sopstvenog API-ja;
+nov API nad istom bazom vraća isti ID/broj. Isti ili različiti ključevi ne izdaju
+drugu fakturu za iste stavke. PDF/CSV/DB odgovaraju. Jedan kanonski audit potvrde.
+Y i B ostaju neizmenjeni; uloga citanje ima svoj RLS-vidljiv predmet, ali nema
+finansijski upis. To nije dokaz delegiranog čitanja A. Cleanup oba klastera/API-ja
+je potvrđen, source_unchanged_during_run=true. Auth i SQL transport su eksplicitni
+dvojnici: NIJE GoTrue/PostgREST ili kompletna browser-servis proba.
+
+`03-native-final.log` čuva FAIL završnog Git identity zapisivanja (nasleđeni
+nepotpuni GIT_CONFIG). Popravljen samo read-only procesni Git env u LAB-u;
+`03-native-sourcefix.log` i `03-native-different-keys.log` su novi dokazi.
+Raniji REPORT_SAME_AMOUNT FAIL je očuvan: stari N5 CSV prikazuje osnovu rada,
+ne bruto fakturu. Novi pojedinačni CSV čita baš fakturu, bez izmene starog CSV-a.
+Metadata kanonskog audita može biti JSONB string: DOCX/EML readback sada koristi
+stabilni compound resource_id i strogo normalizuje tu vrednost; RED je sačuvan.
+
+`03-local-current.log`: 182 PASS, 0 SKIP/XFAIL, exit 0; offline mrežni zapis
+8d0d7edf3da44720a2928ed33f2f35d6, 0 neočekivanih izlaznih pokušaja.
+V2 Chromium `tests/output10_invoice_browser.py`: preview 0, odobrenje 1,
+refresh isti ID/lista, PDF/CSV, B bez fakture, mobilni prikaz i 0 spoljnjih pokušaja.
+Zasebno izgubljen odgovor daje vidljivo nepoznato stanje bez auto-replay-a;
+refresh nalazi jedan zapis. `03-browser-final.log`, `03-browser-unknown-final.log`,
+invoice-browser-final i invoice-browser-unknown-final. Browser koristi HTTP/Auth/DB
+dvojnike i PDF iz ranije PG probe, nije istovremeni stvarni servisni lanac.
+
+SQL174 nije primenjen van sopstvenih LAB klastera. Dodaje nullable approval polja,
+unique ključ, backend-only RPC i guard triggere, uz očuvane stare redove. Sužavanje
+direktnog authenticated INSERT-a je materijalna buduća odluka o pravima; bez
+konkretnog odobrenja nema produkcione primene. Aktivacija zahteva pražnjenje starih
+binarnih instanci i kvalifikaciju stvarnih uloga. Poslovni klijent sa nekvalifikovanim
+PIB-om blokira; trenutna sintetička proba pokriva fizičko lice. Stručna/porezna
+valjanost nije prihvaćena. Bez nove šeme režim mora ostati OFF.

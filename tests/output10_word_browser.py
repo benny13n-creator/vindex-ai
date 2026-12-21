@@ -9,16 +9,20 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 from email import policy
 from email.parser import BytesParser
 from urllib.request import urlopen, Request
 from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from scripts.output10_lab.source import fingerprint
 OUT=Path(os.environ['OUTPUT10_EVIDENCE']);OUT.mkdir(exist_ok=True)
 E=json.loads((ROOT/'tests/fixtures/output10/expected.json').read_text(encoding='utf-8'))
 
 def main():
+    source=fingerprint()
     child=subprocess.Popen(['node','frontend-v2-ng/tests/fixtures/output10-server.mjs'],cwd=ROOT,
                            stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
     browser=None
@@ -99,8 +103,10 @@ def main():
                 if os.environ.get('OUTPUT10_EML_FILE'):
                     assert len(observed['emlPrepares'])==len(observed['emlDownloads'])==1
                 result={'result':'PASS','boundary':'Chromium V2 with local HTTP/Auth/DB doubles',
+                        'source':source,'source_unchanged_during_run':fingerprint()==source,
                         'download_sha256':hashlib.sha256(expected).hexdigest(),'observed':observed,
                         'external_attempts':len(blocked),'page_errors':errors}
+                assert result['source_unchanged_during_run'],'SOURCE_CHANGED_DURING_EXECUTION'
                 (OUT/'browser.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
                 print('PASS: saved rev2; exact DOCX bytes; 0 autosave; refresh; case B; mobile; unavailable fail-closed; 0 external attempts')
             except BaseException:

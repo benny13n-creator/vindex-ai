@@ -59,14 +59,20 @@ def snapshot(supa,uid,mid,sid,selection=None):
     return {'draft':draft,'case':case,'office':firm['id'],'memo':memo,'memo_sha':memo_sha,'selected':selected,
             'row_sha':digest(draft),'current_revision':rev,'revisions':[{'revision':x['rev'],'sha256':x['sha256']} for x in revisions]}
 def records(supa,uid,mid):
-    r=supa.table('audit_immutable').select('resource_id,metadata',count='exact').eq('user_id',uid).eq('action',ACTION).eq('resource_type','matter_output').eq('metadata->>matter_id',mid).limit(501).execute()
+    # Canonical log_action may store JSONB string metadata. Scope by the stable
+    # compound resource identity, not JSON-object operators on that string.
+    r=supa.table('audit_immutable').select('resource_id,metadata',count='exact').eq('user_id',uid).eq('action',ACTION).eq('resource_type','matter_output').like('resource_id',mid+'/%').limit(501).execute()
     rows=r.data
     if not isinstance(rows,list) or type(r.count) is not int or r.count!=len(rows) or len(rows)>500:
         raise HTTPException(503,'Potpun pregled izlaza nije dostupan.')
     out={}
     for row in rows:
         meta=row.get('metadata')
-        if not isinstance(meta,dict) or meta.get('matter_id')!=mid or meta.get('id')!=row.get('resource_id'):
+        if isinstance(meta,str):
+            if len(meta)>16000:raise HTTPException(503,'Dokaz izlaza prelazi dozvoljeni obim.')
+            try:meta=json.loads(meta)
+            except (TypeError,ValueError):raise HTTPException(503,'Dokaz izlaza nije čitljiv.') from None
+        if not isinstance(meta,dict) or meta.get('matter_id')!=mid or mid+'/'+str(meta.get('id'))!=row.get('resource_id'):
             raise HTTPException(503,'Poreklo izlaza nije potvrđeno.')
         if meta['id'] in out and out[meta['id']]!=meta:raise HTTPException(503,'Konflikt dokaza izlaza.')
         out[meta['id']]=meta
@@ -125,7 +131,7 @@ async def prepare(supa,uid,mid,sid,selection,render):
           'text_sha256':selection.text_sha256,'memorandum_sha256':snap['memo_sha'],'row_sha256':snap['row_sha'],
           'sha256':sha(raw),'bytes':len(raw),'filename':'Nacrt-rev-'+str(selection.revision)+'.docx','storage_path':path}
     from shared.audit_immutable import log_action
-    await log_action(ACTION,user_id=uid,resource_type='matter_output',resource_id=aid,metadata=meta)
+    await log_action(ACTION,user_id=uid,resource_type='matter_output',resource_id=mid+'/'+aid,metadata=meta)
     saved=(await asyncio.to_thread(records,supa,uid,mid)).get(aid)
     if saved!=meta:raise HTTPException(503,'Ishod evidencije DOCX-a nije potvrđen. Proverite izlaze.')
     await download(supa,uid,mid,aid)

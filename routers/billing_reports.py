@@ -29,6 +29,32 @@ logger = logging.getLogger("vindex.billing_reports")
 router = APIRouter(prefix="/billing/report", tags=["billing"])
 
 
+@router.get('/faktura/{faktura_id}.csv')
+@limiter.limit('20/minute')
+async def matter_invoice_csv(faktura_id:str,predmet_id:str,request:Request,user:dict=Depends(get_current_user)):
+    from decimal import Decimal
+    from shared import matter_output_docx as outputs
+    outputs.require();supa=_get_supa();uid=user['user_id']
+    await asyncio.to_thread(outputs.matter,supa,uid,predmet_id)
+    result=await asyncio.to_thread(lambda:supa.table('fakture').select('*').eq('id',faktura_id)
+                                  .eq('predmet_id',predmet_id).eq('user_id',uid).maybe_single().execute())
+    row=result.data if result else None
+    if not row or not row.get('output10_snapshot'):raise HTTPException(404,'Izveštaj fakture nije pronađen.')
+    snap=row['output10_snapshot'];buf=io.StringIO();writer=csv.writer(buf,delimiter=';')
+    writer.writerow(['Predmet ID','Predmet','Faktura ID','Broj','Klijent','Osnovica RSD','PDV RSD','Ukupno RSD','Valuta','Status'])
+    # User-controlled labels are spreadsheet-formula escaped; numbers stay decimal.
+    def label(value):
+        value=str(value)
+        return "'"+value if value.lstrip().startswith(('=','+','-','@','\t','\r')) else value
+    writer.writerow([predmet_id,label(snap['matter_name']),row['id'],label(row['broj_fakture']),label(row['klijent_naziv']),
+                     format(Decimal(str(row['iznos_bez_pdv'])),'.2f'),format(Decimal(str(row['pdv_iznos'])),'.2f'),
+                     format(Decimal(str(row['iznos_sa_pdv'])),'.2f'),'RSD',row['status']])
+    outputs.require();await asyncio.to_thread(outputs.matter,supa,uid,predmet_id)
+    from fastapi.responses import Response
+    return Response(buf.getvalue().encode('utf-8-sig'),media_type='text/csv',
+                    headers={'Content-Disposition':'attachment; filename="faktura-izvestaj.csv"','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
+
+
 def _db(fn):
     return asyncio.to_thread(fn)
 

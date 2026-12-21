@@ -28,9 +28,14 @@ def test_two_real_pdfs_same_text_different_bytes():
     assert contents[0]==contents[1] and contents[0].strip()
 def test_git_checkout_filters_preserve_originals_on_windows():
     import subprocess
+    import os
+    # Local, read-only object inspection must not inherit test mutations of
+    # Git config counters or credential settings; trust only this owned tree.
+    env={k:v for k,v in os.environ.items() if not k.startswith('GIT_CONFIG_')}
+    env.update(GIT_CONFIG_NOSYSTEM='1',GIT_CONFIG_GLOBAL=os.devnull)
     for row in EXPECTED['originals']:
         p='tests/fixtures/output10/'+row['file']
-        raw=subprocess.check_output(['git','-c','core.autocrlf=true','cat-file','--filters','--path='+p,'HEAD:'+p])
+        raw=subprocess.check_output(['git','-c','safe.directory='+str(ROOT.parents[2]),'-c','core.autocrlf=true','cat-file','--filters','--path='+p,'HEAD:'+p],env=env)
         assert hashlib.sha256(raw).hexdigest()==row['sha256']
 @pytest.mark.parametrize('corruption',['amount','scope','duplicate','paid','revision'])
 def test_oracle_rejects_corrupted_copy(corruption):

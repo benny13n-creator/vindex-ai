@@ -52,6 +52,21 @@
       "sha256": "eb4efae7f95e73d8b39af6e639fbab86298f28c437bea7e8dac4ae9100cde509"
     }
   ],
+  "controls": {
+    "client_a_id": "00000000-0010-4000-8000-000000000501",
+    "client_b_id": "00000000-0010-4000-8000-000000000502",
+    "client_y_id": "00000000-0010-4000-8000-000000000503",
+    "client_y_name": "SYNTHETIC Klijent Y",
+    "entry_b_id": "00000000-0010-4000-8000-000000000304",
+    "entry_b_rsd": "333.33",
+    "entry_y_id": "00000000-0010-4000-8000-000000000305",
+    "entry_y_rsd": "75.25",
+    "limited_owned_case": "00000000-0010-4000-8000-000000000104",
+    "legacy_owner": "00000000-0010-4000-8000-000000000099",
+    "legacy_case": "00000000-0010-4000-8000-000000000199",
+    "legacy_invoice": "00000000-0010-4000-8000-000000000799",
+    "legacy_base_rsd": "9.99"
+  },
   "logo_sha256": "4e7c03a422be1212fda7d97c8f677213ccdca25d127aa65097e2a8e34db5d7e6",
   "external_send_calls": 0,
   "paid_calls": 0

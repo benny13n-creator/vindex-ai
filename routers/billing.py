@@ -35,7 +35,7 @@ from email.mime.text import MIMEText
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from shared.deps import _get_supa, get_current_user
@@ -233,6 +233,8 @@ class TimerStopReq(BaseModel):
     tip:           str         = Field(default="satnica")
 
 
+from shared.matter_invoice import Approval as MatterInvoiceApproval
+
 class FakturaReq(BaseModel):
     predmet_id:     str            = Field(..., min_length=1)
     entry_ids:      List[str]      = Field(..., min_length=1)
@@ -243,6 +245,7 @@ class FakturaReq(BaseModel):
     napomena:       Optional[str] = Field(default=None, max_length=1000)
     is_proforma:    bool           = Field(default=False)
     datum_dospeca:  Optional[str] = Field(default=None)
+    output10: Optional[MatterInvoiceApproval] = None
 
 
 class FakturaStatusReq(BaseModel):
@@ -679,6 +682,16 @@ async def faktura_create(
     uid  = user["user_id"]
     supa = _get_supa()
 
+    from shared import matter_invoice
+    if matter_invoice.outputs.enabled():
+        if set(await request.json())-set(FakturaReq.model_fields):
+            raise HTTPException(422,'Nepoznata polja odobrenja nisu dozvoljena.')
+        value=await matter_invoice.run(supa,uid,body,True)
+        audit_confirmed=await matter_invoice.confirm_audit(supa,uid,value['faktura'])
+        return {'success':True,**value,'sent':False,'paid':value['faktura']['status']=='placena','audit_confirmed':audit_confirmed}
+    if body.output10 is not None:
+        raise HTTPException(404,'Ovaj režim izdavanja nije uključen.')
+
     entries_r = await _db(lambda: supa.table("billing_entries").select("*").eq("user_id", uid).in_("id", body.entry_ids).execute())
     entries   = entries_r.data or []
     if not entries:
@@ -805,6 +818,29 @@ async def faktura_create(
     return {"success": True, "faktura": faktura, "stavke": updated_count}
 
 
+@router.post('/faktura/pregled')
+@limiter.limit('20/minute')
+async def matter_invoice_preview(body:FakturaReq,request:Request,user:dict=Depends(get_current_user)):
+    from shared import matter_invoice
+    value=await matter_invoice.run(_get_supa(),user['user_id'],body,False)
+    return JSONResponse(value,headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
+
+
+@router.get('/predmet/{predmet_id}/izdavanje')
+@limiter.limit('30/minute')
+async def matter_invoice_context(predmet_id:str,request:Request,user:dict=Depends(get_current_user)):
+    from shared import matter_output_docx as outputs
+    if not outputs.enabled():return {'enabled':False}
+    supa=_get_supa();uid=user['user_id']
+    await asyncio.to_thread(outputs.matter,supa,uid,predmet_id)
+    try:
+        r=await _db(lambda:supa.rpc('matter_invoice_atomic',{'p_actor':uid,'p_body':{'mode':'choices','predmet_id':predmet_id},'p_approve':False}).execute())
+    except Exception:raise HTTPException(503,'Potpun pregled izdavanja trenutno nije dostupan.') from None
+    outputs.require();await asyncio.to_thread(outputs.matter,supa,uid,predmet_id)
+    from shared.matter_invoice import choices_response
+    return JSONResponse(choices_response(r.data),headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
+
+
 @router.post("/faktura/{faktura_id}/konvertuj-proformu")
 @limiter.limit("20/minute")
 async def konvertuj_proformu(
@@ -851,15 +887,23 @@ async def faktura_pdf(
         raise HTTPException(status_code=404, detail="Faktura nije pronađena.")
     f = f_r.data
 
+    if f.get('output10_snapshot') is not None:
+        from shared.matter_output_docx import matter
+        await asyncio.to_thread(matter,supa,uid,f['predmet_id'])
     e_r = await _db(lambda: supa.table("billing_entries").select("*").eq("faktura_id", faktura_id).eq("user_id", uid).order("datum").execute())
     entries = e_r.data or []
 
     pdf_bytes = await asyncio.to_thread(_generate_pdf, f, entries)
+    if f.get('output10_snapshot') is not None:
+        await asyncio.to_thread(matter,supa,uid,f['predmet_id'])
     filename  = f"faktura_{f['broj_fakture'].replace('/', '-')}.pdf"
+    headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+    if f.get('output10_snapshot') is not None:
+        headers.update({'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'})
     return StreamingResponse(
         io.BytesIO(pdf_bytes),
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers=headers,
     )
 
 
@@ -968,9 +1012,11 @@ async def faktura_status_update(
     uid  = user["user_id"]
     supa = _get_supa()
 
-    cur = await _db(lambda: supa.table("fakture").select("id, status").eq("id", faktura_id).eq("user_id", uid).limit(1).execute())
+    cur = await _db(lambda: supa.table("fakture").select("*").eq("id", faktura_id).eq("user_id", uid).limit(1).execute())
     if not cur.data:
         raise HTTPException(status_code=404, detail="Faktura nije pronađena.")
+    if cur.data[0].get('output10_key') is not None:
+        raise HTTPException(409,'Ovaj ograničeni režim samo izdaje fakturu. Naplata, slanje i promene finansijske odluke nisu kvalifikovani ovim tokom.')
     staro = cur.data[0].get("status") or "nacrt"
     if body.iz_statusa and body.iz_statusa != staro:
         raise HTTPException(status_code=409, detail="Status fakture je u međuvremenu promenjen. Osvežite spisak; ništa nije upisano.")
@@ -1223,6 +1269,9 @@ async def billing_po_klijentu(
 # ── PDF generator ─────────────────────────────────────────────────────────────
 
 def _generate_pdf(faktura: dict, entries: list) -> bytes:
+    if faktura.get('output10_snapshot') is not None:
+        from shared.matter_invoice import pdf
+        return pdf(faktura)
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.units import cm

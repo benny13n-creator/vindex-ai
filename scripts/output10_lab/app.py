@@ -1,0 +1,81 @@
+"""Owned child HTTP app; synthetic Auth and native SQL transport are doubles."""
+import json
+import os
+from pathlib import Path
+import sys
+import threading
+import traceback
+
+config_path=Path(sys.argv[1]).resolve()
+assert config_path.name=='app.json' and config_path.parent.name=='runtime'
+config=json.loads(config_path.read_text())
+owner=json.loads((config_path.parent/'postgres/owner.json').read_text())
+assert owner['run_id']==config_path.parent.parent.name
+assert owner['kind']=='S13_OWNED_POSTGRES'
+assert Path(owner['home']).resolve()==config_path.parent/'postgres'
+assert config['scope']=='OUTPUT10_SYNTHETIC_OWNED'
+os.environ['PYTHON_DOTENV_DISABLED']='1';os.environ['VINDEX_MATTER_OUTPUTS_ENABLED']='1'
+from scripts.output10_lab.network import install
+# Guard before application imports; libpq target is separately ownership-attested.
+counts=install({config['runtime_db']['port']},config_path.parent/'network.json')
+from scripts.output10_lab.tls import prepare
+prepare()
+import uvicorn
+from fastapi import FastAPI,Depends
+from fastapi.responses import JSONResponse
+import shared.deps as deps
+from routers import billing,billing_reports
+import api as canonical_api
+from scripts.output10_lab.pg import Client
+
+def after_commit(value):
+    if config.get('hold_after_commit') and not value.get('replay'):
+        temporary=config_path.parent/'committed.tmp'
+        temporary.write_text(json.dumps({'id':value['faktura']['id'],'key':value['faktura']['output10_key']}))
+        temporary.replace(config_path.parent/'committed.json')
+        if not threading.Event().wait(45):raise TimeoutError('OUTPUT10_LAB_COMMIT_REPLY_WITHHELD')
+
+claim_barrier=threading.Barrier(2,timeout=15);claim_attempts=[];claim_lock=threading.Lock()
+def before_call(params):
+    current=json.loads(config_path.read_text())
+    if params['p_approve'] and params['p_body'].get('key') in current.get('barrier_keys',[]):
+        with claim_lock:
+            claim_attempts.append(threading.get_ident())
+            temp=config_path.parent/'claim.tmp';temp.write_text(json.dumps({'arrivals':len(claim_attempts)}))
+            temp.replace(config_path.parent/'claim.json')
+        claim_barrier.wait()
+
+client=Client(config['runtime_db'],after_commit=after_commit,before_call=before_call)
+deps._get_supa=lambda:client
+canonical_api._get_supa=lambda:client
+for module in (billing,billing_reports):module._get_supa=lambda:client
+deps._verify_token=lambda token:({'sub':uid,'email':'synthetic@example.invalid'} if (uid:=config['users'].get(token)) else None)
+app=FastAPI();billing.limiter.enabled=False
+app.include_router(billing.router);app.include_router(billing_reports.router)
+
+@app.exception_handler(Exception)
+async def diagnostic(request,exc):
+    (config_path.parent/'exception.json').write_text(json.dumps({'class':type(exc).__name__,
+      'sqlstate':getattr(exc,'sqlstate',None),'network':dict(counts),
+      'locations':[{'file':Path(t.filename).name,'line':t.lineno,'function':t.name} for t in traceback.extract_tb(exc.__traceback__)[-6:]]}))
+    return JSONResponse({'detail':'OUTPUT10_LAB_APPLICATION_ERROR'},status_code=500)
+
+@app.middleware('http')
+async def scope(request,call_next):
+    p=request.url.path
+    allowed=(p=='/__output10/observation' and request.method=='GET'
+             or p=='/billing/faktura' and request.method in ('GET','POST')
+             or p=='/billing/faktura/pregled' and request.method=='POST'
+             or p=='/billing/entries' and request.method=='GET'
+             or p.startswith('/billing/predmet/') and p.endswith('/izdavanje') and request.method=='GET'
+             or p=='/billing/report/csv' and request.method=='GET'
+             or p.startswith('/billing/report/faktura/') and p.endswith('.csv') and request.method=='GET'
+             or p.startswith('/billing/faktura/') and p.endswith('/pdf') and request.method=='GET')
+    if not allowed:return JSONResponse({'detail':'OUTPUT10_LAB_SCOPE_ONLY'},status_code=403)
+    return await call_next(request)
+
+@app.get('/__output10/observation')
+async def observe(user=Depends(deps.get_current_user)):
+    return {'pid':os.getpid(),'auth':'SYNTHETIC_DOUBLE_NOT_GOTRUE','transport':'NATIVE_SQL_NOT_POSTGREST','network':dict(counts)}
+
+uvicorn.run(app,host='127.0.0.1',port=config['port'],access_log=False,log_level='critical')

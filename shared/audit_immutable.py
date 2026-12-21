@@ -95,6 +95,7 @@ AUDITABLE_ACTIONS: set[str] = {
     "rociste_izmena",
     "obaveza_podsetnik_izabran",  # personal in-app time/cancellation; never legal approval or delivery
     "matter_output_prepared",  # private verified output; never legal approval/delivery
+    "matter_invoice_approved",  # explicit financial decision; stable invoice resource
     "rociste_predlog_odluka",  # explicit synthetic document/revision decision before canonical insert
     # PR #64 kapija: zahtev brisanja ročišta sa prethodnim stanjem, upisan PRE nepovratnog brisanja (routers/rocista.py);
     # „obrisano“ je i dalje `rociste_delete`, upisan tek posle potvrđenog brisanja.

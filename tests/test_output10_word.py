@@ -112,3 +112,15 @@ def test_explicit_historical_revision_is_preserved(flow):
         xml=z.read('word/document.xml').decode()
         assert '18.000' in xml and '20.000' not in xml and 'Advokatska napomena ostaje.' in xml
     assert b.tabele['staging_memory'][0]['quality_detail']['n06_rev']==2
+
+def test_canonical_audit_json_string_metadata_readback(flow):
+    import json
+    import shared.audit_immutable as audit
+    c,b,mp=flow;original=audit.log_action
+    async def canonical_metadata(*a,**kw):
+        result=await original(*a,**kw)
+        # log_action json.dumps metadata; PostgREST stores that JSON string.
+        b.tabele['audit_immutable'][-1]['metadata']=json.dumps(b.tabele['audit_immutable'][-1]['metadata'])
+        return result
+    mp.setattr(audit,'log_action',canonical_metadata)
+    r=prepare(c);assert r.status_code==200,r.text

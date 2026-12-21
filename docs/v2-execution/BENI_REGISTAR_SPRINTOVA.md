@@ -3116,3 +3116,15 @@ replay/timeout/konkurencija ne predstavljaju stvarni PG ili Gmail dokaz.
 Detalji/RED/GREEN: docs/implementation/NIGHT01_OUTPUT10.md i output10-evidence.
 Faktura, ceo spis i puna servisna kapija ostaju otvoreni. Bez push-a, CI-ja,
 migracija produkcije, aktivacije ili dodatnog troška.
+
+### Bojan #10 — etapa 3, lokalni checkpoint
+
+PASS_LOCAL_PG_SCOPED: stvarni PG17/RLS, API commit vidljiv nezavisnoj sesiji,
+gašenje pre ACK-a, novi proces nad istom bazom, isti ID/broj i dve vezane stavke.
+Dva čista klastera: isti i različiti prvi approval ključevi; 11/11 faza po probi,
+cleanup potvrđen. 182 ciljana/regresiona testa PASS bez SKIP/XFAIL; V2 normalan
+i unknown-response tok PASS sa HTTP/Auth/DB dvojnicima. Detalji, RED/GREEN i
+ograničenja: docs/implementation/NIGHT01_OUTPUT10.md, odeljak 3.
+SQL174 je isključivo lokalni aditivni predlog, nema produkcione primene/prava.
+OFF čuva stari billing put; stvarni GoTrue/PostgREST/Storage/V2 lanac BLOCKED,
+Gmail NOT_RUN, izvoz celog spisa još nije prošao. Nema push-a/CI-ja/deploy-a/troška.
