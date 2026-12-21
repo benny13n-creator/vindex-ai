@@ -1,10 +1,11 @@
-> Latest actual B4: eff28321/tree970cb364 PASS (50853531601), all11 steps and
-> cleanup. Full Test Suite on the same integrated tree FAILED6 on each Python
-> version; logs preserved. Program68daec1e contains five targeted test-contract
-> corrections and strict raster diagnostics (no application/SQL changes).
-> Linux raster determinism is still unresolved, so merge/deploy remain gated.
-> This package binds a fresh B4 cycle to that program; historical records below
-> remain evidence of their own revision, not current release approval.
+> Latest actual B4: c539ec6b/treeb0432e4e PASS (50857867748), all11+cleanup.
+> Full Test Suite reduced from6 FAIL to1 FAIL on each interpreter. Diagnostics
+> prove different generated image-resource names but identical raster pixels.
+> Programdce5f036 preserves those exact pixels with the existing invariant
+> ReportLab PDF writer;23 local PASS/1 existing OCR SKIP on each interpreter.
+> This package binds fresh B4/full CI to that program; no application/SQL change.
+> Historical records below remain evidence of their own revision. Merge/deploy
+> are still gated by new actual execution, never by the local OCR skip.
 
 # Night 01 — osvežen ciljani B4 Actions paket
 
