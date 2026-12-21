@@ -38,10 +38,6 @@ def test_sedam_razlicitih_procesnih_dokumenata_stabilnih_identiteta():
     assert sum(1 for d in gc.DOKUMENTI if "IZJASNJENJE" in gc.tekst(d) and "NALAZ" in gc.tekst(d)) == 1
 
 
-_HES = ("import hashlib,sys; sys.path.insert(0, '.'); from tests import mir001_golden_case as gc; "
-        "print(' '.join(hashlib.sha256(gc.bajtovi(d)).hexdigest() for d in gc.DOKUMENTI + [gc.KASNIJI, gc.B_DOKUMENT]))")
-
-
 def test_korpus_je_deterministicki_isti_bajtovi_u_dva_procesa(tmp_path):
     """Dva ODVOJENA procesa sa različitim PYTHONHASHSEED → isti sha256 za svih 9 PDF-ova."""
     import os
@@ -75,6 +71,26 @@ def test_korpus_je_deterministicki_isti_bajtovi_u_dva_procesa(tmp_path):
             differences.append(item)
         print('GOLDEN_RASTER_BYTE_DIAGNOSTIC '+json.dumps({'engine':fitz.VersionBind,'differences':differences}))
     assert izlazi[0] == izlazi[1] and len(izlazi[0].split()) == 9
+
+
+def test_raster_container_preserves_source_pixels_without_a_text_layer():
+    import fitz
+    rows=gc.DOKUMENTI[4]['redovi']
+    with fitz.open() as source:
+        page=source.new_page(width=595,height=842)
+        writer=fitz.TextWriter(page.rect)
+        for i,row in enumerate(rows):writer.append((50,80+i*30),row,font=fitz.Font('helv'),fontsize=18)
+        writer.write_text(page)
+        expected=page.get_pixmap(dpi=200)
+        expected_shape=(expected.width,expected.height,expected.n)
+        expected_pixels=expected.samples
+    with fitz.open(stream=gc.skeniran_pdf(rows),filetype='pdf') as document:
+        assert len(document)==1 and document[0].get_text()==''
+        images=document[0].get_images()
+        assert len(images)==1
+        image=fitz.Pixmap(document,images[0][0])
+        assert (image.width,image.height,image.n)==expected_shape
+        assert image.samples==expected_pixels
 
 
 def test_bar_jedan_skeniran_bez_tekstualnog_sloja_sa_poznatim_tekstom():

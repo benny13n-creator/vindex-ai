@@ -8,7 +8,7 @@ sudska odluka ni pravni autoritet se ne navodi; član ugovora (čl. 9 Ugovora 12
 Tekst je bez dijakritika (ASCII), da isti tekst važi za reportlab PDF, pypdf ekstrakciju i Tesseract — tačnost
 dijakritika u ekstrakciji je posebno dokazana u VCR002 T02 i ovde se ne meša sa merenjem razumevanja spisa.
 
-Korpus je deterministički: isti bajtovi pri svakom generisanju (reportlab `invariant=1`, PyMuPDF `no_new_id`),
+Korpus je deterministički: isti bajtovi pri svakom generisanju (reportlab `invariant=1`),
 što meri `test_mir001_t01_golden_case.py`.
 """
 import io
@@ -231,12 +231,17 @@ def skeniran_pdf(redovi) -> bytes:
     tw.write_text(s)
     png = s.get_pixmap(dpi=200).tobytes("png")
     izvor.close()
-    sken = fitz.open()
-    s2 = sken.new_page(width=595, height=842)
-    s2.insert_image(s2.rect, stream=png)
+    # MuPDF 2.3 on Linux assigns random XObject names even with no_new_id.
+    # Retain the exact raster pixels, using the already-used invariant PDF
+    # writer for the image container as well. No text layer is introduced.
+    from reportlab.pdfgen import canvas
+    from reportlab.lib.utils import ImageReader
     b = io.BytesIO()
-    sken.save(b, no_new_id=True)
-    sken.close()
+    sken = canvas.Canvas(b, pagesize=(595, 842), invariant=1)
+    sken.drawImage(ImageReader(io.BytesIO(png)), 0, 0, width=595, height=842,
+                   preserveAspectRatio=True, anchor='c')
+    sken.showPage()
+    sken.save()
     return b.getvalue()
 
 

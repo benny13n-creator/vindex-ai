@@ -2909,3 +2909,31 @@ Security50853544718:6/6 SUCCESS,1888 Bandit/58 Semgrep informational findings;
 no Semgrep hits on added lines;10 Bandit hits confined to reviewed LAB/tooling.
 Existing api.py system-call taint-rule timeout remains an explicit boundary.
 Merge/deploy NOT_RUN until required checks and the raster question resolve.
+
+### Night01 - raster diagnostic resolved, exact pixels preserved
+
+c539ec6b/treeb0432e4e, PR merge08772b8b: B4 run50857867748 PASS all11+cleanup;
+19 exported artifacts hash-verified. Security50857879922 all6 SUCCESS, exactly
+the same1888/58 finding fingerprints and existing api.py timeout. Full Test
+Suite50857879885 now FAIL1/15631 PASS/189 SKIP/2 XFAIL on both interpreters:
+all five prior contract failures removed; only scanned Golden Case remains.
+
+Actual Linux PyMuPDF engine2.3 diagnostics locate the difference in resource
+object3 and its content stream6: generated image-resource name differs between
+two fresh processes, while both rendered pixel SHA256 values equal
+728c4d99453d0e563f4e0e48a3d08805506917ba0205da72b5f233f33c6de8c7.
+Both CI FAIL logs and Windows non-reproduction remain saved. The corpus
+generator is byte-identical to adb211ec; static equality is not called a
+separate Linux baseline execution.
+
+Minimal test-fixture-only correction: keep MuPDF rasterization, replace only
+the image PDF container with already-used ReportLab invariant=1. No new
+dependency, application/parser/OCR behavior or expected text is changed.
+Additional control compares exact embedded RGB samples and dimensions with
+the independently rendered source and requires one page/no text layer. The
+original nine-file byte-equality assertion and failure diagnostics remain.
+Python3.11.15 and3.13.12 local module:23 PASS,1 existing real-OCR SKIP each,
+zero unexpected outbound; that SKIP is not OCR acceptance. Existing real B4
+OCR PASS is separate; full Runtime must actually execute its OCR proof.
+Fresh B4 and mandatory full CI on the new candidate are still required before
+merge/deploy. Production/config/schema/flags remain unchanged; extra cost0.
