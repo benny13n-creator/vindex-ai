@@ -97,3 +97,16 @@ def test_frozen_ci_schema_proves_missing_role_relation_and_safe_stop(native_fixt
     before=list(report['requests'])
     with pytest.raises(fixture.FixtureFailure,match='B4_FIXTURE_REUSE_REFUSED'):fixture.main()
     assert report['requests']==before
+
+
+def test_observer_executes_on_exact_canonical_schema(native_fixture):
+    from scripts.night01_b4.runner import OBSERVE
+    pg,control,report=native_fixture
+    with psycopg.connect(**pg.db,autocommit=True) as c:
+        cur=c.cursor()
+        cur.execute(OBSERVE,prepare=False)
+        while cur.description is None:
+            assert cur.nextset()
+        result=json.loads(cur.fetchone()[0])
+        assert result['job_count']==0 and result['linked_results']==0 and result['field_decisions']==0
+        assert len(result['RLS'])==3 and all(r['enabled'] for r in result['RLS'])

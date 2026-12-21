@@ -9,7 +9,7 @@ SELECT json_build_object(
  'field_decisions',(SELECT count(*) FROM public.intake_field_applications),
  'linked_results',(SELECT count(*) FROM public.predmet_dokumenti),
  'job_count',(SELECT count(*) FROM public.intake_jobs),
- 'unconfirmed_calendar_dates',(SELECT count(*) FROM public.predmet_hronologija WHERE vrsta='rok' AND datum_iso IS NOT NULL),
+ 'unconfirmed_calendar_dates',(SELECT count(*) FROM public.predmet_hronologija WHERE datum_iso IS NOT NULL),
  'fields',coalesce((SELECT json_build_object('broj_predmeta',p.broj_predmeta,'tuzilac',p.tuzilac,'tuzeni',p.tuzeni,'sud_naziv',p.sud_naziv,'vrednost_spora',p.vrednost_spora::text) FROM public.predmeti p WHERE p.naziv='SYNTHETIC B4 A'),'{}'::json),
  'manual_note_preserved',EXISTS(SELECT FROM public.predmeti WHERE naziv='SYNTHETIC B4 A' AND opis='MANUAL NOTE MUST REMAIN'),
  'foreign_unchanged',EXISTS(SELECT FROM public.predmeti WHERE naziv='SYNTHETIC B4 B' AND opis='FOREIGN MATTER UNCHANGED' AND broj_predmeta IS NULL),
