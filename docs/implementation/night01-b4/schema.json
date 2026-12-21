@@ -1,12 +1,19 @@
 {
-  "program_sha": "81e67fddead2ec1c875d8ea975202264c9563fc3",
-  "program_tree": "e30eae2e324ee9806747388228b72d91cf265d8a",
+  "schema_anchor_sha": "99e0d7b656943cb42d03f131c9b0db1890c79d28",
+  "application_program_sha": "81e67fddead2ec1c875d8ea975202264c9563fc3",
   "entries": [
     {
       "path": "supabase_setup.sql",
       "bytes": 27796,
       "sha256": "c1d741764c867f01dfaaff30a58f089a31817eabf6f604631484f94ac4b2a48e",
       "executed_sha256": "3451a551ce353bf4430647fd480a4702c6930213940a6ce5f1bbc9db9a372f1f",
+      "selection": "existing r13 statement_text selection"
+    },
+    {
+      "path": "migrations/002_klijenti_crm.sql",
+      "bytes": 11387,
+      "sha256": "c1cdc6efe69a8b3dc9fba41a0d96baa18adb72d3bb80e3e545e2c49c22346ced",
+      "executed_sha256": "09b232322efc9fb1b21972fd084693265161ab72c9ab1780f5b4eeeab3d94cf1",
       "selection": "existing r13 statement_text selection"
     },
     {
@@ -342,5 +349,5 @@
     }
   ],
   "applied_in_Actions": false,
-  "local_173_native_proof": "OCR-native-combined-final.txt"
+  "change": "Add existing canonical 002 prerequisite; no migration file changed"
 }

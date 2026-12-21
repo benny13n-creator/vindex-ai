@@ -8,7 +8,7 @@ import subprocess
 
 REPO='benny13n-creator/vindex-ai'
 BRANCH='codex/night-01-ocr-language-local'
-ANCHOR='81e67fddead2ec1c875d8ea975202264c9563fc3'
+ANCHOR='99e0d7b656943cb42d03f131c9b0db1890c79d28'
 ROOT=Path(__file__).resolve().parents[2]
 ADDITIVE=tuple('migrations/'+n for n in ('167_intake_confirmed_fields.sql','168_intake_source_review.sql','169_matter_taxonomy.sql','170_intake_draft.sql','171_serbian_matter_search.sql','172_intake_original_warning.sql','173_intake_ocr_source.sql'))
 ALLOWED=('.github/workflows/night01-b4.yml','docs/v2-execution/BENI_REGISTAR_SPRINTOVA.md')
@@ -55,7 +55,7 @@ def schema(root=ROOT):
     # Same reviewed canonical baseline selections as the existing r13 LAB.
     # No old release/activation packages, Auth stand-in or handcrafted schema.
     from scripts.r13_ci_lab.schema import BENI_PREFIXES,statement_text,PROJECTION_SQL,PROJECTION_LABEL
-    paths=[Path(root)/'supabase_setup.sql']
+    paths=[Path(root)/'supabase_setup.sql',Path(root)/'migrations/002_klijenti_crm.sql']
     for prefix in BENI_PREFIXES:
         found=list((Path(root)/'migrations').glob(prefix+'*.sql'));require(len(found)==1,'B4_CANONICAL_SOURCE_AMBIGUOUS');paths+=found
     for p in paths:

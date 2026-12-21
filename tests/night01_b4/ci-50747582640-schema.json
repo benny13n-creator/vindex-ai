@@ -1,0 +1,207 @@
+{
+  "run_id": 50747582640,
+  "source_sha": "99e0d7b656943cb42d03f131c9b0db1890c79d28",
+  "tree": "6e54675e0a78fc9f55d556d6d4fdab90e5eed39b",
+  "schema": [
+    {
+      "path": "supabase_setup.sql",
+      "executed_sha256": "3451a551ce353bf4430647fd480a4702c6930213940a6ce5f1bbc9db9a372f1f"
+    },
+    {
+      "path": "migrations/014_security_fixes.sql",
+      "executed_sha256": "62513a98a1f46e7a954cfb6a4502313076637c154349c67f8af22bf787a11ccf"
+    },
+    {
+      "path": "migrations/015_predmeti_extra_fields.sql",
+      "executed_sha256": "fbfd9af276fc61daf369e87f06c0259320b6b01e3e2b45832684e760bde3b081"
+    },
+    {
+      "path": "migrations/016_evidence_vault.sql",
+      "executed_sha256": "95505a51a619237d56e77019d960ef5085780a084497ef68e4baaaadf2fb4c4c"
+    },
+    {
+      "path": "migrations/018_kancelarija.sql",
+      "executed_sha256": "17337143d08e9d38ead052d6ae94f049f2fd785b44edeba866581061db0b8aee"
+    },
+    {
+      "path": "migrations/042_mesecna_upotreba_db.sql",
+      "executed_sha256": "2b57d6b782df91559349143d01516fc4b041b24eb0d22348aad58c3595808e33"
+    },
+    {
+      "path": "migrations/045_firm_intelligence.sql",
+      "executed_sha256": "7d588d0cbed3bc52ef80f7e8b6204369bcd00b8c91a63147189bf3e33db3f172"
+    },
+    {
+      "path": "migrations/054_predmet_delegiranja.sql",
+      "executed_sha256": "4568ef159afa65d458f8cbc05c59ce4a4e7e9c49fa613c5d5d75334b40072505"
+    },
+    {
+      "path": "migrations/060_digitalna_imovina_activation.sql",
+      "executed_sha256": "970c1837ed9f186fdd2cbda50c54d064c6f82a74dd758f5465929d1844cbd163"
+    },
+    {
+      "path": "migrations/061_fix_missing_profiles_columns.sql",
+      "executed_sha256": "f12f40d9be89877fe27b86345a4f12ca41e990dd6270e414db7f7c9f58c62efe"
+    },
+    {
+      "path": "migrations/062_digitalna_imovina_standalone.sql",
+      "executed_sha256": "d6145c465f50054942e77d6286730131ffe6bf2b66b2815eb417333fc8a238d4"
+    },
+    {
+      "path": "migrations/063_entitlement_system.sql",
+      "executed_sha256": "9250c488a309ea1d6402c99d800e1cfe29dbadea55462dba0567f798eed6c85f"
+    },
+    {
+      "path": "migrations/064_feature_registry.sql",
+      "executed_sha256": "b37faefa9d311fd1000337907d99205c5e64346b43b7795ef4ad38b62de19f99"
+    },
+    {
+      "path": "migrations/065_feature_registry_v2.sql",
+      "executed_sha256": "549c7c139d947cba552a717e2d6875c43f97a1872b429b95fb22b3cfa4b0ace6"
+    },
+    {
+      "path": "migrations/069_feature_registry_credit_multiplier.sql",
+      "executed_sha256": "6ac95243e96024bde0e1c907b6a3c89ea7bc90877b9544bb1665f117fadeda4f"
+    },
+    {
+      "path": "migrations/070_feature_registry_feature_type.sql",
+      "executed_sha256": "c8515869a7a9450058a9b836e9b120ab2b51ae1d345743982ad7f5f6460fb203"
+    },
+    {
+      "path": "migrations/071_business_groups.sql",
+      "executed_sha256": "31a0fb7555c0f4a42afc2879ac5f0b3b2d9827956d3e8099daf1e97815dd0525"
+    },
+    {
+      "path": "migrations/073_intake_foundations.sql",
+      "executed_sha256": "98420db12a5d6b66b5d1a045796248013a0a3de134b5354f1d2115e818be0269"
+    },
+    {
+      "path": "migrations/074_intake_phase1a.sql",
+      "executed_sha256": "f9c91185269adaf305910682cbd6bff9a029f810f13b7fe3106bd3cbcf052954"
+    },
+    {
+      "path": "migrations/088_staging_memory.sql",
+      "executed_sha256": "ba88fc1b4344953150adfe1b4f1b99cf1210fd6517650979e0d3c045f84b33f5"
+    },
+    {
+      "path": "migrations/090_ledger_correlation_id.sql",
+      "executed_sha256": "1f5d937cec1bc67f5f44d28293a173ca19d7fd4f9ad3934678e8618030d01970"
+    },
+    {
+      "path": "migrations/091_event_bus_atomic_claim.sql",
+      "executed_sha256": "49fe52208a09894693f654cbecbd2bb6b5340e79b80dd6be8efff48c27b8a9c8"
+    },
+    {
+      "path": "migrations/092_finalize_atomic_claim.sql",
+      "executed_sha256": "5f4c7d2a89dcf28529abaf6e973c79c27f7f8a617432279ab2e5bffa220554f5"
+    },
+    {
+      "path": "migrations/093_intake_job_segments.sql",
+      "executed_sha256": "e474d59b86a3a8ef9b7e8387d45a688c85971a9d9d955284eb00fa22a98fe68f"
+    },
+    {
+      "path": "migrations/094_case_assimilation.sql",
+      "executed_sha256": "8ffb5f64686af3e9d5d76a83ceacbc5fca8369ad61a579e53fd5a3d25c9c60a1"
+    },
+    {
+      "path": "migrations/095_intake_bulletproofing.sql",
+      "executed_sha256": "0a126a427b1c4a9a3e839278784c5c46079525991f15e37ef627e7c47f89ee96"
+    },
+    {
+      "path": "migrations/103_lambda002_profiles_column_lockdown.sql",
+      "executed_sha256": "0b347e14a95973b9b3f88c0678012df24ced5516e3dc01e1f61f4eb8ed6b12b4"
+    },
+    {
+      "path": "migrations/105_lambda008_predmet_dokumenti_missing_columns.sql",
+      "executed_sha256": "42c42cd0ce94db973b141a54713aa591acc118ce84c0dd851f590ecc5607e770"
+    },
+    {
+      "path": "migrations/106_phoenix_predmet_dokumenti_redni_broj_unique.sql",
+      "executed_sha256": "87f324e984f9a6e9bac2f55b1ce62c89eb7245ac4254d19885831414aa4947fc"
+    },
+    {
+      "path": "migrations/107_beta_gate_credit_race_closure.sql",
+      "executed_sha256": "f7029d06ba0dd12dfbc118fc98d798a687e3b5501cccb327b01e229e0b74987c"
+    },
+    {
+      "path": "migrations/108_atomic_usage_counters.sql",
+      "executed_sha256": "68026911eb5a9c34c1341a11682b6dc525290fbfaf16113244895c04cded7240"
+    },
+    {
+      "path": "migrations/110_rls_lockdown_idempotent.sql",
+      "executed_sha256": "9d275840540fd8e9d2dbb0b8b905264ddcd797be3c779df2485d1aa84366b1b4"
+    },
+    {
+      "path": "migrations/114_predmet_tombstone.sql",
+      "executed_sha256": "01c15539a2f6aaea0b30a2f4bedb556e994bde84f0e4944aee3c428089037845"
+    },
+    {
+      "path": "migrations/128_rollout_entitlement.sql",
+      "executed_sha256": "50764e290dcdb7d3d96c2ee1ad8aa46e77968e727e569661f2e933f073aafcbc"
+    },
+    {
+      "path": "migrations/134_v2_mutation_idempotency.sql",
+      "executed_sha256": "b5331a895480262cdf2986d0dff7f4435f2ef06dbdfa20b5c2579bc824920aec"
+    },
+    {
+      "path": "migrations/141_staging_memory_bez_direktnog_upisa.sql",
+      "executed_sha256": "0ae517f318233c4364fce6233d98b5b0f26b4b78c7bd875f564c51b01680187d"
+    },
+    {
+      "path": "migrations/147_p0_definer_view_rpc_lockdown.sql",
+      "executed_sha256": "5ab42d3db3796727fd5293aa5e2046116edfc3a26ecba31f32271c6881023b3b"
+    },
+    {
+      "path": "LAB_BASELINE_DEPENDENCY: predmeti.case_dna; present in approved M02 shape",
+      "executed_sha256": "6c7e10c3cda3189cf14030f60c716df7ad97dc908e6212dbf642fae7591a30fd"
+    },
+    {
+      "path": "LAB_BASELINE_R6_OBSERVATION_COLUMN",
+      "executed_sha256": "a8de8a74bfd6563c0a9b992d0dcfe02afaa606f01e6d1d988dacb15d9cc91de6"
+    },
+    {
+      "path": "LAB_BASELINE_R6_CLAIM_LOCATION_COLUMN",
+      "executed_sha256": "dd5e7bf77a4919344eada1b8643c5ff717a7587b42c1034c1fe6e2a16d8282ef"
+    },
+    {
+      "path": "LAB_BASELINE_R6_CLAIM_AUTHOR_COLUMN",
+      "executed_sha256": "3a045a655743005e4e645c05b3295c69aee39dbed2957e94124df955fdf10704"
+    },
+    {
+      "path": "LAB_BASELINE_R6_DOCUMENT_INVALIDATION_RPC",
+      "executed_sha256": "f3d5181e573bf2e7ef8db81e953823ad2421f6257b12641b33ac30105c6bf9e2"
+    },
+    {
+      "path": "LAB_BASELINE_R6_GENERIC_APPROVAL_FINISH_ONLY",
+      "executed_sha256": "911357eb6a5f14ea00d79a940aaedd5020b1088b3b9fa9a22eb895e42471c619"
+    },
+    {
+      "path": "migrations/167_intake_confirmed_fields.sql",
+      "executed_sha256": "de225e42d3ba2bcd896b421a18c9f4c71eed66591ffe2fb507e8b5e9ccf5568d"
+    },
+    {
+      "path": "migrations/168_intake_source_review.sql",
+      "executed_sha256": "0e3999b178da93ae6935c62fe99e797090b7e6034ed40ec078a752937f5f67e3"
+    },
+    {
+      "path": "migrations/169_matter_taxonomy.sql",
+      "executed_sha256": "39ee6f5e0a334b275bfaaa6ad2bd7f3b96e28653ff32c2edb69cca89ce0d91a4"
+    },
+    {
+      "path": "migrations/170_intake_draft.sql",
+      "executed_sha256": "30985aa5ce98708d1457c8b9222ddce72a7848aecd141ce1ef700439b6d5dd8a"
+    },
+    {
+      "path": "migrations/171_serbian_matter_search.sql",
+      "executed_sha256": "3075817b7c9a3ad2c496f741efb6260297d67d05e5f65d80c638bb6ab4c48881"
+    },
+    {
+      "path": "migrations/172_intake_original_warning.sql",
+      "executed_sha256": "14325a5b9ad0a5d9dd887b3ef476dff3f4af6f92cb6ca8198732bc0bc1aee5ba"
+    },
+    {
+      "path": "migrations/173_intake_ocr_source.sql",
+      "executed_sha256": "30e2df96b4b60d5c63a2cad04b39af61a39654a1404ada43949f7f7f194daaf4"
+    }
+  ]
+}

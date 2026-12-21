@@ -1,6 +1,8 @@
 # Night 01 — osvežen ciljani B4 Actions paket
 
-**GO_ZA_ODOBRENJE_B4_CI** — paket je pripremljen i lokalno pregledan.
+**LOCAL_FIXTURE_FIX_PASS — novi kandidat CI NOT_RUN.**
+Poslednji udaljeni B4 krug na 99e0d7b6 je FAIL pre browsera; lokalna korekcija
+je u [FIXTURE_FIX.md](FIXTURE_FIX.md). Paket je pripremljen za novi pregled, ne izvršavanje.
 Prenos potvrđenog OCR jezika i čitljiv sintetički sken: PASS_LOCAL.
 Puni B4 stvarni GoTrue/PostgREST/Storage/V2 tok: **NOT_RUN**. D2: NOT_RUN.
 Ovaj status nije odobrenje za push/CI niti tvrdnja da je B4 završen.
@@ -14,9 +16,10 @@ Ovaj status nije odobrenje za push/CI niti tvrdnja da je B4 završen.
   `f44df1ed8947c81f2ae1c9f6d7d3b7143dc64f1c` ostaju očuvani u istoriji/grani.
 - Nova lokalna review grana: `codex/night-01-ocr-language-local`.
 - Završni paket HEAD/tree i binary patch/hash: sestrinski
-  `evidence/B4_OCR_APPROVAL_PACKAGE.json`. To je manifest predaje;
+  `evidence/B4_FIXTURE_REVIEW_PACKAGE.json`. To je manifest predaje;
   kanonski status ostaje u `BENI_REGISTAR_SPRINTOVA.md`.
-- Paket ima jedan CI/test/docs commit direktno na programski commit iznad.
+- Paket ima jedan CI/test/docs commit direktno na prethodno odobreni
+  `99e0d7b656943cb42d03f131c9b0db1890c79d28`; aplikacioni program iznad je isti.
   Nijedan programski fajl ne sme odstupiti u tom poslednjem pakovanju.
 - Ranije očitani main `adb211ec7e8dab89381b4ff1c0b8efbd6ef83ea3` nije proglašen
   aktuelnom integracionom osnovicom. Ovo je ciljana kvalifikacija programa,
@@ -54,7 +57,7 @@ Workflow: `.github/workflows/night01-b4.yml`.
 - Lokalna trigger provera svih postojećih workflow-a: taj push bira samo
   ovaj jedan workflow. Nedostajući korak ili SKIPPED nije PASS.
 - Pre build-a/resursa: public destinacioni repo/event/ref/SHA, stvarni Git
-  HEAD/tree/origin ref i roditelj `81e67fdd…`, čist checkout i samo dozvoljena
+  HEAD/tree/origin ref i roditelj `99e0d7b6…`, čist checkout i samo dozvoljena
   završna CI/test/docs delta. Pogrešan/missing podatak je FAIL.
 - Reuse postojećeg `r13_ci_lab` i S13 build helpera; upstream compose/SQL lock
   ostaje `33b35d8bc181dcccec62165fdf9d8e2e9a74a4ed` sa postojećim SHA-256.
@@ -81,7 +84,13 @@ istorijski dokaz starog launchera/čišćenja, ne PASS ovog kandidata.
 
 ## Šema, uloge i bezbedno zaustavljanje
 
-[schema.json](schema.json) sadrži redosled iste r13 baseline selekcije i sedam
+[schema.json](schema.json) dodaje izostavljeni kanonski 002 posle supabase_setup,
+jer user_roles u starom CI manifestu ne postoji. [Prethodni manifest](schema-99e0d7b6.json)
+i tačan CI popis su sačuvani.002: 11154 bajtova Git blob-a,
+SHA-256 `09b232322efc9fb1b21972fd084693265161ab72c9ab1780f5b4eeeab3d94cf1`.
+Nema promene izvornog SQL-a ni nove produkcione migracije.
+
+[schema.json](schema.json) zatim zadržava redosled iste r13 baseline selekcije i sedam
 celih kanonskih raw Git dodataka. Sirovi SQL167–172 su identični starom paketu.
 Jedina nova šema je lokalni, aditivni predlog SQL173; nema udaljene primene.
 Baseline manifest se očitava i ponovo beleži pri stvarnom CI izvršavanju.
@@ -138,9 +147,15 @@ Python/browser brojači nisu globalni OS egress audit niti dokaz P kvalifikacije
 | Stvarni PG17 + native OCR + cold-reader proces | 28 PASS, exit 0; 26 PG i 2 native čvora, bez SKIP/XFAIL |
 | Novi V2 jezik/multipart/unknown receipt/OFF | PASS; pregledani snimak i sačuvan početni testni FAIL |
 | Fields/source/integrated A/B browser regresije | 3 PASS, sintetički Auth/HTTP/DB |
-| Izbor workflow-a, admission, 7 raw SQL, false-green, cleanup, jezik | 49 PASS, exit 0, bez SKIP/XFAIL |
+| Izbor workflow-a/admission/raw SQL/cleanup/jezik i nova fixture dijagnostika | 74 PASS, exit 0, bez SKIP/XFAIL |
+| Nova native fixture šema pre/posle 002 | 2 PASS na stvarnom PG 17.9; Auth/HTTP su dvojnici |
 | Puni B4 stvarni GoTrue/PostgREST/Storage/browser | NOT_RUN |
 | D2 | NOT_RUN |
+
+Prethodni CI 50747582640 je FAIL `B4_REAL_FIXTURE_FAILED`, uz cleanup PASS;
+novi CI nije pokrenut. [Lokalna reprodukcija i granice](FIXTURE_FIX.md).
+Novi `b4-fixture-result.json` se izvozi tek posle stroge provere; nema child
+stderr-a ili tela odgovora u izveštaju. Stari FAIL dokazi nisu prepisani.
 
 Sve su ovo lokalni dokazi. Mrežni guardi beleže 0 neočekivanih pokušaja.
 Logovi/RED/manifesti su u sestrinskom `evidence` direktorijumu; public sažetak

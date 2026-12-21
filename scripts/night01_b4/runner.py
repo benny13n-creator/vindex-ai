@@ -90,6 +90,26 @@ def cleanup(r):
     r.save('b4-cleanup.json',{'ok':ok,'scope':'exact original r13 labels/project/volumes/image; never prune or existing DB'})
     return ok
 
+def fixture_diagnostic(control,exit_code):
+    # Only the fixed schema below is exported. Never copy child stderr, bodies,
+    # private session files or arbitrary JSON fields into public CI evidence.
+    from scripts.night01_b4.fixture import STAGES,CODES
+    fallback={'ok':False,'stage':'BOOTSTRAP','status':None,'code':'PROCESS_EXIT','completed':[]}
+    path=Path(control)/'b4-fixture-result.json'
+    if not path.exists():return {**fallback,'exit':exit_code}
+    if path.is_symlink() or not path.is_file() or path.stat().st_size>16384:
+        return {**fallback,'code':'DIAGNOSTIC_INVALID','exit':exit_code}
+    try:
+        d=json.loads(path.read_text(encoding='utf-8'))
+        c.require(set(d)=={'ok','stage','status','code','completed'},'B4_DIAGNOSTIC_SHAPE')
+        c.require(type(d['ok']) is bool and d['stage'] in (*STAGES,'BOOTSTRAP','COMPLETE') and d['code'] in CODES,'B4_DIAGNOSTIC_ENUM')
+        c.require(d['status'] is None or type(d['status']) is int and 100<=d['status']<=599,'B4_DIAGNOSTIC_STATUS')
+        c.require(isinstance(d['completed'],list) and d['completed']==list(STAGES[:len(d['completed'])]),'B4_DIAGNOSTIC_ORDER')
+        if d['ok']:c.require(d['stage']=='COMPLETE' and d['code']=='OK' and d['status'] in (200,201) and d['completed']==list(STAGES) and exit_code==0,'B4_DIAGNOSTIC_FALSE_SUCCESS')
+    except (ValueError,TypeError,KeyError):return {**fallback,'code':'DIAGNOSTIC_INVALID','exit':exit_code}
+    return {**d,'exit':exit_code}
+
+
 def execute(r,checked):
     from scripts.r13_ci_lab.s13_acceptance import build
     rows=list(c.schema());r.save('source.json',{**checked,'schema':[x for x,_ in rows],
@@ -111,7 +131,9 @@ def execute(r,checked):
         c.require(r.service_ready(s,'rest-baseline'),'B4_POSTGREST_NOT_READY')
         user=f'{os.getuid()}:{os.getgid()}'
         fixture=r.compose(s,'run','--rm','--no-deps','--user',user,'app','python','-m','scripts.night01_b4.fixture',check=False,timeout=90)
-        c.require(fixture.returncode==0,'B4_REAL_FIXTURE_FAILED')
+        fixture_result=fixture_diagnostic(Path(s['folder'])/'control',fixture.returncode)
+        r.save('b4-fixture-result.json',fixture_result)
+        c.require(fixture.returncode==0 and fixture_result['ok'] is True,'B4_REAL_FIXTURE_FAILED')
         r.save('b4-before.json',observe(r,s))
         r.compose(s,'up','-d','--pull','never','app');c.require(r.service_ready(s,'app'),'B4_APP_NOT_READY')
         r.save('b4-local-ocr.json',{'version':r.compose(s,'exec','-T','app','tesseract','--version').stdout.splitlines()[:1],
@@ -135,7 +157,7 @@ def execute(r,checked):
                 c.require(not p.is_symlink() and p.stat().st_size<10000000,'B4_UNSAFE_EXPORT')
                 (r.RESULTS/('b4-'+name)).write_bytes(p.read_bytes())
 
-EXPORT=('source.json','s13-build.json','b4-services.json','b4-before.json','b4-local-ocr.json','b4-acceptance.json','b4-browser.json','b4-network.json','b4-result.json','b4-failure.json','b4-cleanup.json','b4-s13-egress.jsonl.json','b4-b4-adapters.jsonl.json','cleanup-c1.json','b4-fields.png','b4-source-page.png','b4-poor-scan.png','b4-summons.png','b4-reopened.png','b4-failure.png')
+EXPORT=('b4-fixture-result.json','source.json','s13-build.json','b4-services.json','b4-before.json','b4-local-ocr.json','b4-acceptance.json','b4-browser.json','b4-network.json','b4-result.json','b4-failure.json','b4-cleanup.json','b4-s13-egress.jsonl.json','b4-b4-adapters.jsonl.json','cleanup-c1.json','b4-fields.png','b4-source-page.png','b4-poor-scan.png','b4-summons.png','b4-reopened.png','b4-failure.png')
 def export(folder):
     for name in EXPORT:
         p=folder/name
