@@ -1,3 +1,8 @@
+> Latest release qualification: actual B4 on1db8c4e1 PASS (50851103953),
+> including authenticated-role denial and cleanup. Subsequent CODE_OFF program
+> af8d94a6 requires fresh B4 and regular PR133 CI. Historical records below are
+> preserved and do not assert current release approval. No production activation.
+
 # Night 01 — osvežen ciljani B4 Actions paket
 
 **LOCAL_FIXTURE_FIX_PASS — novi kandidat CI NOT_RUN.**

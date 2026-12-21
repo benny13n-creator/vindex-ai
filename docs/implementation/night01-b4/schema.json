@@ -1,7 +1,6 @@
 {
-  "schema_anchor_sha": "26644bd88692c515fd0d6e444c94b37aca674db1",
-  "application_program_sha": "81e67fddead2ec1c875d8ea975202264c9563fc3",
-  "entries": [
+  "program_sha": "af8d94a617411021bc76a0a6c21836d878645821",
+  "schema": [
     {
       "path": "supabase_setup.sql",
       "bytes": 27796,
@@ -347,7 +346,5 @@
       "executed_sha256": "30e2df96b4b60d5c63a2cad04b39af61a39654a1404ada43949f7f7f194daaf4",
       "selection": "whole canonical raw Git blob"
     }
-  ],
-  "applied_in_Actions": false,
-  "change": "Add existing canonical 002 prerequisite; no migration file changed"
+  ]
 }

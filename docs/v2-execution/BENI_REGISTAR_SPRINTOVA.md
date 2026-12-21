@@ -2826,3 +2826,51 @@ unit package75 PASS plus added missing-role-proof and identity checks2 PASS;
 these do not prove actual HTTP denial until the new CI runs.
 Run50849645705 preserved: same image wait timeout/actual OCR and login PASS,
 cleanup PASS. New secure-context candidate fd46b2d7 is independently running.
+
+### Night01 — actual B4 PASS, CODE_OFF release correction and PR133
+
+PR133 is Draft. Base adb211ec, actual B4 head1db8c4e1/tree370bc46c,
+run50851103953/job156950012971: PASS with real GoTrue/PostgREST/PG17/RLS/Storage,
+local real Tesseract5.5.0 OCR, browser field confirmation/conflict/replay,
+source pixels/hash, poor scan, summons/unknown delivery, foreign RLS denial,
+direct authenticated-role writer HTTP403/42501 with unchanged state, app-only
+restart/readback and cleanup. Zero unexpected processor/browser egress. Local
+model/vector doubles remain explicit; no legal/provider/P qualification.
+Earlier fd46b2d7 run50850736389 also PASS but lacks the added role gate; not the
+final role evidence. All earlier FAILs and screenshots preserved.
+
+CODE_OFF local review found3 FAIL: catalog exposed new taxonomy and draft/fields
+read routes touched absent additive schema even with existing provenance flag
+OFF. af8d94a6 gates these existing new routes/catalog/inputs using the EXISTING
+VINDEX_BENI_DOCUMENT_PROVENANCE_ENABLED flag (default OFF); no new flag or
+production setting change. Legacy oblast/create/upload/finalize keep their old
+contract; UI omits new duplicate RPC request and reviewed-fields-only mode when
+OFF, hides taxonomy/draft controls, keeps legacy receipt identity. No SQL changed.
+Explicit ON synthetic tests preserve feature assertions. SW numeric cache183.
+
+Local Python3.11.15:126 PASS targeted package/API/regressions; extended OFF GET/POST
+subset5 PASS, no DB factory/RPC/table called;26 native PG17.9 SQL/RLS tests PASS
+and cleanup. Seven named browser scenarios PASS; legacy new matter41/41 and
+intake53/53 PASS. Initial intake50/53 FAIL retained: Night01 assertions used a
+fixture without explicit ON capabilities. Fixture now supplies ON; original
+assertions retained. Actual OFF multipart proof is separate and checks no new
+RPC/fields-only request. No business-rule weakening.
+
+First PR regular CI on1db8c4e1 failed COLLECTION, not business assertions:
+Test Suite50851797641 and Runtime50851797118 could not import scripts from nested
+B4 tests under bare pytest. New scoped conftest restores exact repo import root;
+stdlib-only cold subprocess from different cwd PASS. Native fixture also gets
+fresh owned namespace and canonical PG binary discovery when explicit local vars
+are absent. Root production-parity container dispatches only owned PG commands
+to its existing unprivileged postgres OS account, never runs PG as root or
+adopts the shared suite database. Actual server version is recorded. This Linux
+root branch remains to be proved in required new CI; native local pass is Windows.
+Security50851797031 SUCCESS is historical for prior tree, not new candidate PASS.
+
+Required final qualification: B4 push source/tree equals PR integrated TREE;
+PR Test Suite2 + Runtime3 + Security6 jobs actually complete on current merge
+checkout, review informational reports. Old/branch-gated SKIPPED jobs are not PASS.
+New B4/regular CI must cover the CODE_OFF correction; old green is not transferred.
+D2 remains NOT_RUN, #9/#10 and full canon are not declared complete. No S14/new
+sprint started. No production migration, config/key/plan change, activation,
+real case/message/model call or extra cost. Merge/deploy remain gated.

@@ -8,7 +8,7 @@ import subprocess
 
 REPO='benny13n-creator/vindex-ai'
 BRANCH='codex/night-01-ocr-language-local'
-ANCHOR='82d93c2b04ca0a2e8522960daeae066a916321d9'
+ANCHOR='af8d94a617411021bc76a0a6c21836d878645821'
 ROOT=Path(__file__).resolve().parents[2]
 ADDITIVE=tuple('migrations/'+n for n in ('167_intake_confirmed_fields.sql','168_intake_source_review.sql','169_matter_taxonomy.sql','170_intake_draft.sql','171_serbian_matter_search.sql','172_intake_original_warning.sql','173_intake_ocr_source.sql'))
 ALLOWED=('.github/workflows/night01-b4.yml','docs/v2-execution/BENI_REGISTAR_SPRINTOVA.md')
