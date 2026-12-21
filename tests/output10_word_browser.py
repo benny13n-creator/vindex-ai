@@ -9,6 +9,8 @@ import json
 import os
 from pathlib import Path
 import subprocess
+from email import policy
+from email.parser import BytesParser
 from urllib.request import urlopen, Request
 from playwright.sync_api import sync_playwright
 
@@ -48,6 +50,24 @@ def main():
                 expected=Path(os.environ['OUTPUT10_WORD_FILE']).read_bytes()
                 assert target.read_bytes()==expected
                 page.get_by_text('Preuzeta sačuvana revizija 2. Nacrt nije promenjen.',exact=True).wait_for()
+                if os.environ.get('OUTPUT10_EML_FILE'):
+                    page.locator('#nc-output-recipient').fill(E['recipient'])
+                    page.locator('#nc-output-subject').fill(E['subject'])
+                    page.locator('#nc-output-body').fill(E['mail_body'])
+                    # An unconfirmed recipient must produce no preparation call.
+                    page.get_by_role('button',name='Pripremi poruku (.eml)',exact=True).click()
+                    page.get_by_text('Unesite i potvrdite primaoca, naslov i tekst poruke.',exact=True).wait_for()
+                    page.locator('#nc-output-confirm-recipient').check()
+                    with page.expect_download() as mail:
+                        page.get_by_role('button',name='Pripremi poruku (.eml)',exact=True).click()
+                    message_path=OUT/'browser-unsent.eml';mail.value.save_as(message_path)
+                    assert message_path.read_bytes()==Path(os.environ['OUTPUT10_EML_FILE']).read_bytes()
+                    message=BytesParser(policy=policy.default).parsebytes(message_path.read_bytes())
+                    assert str(message['To'])==E['recipient'] and str(message['Subject'])==E['subject']
+                    attachments=list(message.iter_attachments());assert len(attachments)==1
+                    assert attachments[0].get_payload(decode=True)==expected
+                    page.get_by_text('Preuzeta je neposlata .eml poruka. Gmail nacrt nije kreiran.',exact=True).wait_for()
+                    page.screenshot(path=str(OUT/'eml-preview.png'),full_page=True)
                 page.screenshot(path=str(OUT/'word-desktop.png'),full_page=True)
                 page.reload();page.locator('#nc-output-revision').wait_for()
                 assert page.locator('#nc-tekst').input_value()==E['text_revision_2']
@@ -76,6 +96,8 @@ def main():
                 assert observed['drafts_unchanged'] and observed['mutations']==0
                 assert len(observed['prepares'])==len(observed['downloads'])==1
                 assert observed['prepares'][0]['draft']==info['draft']
+                if os.environ.get('OUTPUT10_EML_FILE'):
+                    assert len(observed['emlPrepares'])==len(observed['emlDownloads'])==1
                 result={'result':'PASS','boundary':'Chromium V2 with local HTTP/Auth/DB doubles',
                         'download_sha256':hashlib.sha256(expected).hexdigest(),'observed':observed,
                         'external_attempts':len(blocked),'page_errors':errors}

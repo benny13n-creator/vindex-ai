@@ -134,7 +134,7 @@ async def download(supa,uid,mid,aid):
     require()
     await asyncio.to_thread(matter,supa,uid,mid)
     meta=(await asyncio.to_thread(records,supa,uid,mid)).get(aid)
-    if not meta:raise HTTPException(404,'Izlaz nije pronađen.')
+    if not meta or meta.get('kind')!='docx':raise HTTPException(404,'DOCX nije pronađen.')
     selection=Selection(revision=meta['revision'],text_sha256=meta['text_sha256'],memorandum_sha256=meta['memorandum_sha256'])
     snap=await asyncio.to_thread(snapshot,supa,uid,mid,meta['staging_id'],selection)
     if snap['row_sha']!=meta['row_sha256']:raise HTTPException(409,'Nacrt je promenjen. Izaberite i pripremite važeću verziju.')

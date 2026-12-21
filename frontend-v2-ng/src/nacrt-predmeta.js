@@ -415,6 +415,8 @@
       card.append(el('h3',null,'Word na memorandumu'),el('p',null,state.memorandum.naziv),label,select,
         el('p',null,'Izvozi se izabrani sačuvani tekst. Nesačuvane izmene u editoru se ne unose u fajl.'),button,message);
       nacrt.savedOutput={state:state};
+      var existing=state.artifacts && state.artifacts.find(function(a){return a.kind==='docx' && a.revision===state.current_revision;});
+      if(existing) porukaEml(card,existing,mid,sid,moja,state.artifacts);
       button.onclick=async function(){
         if(button.disabled)return;button.disabled=true;select.disabled=true;
         var selected=state.revisions.find(function(v){return String(v.revision)===select.value;});
@@ -431,6 +433,50 @@
         nacrt.savedOutput.artifact=prepared.podaci;
         preuzmiBlob(file);
         message.textContent='Preuzeta sačuvana revizija '+selected.revision+'. Nacrt nije promenjen.';
+        porukaEml(card,prepared.podaci,mid,sid,moja,[]);
+      };
+    }
+
+    function porukaEml(card,attachment,mid,sid,moja,artifacts) {
+      var previous=$('nc-output-email');if(previous)previous.remove();
+      var section=el('section');section.id='nc-output-email';
+      section.append(el('h3',null,'Neposlata poruka sa prilogom'),
+        el('p',null,'Lokalni .eml fajl; Gmail nacrt nije kreiran i ništa se ne šalje.'),
+        el('p',null,'Prilog: '+attachment.filename+' · sačuvana revizija '+attachment.revision));
+      function field(id,label,multiline){
+        var l=el('label','field__label',label),input=el(multiline?'textarea':'input','field__input');
+        input.id=id;l.htmlFor=id;section.append(l,input);return input;
+      }
+      var recipient=field('nc-output-recipient','Primalac',false);recipient.type='email';recipient.maxLength=254;
+      var subject=field('nc-output-subject','Naslov poruke',false);subject.maxLength=200;
+      var body=field('nc-output-body','Tekst poruke',true);body.maxLength=50000;
+      var label=el('label'),confirm=el('input');confirm.type='checkbox';confirm.id='nc-output-confirm-recipient';
+      label.append(confirm,d.createTextNode(' Potvrđujem izabranog primaoca i prikazani prilog.'));
+      var button=el('button','btn','Pripremi poruku (.eml)');button.type='button';
+      var status=el('p');status.setAttribute('role','status');section.append(label,button,status);card.append(section);
+      function current(){return genOt===moja && nacrt && nacrt.sid===sid && trenutni && trenutni.id===mid;}
+      async function download(id){
+        var file=await api.preuzmi('/api/predmeti/'+encodeURIComponent(mid)+'/poruke/eml/'+encodeURIComponent(id),{metod:'GET',token:sesija.token(),tip:'message/rfc822'});
+        if(!current())return;
+        if(file.ok){preuzmiBlob(file);status.textContent='Preuzeta je neposlata .eml poruka. Gmail nacrt nije kreiran.';}
+        else status.textContent='Poruka nije preuzeta. Proverite sačuvane izlaze; ništa nije poslato.';
+      }
+      (artifacts||[]).filter(function(a){return a.kind==='eml' && a.revision===attachment.revision;}).forEach(function(a){
+        var saved=el('button','btn','Preuzmi sačuvanu neposlatu poruku');saved.type='button';saved.onclick=function(){download(a.id);};section.append(saved);
+      });
+      button.onclick=async function(){
+        if(button.disabled || !current())return;
+        if(!confirm.checked || !recipient.checkValidity() || !recipient.value || !subject.value.trim() || !body.value.trim()){
+          status.textContent='Unesite i potvrdite primaoca, naslov i tekst poruke.';return;
+        }
+        button.disabled=true;status.textContent='Priprema lokalne neposlate poruke…';
+        var r=await api.send('/api/predmeti/'+encodeURIComponent(mid)+'/poruke/eml',{metod:'POST',token:sesija.token(),
+          telo:{attachment_id:attachment.id,attachment_sha256:attachment.sha256,recipient:recipient.value,recipient_confirmed:true,subject:subject.value,body:body.value},
+          oblik:function(x){return x.kind==='eml' && typeof x.id==='string' && x.gmail_draft_created===false && x.sent===false;}});
+        if(!current())return;
+        if(!r.ok){status.textContent='Ishod čuvanja nije potvrđen. Osvežite sačuvane izlaze pre novog pokušaja; ništa nije poslato.';return;}
+        await download(r.podaci.id);
+        if(current())button.disabled=false;
       };
     }
 

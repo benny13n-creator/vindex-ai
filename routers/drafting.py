@@ -2416,6 +2416,7 @@ async def staging_reject(staging_id: str, request: Request, user: dict = Depends
 
 # #10 saved revision export: opt-in; existing legacy DOCX routes stay unchanged.
 from shared.matter_output_docx import Selection as MatterWordSelection
+from shared.matter_output_eml import MessageSelection as MatterMessageSelection
 
 @router.get('/api/predmeti/{predmet_id}/nacrti/{staging_id}/izvoz')
 @limiter.limit('30/minute')
@@ -2449,3 +2450,26 @@ async def matter_word_download(predmet_id:str,artifact_id:str,request:Request,us
         headers={'Content-Disposition':'attachment; filename="'+meta['filename']+'"','Cache-Control':'no-store',
                  'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
                  'X-Draft-Revision':str(meta['revision']),'X-Content-SHA256':meta['sha256']})
+
+@router.post('/api/predmeti/{predmet_id}/poruke/eml')
+@limiter.limit('10/minute')
+async def matter_eml_prepare(predmet_id:str,body:MatterMessageSelection,request:Request,user:dict=Depends(get_current_user)):
+    from shared import matter_output_eml as eml
+    from shared.matter_output_docx import require
+    require()
+    try:value=await eml.prepare(_get_supa(),user['user_id'],predmet_id,body)
+    except HTTPException:raise
+    except Exception:raise HTTPException(503,'Ishod čuvanja poruke nije potvrđen. Proverite sačuvane poruke; ništa nije poslato.') from None
+    return JSONResponse(value,headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
+
+@router.get('/api/predmeti/{predmet_id}/poruke/eml/{artifact_id}')
+@limiter.limit('30/minute')
+async def matter_eml_download(predmet_id:str,artifact_id:str,request:Request,user:dict=Depends(get_current_user)):
+    from shared import matter_output_eml as eml
+    from shared.matter_output_docx import require
+    require()
+    try:meta,raw=await eml.download(_get_supa(),user['user_id'],predmet_id,artifact_id)
+    except HTTPException:raise
+    except Exception:raise HTTPException(503,'Preuzimanje poruke nije potvrđeno. Ništa nije poslato.') from None
+    return Response(raw,media_type='message/rfc822',headers={'Content-Disposition':'attachment; filename="Neposlata-poruka.eml"',
+                    'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'})

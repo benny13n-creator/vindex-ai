@@ -92,3 +92,41 @@ ništa nije aktivirano/prijavljeno/sačuvano. Ovo je ograničen vizuelni pregled
 ne stručni prihvat. OOXML proverava i logo/hash, prelom i odsustvo spoljnih relacija.
 Browser/Word procesi otvoreni ovom probom su zatvoreni; sintetički artefakti i
 RED/GREEN dokazi ostaju. Puni servisni lanac ostaje zasebna kapija.
+
+## 2 — neposlata poruka: PASS_LOCAL_EML; LIVE_GMAIL_NOT_RUN
+
+API RED `02-eml-RED.log`: ruta nije postojala. Uska lokalna putanja sada
+pravi RFC 5322 `.eml`, proverava eksplicitno potvrđenog primaoca i koristi
+**bajtove već sačuvanog DOCX-a**, bez ponovnog renderovanja. Prilog/subject/body
+su vidljivi pre klika; novi unos primaoca nije izveden iz OCR-a. UI i odgovor
+izričito kažu da Gmail nacrt nije kreiran i ništa nije poslato. Ne postoji
+Gmail/SMTP/SEF transportni poziv u ovoj putanji, nema OAuth promene.
+
+Artefakt je šifrovan u postojećem privatnom Storage-u; audit sadrži reference i
+otiske, bez primaoca/tela u metadata. Stabilni identitet obuhvata poruku i prilog.
+Storage nepoznat upis prvo čita istu putanju. Nepotvrđen audit ne daje lažni
+uspeh; readback i isto ponavljanje vraćaju isti artefakt. Prava i aktuelnost
+priloga proveravaju se i pri preuzimanju. Dva paralelna zahteva daju jedan
+identitet/privatni objekat; tehnička audit evidencija može imati više identičnih
+opažanja, što nije nova poruka. Dokaz koristi DB/Storage dvojnike, nije PG CAS.
+
+`tests/test_output10_eml.py` proverava pun MIME: UTF-8, svaki dekodirani red
+tela, To/Subject, ime/tip priloga i njegov SHA-256; odbija header injection,
+nepotvrđenog primaoca (uključujući integer 1), nestao/zastareo/tuđ prilog,
+promenu teksta i OFF. Kontrolisani timeout pre upisa i posle audit commita,
+replay/readback i konkurentna priprema su izvršeni. SMTP CRLF je proverena
+normalizacija po RFC-u, ne izmena sadržaja (`02-eml-first.log` čuva taj nalaz).
+
+Završna komanda za pet imenovanih modula iz etape 1 + `test_output10_eml.py`:
+`02-final-regression.log` → **53 PASS, 0 SKIP/XFAIL**, exit 0. Mrežni zapis
+`3f9a95dae1d34dff94d2ee4b179816de`: 0 neočekivanih izlaznih pokušaja.
+`OUTPUT10_EML_FILE=<unsent-rev2.eml>` uz Word browser komandu →
+`02-eml-browser.log` PASS; `browser-unsent.eml`, `eml-preview.png`, `browser.json`:
+nepotvrđen primalac 0 priprema, potvrđen 1 priprema/1 download, isti DOCX bajtovi.
+
+**Granica:** EML ne dokazuje `drafts.create`, provider timeout/status/idempotency
+ili readback stvarnog Gmail nacrta. Nije pozvan provider i nema nepoznatog
+provider ishoda koji bi se automatski ponavljao. To ostaje NOT_RUN, uz potreban
+poseban nalog/scope/pristanak i dokumentovan bezbedan transport. Ceo #10 nije
+zatvoren ovom tehničkom alternativom. Aplikacioni restart sa stvarnim trajnim
+servisima takođe ostaje u kapiji 5, ne izvodi se iz memorijskog harness-a.

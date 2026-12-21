@@ -3104,3 +3104,15 @@ output10-evidence/01-word-RED.log, 01-ui-RED.log, 01-word-regression.log,
 bez produkcione konfiguracije, migracija, aktivacije, push-a, CI-ja ili troška.
 Gmail/faktura/ceo spis još nisu prihvaćeni. Servisni LAB: BLOCKED (Windows,
 postojeći Linux/Actions launcher i odbijen Docker engine); nije korišćena druga baza.
+
+### Bojan #10 — etapa 2, lokalni checkpoint
+
+Word checkpoint a45e983e je sačuvan. Lokalni EML PASS_LOCAL_EML, stvarni Gmail
+LIVE_GMAIL_NOT_RUN. Isti sačuvani DOCX po bajtovima, eksplicitni primalac,
+MIME UTF-8, bez transporta/slanja/OAuth promene. 53 ciljana/regresiona testa
+PASS, 0 SKIP/XFAIL (02-final-regression.log); browser EML preuzimanje PASS,
+isti prilog i nula autosave/spoljnih pokušaja. Auth/DB/Storage dvojnici;
+replay/timeout/konkurencija ne predstavljaju stvarni PG ili Gmail dokaz.
+Detalji/RED/GREEN: docs/implementation/NIGHT01_OUTPUT10.md i output10-evidence.
+Faktura, ceo spis i puna servisna kapija ostaju otvoreni. Bez push-a, CI-ja,
+migracija produkcije, aktivacije ili dodatnog troška.
