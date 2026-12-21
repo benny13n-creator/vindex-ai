@@ -2743,3 +2743,18 @@ Novi build-regresioni test najpre FAIL na starom generatoru, zatim ceo modul
 `python -m unittest -v tests.test_s13_real_services_acceptance`: **31 PASS**,
 Python 3.11.15. Novi servisni CI mora zasebno potvrditi DENIED=0 i ceo prihvat.
 Prethodni FAIL i ograničeni PASS_LOCAL ne prepisuju se.
+
+### Night01 B4 — host diagnostic import FAIL retained
+
+Run [50845792768](https://github.com/benny13n-creator/vindex-ai/actions/runs/50845792768),
+job 156929555448, dd7a45a3/tree3400eddb: source admission PASS, owned image/services
+prepared; host ModuleNotFoundError before public fixture diagnostic. Child fixture
+outcome is unconfirmed. No browser acceptance. Cleanup PASS, zero owned containers,
+networks and volumes. No PR, merge or deploy. Previous RED50747582640 preserved.
+Local stdlib-only reproduction proves fixture_diagnostic imported httpx through
+fixture constants. 1e504f63 moves only constants to fixture_contract, preserving
+strict field/code/order validation and actual GoTrue/PostgREST fixture.
+Python3.11.15 -X utf8:75 PASS, no skip/xfail. Earlier local run74 PASS/1 FAIL had
+Windows cp1252 read_text error; retained, UTF8 interpreter run corrects invocation.
+Full B4 remains OPEN until the new actual-services CI completes. D2 NOT_RUN.
+No application, SQL, configuration, dependency or billing change in this fix.

@@ -101,3 +101,13 @@ LOCAL_FIXTURE_FIX_PASS. Celovit B4 ostaje otvoren: poslednji udaljeni krug FAIL;
 novi kandidat CI NOT_RUN; D2 NOT_RUN. Sledeća radnja je pregled i zasebno odobrenje
 push-a tačnog novog SHA/tree-a i jednog B4 kruga. Ovde nema push-a, CI-ja,
 produkcije, deploy-a, aktivacije, novih zavisnosti/resursa ili dodatnog troška.
+
+## Subsequent actual CI: host diagnostic import
+
+50845792768 on dd7a45a3: FAIL ModuleNotFoundError, cleanup PASS. Public child
+fixture result was not exported. Stdlib-only local call reproduced missing httpx
+through fixture_diagnostic -> fixture. The content-free constants now live in
+fixture_contract.py, imported by both sides; no host dependency added.
+75 local tests PASS on Python3.11.15 -X utf8, including a -S subprocess that
+requires correct diagnostic without httpx. Existing application and schema unchanged.
+Local logs and original CI exports: sibling evidence/B4-CI-50845792768-*.
