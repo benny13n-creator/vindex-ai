@@ -3220,3 +3220,10 @@ i dalje zaustavljaju kompletan ZIP. Dva puna servisna ciklusa, novi launcher i
 Bojanov lični prihvat NOT_RUN. Nema nove migracije, konfiguracije, aktivacije,
 produkcione radnje ili troška. NO_GO za zatvaranje #10/release. Tačan dokaz i
 preostale granice u postojećem NIGHT01_OUTPUT10.md i REVIEW.json.
+
+
+### #10 — korektivni pregled svih 62 kategorije, 2026-12-22
+
+e380d56e / tree 9f05b333, osnovica 139d5e22. 35 obaveznih + 20 zaštićenih projekcija + 5 izvedenih + 2 nerazjašnjene; dve dodatne parent/entity putanje. Klasifikacija nije kvalifikacija.
+
+Wildcard link izvoz RED → GREEN; katalog175 neprazne workflow_steps/memory_entries ne vidi; lokalni aditivni176 i parent guard-i popravljaju otkrivanje/odbijanje. 516 komponentnih PASS, bez SKIP/XFAIL; 7/7 stvarnih PG17/catalog/ACL provera uz izričite Auth/Storage metadata dvojnike i cleanup. Originalni GATE1 ostaje izvršeni FAIL. 46 početnih kategorija i dve dodatne putanje još nemaju kvalifikovan potpuni reader. GATE2/11+1 CI/merge/deploy NOT_RUN; aktivacija OFF, trošak 0. To je nezavršen tehnički obim, ne nedostatak opšteg ovlašćenja. Potpuna matrica i dokaz u NIGHT01_OUTPUT10_SCOPE_REVIEW.md/CASE_MATRIX.json/REVIEW.json; istorijski dokazi se ne prepravljaju.

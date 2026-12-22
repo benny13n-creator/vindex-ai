@@ -595,3 +595,40 @@ obavezni završetak GATE 1, kvalifikovan jednokomandni servisni launcher i dva �
 GoTrue/PostgREST/PG/RLS/Storage/V2 ciklusa, review i 11+1 stvarno izvršenih CI poslova
 na istom PR merge checkout-u, pa post-merge rezultat. Nijedan od tih koraka nije
 zamenjen ranijim lokalnim PASS-om. **NO_GO za merge i deploy; #10 nije zatvoren.**
+
+
+## Završni korektivni nalog — pregled svih 62 kategorije (2026-12-22)
+
+Program e380d56e37564abf79f97d6aa180d3e510331d4c / tree
+9f05b33331f17086ec32bf826bf70938ee2c14f7, nad main-om 139d5e22.
+Jedina CASE_MATRIX.json sada klasifikuje svih 62: 35 obaveznih, 20 zaštićenih
+projekcija, 5 izvedenih koji se čuvaju, 2 nerazjašnjene istorijske kategorije.
+`events` nije proglašen u celini sistemskim, jer payload nosi poslovne odluke.
+Dodatno su dokazani workflow_steps i memory_entries kao parent/entity putanje.
+Potpuna tabela, razlozi, kanonske reference i otvorene granice su u
+NIGHT01_OUTPUT10_SCOPE_REVIEW.md. Ovo nije implementacioni PASS 62 kategorije.
+
+Sačuvan RED za wildcard predmet_klijenti: nova kolona ulazila je u ZIP.
+Fiksna lista dozvoljenih polja rešava taj slučaj. SQL175 na stvarnom PG17
+ne vidi neprazne child/entity zapise. Novi aditivni lokalni SQL176 otkriva
+roditeljsko/FK zatvaranje i entity veze; 7/7 catalog/ACL provera PASS, uključujući
+nepoznat novi child tip i odbijanje PUBLIC/grant-option/NULL-default ACL drifta
+bez izmene funkcije. Runtime odbija neprazne još nekvalifikovane child zapise.
+Ne daje im izvozno ovlašćenje niti zaobilazi module guard-e.
+
+516 lokalnih provera PASS, 0 SKIP/XFAIL, 25 postojećih upozorenja, na čistom
+e380d56e. Prvobitni GATE1 test je zasebno izvršen i ponovo je FAIL
+GATE1_WHOLE_CASE_NOT_QUALIFIED. 16 parcijalnih reader-a ostaje; 46 još nije
+potpuno implementirano/kvalifikovano, uz dve dodatne parent/entity obaveze.
+GATE2 i uslovno izdanje nisu izvršeni. Kompletan #10 launcher/workflow nije
+kvalifikovan. Nije predstavljeno da je nedostajući izvršni kod spoljašnja
+operator-odobrenje blokada ili da Windows Docker zaustavlja dozvoljeni Ubuntu CI.
+
+Novi dokaz: scope62-corrective/final-regression/5472eb3c51964ec7bec37cfa5357ce37/
+manifest.json i final-catalog-pg/c69caef08ad54773b07cc966316bab81/manifest.json.
+PG17/catalog dokaz koristi Auth funkcije i Storage metadata dvojnike; nije
+GoTrue/PostgREST/Storage/V2 PASS. Cleanup potvrđen i posle ranijeg 42P01 FAIL-a.
+427/7/12/četiri originala i raniji RED ostaju sa svojim starim izvorima.
+Nema promene finansijskog writer-a, 174/175, kanonskih original reader-a ili UI-ja.
+Nema push-a, CI-ja, merge-a, deploy-a, produkcionog SQL-a/konfiguracije,
+aktivacije, stvarnog Gmail-a, slanja, spisa ili dodatnog troška. **NO_GO.**

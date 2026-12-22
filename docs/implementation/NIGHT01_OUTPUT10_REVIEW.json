@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "decision": "NO_GO_FOR_WHOLE_REQUIREMENT_OR_RELEASE",
+  "decision": "NO_GO_GATE1_STILL_FAILS",
   "base": "139d5e22003c68c4dc7c7c23b29dc5b20ec605d0",
-  "program_head": "f972914cd16484640779df371a41c463d172d581",
-  "program_tree": "42f64c9e2c40fbc95c930915d53bfc2d477ceef4",
+  "program_head": "e380d56e37564abf79f97d6aa180d3e510331d4c",
+  "program_tree": "9f05b33331f17086ec32bf826bf70938ee2c14f7",
   "authority": "CONDITIONAL_LOCAL_PUSH_DRAFT_CI_MERGE_ONE_CODE_OFF_DEPLOY_FOR_OUTPUT10; GATES_REQUIRED; NO_NEW_COST_SQL_CONFIG_ACTIVATION_REAL_CASES_OR_SENDS",
   "created_utc": "2026-12-21T23:23:26.474602+00:00",
   "stages": {
@@ -22,27 +22,28 @@
     "test_draft": "PASS_LOCAL_TEST_ADAPTER"
   },
   "regressions": {
-    "passed": 427,
+    "passed": 516,
     "skipped": 0,
     "xfail": 0,
-    "evidence": "final-release-20261222/final/4509e24f3b80495db25321343cbebc21/manifest.json",
+    "warnings": 25,
+    "evidence": "scope62-corrective/final-regression/5472eb3c51964ec7bec37cfa5357ce37/manifest.json",
     "source": {
-      "head": "4770ab2dfa9c91337d6bc1eed2470d2fcc8ea7e6",
-      "tree": "3c5e123b5794a6ee376ee4f93c01af886af08d8f",
+      "head": "e380d56e37564abf79f97d6aa180d3e510331d4c",
+      "tree": "9f05b33331f17086ec32bf826bf70938ee2c14f7",
       "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "untracked_sha256": {}
     },
-    "transfer": "Only separately failing whole-case acceptance node added afterwards; application and component test files identical",
+    "boundary": "ASGI/renderers/AES real; Auth/DB/Storage/analytics transports explicitly doubled; NOT_REAL_SERVICES",
     "network": {
       "blocked_canary_attempts": 2,
       "unexpected_outbound_attempts": 0,
-      "allowed_socketpair_connections": 516,
-      "forwarded_tcp_attempts": 516,
-      "loopback_tcp_forwarded": 516,
+      "allowed_socketpair_connections": 535,
+      "forwarded_tcp_attempts": 535,
+      "loopback_tcp_forwarded": 535,
       "immediate_successful_loopback_tcp": 0,
       "external_connections_permitted": 0
     },
-    "warnings": 25
+    "transfer": "Original 427 nodes plus 89 new checks executed; separate mandatory whole-case node FAIL is not counted as a passing component"
   },
   "native_pg": {
     "evidence": "final-release-20261222/final-invoice/0616318943e4421fabfede568f8142d7/manifest.json",
@@ -545,7 +546,7 @@
       }
     ]
   },
-  "updated_utc": "2026-12-22T06:29:19.243636+00:00",
+  "updated_utc": "2026-12-22T07:15:13.322756+00:00",
   "sql_additions": [
     {
       "path": "migrations/175_output10_test_draft_claim.sql",
@@ -964,5 +965,206 @@
     "new_sql_files": [],
     "additional_cost": 0,
     "blocker_kind": "UNFINISHED_GATE1_IMPLEMENTATION_AND_QUALIFICATION; not missing general owner approval"
+  },
+  "historical_checkpoints": [
+    {
+      "head": "f972914cd16484640779df371a41c463d172d581",
+      "tree": "42f64c9e2c40fbc95c930915d53bfc2d477ceef4",
+      "regressions": {
+        "passed": 427,
+        "skipped": 0,
+        "xfail": 0,
+        "evidence": "final-release-20261222/final/4509e24f3b80495db25321343cbebc21/manifest.json",
+        "source": {
+          "head": "4770ab2dfa9c91337d6bc1eed2470d2fcc8ea7e6",
+          "tree": "3c5e123b5794a6ee376ee4f93c01af886af08d8f",
+          "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "untracked_sha256": {}
+        },
+        "transfer": "Only separately failing whole-case acceptance node added afterwards; application and component test files identical",
+        "network": {
+          "blocked_canary_attempts": 2,
+          "unexpected_outbound_attempts": 0,
+          "allowed_socketpair_connections": 516,
+          "forwarded_tcp_attempts": 516,
+          "loopback_tcp_forwarded": 516,
+          "immediate_successful_loopback_tcp": 0,
+          "external_connections_permitted": 0
+        },
+        "warnings": 25
+      },
+      "status": "PRESERVED_HISTORICAL_NOT_AUTOMATIC_CURRENT_PASS"
+    }
+  ],
+  "scope62_corrective": {
+    "time_utc": "2026-12-22T07:15:13.322756+00:00",
+    "start_head": "58022cdfe8a2aef3decfeef116fe0440b351c4a1",
+    "start_tree": "54e3e956fc4b5d8c4c71e56f7d5d46c2ed7fb291",
+    "source": {
+      "head": "e380d56e37564abf79f97d6aa180d3e510331d4c",
+      "tree": "9f05b33331f17086ec32bf826bf70938ee2c14f7",
+      "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "untracked_sha256": {}
+    },
+    "classification": {
+      "reviewed": 62,
+      "classifications": {
+        "MANDATORY_CASE_CONTENT": 35,
+        "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION": 20,
+        "DERIVED_OR_DUPLICATE": 5,
+        "UNRESOLVED_CATEGORY": 2
+      },
+      "implemented_categories": 16,
+      "not_yet_qualified": 46,
+      "companions": 2,
+      "gate1": "NOT_ESTABLISHED_BY_STATIC_REVIEW"
+    },
+    "matrix": "docs/implementation/NIGHT01_OUTPUT10_CASE_MATRIX.json",
+    "column_policy_red": "scope62-corrective/02-column-policy-RED.log",
+    "initial_test_setup_error_preserved": "scope62-corrective/01-column-policy-RED.log",
+    "targeted_green": "scope62-corrective/04-parent-guards.log",
+    "native_catalog": {
+      "evidence": "scope62-corrective/final-catalog-pg/c69caef08ad54773b07cc966316bab81/manifest.json",
+      "source": {
+        "head": "e380d56e37564abf79f97d6aa180d3e510331d4c",
+        "tree": "9f05b33331f17086ec32bf826bf70938ee2c14f7",
+        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "untracked_sha256": {}
+      },
+      "boundary": "REAL_PG17_CATALOG_AND_ACL; AUTH_FUNCTION_AND_STORAGE_BUCKET_METADATA_DOUBLES; NOT_GOTRUE_POSTGREST_STORAGE_OR_WHOLE_CASE_ACCEPTANCE",
+      "checks": {
+        "PUBLIC_EXECUTE": "PASS_REJECTED_WITH_FUNCTION_UNCHANGED",
+        "SERVICE_GRANT_OPTION": "PASS_REJECTED_WITH_FUNCTION_UNCHANGED",
+        "NULL_DEFAULT_ACL": "PASS_REJECTED_WITH_FUNCTION_UNCHANGED",
+        "known_parent_and_entity_relations": "PASS",
+        "unknown_recursive_child_discovery": "PASS",
+        "denied_authenticated": "PASS",
+        "denied_service_role": "PASS"
+      },
+      "red": {
+        "old_175_hides_nonempty": [
+          "workflow_steps",
+          "memory_entries"
+        ],
+        "independent_scoped_counts": [
+          1,
+          1
+        ],
+        "status": "REPRODUCED",
+        "old_catalog_tables": [
+          "ai_corrections",
+          "billing_entries",
+          "events",
+          "fakture",
+          "intake_jobs",
+          "klijent_dokumenti",
+          "memory_graph_edges",
+          "predmet_beleske",
+          "predmet_dokumenti",
+          "predmet_hronologija",
+          "predmet_istorija",
+          "predmet_klijenti",
+          "predmet_komentari",
+          "staging_memory",
+          "timer_sessions",
+          "workflow_instances",
+          "zadaci"
+        ]
+      },
+      "cleanup": {
+        "removed": true,
+        "server_stopped": true
+      }
+    },
+    "native_bootstrap_failure_preserved": "scope62-corrective/pg/5f0f61ff371a4b1fa864ddf0a21235a9/manifest.json",
+    "gate1": {
+      "status": "FAIL",
+      "reason": "GATE1_WHOLE_CASE_NOT_QUALIFIED; complete=false",
+      "evidence": "scope62-corrective/06-GATE1.log",
+      "source": {
+        "head": "e380d56e37564abf79f97d6aa180d3e510331d4c",
+        "tree": "9f05b33331f17086ec32bf826bf70938ee2c14f7",
+        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "untracked_sha256": {}
+      }
+    },
+    "gate2": "NOT_RUN_DEPENDS_ON_GATE1; no full-service launcher or workflow qualified",
+    "unimplemented_or_unqualified_original_categories": [
+      "recurring_templates",
+      "notifications",
+      "email_notif_log",
+      "predmet_health_log",
+      "decision_log",
+      "proactive_alerts",
+      "outcome_log",
+      "recommendation_log",
+      "lessons_learned",
+      "counterfactual_log",
+      "style_analize",
+      "ai_corrections",
+      "memory_graph_edges",
+      "workflow_instances",
+      "twin_simulacije",
+      "user_knowledge",
+      "simulator_partije",
+      "commander_analize",
+      "evidence_grafovi",
+      "predmet_genome_history",
+      "predictor_analize",
+      "hearing_briefovi",
+      "uploaded_documents",
+      "saradnja_audit",
+      "vindex_memory",
+      "events",
+      "intake_audit_log",
+      "intake_documents",
+      "extracted_entities",
+      "intake_review_queue",
+      "intake_processing_outcomes",
+      "reasoning_graph",
+      "reasoning_nodes",
+      "reasoning_edges",
+      "reasoning_evidence",
+      "reasoning_sources",
+      "reasoning_confidence",
+      "agent_recommendations",
+      "praceni_predmeti",
+      "intake_job_segments",
+      "case_intelligence_summaries",
+      "predmet_issues",
+      "autonomy_work_items",
+      "email_podsetnik_dogadjaj",
+      "beni_projection",
+      "intake_field_applications"
+    ],
+    "additional_unqualified_companions": [
+      "workflow_steps",
+      "memory_entries"
+    ],
+    "projection_proposals": "scripts/output10_lab/projections.py; 43 fixed lists + 5 blocked projections; NOT_INSTALLED_NOT_VERIFIED",
+    "blocker_kind": "UNFINISHED_LOCAL_FULL_SCOPE_READERS_AND_QUALIFICATION; original provenance unresolved for legacy rows; NOT missing general owner approval; NOT Windows Docker absence",
+    "next_required_work": "Implement and qualify full canonical readers/parent joins/legal payload and version projections for the declared case scope, then two real service cycles; do not flip complete flag or weaken the whole-case test",
+    "preflight": "scope62-corrective/PREFLIGHT.json",
+    "release": {
+      "push": "NOT_RUN",
+      "draft_pr": "NOT_CREATED",
+      "ci": "NOT_RUN",
+      "merge": "NOT_RUN",
+      "deploy": "NOT_RUN",
+      "activation": "OFF",
+      "production_sql": false,
+      "production_config_changed": false,
+      "added_cost": 0
+    },
+    "new_sql": {
+      "path": "migrations/176_output10_case_relation_closure.sql",
+      "bytes": 3358,
+      "sha256": "adf0cc4043c4f0b9ed2fe7a94f3d749f323819d155295f5f4abc9b985e1e53ae"
+    },
+    "historical_finance_and_original_policy_evidence": "12 financial phases and 7 canonical policy checks preserved for their original source; their writers/readers/174/175/old browser code have zero Git diff from 4770ab2d",
+    "human_and_live_provider": {
+      "gmail": "LIVE_GMAIL_NOT_RUN",
+      "bojan": "LAWYER_ACCEPTANCE_NOT_RUN"
+    }
   }
 }
