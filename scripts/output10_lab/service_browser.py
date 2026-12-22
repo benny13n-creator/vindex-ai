@@ -1,5 +1,5 @@
 """Actual V2 -> real GoTrue/PostgREST/Storage; local draft provider witness only."""
-import asyncio,csv,hashlib,io,json,time
+import asyncio,csv,hashlib,io,json,re,time
 from pathlib import Path
 from email import policy
 from email.parser import BytesParser
@@ -28,7 +28,7 @@ async def run():
     cfg=json.loads((CONTROL/'output10-private.json').read_text());e=cfg['expected']
     identity=json.loads((CONTROL/'output10-source.json').read_text());OUT.mkdir(exist_ok=False)
     proof={'status':'FAIL','source':identity,'steps':{},'external_browser_requests':0};phase='LOGIN';page=None
-    requests=[];invoice_requests=[]
+    requests=[];invoice_requests=[];replies=[];js_errors=[]
     async with async_playwright() as p:
         browser=await p.chromium.launch(headless=True,args=['--no-sandbox'])
         context=await browser.new_context(accept_downloads=True,service_workers='block',viewport={'width':1440,'height':1000},reduced_motion='reduce')
@@ -44,6 +44,16 @@ async def run():
             # Content-free route counters, never auth headers/session payload.
             requests.append((request.method,path))
         page.on('request',record)
+        page.on('response',lambda response:replies.append({'method':response.request.method,'path':urlsplit(response.url).path,'status':response.status}))
+        def js_error(error):
+            # Only fixed JS failure classes/properties, never arbitrary text,
+            # stack, response bodies or session values.
+            message=str(error)
+            null=re.search(r"Cannot read properties of (?:null|undefined) \(reading '([A-Za-z0-9_]+)'\)",message)
+            missing=re.search(r'\b([A-Za-z_][A-Za-z0-9_]*) is not defined\b',message)
+            js_errors.append({'kind':'NULL_PROPERTY','property':null[1]} if null else
+                {'kind':'UNDEFINED_NAME','name':missing[1]} if missing else {'kind':'OTHER_JS_ERROR'})
+        page.on('pageerror',js_error)
         async def login(actor):
             await page.goto(BASE+'/__s13/login');await page.locator('#email').fill(actor['email']);await page.locator('#password').fill(actor['password'])
             async with page.expect_response(lambda r:r.request.method=='POST' and urlsplit(r.url).path=='/auth/v1/token') as token:
@@ -65,6 +75,11 @@ async def run():
             version=await get('/api/version',owner);version=await version.json()
             require(version.get('identity_proven') and version.get('commit')==identity['execution_sha'],'OUTPUT10_RUNNING_API_SHA')
             before=(await control('snapshot'))['state'];require(before['invoices']==before['linked_entries']==0,'OUTPUT10_PRECREATED_INVOICE')
+            phase='WORD_CONTEXT'
+            word_context=await get('/api/predmeti/'+e['matter_a']+'/nacrti/'+e['draft_a']+'/izvoz',owner)
+            require(word_context.status==200,'OUTPUT10_WORD_CONTEXT_HTTP_'+str(word_context.status))
+            word_context=await word_context.json()
+            require(word_context.get('enabled') is True and word_context.get('current_revision')==2,'OUTPUT10_WORD_CONTEXT_CONTRACT')
             phase='WORD'
             await open_section('/nacrt/'+e['draft_a']);await page.locator('#nc-output-revision').wait_for()
             require(await page.locator('#nc-output-revision').input_value()=='2','OUTPUT10_SELECTED_REVISION')
@@ -181,9 +196,11 @@ async def run():
             proof['steps']['network']='PASS';proof['status']='PASS'
         except BaseException as exc:
             proof['failure']={'phase':phase,'class':type(exc).__name__,'assertion':str(exc) if str(exc).startswith('OUTPUT10_') else 'OUTPUT10_BROWSER_STEP_FAILED'}
+            proof['failure']['waited_selectors']=sorted(set(re.findall(r'#[A-Za-z][A-Za-z0-9_-]*',str(exc))))
             if page:await page.screenshot(path=OUT/'failure.png',full_page=True)
             raise
         finally:
+            proof['http_statuses']=replies;proof['js_errors']=js_errors
             (OUT/'browser.json').write_text(json.dumps(proof,indent=2)+'\n')
             await browser.close()
 
