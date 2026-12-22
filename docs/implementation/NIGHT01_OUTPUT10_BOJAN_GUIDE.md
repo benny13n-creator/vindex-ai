@@ -9,7 +9,7 @@ Preduslovi: postojeći Python sa projektnim zavisnostima i Node. Bez instalacije
 ili preuzimanja. Iz korena `output10-repository` pokrenite:
 
 ```text
-python -m scripts.output10_lab.manual --artifacts ../output10-evidence/closure-20261222/final-scope/ba84b6b3f0c24dd98c620216d5578574 --invoice-manifest ../output10-evidence/closure-20261222/final-native/bb97ad5604194beca46d3563671b993c/manifest.json
+python -m scripts.output10_lab.manual --artifacts ../output10-evidence/final-release-20261222/final/4509e24f3b80495db25321343cbebc21 --invoice-manifest ../output10-evidence/final-release-20261222/final-invoice/0616318943e4421fabfede568f8142d7/manifest.json
 ```
 
 Otvorite tačnu `http://127.0.0.1:<port>/api/output10-test/enter` adresu koju komanda
@@ -21,7 +21,13 @@ bez GoTrue prijave ili privilegija na stvarnom Vindexu. Ne otvarajte produkciju.
    reviziju 2 i preuzmite Word na memorandumu. Pregledajte stvarni preuzeti fajl
    u svom postojećem čitaču. Zapišite šta smatrate nejasnim ili pogrešnim.
 2. U istom prikazu unesite sintetičkog primaoca `synthetic-a@example.invalid`,
-   naslov „Sintetički pregled — predmet A“ i tekst prikazan u pripremnom zadatku.
+   naslov „Sintetički pregled — predmet A“ i ovaj sintetički ulazni tekst:
+
+   ```text
+   Poštovani,
+   U prilogu je sačuvana revizija 2. Ništa nije poslato.
+   ```
+
    Proverite prilog i izričito potvrdite primaoca. Pripremite neposlatu EML poruku.
    Zatim pregledajte sačuvane podatke i, ako želite, potvrdite označeni **testni**
    nacrt. Zapišite koje poruke o ishodu interfejs prikazuje; ne koristite Gmail.

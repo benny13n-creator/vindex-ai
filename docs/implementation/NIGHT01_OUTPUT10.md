@@ -503,3 +503,95 @@ Nema push-a, PR-a, CI-ja, merge-a, deploy-a, produkcionih poziva/migracija, stva
 spisa, Gmail-a, slanja, naplate, SEF-a, aktivacije ili novog troška. Nije otvoren
 sledeći sprint. Budući Actions obim i raspoloživa kvota ostaju UNKNOWN dok nisu
 konkretno provereni pre zasebno odobrenog izvršavanja.
+
+## Uslovni završni nalog — novi lokalni checkpoint
+
+Nalog sada izričito odobrava uslovni push/Draft PR/besplatni CI/merge i jedan
+CODE_OFF deploy za #10. Ranije rečenice o nepostojanju tog odobrenja opisuju
+istorijski presek. Udaljene radnje nisu izvršene: **GATE 1 još pada**. Nije
+proglašen PASS svih tehničkih kapija niti je zatražen ponovljen opšti pristanak.
+
+Početak: čist 3b831c49e0e4c5ba3ac286c9e0d9ef9414370662 / tree
+04d6291dcd304934c73f3eb777e99f9c76a00ac8, nad nepromenjenim main-om
+139d5e22003c68c4dc7c7c23b29dc5b20ec605d0. GitHub main ponovo potvrđen konektorom
+na početku i pri predaji. Render get_service/list_deploys potvrđuje postojeći
+workspace tea-d7fvkmn7f7vs73dk4ld0 i vindex-ai srv-d7fvttpj2pic7383bc7g, isti live
+SHA, prethodni zdrav deploy dep-dckphi5bedkc7382grcg, main granu, auto-deploy OFF i
+previews OFF. Postojeći Starter plan nije promenjen. Nije očitavan ceo env niti
+produkcioni redovi/ključevi. Preflight dokaz: final-release-20261222/PREFLIGHT.json.
+Aktuelna Actions kvota nije proglašena potvrđenom; ništa nije pushovano/dispatch-ovano.
+
+### Izvršene korekcije
+
+- Trezor koristi isti postojeći Storage/AES format. `_stored_klijent_original`
+  je izdvojen iz postojećeg reader-a, a redovno PDF preuzimanje i dalje dodaje
+  watermark. Namenska arhiva čuva originalne bajtove, uz postojeći download_document
+  minimum role, vlasništvo klijenta, pripadnost dokumenta predmetu, vidljivost
+  neobrisanog dokumenta i strogi postojeći klijentski audit pre čitanja.
+- Portal koristi postojeći privatni plaintext bucket, case/advokat provere,
+  poznati owner/case Storage prefiks i bounded transport. Nema signed URL-a,
+  token_hash-a ili preuzimanja URL-a iz zapisa u arhivi. Proveravaju se stvarna
+  veličina, ponovljeno čitanje i trenutna prava pre i tokom predaje.
+- Case/client veze izvoze se kao postojeći predmetni metapodaci sa složenim
+  ključem, uz case-owner granicu. Ne čita se ceo klijentski profil ili njegov
+  dosije. Poverljivi identifikatori klijenta nisu implicitno otkriveni.
+- Dodati su nezavisan fixture/manifest i A/B/C kontrolni originali. Za A se
+  proveravaju svi ZIP članovi, ID-jevi, dužine/hash-evi i četiri stvarna originala.
+  Posebno se proveravaju po 52 Trezor/portal originala preko dve stranice, iste
+  prikazne datoteke, druge kancelarije, promena sadržaja bez promene veličine,
+  pad Storage-a/audita, opoziv role i promena prava tokom stream-a. Soft-deleted
+  Trezor dokument ostaje sakriven po postojećem reader ugovoru.
+
+Nisu dodati SQL, zavisnosti, workflow, prava, flagovi, konfiguracija ili usluge u
+ovom nastavku. SQL174/175 ostaju raniji lokalni predlozi; ništa nije primenjeno
+u produkciji. Kanonski klijentski role/ownership helper-i su ponovo upotrebljeni;
+nije uveden novi RBAC niti writer originala.
+
+### Tačni dokazi i kapije
+
+Programski checkpoint: **f972914cd16484640779df371a41c463d172d581**, tree
+**42f64c9e2c40fbc95c930915d53bfc2d477ceef4**. Posle testiranog čistog 4770ab2d
+dodat je samo eksplicitan RED acceptance node; aplikacioni fajlovi su identični.
+Završni docs commit je zaseban i ne menja program. Svi dokazi su u sopstvenom
+`output10-evidence/final-release-20261222/` i vezani za svoje izvršene identitete.
+
+| Provera | Ishod | Dokaz i granica |
+|---|---|---|
+| Trezor/portal početni prihvat | RED → GREEN | 01-linked-RED.log, 18 ciljanih provera u 05-linked-pages.log; Auth/Storage dvojnici |
+| Case/client veza | RED → GREEN | 07-case-link-RED.log i 07-case-link-GREEN.log (27 povezanih provera) |
+| Pogođene regresije | 427 PASS, 0 SKIP/XFAIL, exit 0 | final/4509e24f3b80495db25321343cbebc21/manifest.json; čist 4770ab2d, 25 postojećih upozorenja; zadržane stare provere i dodat klijentski/portal regresioni obim |
+| PostgreSQL politike i module guard-i | 7/7 PASS_LOCAL_POLICY_ONLY, PG17.9 | final-policies/b7bb0b5c56a24196bdc6b030d98c42b3/manifest.json; stvarne DB uloge/RLS, Auth funkcije i query transport su imenovani LAB dvojnici |
+| Faktura, commit/ACK, restart i paralelni replay | 12 faza PASS_LOCAL_PG_SCOPED | final-invoice/0616318943e4421fabfede568f8142d7/manifest.json; isti ID/broj, nezavisan commit readback, dve stavke, rollback kontrola, PDF/CSV; Auth/native SQL transport dvojnici |
+| Novi ZIP kroz V2 | PASS_LOCAL | linked-browser/archive-browser.json + desktop/mobile snimci; stvarni Chromium, HTTP/Auth/DB/Storage dvojnici, nezavisno raspakivanje četiri originala, 0 spoljnih pokušaja |
+| Pokretanje privatne ručne probe | PASS_LOCAL_FIXTURE_START | 10-manual-start.log; komanda u Bojanovom vodiču; fixture se po zaustavljanju očisti, nije pravi servisni restart |
+| **GATE 1: ceo predmetni spis** | **FAIL** | 09-GATE1-RED.log, `tests/output10_whole_case_acceptance.py::test_whole_case_claim_is_required_before_service_acceptance`; `GATE1_WHOLE_CASE_NOT_QUALIFIED`, API complete=false |
+| GATE 2: dva cela real-service ciklusa | NOT_RUN | Zavisna kapija ne može koristiti nepotpun ZIP; kompletan #10 launcher još nije kvalifikovan |
+| Stvarni Gmail / Bojan | NOT_RUN / NOT_RUN | Nema potvrđenog Vindex draft/write test naloga i readback-a; nema ličnog prihvata |
+| Push / CI / merge / deploy | NOT_RUN | Uslov za udaljeni release nije prošao; nijedan CI SUCCESS nije prisvojen |
+
+Sopstveni PG klasteri i API procesi iz navedenih proba imaju cleanup potvrdu;
+raniji RED/PASS i stari korisnikovi serveri nisu resetovani ili brisani. Nula
+stvarnih modelskih/Gmail/send/SEF/payment poziva i nula dodatnog troška.
+
+### Preostali stvarni razvojni posao — bez ublažavanja kriterijuma
+
+Matrica sada razlikuje **16 izvoznih kategorija, 46 nekvalifikovanih definicija,
+6 izričitih tehničkih/pristupnih isključenja i 1 delimičan intake source reader**.
+GATE 1 nije zatvoren samo zato što su Trezor i portal dodati. Neprazan preostali
+modul i dalje odbija kompletan izvoz. Nije preimenovan u opcioni sadržaj.
+
+Konkretni otvoreni primeri: workflow instances/koraci zahtevaju njihove kancelarijske
+provere, intake child zapisi svoje parent/source veze, a Beni/autonomy projekcije
+trenutnu vidljivost izvora. Direktan owner-filter nije zamena za te ugovore.
+Pored toga kanonski `uploaded_documents` iz 057 ima extracted_text, naziv/tip i
+predmet, bez Storage/original reference; iz samog teksta nije moguće dokazati
+originalni fajl. Takav zapis ostaje nepotpun dok se poreklo stvarno ne razreši.
+`MODULE_READERS.json` u evidence-u mapira postojeće pozivaoce za nastavak; nije
+potvrda da su ti moduli kvalifikovani ili da se stari redovi smeju backfill-ovati.
+
+Ovo je preostala implementacija i dokazivanje. Nije proglašena spoljnim operator-
+odobrenjem koje bi Benjamin trebalo ponovo da daje. Za CODE_OFF release ostaju
+obavezni završetak GATE 1, kvalifikovan jednokomandni servisni launcher i dva čista
+GoTrue/PostgREST/PG/RLS/Storage/V2 ciklusa, review i 11+1 stvarno izvršenih CI poslova
+na istom PR merge checkout-u, pa post-merge rezultat. Nijedan od tih koraka nije
+zamenjen ranijim lokalnim PASS-om. **NO_GO za merge i deploy; #10 nije zatvoren.**

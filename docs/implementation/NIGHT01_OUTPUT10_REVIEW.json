@@ -2,18 +2,18 @@
   "schema": 1,
   "decision": "NO_GO_FOR_WHOLE_REQUIREMENT_OR_RELEASE",
   "base": "139d5e22003c68c4dc7c7c23b29dc5b20ec605d0",
-  "program_head": "7a42e3ccc7f51c0d262f5fe40f913e12119f0cc3",
-  "program_tree": "e0a9fe6c50560acafac931d74f96ca27c49ffb55",
-  "authority": "LOCAL_SYNTHETIC_ONLY; no remote authority for requirement 10",
+  "program_head": "f972914cd16484640779df371a41c463d172d581",
+  "program_tree": "42f64c9e2c40fbc95c930915d53bfc2d477ceef4",
+  "authority": "CONDITIONAL_LOCAL_PUSH_DRAFT_CI_MERGE_ONE_CODE_OFF_DEPLOY_FOR_OUTPUT10; GATES_REQUIRED; NO_NEW_COST_SQL_CONFIG_ACTIVATION_REAL_CASES_OR_SENDS",
   "created_utc": "2026-12-21T23:23:26.474602+00:00",
   "stages": {
     "word": "PASS_LOCAL_SCOPED",
     "unsent_eml": "PASS_LOCAL_EML",
     "live_gmail": "LIVE_GMAIL_NOT_RUN",
     "invoice": "PASS_LOCAL_PG_SCOPED",
-    "case_snapshot_originals": "PASS_LOCAL_SCOPED",
-    "whole_case_all_modules": "BLOCKED",
-    "complete_services_chain": "BLOCKED_NOT_RUN",
+    "case_snapshot_originals": "PASS_LOCAL_SCOPED_16_CATEGORIES",
+    "whole_case_all_modules": "FAIL_GATE1",
+    "complete_services_chain": "NOT_RUN_DEPENDS_ON_GATE1",
     "lawyer": "LAWYER_ACCEPTANCE_NOT_RUN",
     "ci": "NOT_RUN",
     "merge": "NOT_RUN",
@@ -22,33 +22,33 @@
     "test_draft": "PASS_LOCAL_TEST_ADAPTER"
   },
   "regressions": {
-    "passed": 367,
+    "passed": 427,
     "skipped": 0,
     "xfail": 0,
-    "evidence": "closure-20261222/final-scope/ba84b6b3f0c24dd98c620216d5578574/manifest.json",
-    "tested_source": {
-      "head": "bff79c476faf697f28bfb04d3c5be00f905951aa",
-      "tree": "3dfaa9fd4f8cbbdb63a75ef5ea78c195deb75632",
+    "evidence": "final-release-20261222/final/4509e24f3b80495db25321343cbebc21/manifest.json",
+    "source": {
+      "head": "4770ab2dfa9c91337d6bc1eed2470d2fcc8ea7e6",
+      "tree": "3c5e123b5794a6ee376ee4f93c01af886af08d8f",
       "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "untracked_sha256": {}
     },
-    "transfer": "Only tests/output10_word_browser.py changes afterwards; no unit gate dependency changed",
+    "transfer": "Only separately failing whole-case acceptance node added afterwards; application and component test files identical",
     "network": {
       "blocked_canary_attempts": 2,
       "unexpected_outbound_attempts": 0,
-      "allowed_socketpair_connections": 458,
-      "forwarded_tcp_attempts": 458,
-      "loopback_tcp_forwarded": 458,
+      "allowed_socketpair_connections": 516,
+      "forwarded_tcp_attempts": 516,
+      "loopback_tcp_forwarded": 516,
       "immediate_successful_loopback_tcp": 0,
       "external_connections_permitted": 0
     },
     "warnings": 25
   },
   "native_pg": {
-    "evidence": "closure-20261222/final-native/bb97ad5604194beca46d3563671b993c/manifest.json",
+    "evidence": "final-release-20261222/final-invoice/0616318943e4421fabfede568f8142d7/manifest.json",
     "source": {
-      "head": "248be135976ddec70f2be523c1d9bf4fe7ec457a",
-      "tree": "3ad7db7a35b467af62ea3a675dabd8c9a5ff964e",
+      "head": "4770ab2dfa9c91337d6bc1eed2470d2fcc8ea7e6",
+      "tree": "3c5e123b5794a6ee376ee4f93c01af886af08d8f",
       "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "untracked_sha256": {}
     },
@@ -78,158 +78,20 @@
       "unexpected_outbound_attempts": 0,
       "canary_denied": 2,
       "allowed_loopback": 0
-    },
-    "equivalent_files_to_program": {
-      "api.py": true,
-      "migrations/002_klijenti_crm.sql": true,
-      "migrations/003_billing.sql": true,
-      "migrations/008_sef_recurring.sql": true,
-      "migrations/015_predmeti_extra_fields.sql": true,
-      "migrations/018_kancelarija.sql": true,
-      "migrations/043_security_bulletproof.sql": true,
-      "migrations/045_firm_intelligence.sql": true,
-      "migrations/081_audit_immutable_prev_hash_unique.sql": true,
-      "migrations/088_staging_memory.sql": true,
-      "migrations/104_lambda008_faktura_broj_unique.sql": true,
-      "migrations/114_predmet_tombstone.sql": true,
-      "migrations/134_v2_mutation_idempotency.sql": true,
-      "migrations/174_matter_invoice_atomic.sql": true,
-      "migrations/175_output10_test_draft_claim.sql": true,
-      "routers/billing.py": true,
-      "routers/billing_reports.py": true,
-      "scripts/output10_lab/app.py": true,
-      "scripts/output10_lab/dependencies.py": true,
-      "scripts/output10_lab/invoice.py": true,
-      "scripts/output10_lab/network.py": true,
-      "scripts/output10_lab/pg.py": true,
-      "scripts/output10_lab/source.py": true,
-      "scripts/output10_lab/tls.py": true,
-      "scripts/s13_finance_lab/bootstrap.sql": true,
-      "scripts/s13_finance_lab/owned.py": true,
-      "scripts/s13_finance_lab/runner.py": true,
-      "scripts/s13_finance_lab/schema.py": true,
-      "shared/audit_immutable.py": true,
-      "shared/deps.py": true,
-      "shared/matter_invoice.py": true,
-      "shared/matter_output_docx.py": true,
-      "supabase_setup.sql": true
-    },
-    "limit": "catalog/claim proof is real DB constraint only; no GoTrue/PostgREST/Storage or real draft-provider restart proof"
+    }
   },
   "browsers": [
     {
-      "scenario": "word-eml",
-      "evidence": "closure-20261222/final-entry/word-eml/browser.json",
-      "status": "PASS",
+      "scenario": "linked-originals",
+      "evidence": "final-release-20261222/linked-browser/archive-browser.json",
+      "status": "PASS_LOCAL",
       "source": {
-        "head": "7a42e3ccc7f51c0d262f5fe40f913e12119f0cc3",
-        "tree": "e0a9fe6c50560acafac931d74f96ca27c49ffb55",
+        "head": "4770ab2dfa9c91337d6bc1eed2470d2fcc8ea7e6",
+        "tree": "3c5e123b5794a6ee376ee4f93c01af886af08d8f",
         "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "untracked_sha256": {}
       },
-      "boundary": "Chromium V2 with local HTTP/Auth/DB doubles",
-      "source_delta_to_program": []
-    },
-    {
-      "scenario": "test-draft",
-      "evidence": "closure-20261222/final-entry/test-draft/browser.json",
-      "status": "PASS",
-      "source": {
-        "head": "7a42e3ccc7f51c0d262f5fe40f913e12119f0cc3",
-        "tree": "e0a9fe6c50560acafac931d74f96ca27c49ffb55",
-        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "untracked_sha256": {}
-      },
-      "boundary": "Chromium V2 with local HTTP/Auth/DB doubles",
-      "source_delta_to_program": []
-    },
-    {
-      "scenario": "test-draft-unknown",
-      "evidence": "closure-20261222/final-entry/test-draft-unknown/browser.json",
-      "status": "PASS",
-      "source": {
-        "head": "7a42e3ccc7f51c0d262f5fe40f913e12119f0cc3",
-        "tree": "e0a9fe6c50560acafac931d74f96ca27c49ffb55",
-        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "untracked_sha256": {}
-      },
-      "boundary": "Chromium V2 with local HTTP/Auth/DB doubles",
-      "source_delta_to_program": []
-    },
-    {
-      "scenario": "invoice",
-      "evidence": "closure-20261222/final-browser/invoice/invoice-browser.json",
-      "status": "PASS",
-      "source": {
-        "head": "bff79c476faf697f28bfb04d3c5be00f905951aa",
-        "tree": "3dfaa9fd4f8cbbdb63a75ef5ea78c195deb75632",
-        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "untracked_sha256": {}
-      },
-      "boundary": "V2 with HTTP/Auth/DB doubles",
-      "source_delta_to_program": [
-        "tests/output10_word_browser.py"
-      ]
-    },
-    {
-      "scenario": "invoice-unknown",
-      "evidence": "closure-20261222/final-browser/invoice-unknown/invoice-browser.json",
-      "status": "PASS",
-      "source": {
-        "head": "bff79c476faf697f28bfb04d3c5be00f905951aa",
-        "tree": "3dfaa9fd4f8cbbdb63a75ef5ea78c195deb75632",
-        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "untracked_sha256": {}
-      },
-      "boundary": "V2 with HTTP/Auth/DB doubles",
-      "source_delta_to_program": [
-        "tests/output10_word_browser.py"
-      ]
-    },
-    {
-      "scenario": "archive",
-      "evidence": "closure-20261222/final-browser/archive/archive-browser.json",
-      "status": "PASS",
-      "source": {
-        "head": "bff79c476faf697f28bfb04d3c5be00f905951aa",
-        "tree": "3dfaa9fd4f8cbbdb63a75ef5ea78c195deb75632",
-        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "untracked_sha256": {}
-      },
-      "boundary": "V2_HTTP_AUTH_DB_DOUBLES",
-      "source_delta_to_program": [
-        "tests/output10_word_browser.py"
-      ]
-    },
-    {
-      "scenario": "archive-corrupt",
-      "evidence": "closure-20261222/final-browser/archive-corrupt/archive-browser.json",
-      "status": "PASS",
-      "source": {
-        "head": "bff79c476faf697f28bfb04d3c5be00f905951aa",
-        "tree": "3dfaa9fd4f8cbbdb63a75ef5ea78c195deb75632",
-        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "untracked_sha256": {}
-      },
-      "boundary": "V2_HTTP_AUTH_DB_DOUBLES",
-      "source_delta_to_program": [
-        "tests/output10_word_browser.py"
-      ]
-    },
-    {
-      "scenario": "archive-truncated",
-      "evidence": "closure-20261222/final-browser/archive-truncated/archive-browser.json",
-      "status": "PASS",
-      "source": {
-        "head": "bff79c476faf697f28bfb04d3c5be00f905951aa",
-        "tree": "3dfaa9fd4f8cbbdb63a75ef5ea78c195deb75632",
-        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "untracked_sha256": {}
-      },
-      "boundary": "V2_HTTP_AUTH_DB_DOUBLES",
-      "source_delta_to_program": [
-        "tests/output10_word_browser.py"
-      ]
+      "boundary": "V2_HTTP_AUTH_DB_DOUBLES"
     }
   ],
   "older_regressions": {
@@ -261,11 +123,11 @@
     },
     {
       "id": "real_services",
-      "missing": "confirmed existing Linux Docker execution and qualified requirement-10 adapter in existing Actions LAB; no remote authority granted"
+      "missing": "Full requirement-10 launcher/two cycles not qualified; conditional remote authority is now present, prerequisite GATE1 still fails"
     },
     {
       "id": "full_case",
-      "missing": "Inventory is recorded (69 definitions); qualification of 49 unresolved categories, case/client linkage and vault/portal original readers is still open. The declared ZIP is a bounded subset."
+      "missing": "16 locally covered categories; 46 unqualified definitions and linked-source/read-authority contracts remain; whole-case acceptance FAIL"
     },
     {
       "id": "authorization",
@@ -322,16 +184,24 @@
       "sha256": "9f988bdf79374d19273692169b559fb8f2a8dd8738babc4656a7c2675b6c337b"
     },
     "docs/implementation/NIGHT01_OUTPUT10.md": {
-      "git_blob_bytes": 25421,
-      "sha256": "4710af21eb55fa7700d60705a931868b37c75ebab5f1dee3cfb3926fc0d71e89"
+      "git_blob_bytes": 35273,
+      "sha256": "c730016d1c010c915c9d5ee29f1f5e0035c47045afa59814e91c4351a23d14e8"
+    },
+    "docs/implementation/NIGHT01_OUTPUT10_BOJAN_GUIDE.md": {
+      "git_blob_bytes": 3178,
+      "sha256": "418686b04fddaffacb196ca6771da7f12e2e6cd6adaf011bef488bcc4c6a87fe"
     },
     "docs/implementation/NIGHT01_OUTPUT10_CASE_MATRIX.json": {
-      "git_blob_bytes": 79119,
-      "sha256": "af4e139e4796858f118dfa9e64662bcfd3e5f8ff2f621b4cac276ef76de4bca7"
+      "git_blob_bytes": 79401,
+      "sha256": "bbf6a1c43424422e3d78376f5c31509ac38478471b645c58dd86b4f0a9397854"
+    },
+    "docs/implementation/NIGHT01_OUTPUT10_CONTROL_RUBRIC.md": {
+      "git_blob_bytes": 2578,
+      "sha256": "735c9e6b1cf752fba14d66d08fa442cc3d82a33f64ab21dc8c055643eb9c7062"
     },
     "docs/v2-execution/BENI_REGISTAR_SPRINTOVA.md": {
-      "git_blob_bytes": 448458,
-      "sha256": "d3210c69147e7aa053c59677e54de42e02797a01988ec732b75c421232c73661"
+      "git_blob_bytes": 450623,
+      "sha256": "91c6d6925f0f6178ad6f50750f742e7134ec8c84feb97157860ae2939fe3a3d9"
     },
     "frontend-v2-ng/src/api.js": {
       "git_blob_bytes": 19217,
@@ -357,6 +227,10 @@
       "git_blob_bytes": 54919,
       "sha256": "9f714f1d118cf3ea723e58727250c4c840becea371baba18c75ade855e323d99"
     },
+    "klijenti/router.py": {
+      "git_blob_bytes": 74742,
+      "sha256": "558c0ca0b0e79d80053ace41795c5fc0f5fd69c382d436ea1b01b40d92f646f1"
+    },
     "migrations/174_matter_invoice_atomic.sql": {
       "git_blob_bytes": 14258,
       "sha256": "0ea273d504b0f52c17e116b57bb7133f4cda617fd9ab9dc05ad8557e0fd277ed"
@@ -372,6 +246,10 @@
     "routers/billing_reports.py": {
       "git_blob_bytes": 32726,
       "sha256": "0d828c7a360a35ef0daf9a49822427caf96cc3ede9c38c8c26edfcac7b8c1b3a"
+    },
+    "routers/client_portal.py": {
+      "git_blob_bytes": 41856,
+      "sha256": "068bf2c20ac1cdb988d005600886a0964857f942fb59936ac2f08eb75390e24d"
     },
     "routers/data_export.py": {
       "git_blob_bytes": 13537,
@@ -394,8 +272,8 @@
       "sha256": "7d399ce1cb27b72f03fb26bdb21623094ac8ce31a9dc8cb427a82cd53ed5180c"
     },
     "scripts/output10_lab/check.py": {
-      "git_blob_bytes": 5479,
-      "sha256": "b3ee0c3624553932f52b8a2f57f60b2b76a05085f46e60a807ef774695031a9a"
+      "git_blob_bytes": 5705,
+      "sha256": "a58c7348699027c2b40ccecd839e28da049b737a0ad783bc380e9695b537eb0f"
     },
     "scripts/output10_lab/dependencies.py": {
       "git_blob_bytes": 616,
@@ -404,6 +282,10 @@
     "scripts/output10_lab/invoice.py": {
       "git_blob_bytes": 29249,
       "sha256": "094ac900dcb38c43efdc4b0093b024cf6a282cdf16b471e676015216b7151231"
+    },
+    "scripts/output10_lab/linked_policies.py": {
+      "git_blob_bytes": 9784,
+      "sha256": "07b5e10fc76dd94160dfe2ceedf59f72c34468699562cd856e0327240bdb8cbb"
     },
     "scripts/output10_lab/manual.py": {
       "git_blob_bytes": 3957,
@@ -442,12 +324,12 @@
       "sha256": "0c207e8965abe7987b0530750335e385ebce5294cc1399a51cfe3060d8656b4d"
     },
     "shared/matter_archive.py": {
-      "git_blob_bytes": 16249,
-      "sha256": "dc3815dc7862043be35856a471e3608fed32de111a0b4a7a6c4f47da2cb73294"
+      "git_blob_bytes": 18806,
+      "sha256": "31fb942cad67390811f7ef2d35d7f5633b319bf725a9590db8eea7a0f2231a7e"
     },
     "shared/matter_archive_catalog.py": {
-      "git_blob_bytes": 3293,
-      "sha256": "60c3c447fc9f930084a029aa30e02191930f73b30a60769971cabafb2f4da233"
+      "git_blob_bytes": 3085,
+      "sha256": "7f08b8c800e8aa8d36c3702408dbcba81a6ad7585e16a40a8aab5cbd64267665"
     },
     "shared/matter_draft_adapter.py": {
       "git_blob_bytes": 5092,
@@ -481,6 +363,10 @@
       "git_blob_bytes": 3055,
       "sha256": "d963b75721ffe0b17cc0bb55b5747e9bd45c45cb8eccbc9d0de41da26583a1fb"
     },
+    "tests/fixtures/output10/linked_originals_expected.json": {
+      "git_blob_bytes": 806,
+      "sha256": "13ce71accd52bd5f9c981f8e297c8e2859e4299813b65b6ba03373f3bb3cf0e0"
+    },
     "tests/fixtures/output10/office-x.png": {
       "git_blob_bytes": 785,
       "sha256": "4e7c03a422be1212fda7d97c8f677213ccdca25d127aa65097e2a8e34db5d7e6"
@@ -494,8 +380,8 @@
       "sha256": "eb4efae7f95e73d8b39af6e639fbab86298f28c437bea7e8dac4ae9100cde509"
     },
     "tests/output10_archive_browser.py": {
-      "git_blob_bytes": 6060,
-      "sha256": "2cfc2f02f9261391721aac8423513be4d1dc6e768b06a6985ef60432a9d67db7"
+      "git_blob_bytes": 6576,
+      "sha256": "3ff66f68d26535b16373c688b641c4acb1ea4afd00781cdc7a709e5b30ae987a"
     },
     "tests/output10_baseline_draft_probe.py": {
       "git_blob_bytes": 852,
@@ -513,6 +399,10 @@
       "git_blob_bytes": 7090,
       "sha256": "10e8d1bffc660d4738998cf9a522009eae1eb70c1181f9acb5dc76cb0b0e635f"
     },
+    "tests/output10_whole_case_acceptance.py": {
+      "git_blob_bytes": 715,
+      "sha256": "096114d5cdddcf750e2dc661f42c2f38d53d3d88fe1b8214369ed45b2bc3cc6a"
+    },
     "tests/output10_word_browser.py": {
       "git_blob_bytes": 10575,
       "sha256": "869d58e2cdfa3a590fbecd2cee3cae64fc53cb8d0753fd4257c54fe395250b68"
@@ -526,8 +416,8 @@
       "sha256": "ae4e70f48c4deb08455cd23c224e0a20550568191f703b845ec0c37f00f6e707"
     },
     "tests/test_output10_case_closure.py": {
-      "git_blob_bytes": 7006,
-      "sha256": "3548cd4e9b3d2a61fac2ac56043b583ddd62c954cf6ef319ed55f7c7c56ebd67"
+      "git_blob_bytes": 7236,
+      "sha256": "59eafe3f7e86c467f2e80e2e6f8a6f2643252c677152788286aa3ff956f79540"
     },
     "tests/test_output10_draft_adapter.py": {
       "git_blob_bytes": 7585,
@@ -540,6 +430,10 @@
     "tests/test_output10_invoice.py": {
       "git_blob_bytes": 3743,
       "sha256": "eba3b6b9276e058692ae1553939e9dcf132d31fee851f8d95cdf27850a02249e"
+    },
+    "tests/test_output10_linked_originals.py": {
+      "git_blob_bytes": 11367,
+      "sha256": "7dc860fd1f52e735ff0d3e559120451af4f9bab4a28e1556cecafbaef91f35da"
     },
     "tests/test_output10_manifest.py": {
       "git_blob_bytes": 2655,
@@ -554,7 +448,7 @@
       "sha256": "318712b26fa756f7522fde22cd174b607ee2f7101478b2b906ee6d2dbf53e2e8"
     }
   },
-  "files_scope": "raw Git blobs of program_head; final documentation commit recorded by Git",
+  "files_scope": "program_head raw Git blobs; final documentation-only commit separate",
   "previous_review": {
     "commit": "d527f762910a0e2cbcb10a2d0bedfcf1217c466f",
     "git_blob_sha256": "1653fd39d2958eb970adb2e6a773a9a5af2f97a8fbe237b348f8bb1bf01cca88",
@@ -651,7 +545,7 @@
       }
     ]
   },
-  "updated_utc": "2026-12-22T02:02:55.465962+00:00",
+  "updated_utc": "2026-12-22T06:29:19.243636+00:00",
   "sql_additions": [
     {
       "path": "migrations/175_output10_test_draft_claim.sql",
@@ -760,5 +654,315 @@
     "merge": "NOT_RUN",
     "deploy": "NOT_RUN",
     "activation": "OFF"
+  },
+  "before_final_release": {
+    "commit": "3b831c49e0e4c5ba3ac286c9e0d9ef9414370662",
+    "review_git_blob_sha256": "6cc60baccb8c21197f1d381b9cc37740b427143328430daeaa33943a6b1fa346",
+    "regressions": {
+      "passed": 367,
+      "skipped": 0,
+      "xfail": 0,
+      "evidence": "closure-20261222/final-scope/ba84b6b3f0c24dd98c620216d5578574/manifest.json",
+      "tested_source": {
+        "head": "bff79c476faf697f28bfb04d3c5be00f905951aa",
+        "tree": "3dfaa9fd4f8cbbdb63a75ef5ea78c195deb75632",
+        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "untracked_sha256": {}
+      },
+      "transfer": "Only tests/output10_word_browser.py changes afterwards; no unit gate dependency changed",
+      "network": {
+        "blocked_canary_attempts": 2,
+        "unexpected_outbound_attempts": 0,
+        "allowed_socketpair_connections": 458,
+        "forwarded_tcp_attempts": 458,
+        "loopback_tcp_forwarded": 458,
+        "immediate_successful_loopback_tcp": 0,
+        "external_connections_permitted": 0
+      },
+      "warnings": 25
+    },
+    "native_pg": {
+      "evidence": "closure-20261222/final-native/bb97ad5604194beca46d3563671b993c/manifest.json",
+      "source": {
+        "head": "248be135976ddec70f2be523c1d9bf4fe7ec457a",
+        "tree": "3ad7db7a35b467af62ea3a675dabd8c9a5ff964e",
+        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "untracked_sha256": {}
+      },
+      "phases": {
+        "offline_import_before_database": "PASS",
+        "predecessor_missing_fail_closed": "PASS",
+        "legacy_invoice_preserved": "PASS",
+        "schema": "PASS",
+        "catalog_owner_and_claim_constraint": "PASS_DB_CONSTRAINT_ONLY",
+        "preview_no_approval": "PASS",
+        "negative_before_approval": "PASS",
+        "stale_preview": "PASS",
+        "after_insert_rollback": "PASS",
+        "commit_reply_loss_restart": "PASS",
+        "concurrency": "PASS",
+        "readback_pdf_report_rls": "PASS"
+      },
+      "boundary": "REAL_PG_RLS; SYNTHETIC_AUTH_AND_NATIVE_SQL_TRANSPORT; NOT_GOTRUE_POSTGREST",
+      "cleanup": {
+        "api_stopped": true,
+        "postgres": {
+          "removed": true,
+          "server_stopped": true
+        }
+      },
+      "network": {
+        "unexpected_outbound_attempts": 0,
+        "canary_denied": 2,
+        "allowed_loopback": 0
+      },
+      "equivalent_files_to_program": {
+        "api.py": true,
+        "migrations/002_klijenti_crm.sql": true,
+        "migrations/003_billing.sql": true,
+        "migrations/008_sef_recurring.sql": true,
+        "migrations/015_predmeti_extra_fields.sql": true,
+        "migrations/018_kancelarija.sql": true,
+        "migrations/043_security_bulletproof.sql": true,
+        "migrations/045_firm_intelligence.sql": true,
+        "migrations/081_audit_immutable_prev_hash_unique.sql": true,
+        "migrations/088_staging_memory.sql": true,
+        "migrations/104_lambda008_faktura_broj_unique.sql": true,
+        "migrations/114_predmet_tombstone.sql": true,
+        "migrations/134_v2_mutation_idempotency.sql": true,
+        "migrations/174_matter_invoice_atomic.sql": true,
+        "migrations/175_output10_test_draft_claim.sql": true,
+        "routers/billing.py": true,
+        "routers/billing_reports.py": true,
+        "scripts/output10_lab/app.py": true,
+        "scripts/output10_lab/dependencies.py": true,
+        "scripts/output10_lab/invoice.py": true,
+        "scripts/output10_lab/network.py": true,
+        "scripts/output10_lab/pg.py": true,
+        "scripts/output10_lab/source.py": true,
+        "scripts/output10_lab/tls.py": true,
+        "scripts/s13_finance_lab/bootstrap.sql": true,
+        "scripts/s13_finance_lab/owned.py": true,
+        "scripts/s13_finance_lab/runner.py": true,
+        "scripts/s13_finance_lab/schema.py": true,
+        "shared/audit_immutable.py": true,
+        "shared/deps.py": true,
+        "shared/matter_invoice.py": true,
+        "shared/matter_output_docx.py": true,
+        "supabase_setup.sql": true
+      },
+      "limit": "catalog/claim proof is real DB constraint only; no GoTrue/PostgREST/Storage or real draft-provider restart proof"
+    },
+    "browsers": [
+      {
+        "scenario": "word-eml",
+        "evidence": "closure-20261222/final-entry/word-eml/browser.json",
+        "status": "PASS",
+        "source": {
+          "head": "7a42e3ccc7f51c0d262f5fe40f913e12119f0cc3",
+          "tree": "e0a9fe6c50560acafac931d74f96ca27c49ffb55",
+          "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "untracked_sha256": {}
+        },
+        "boundary": "Chromium V2 with local HTTP/Auth/DB doubles",
+        "source_delta_to_program": []
+      },
+      {
+        "scenario": "test-draft",
+        "evidence": "closure-20261222/final-entry/test-draft/browser.json",
+        "status": "PASS",
+        "source": {
+          "head": "7a42e3ccc7f51c0d262f5fe40f913e12119f0cc3",
+          "tree": "e0a9fe6c50560acafac931d74f96ca27c49ffb55",
+          "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "untracked_sha256": {}
+        },
+        "boundary": "Chromium V2 with local HTTP/Auth/DB doubles",
+        "source_delta_to_program": []
+      },
+      {
+        "scenario": "test-draft-unknown",
+        "evidence": "closure-20261222/final-entry/test-draft-unknown/browser.json",
+        "status": "PASS",
+        "source": {
+          "head": "7a42e3ccc7f51c0d262f5fe40f913e12119f0cc3",
+          "tree": "e0a9fe6c50560acafac931d74f96ca27c49ffb55",
+          "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "untracked_sha256": {}
+        },
+        "boundary": "Chromium V2 with local HTTP/Auth/DB doubles",
+        "source_delta_to_program": []
+      },
+      {
+        "scenario": "invoice",
+        "evidence": "closure-20261222/final-browser/invoice/invoice-browser.json",
+        "status": "PASS",
+        "source": {
+          "head": "bff79c476faf697f28bfb04d3c5be00f905951aa",
+          "tree": "3dfaa9fd4f8cbbdb63a75ef5ea78c195deb75632",
+          "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "untracked_sha256": {}
+        },
+        "boundary": "V2 with HTTP/Auth/DB doubles",
+        "source_delta_to_program": [
+          "tests/output10_word_browser.py"
+        ]
+      },
+      {
+        "scenario": "invoice-unknown",
+        "evidence": "closure-20261222/final-browser/invoice-unknown/invoice-browser.json",
+        "status": "PASS",
+        "source": {
+          "head": "bff79c476faf697f28bfb04d3c5be00f905951aa",
+          "tree": "3dfaa9fd4f8cbbdb63a75ef5ea78c195deb75632",
+          "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "untracked_sha256": {}
+        },
+        "boundary": "V2 with HTTP/Auth/DB doubles",
+        "source_delta_to_program": [
+          "tests/output10_word_browser.py"
+        ]
+      },
+      {
+        "scenario": "archive",
+        "evidence": "closure-20261222/final-browser/archive/archive-browser.json",
+        "status": "PASS",
+        "source": {
+          "head": "bff79c476faf697f28bfb04d3c5be00f905951aa",
+          "tree": "3dfaa9fd4f8cbbdb63a75ef5ea78c195deb75632",
+          "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "untracked_sha256": {}
+        },
+        "boundary": "V2_HTTP_AUTH_DB_DOUBLES",
+        "source_delta_to_program": [
+          "tests/output10_word_browser.py"
+        ]
+      },
+      {
+        "scenario": "archive-corrupt",
+        "evidence": "closure-20261222/final-browser/archive-corrupt/archive-browser.json",
+        "status": "PASS",
+        "source": {
+          "head": "bff79c476faf697f28bfb04d3c5be00f905951aa",
+          "tree": "3dfaa9fd4f8cbbdb63a75ef5ea78c195deb75632",
+          "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "untracked_sha256": {}
+        },
+        "boundary": "V2_HTTP_AUTH_DB_DOUBLES",
+        "source_delta_to_program": [
+          "tests/output10_word_browser.py"
+        ]
+      },
+      {
+        "scenario": "archive-truncated",
+        "evidence": "closure-20261222/final-browser/archive-truncated/archive-browser.json",
+        "status": "PASS",
+        "source": {
+          "head": "bff79c476faf697f28bfb04d3c5be00f905951aa",
+          "tree": "3dfaa9fd4f8cbbdb63a75ef5ea78c195deb75632",
+          "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "untracked_sha256": {}
+        },
+        "boundary": "V2_HTTP_AUTH_DB_DOUBLES",
+        "source_delta_to_program": [
+          "tests/output10_word_browser.py"
+        ]
+      }
+    ],
+    "stages": {
+      "word": "PASS_LOCAL_SCOPED",
+      "unsent_eml": "PASS_LOCAL_EML",
+      "live_gmail": "LIVE_GMAIL_NOT_RUN",
+      "invoice": "PASS_LOCAL_PG_SCOPED",
+      "case_snapshot_originals": "PASS_LOCAL_SCOPED",
+      "whole_case_all_modules": "BLOCKED",
+      "complete_services_chain": "BLOCKED_NOT_RUN",
+      "lawyer": "LAWYER_ACCEPTANCE_NOT_RUN",
+      "ci": "NOT_RUN",
+      "merge": "NOT_RUN",
+      "deploy": "NOT_RUN",
+      "activation": "OFF",
+      "test_draft": "PASS_LOCAL_TEST_ADAPTER"
+    }
+  },
+  "final_release_attempt": {
+    "start": "3b831c49e0e4c5ba3ac286c9e0d9ef9414370662",
+    "base": "139d5e22003c68c4dc7c7c23b29dc5b20ec605d0",
+    "program_head": "f972914cd16484640779df371a41c463d172d581",
+    "program_tree": "42f64c9e2c40fbc95c930915d53bfc2d477ceef4",
+    "preflight": "final-release-20261222/PREFLIGHT.json",
+    "changes": [
+      "docs/implementation/NIGHT01_OUTPUT10_CASE_MATRIX.json",
+      "klijenti/router.py",
+      "routers/client_portal.py",
+      "scripts/output10_lab/check.py",
+      "scripts/output10_lab/linked_policies.py",
+      "shared/matter_archive.py",
+      "shared/matter_archive_catalog.py",
+      "tests/fixtures/output10/linked_originals_expected.json",
+      "tests/output10_archive_browser.py",
+      "tests/output10_whole_case_acceptance.py",
+      "tests/test_output10_case_closure.py",
+      "tests/test_output10_linked_originals.py"
+    ],
+    "matrix": {
+      "EXPORTED": 16,
+      "UNRESOLVED_BLOCKS_COMPLETE_CLAIM": 46,
+      "EXCLUDED_EXPLICIT": 6,
+      "PARTIAL_SOURCE_ORIGINAL_READER; other linked processing records require qualification": 1
+    },
+    "canonical_policy_probe": {
+      "evidence": "final-release-20261222/final-policies/b7bb0b5c56a24196bdc6b030d98c42b3/manifest.json",
+      "source": {
+        "head": "4770ab2dfa9c91337d6bc1eed2470d2fcc8ea7e6",
+        "tree": "3c5e123b5794a6ee376ee4f93c01af886af08d8f",
+        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "untracked_sha256": {}
+      },
+      "boundary": "REAL_POSTGRES_ROLES_RLS_MODULE_GUARDS; AUTH_FUNCTION_AND_QUERY_TRANSPORT_DOUBLES; NOT_REAL_SERVICES",
+      "checks": {
+        "portal_current_uid_rls": "PASS; authenticated owner A/C separated; real GoTrue enforcement is NOT_RUN",
+        "case_client_link_owner_rls": "PASS; link metadata only, no client profile disclosure",
+        "vault_service_only_rls": "PASS; authenticated direct content remains denied",
+        "vault_guard_wrong_owner": "PASS",
+        "vault_guard_role": "PASS",
+        "vault_guard_deleted": "PASS",
+        "rls_and_runtime_role": "PASS"
+      },
+      "cleanup": {
+        "removed": true,
+        "server_stopped": true
+      }
+    },
+    "gate1": {
+      "status": "FAIL",
+      "evidence": "final-release-20261222/09-GATE1-RED.log",
+      "node": "tests/output10_whole_case_acceptance.py::test_whole_case_claim_is_required_before_service_acceptance",
+      "reason": "GATE1_WHOLE_CASE_NOT_QUALIFIED; complete=false; 46 definitions remain unqualified",
+      "test_file_sha256": "096114d5cdddcf750e2dc661f42c2f38d53d3d88fe1b8214369ed45b2bc3cc6a"
+    },
+    "service_launcher": "NOT_QUALIFIED",
+    "two_full_service_cycles": "NOT_RUN",
+    "new_target_workflow": "NOT_CREATED",
+    "live_gmail": "NOT_RUN; no approved Vindex draft/write/readback test target or scope confirmed",
+    "lawyer": "NOT_RUN; no contact",
+    "current_main": "139d5e22003c68c4dc7c7c23b29dc5b20ec605d0",
+    "current_render_live_sha": "139d5e22003c68c4dc7c7c23b29dc5b20ec605d0",
+    "current_render_deploy": "dep-dckphi5bedkc7382grcg",
+    "render_service": "srv-d7fvttpj2pic7383bc7g",
+    "render_workspace": "tea-d7fvkmn7f7vs73dk4ld0",
+    "auto_deploy": "off",
+    "previews": "off",
+    "github_current_quota": "NOT_RECHECKED; no dispatch",
+    "push": "NOT_RUN",
+    "pr": "NOT_RUN",
+    "ci": "NOT_RUN",
+    "merge": "NOT_RUN",
+    "deploy": "NOT_RUN",
+    "production_sql": false,
+    "production_configuration_changed": false,
+    "new_sql_files": [],
+    "additional_cost": 0,
+    "blocker_kind": "UNFINISHED_GATE1_IMPLEMENTATION_AND_QUALIFICATION; not missing general owner approval"
   }
 }

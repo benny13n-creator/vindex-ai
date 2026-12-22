@@ -3191,3 +3191,32 @@ pripremljeni; proverena lokalna fixture start komanda nije pravi servisni prihva
 Sledeći konkretan zadatak: kvalifikovati kanonske originale Trezora/portala i
 njihova prava u postojećem izvozu. NO_GO za ukupno zatvaranje #10/release.
 Aktivacija OFF; nema push-a, PR-a, CI-ja, merge-a, deploy-a, produkcije ili troška.
+
+### Bojan #10 — uslovni završni nalog, lokalni checkpoint
+
+Polazište 3b831c49 / tree 04d6291d; main i Render LIVE potvrđeni na 139d5e22,
+auto-deploy i previews OFF. Važeće uslovno release ovlašćenje je zabeleženo;
+udaljene radnje nisu izvršene jer GATE 1 pada. Istorijskih 367 provera, 8 browser
+scenarija i 12 PostgreSQL faza ostaju sačuvani za ranije tree-eve.
+
+Program f972914cd16484640779df371a41c463d172d581 / tree
+42f64c9e2c40fbc95c930915d53bfc2d477ceef4. Trezor/portal čuvaju originalne bajtove
+uz postojeće role/client/case provere, strogi audit, bounded čitanje i opoziv;
+redovni Trezor download zadržava watermark. Dodate case/client veze bez izvoza
+celog klijentskog dosijea. Nezavisno provereni A/B/C, 52 originala po vrsti preko
+više stranica, nestanak/promena izvora, nedostupan audit i opoziv tokom stream-a.
+
+427 lokalnih provera PASS bez SKIP/XFAIL na čistom 4770ab2d; 7 stvarnih PG17/RLS
+policy/module provera PASS uz Auth/query dvojnike; 12 invoice faza PASS uz isti
+ID/broj posle izgubljenog ACK-a, restarta i paralelnog replay-a. Novi V2 ZIP sa
+četiri originala PASS uz imenovane HTTP/Auth/DB/Storage dvojnike. Cleanup potvrđen.
+Zaseban obavezni `output10_whole_case_acceptance.py` je stvarno FAIL
+(GATE1_WHOLE_CASE_NOT_QUALIFIED); nije urađen skip/xfail niti je uključen u 427 PASS.
+
+Matrica: 16 izvoznih, 46 nekvalifikovanih definicija, 6 tehničkih/pristupnih
+isključenja, 1 delimičan intake source reader. Neprazne nekvalifikovane kategorije
+i dalje zaustavljaju kompletan ZIP. Dva puna servisna ciklusa, novi launcher i
+11+1 udaljeni CI ostaju NOT_RUN/nepotvrđeni; merge/deploy NOT_RUN. Stvarni Gmail i
+Bojanov lični prihvat NOT_RUN. Nema nove migracije, konfiguracije, aktivacije,
+produkcione radnje ili troška. NO_GO za zatvaranje #10/release. Tačan dokaz i
+preostale granice u postojećem NIGHT01_OUTPUT10.md i REVIEW.json.
