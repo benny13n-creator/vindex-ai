@@ -239,3 +239,15 @@ def test_fault_kills_only_verified_non_oneoff_api_not_browser():
     rows[0]['Config']['Labels']['vindex.r13.owner']='foreign'
     with pytest.raises(ValueError):services.signal_api(r,{'project':project},'SIGKILL')
     assert len([x for x in calls if isinstance(x,list)])==1
+
+@pytest.mark.asyncio
+async def test_recovery_reopen_refreshes_identical_hash_route():
+    from scripts.output10_lab.service_browser import reopen
+    calls=[]
+    async def reload():calls.append('reload')
+    async def goto(url):calls.append(('goto',url))
+    page=SimpleNamespace(url='http://app.localhost:8000/app#/predmeti/SYNTHETIC/naplata',reload=reload,goto=goto)
+    await reopen(page,page.url)
+    assert calls==['reload']
+    await reopen(page,page.url+'/different')
+    assert calls[-1]==('goto',page.url+'/different')

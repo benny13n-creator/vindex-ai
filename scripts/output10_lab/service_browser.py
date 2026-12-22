@@ -24,6 +24,12 @@ def require(ok,code):
     if not ok:raise AssertionError(code)
 def sha(raw):return hashlib.sha256(raw).hexdigest()
 
+async def reopen(page,url):
+    # Chromium treats identical hash navigation as same-document navigation.
+    # The recovery proof needs a real refresh, not an unchanged SPA screen.
+    if page.url==url:await page.reload()
+    else:await page.goto(url)
+
 async def control(action):
     nonce=uuid4().hex;response=CONTROL/'output10-response.json';response.unlink(missing_ok=True)
     pending=CONTROL/'output10-request.pending';pending.write_text(json.dumps({'action':action,'nonce':nonce}));pending.replace(CONTROL/'output10-request.json')
@@ -77,7 +83,7 @@ async def run():
             return session
         async def get(path,session,**kwargs):return await page.request.get(API_BASE+path,headers={'Authorization':'Bearer '+session['access_token']},**kwargs)
         async def open_section(suffix):
-            await page.goto(BASE+'/app#/predmeti/'+e['matter_a']+suffix)
+            await reopen(page,BASE+'/app#/predmeti/'+e['matter_a']+suffix)
             await page.locator('#predmet-naslov').filter(has_text='SYNTHETIC OUTPUT A').wait_for()
         async def download(button,name):
             async with page.expect_download() as event:await button.click()
