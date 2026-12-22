@@ -367,3 +367,139 @@ Semgrep informativni nalazi i timeout-i moraju biti pročitani, ne izjednačeni 
 nula nalaza. Nijedan od tih CI poslova nije pokrenut ovim nalogom. Aktuelna
 raspoloživa buduća kvota/trošak je UNKNOWN dok se ne potvrdi pre konkretnog
 odobrenog dispatch-a; izvršene lokalne radnje imaju dodatni trošak 0.
+
+## Nastavak zatvaranja kapija — 22.12.2026.
+
+Ovaj odeljak dopunjuje prethodni dokaz; ne menja istorijskih 337 PASS/šest browser
+scenarija u potvrdu novog sadržaja. Početni čist kandidat bio je d527f762910a0e2cbcb10a2d0bedfcf1217c466f,
+tree e8ad73d090d99b4f3a88589958675fd9358c5e12. `git ls-remote origin refs/heads/main`
+potvrdio je nepromenjen main/base 139d5e22003c68c4dc7c7c23b29dc5b20ec605d0.
+Ista odvojena grana čuva istoriju i sve RED dokaze; nema reset-a ili tuđih izmena.
+
+Programski checkpoint je **7a42e3ccc7f51c0d262f5fe40f913e12119f0cc3**, tree
+**e0a9fe6c50560acafac931d74f96ca27c49ffb55**. Kasniji završni docs/manifest commit
+ne menja program. Jedan postojeći `NIGHT01_OUTPUT10_REVIEW.json` čuva stare dokaze
+i odvojeno `closure_20261222`, sa proverom jednakosti relevantnih fajlova.
+
+### 1. Spis — zatvorene rupe i otvoren obuhvat
+
+`NIGHT01_OUTPUT10_CASE_MATRIX.json` ima 69 statički pronađenih definicija tabela,
+sa izvorom/linijom/hash-om, pozivaocima, scope-om, vlasnikom i statusom. Ovo nije
+dokaz da je 69 modula izvršeno. Trinaest kategorija sada se izvozi; ostali podaci
+imaju eksplicitnu granicu ili blokadu. Trezor i portal imaju druge kanonske
+originale/dozvole; nisu zamenjeni OCR-om, rekonstruisanim PDF-om ili prećutno
+izostavljeni kao uspešan ceo spis. Neprazna nekvalifikovana kategorija zaustavlja
+izvoz. Nepoznata nova tabela, nedostupan katalog ili nepotpuna stranica takođe
+ne daju uspešan ZIP. Prazan odgovor sa uskraćenim pravom nije dokaz odsutne šeme.
+
+Dodati su istorija predmeta, dokazi, radni timeri, Case Actions i zadaci, kao i
+poznata putanja ručno sačuvanog originala. I dalje se koristi postojeći AES/
+Storage reader i B4 FK/hash put, bez novog skladišta ili alternativnog dešifrovanja.
+Ručno sačuvan original bez kanonskog original-checksum polja proverava se ponovo
+pre predaje; hash ekstrahovanog teksta ne postaje hash originala. Svaka kategorija
+čita se stranicama 50, do pregledanog limita 200, uz tačan zbir i završni snapshot.
+Te vrednosti su lokalni release limiti, ne kanonski kapacitet ili SLA.
+
+Nezavisan `closure_expected.json` je zamrznut pre izmene exporter-a. Stroži API
+test poredi ceo ZIP: članove/ID-jeve/bajtove/hash-eve/brojeve, tri originala uključujući
+ručni upload, očuvane odluke i nedozvoljene markere. Izostavljen član i zamena
+ID-a uz isti broj stavki obaraju kontrolu. Posebno je provereno 123 beleške preko
+više stranica. Postojeće provere pokrivaju nestali/izmenjen original, skraćen batch,
+opoziv, promenu snapshot-a, limite i cleanup privremenog ZIP-a/prekid stream-a.
+Novi modul JSON ne iznosi ni ugnježdene application-only prompt/credential/storage
+ključeve; originalni fajl i tekst nacrta se tim filterom ne prepravljaju.
+
+RED: `01-scope-RED.log` (2 pada), `01-unqualified-RED.log` (2 pada),
+`01-nested-metadata-RED.log` (1 pad), `07-complete-claim-RED.log` (1 pad).
+To su sintetički nalazi, ne tvrdnja o opaženom curenju produkcionih podataka.
+GREEN: konačnih 367 provera; V2 sada jasno kaže da ovo nije ceo spis svih modula,
+a API vraća `complete:false` i `scope_version:qualified_case_snapshot_v1`.
+**Kapija 1: PASS_LOCAL za navedene korekcije; BLOCKED za ukupan „ceo spis“.**
+
+### 2. EML i testni nacrt — bez lažnog Gmail uspeha
+
+Postojeći Gmail ugovor je readonly. Nije pronađen odobren draft/create/readback
+writer ni potvrđen izolovan nalog/scope za ovu probu. Nema promene OAuth opsega,
+traženja tokena, korišćenja produkcionog naloga ili stvarnog Google poziva.
+**LIVE_GMAIL_NOT_RUN** ostaje tačan status.
+
+Dodati adapter je izričito **LOCAL_TEST_DRAFT_ONLY**, bez live HTTP transporta ili
+metode slanja. Uključivanje zahteva namenski LAB binding, `R13_OUTPUT10_ACCEPTANCE=1`
+i lokalni gateway; u redovnom procesu adapter ne postoji. POST prvo trajno beleži
+pokušaj preko kanonskog audit writer-a. Lokalni SQL175 predlaže jedinstvenost tog
+pokušaja i ishoda. Izgubljena potvrda prvo čita evidenciju; nepoznat prihvaćen poziv
+ne proizvodi automatsku novu create. Posebno se čuvaju NOT_SENT, OUTCOME_UNKNOWN i
+potvrđen testni readback. NOT_SENT nema automatsko ponavljanje; kontrolisano ručno
+razrešenje/nov pokušaj istog artefakta još nije implementiran kao live Gmail tok.
+
+V2 prikazuje nepromenljivi sačuvani pregled primaoca, naslova, tela, naziva/MIME i
+SHA-256 istog DOCX-a pre izričite potvrde. Provereni su dve konkurentne potvrde,
+GET/replay, izgubljen audit ACK, pogrešan readback, drugi predmet i OFF. Konkurentni
+ASGI test ima imenovan DB dvojnik; stvarni PG posebno dokazuje unique constraint.
+To nije dokaz dva stvarna draft worker procesa ili servisnog restarta adaptera.
+Tri browser probe potvrđuju refresh, predmet B i nula slanja; UNKNOWN ostaje vidljiv
+bez drugog pokušaja. Statički RED starog d527 router-a (`02-baseline-static-RED.log`)
+je samo dokaz odsutne putanje, ne izvršeni stari provider crash test.
+
+**Kapija 2: PASS_LOCAL_TEST_ADAPTER / PASS_LOCAL_EML; pravi Gmail NOT_RUN.**
+
+### 3. Izvršeni dokazi i granica pune servisne probe
+
+Svi novi artefakti su u sestrinskom `output10-evidence/closure-20261222/`:
+
+| Dokaz | Stvarno izvršenje | Identitet i ograničenje |
+|---|---|---|
+| `final-scope/ba84b6b3f0c24dd98c620216d5578574/manifest.json` | 367 PASS, 0 SKIP/XFAIL, exit 0, Python 3.11.15; 25 postojećih upozorenja | Čist bff79c47/tree3dfaa9fd; do 7a42e3cc promenjen samo browser selektor, svi fajlovi unit gate-a identični |
+| `final-native/bb97ad5604194beca46d3563671b993c/manifest.json` | 12 faza, PG17.9; commit vidljiv nezavisnoj sesiji, gašenje pre ACK, novi API, isti ID/broj, različiti paralelni ključevi; cleanup=true | Čist 248be135/tree3ad7db7a; svi SQL/financial/API/native runner fajlovi identični završnom programu; Auth/native SQL transport dvojnik |
+| `native/a1b1a4d56aae4b378a0d6447defc2fe7/manifest.json` | 12 faza; paralelni isti ključevi; cleanup=true | Raniji dirty identitet i hash-evi sačuvani, nije proglašen clean završnim SHA-om |
+| `final-entry/{word-eml,test-draft,test-draft-unknown}/browser.json` | 3 PASS na čistom 7a42e3cc, desktop/mobile, tačni MIME/DOCX bajtovi, refresh i B | Stvarni Chromium/V2; HTTP/Auth/DB/Storage/provider dvojnici |
+| `final-browser/{invoice,invoice-unknown,archive,archive-corrupt,archive-truncated}/` | 5 PASS na čistom bff79c47; isti produktni JS i testovi na 7a42e3cc | Dvojnici; ZIP je kvalifikovan podskup, ne kompletan spis |
+| `08-manual-start-GREEN.log` | Proverena start komanda, lokalna ulazna stranica i čišćenje Node procesa | Sintetički memorijski fixture, ne GoTrue/DB acceptance |
+
+Sačuvani su i pomoćni FAIL-ovi: `04-regression.log` (356 PASS + 10 setup ERROR),
+sa zasebno potvrđenim `Filename too long` pri Git init. Ispravljena je samo
+privremena fixture putanja; negativne provere stvarnih Git objekata/porekla su
+prošle. `06-manual-start.log` beleži nedostupnu fixture ulaznu rutu; popravljena je
+u lokalnom fixture API-ju. Browser snimak `final-browser/word-eml/FAIL.png` pokazuje
+da je vidljivi predmet otvoren, dok je test čekao prvi skriveni link istog naziva.
+Selektor je usmeren na postojeći vidljivi naslov, bez slabljenja očekivanja.
+Završne probe su odvojene u `final-entry`, a stare greške nisu prepisane.
+
+Postojeći odobreni puni LAB je Ubuntu Actions r13/B4/S13, sa sopstvenim imenovanim
+resursima i cleanup-om. Ovde nije potvrđen odgovarajući lokalni Linux engine;
+udaljeni CI za ovaj kandidat nije odobren. Dodatno, kapija 1 ne dozvoljava da se
+podskup ZIP-a proglasi potpunim završnim servisnim rezultatom. Zbog toga nisu
+izvedena dva čista #10 ciklusa GoTrue→PostgREST→PG/RLS→Storage→API→V2.
+`service_contract.py` i 12 njegovih provera kvalifikuju samo buduću admission/
+verdict proveru: stvarni merge ref/roditelje/tree, origin/branch, nedostajuće
+objekte i odbijanje parcijalnog ZIP-a ili NOT_RUN koraka. Ne pokreću LAB.
+Nedovršeni servisni nacrt je sačuvan privatno van kandidata; ne predaje se kao
+pokretljiv puni prihvatni adapter. **Puna servisna komanda/adapter: BLOCKED pre
+upotrebe kompletnog ZIP-a; izvršenje: NOT_RUN.** Stare S13/B4 komande nisu zamena.
+
+SQL175 je novi **lokalni predlog**, bez startup/produkcione primene. Koristi
+postojeći audit i backend-only metadata RPC sa proverom vlasnika; ne stvara nove
+uloge. SQL174 i sve ranije migracije su nepromenjene. Tačni Git blob bytes/hash-evi
+su u jednom review manifestu. CODE_OFF odbija putanje pre DB factory poziva,
+ne aktivira adapter niti zahteva nove produkcione šeme. Nema promene plana,
+tajni ili aktivacije. Safe-stop čuva fakture, povezane stavke, originale i audit;
+nikakvo brisanje radi rollback-a niti povratak na nezaštićen ON writer.
+
+### 4. Odluka i ponavljanje
+
+**NO_GO za ukupno zatvaranje #10 ili release.** Lokalni dokazi ostaju ograničeni.
+Prvi konkretan naredni zadatak je kvalifikacija originala iz Trezora/portala u
+postojećem case izvozu, sa njihovim stvarnim kanonskim čitaocima i pravima;
+bez toga nema „ceo spis“ PASS niti završne pune servisne probe. Ostali nerazjašnjeni
+moduli su imenovani u matrici i blokiraju uspeh kada imaju podatke.
+
+Za pet minuta može se ponoviti lokalni gate komandom `python -m scripts.output10_lab.check`
+iz prethodnog odeljka ili otvoriti provereni fixture komandom iz
+`NIGHT01_OUTPUT10_BOJAN_GUIDE.md`. Vodič ne sadrži kontrolne rezultate; rubrika je
+zasebna u `NIGHT01_OUTPUT10_CONTROL_RUBRIC.md`. Bojan nije kontaktiran niti je
+popunjeno vreme/stručna ocena u njegovo ime. LAWYER_ACCEPTANCE_NOT_RUN.
+
+Nema push-a, PR-a, CI-ja, merge-a, deploy-a, produkcionih poziva/migracija, stvarnih
+spisa, Gmail-a, slanja, naplate, SEF-a, aktivacije ili novog troška. Nije otvoren
+sledeći sprint. Budući Actions obim i raspoloživa kvota ostaju UNKNOWN dok nisu
+konkretno provereni pre zasebno odobrenog izvršavanja.

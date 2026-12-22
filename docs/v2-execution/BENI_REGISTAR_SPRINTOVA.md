@@ -3160,3 +3160,34 @@ evidence ostaje. Dodatni trošak 0, 0 spoljnih/naplativih poziva.
 PASS_LOCAL_SCOPED nije ceo #10: LIVE_GMAIL_NOT_RUN, LAWYER_ACCEPTANCE_NOT_RUN,
 ceo spis svih modula NOT_VERIFIED, kompletan real-service lanac BLOCKED.
 Nema push-a/CI-ja/merge-a/deploy-a/SQL produkcije/aktivacije. NO_GO za release.
+
+### Bojan #10 — zatvaranje preostalih kapija, 22.12.2026.
+
+Polazište d527f762 / tree e8ad73d0, nepromenjen GitHub main 139d5e22. Programski
+checkpoint 7a42e3ccc7f51c0d262f5fe40f913e12119f0cc3, tree e0a9fe6c50560acafac931d74f96ca27c49ffb55.
+Prethodnih 337 PASS / 6 browser scenarija i native crash dokazi sačuvani kao istorijski.
+Novi dokaz: 367 PASS, 0 SKIP/XFAIL na čistom bff79c47; jedina kasnija programska delta
+je selektor vidljivog naslova u browser testu, proveren na čistom 7a42e3cc.
+Osam browser scenarija PASS u deklarisanom obimu dvojnika. Stvarni PG 17.9:
+12 faza na čistom 248be135, novi katalog/unique constraint i invoice commit-loss,
+restart/replay/različiti paralelni ključevi; ista financial/SQL/native putanja na
+završnom programu. Drugi own run sa istim ključevima i svi cleanup dokazi ostaju.
+Detaljne komande, RED/GREEN, jednakost fajlova i identiteti u postojećem
+docs/implementation/NIGHT01_OUTPUT10.md i NIGHT01_OUTPUT10_REVIEW.json.
+
+ZIP dodaje pet poslovnih kategorija i poznati manual original, proverava više
+stranica i stvarni katalog; nepoznata/neprazna nekvalifikovana kategorija odbija
+izvoz. Nezavisan manifest hvata i jednako brojnu zamenu ID-a. API i V2 izričito
+označavaju da je ovo kvalifikovani podskup, a ne ceo spis svih modula. Trezor,
+portal i ostali imenovani moduli ostaju otvoreni prema CASE_MATRIX.json.
+EML ostaje lokalni izlaz; zaseban LOCAL_TEST_DRAFT_ONLY adapter dokazuje MIME,
+create/read, dvostruki klik i UNKNOWN bez slepog replay-a, ne pravi Gmail.
+SQL 175 je lokalni predlog bez produkcione primene; 174 i istorija nisu menjani.
+
+PASS_LOCAL_SCOPED za navedene korekcije; kompletan spis BLOCKED; puni #10
+GoTrue/PostgREST/Storage/V2 adapter i dva čista prihvatna ciklusa BLOCKED/NOT_RUN,
+LIVE_GMAIL_NOT_RUN, LAWYER_ACCEPTANCE_NOT_RUN. Bojanov vodič i odvojena rubrika
+pripremljeni; proverena lokalna fixture start komanda nije pravi servisni prihvat.
+Sledeći konkretan zadatak: kvalifikovati kanonske originale Trezora/portala i
+njihova prava u postojećem izvozu. NO_GO za ukupno zatvaranje #10/release.
+Aktivacija OFF; nema push-a, PR-a, CI-ja, merge-a, deploy-a, produkcije ili troška.
