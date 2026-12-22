@@ -8,6 +8,8 @@ from uuid import uuid4
 from zipfile import ZipFile
 
 CONTROL=Path('/lab/control');OUT=CONTROL/'output10-evidence';BASE='http://app.localhost:8000'
+# APIRequestContext is a separate HTTP client, outside Chromium DNS rules.
+API_BASE='http://app:8000'
 ROOT=Path(__file__).resolve().parents[2]
 
 def launch_args(address):
@@ -73,7 +75,7 @@ async def run():
             session=await result.json();require(session['user']['id']==actor['id'],'OUTPUT10_REAL_AUTH_IDENTITY')
             await page.locator('#status').filter(has_text='GoTrue prijava potvrđena').wait_for()
             return session
-        async def get(path,session,**kwargs):return await page.request.get(BASE+path,headers={'Authorization':'Bearer '+session['access_token']},**kwargs)
+        async def get(path,session,**kwargs):return await page.request.get(API_BASE+path,headers={'Authorization':'Bearer '+session['access_token']},**kwargs)
         async def open_section(suffix):
             await page.goto(BASE+'/app#/predmeti/'+e['matter_a']+suffix)
             await page.locator('#predmet-naslov').filter(has_text='SYNTHETIC OUTPUT A').wait_for()
@@ -137,7 +139,7 @@ async def run():
             require(len(invoice_requests)==1,'OUTPUT10_FIRST_APPROVAL_COUNT');body=invoice_requests[0]
             await open_section('/naplata');await page.get_by_role('button',name='Preuzmi PDF fakture',exact=True).wait_for()
             async def replay():
-                response=await page.request.post(BASE+'/billing/faktura',headers={'Authorization':'Bearer '+owner['access_token']},data=body)
+                response=await page.request.post(API_BASE+'/billing/faktura',headers={'Authorization':'Bearer '+owner['access_token']},data=body)
                 require(response.status==200,'OUTPUT10_PARALLEL_REPLAY_HTTP')
                 value=await response.json();require(value['faktura']['id']==committed['id'] and value['faktura']['broj_fakture']==committed['number'],'OUTPUT10_REPLAY_IDENTITY')
             await asyncio.gather(replay(),replay())
@@ -188,17 +190,17 @@ async def run():
                 require(len(drafts)==1 and drafts[0]['id']==e['draft_b'] and drafts[0]['tekst']==e['draft_b_text'],'OUTPUT10_OTHER_CASE_DRAFT_LEAK')
             foreign=await login(cfg['actors'][1]);denied=await get(a,foreign);require(denied.status==404,'OUTPUT10_FOREIGN_CASE_DENIED')
             require((await control('snapshot'))['state']['invoices']==1,'OUTPUT10_FOREIGN_BUSINESS_EFFECT');proof['steps']['foreign']='PASS'
-            reader=await login(cfg['actors'][2]);denied=await page.request.post(BASE+'/billing/faktura',headers={'Authorization':'Bearer '+reader['access_token']},data=body)
+            reader=await login(cfg['actors'][2]);denied=await page.request.post(API_BASE+'/billing/faktura',headers={'Authorization':'Bearer '+reader['access_token']},data=body)
             require(denied.status in (403,404),'OUTPUT10_READONLY_APPROVAL_DENIED')
             owner=await login(cfg['actors'][0]);await control('finance-readonly')
             case_read=await get('/api/predmeti/'+e['matter_a'],owner);require(case_read.status==200,'OUTPUT10_CASE_READ_WITHOUT_FINANCE')
-            denied=await page.request.post(BASE+'/billing/faktura',headers={'Authorization':'Bearer '+owner['access_token']},data=body)
+            denied=await page.request.post(API_BASE+'/billing/faktura',headers={'Authorization':'Bearer '+owner['access_token']},data=body)
             require(denied.status==403,'OUTPUT10_SAME_CASE_WITHOUT_FINANCE_DENIED')
             require((await control('snapshot'))['state']['invoices']==1,'OUTPUT10_READONLY_BUSINESS_EFFECT')
             await control('finance-restore');proof['steps']['readonly']='PASS'
             phase='OFF';await control('OFF')
             disabled=await get(a,owner);require(disabled.status==200 and (await disabled.json())=={'enabled':False},'OUTPUT10_OFF_READ')
-            denied=await page.request.post(BASE+'/billing/faktura',headers={'Authorization':'Bearer '+owner['access_token']},data=body);require(denied.status==404,'OUTPUT10_OFF_WRITE')
+            denied=await page.request.post(API_BASE+'/billing/faktura',headers={'Authorization':'Bearer '+owner['access_token']},data=body);require(denied.status==404,'OUTPUT10_OFF_WRITE')
             require((await control('snapshot'))['state']['invoices']==1,'OUTPUT10_OFF_BUSINESS_EFFECT');proof['off']='PASS'
             events=[json.loads(line) for line in (CONTROL/'s13-egress.jsonl').read_text().splitlines()]
             proof['unexpected_outbound']=sum(r['kind']=='DENIED' for r in events)
@@ -207,6 +209,7 @@ async def run():
             proof['steps']['network']='PASS';proof['status']='PASS'
         except BaseException as exc:
             proof['failure']={'phase':phase,'class':type(exc).__name__,'assertion':str(exc) if str(exc).startswith('OUTPUT10_') else 'OUTPUT10_BROWSER_STEP_FAILED'}
+            proof['failure']['transport_code']=next((code for code in ('ECONNREFUSED','ENOTFOUND','ERR_NAME_NOT_RESOLVED') if code in str(exc)),None)
             proof['failure']['waited_selectors']=sorted(set(re.findall(r'#[A-Za-z][A-Za-z0-9_-]*',str(exc))))
             if page:await page.screenshot(path=OUT/'failure.png',full_page=True)
             raise

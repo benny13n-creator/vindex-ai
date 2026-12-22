@@ -200,3 +200,10 @@ def test_full_tariff_schema_is_present_before_browser_reads():
     assert tariffs[0][0]['selection'].startswith('complete canonical')
     assert 'CREATE TABLE IF NOT EXISTS tarifne_stavke_custom' in tariffs[0][1]
     assert names.index('003_billing.sql')<names.index('006_tarife.sql')
+
+def test_non_browser_http_client_uses_actual_service_dns_not_chromium_alias():
+    from scripts.output10_lab import service_browser as browser
+    assert browser.API_BASE=='http://app:8000'
+    source=Path(browser.__file__).read_text(encoding='utf-8')
+    assert "page.request.get(API_BASE+path" in source
+    assert "page.request.post(BASE+" not in source
