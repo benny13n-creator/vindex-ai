@@ -336,6 +336,7 @@
     return { ok: true, status: odgovor.status, blob: blob, ime: m ? m[1] : "",
         originalSha256: odgovor.headers.get("X-Vindex-Original-SHA256") || null,
         archiveSha256: odgovor.headers.get("X-Vindex-Archive-SHA256") || null,
+        archiveBytes: odgovor.headers.get("X-Vindex-Archive-Bytes") || null,
         declaredBytes: odgovor.headers.get("Content-Length") || null,
       originalPage: odgovor.headers.get("X-Vindex-Original-Page") || null,
       previewSha256: odgovor.headers.get("X-Vindex-Preview-SHA256") || null };

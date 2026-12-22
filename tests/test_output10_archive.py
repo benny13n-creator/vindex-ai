@@ -60,6 +60,16 @@ def test_case_zip_exact_originals_and_scope(case_files):
     if os.environ.get('NIGHT01_OUTPUT10_EVIDENCE'):
         (Path(os.environ['NIGHT01_OUTPUT10_EVIDENCE'])/'case-a.zip').write_bytes(out.content)
 
+def test_case_zip_declares_unencoded_bytes_through_real_gzip_middleware(case_files):
+    c,b,mp=case_files
+    context=c.get(P,headers=zaglavlje('A')).json()
+    out=c.post(P,headers={**zaglavlje('A'),'Accept-Encoding':'gzip'},json={'snapshot':context['snapshot']})
+    assert out.status_code==200 and out.headers.get('content-encoding')=='gzip'
+    # HTTP clients decode content-coding; wire Content-Length is not ZIP size.
+    assert out.headers.get('content-length') is None or int(out.headers['content-length'])!=len(out.content)
+    assert out.headers['x-vindex-archive-sha256']==sha(out.content)
+    assert out.headers.get('x-vindex-archive-bytes')==str(len(out.content)),'OUTPUT10_UNENCODED_ARCHIVE_SIZE_MISSING'
+
 @pytest.mark.parametrize('fault',['missing','changed','unverified','wrong_case','batch','metadata','audit'])
 def test_no_partial_archive(case_files,fault):
     c,b,mp=case_files

@@ -39,7 +39,7 @@ def main():
                     print('PASS unqualified context: no complete export button or download');return
                 button=page.get_by_role('button',name='Preuzmi spis sa originalima',exact=True);button.wait_for()
                 page.get_by_text('Proveren je dozvoljeni obuhvat ovog spisa:',exact=False).wait_for()
-                if os.environ.get('OUTPUT10_CORRUPT_ARCHIVE')=='1' or os.environ.get('OUTPUT10_TRUNCATE_ARCHIVE')=='1':
+                if os.environ.get('OUTPUT10_CORRUPT_ARCHIVE')=='1' or os.environ.get('OUTPUT10_TRUNCATE_ARCHIVE')=='1' or os.environ.get('OUTPUT10_CORRUPT_LENGTH')=='1':
                     button.click()
                     expected='Izvoz nije dovršen. Osvežite predmet i proverite dostupnost originala. Nema potvrde potpunog izvoza.' if os.environ.get('OUTPUT10_TRUNCATE_ARCHIVE')=='1' else 'Arhiva nije primljena cela ili integritet nije potvrđen. Fajl nije preuzet.'
                     page.get_by_text(expected,exact=True).wait_for()
@@ -76,6 +76,7 @@ def main():
                 assert not external and not errors and fingerprint()==source
                 (out/'archive-browser.json').write_text(json.dumps({'status':'PASS','source':source,'boundary':'V2_HTTP_AUTH_DB_DOUBLES',
                   'corrupt_header':os.environ.get('OUTPUT10_CORRUPT_ARCHIVE')=='1','truncated_http':os.environ.get('OUTPUT10_TRUNCATE_ARCHIVE')=='1',
+                  'gzip':os.environ.get('OUTPUT10_GZIP_ARCHIVE')=='1','corrupt_unencoded_length':os.environ.get('OUTPUT10_CORRUPT_LENGTH')=='1',
                   'downloads':len(downloads),'observation':observation,'external_attempts':len(external)},indent=2),encoding='utf-8')
                 print('PASS archive V2: '+('incomplete/corrupt response blocked, zero downloads' if os.environ.get('OUTPUT10_CORRUPT_ARCHIVE')=='1' or os.environ.get('OUTPUT10_TRUNCATE_ARCHIVE')=='1' else 'exact original bytes, independent extraction, refresh')+'; B fail-closed, desktop/mobile, zero external attempts')
             except BaseException:

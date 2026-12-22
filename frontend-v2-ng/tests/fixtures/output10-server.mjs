@@ -4,6 +4,7 @@ import {pokreniFixture,json} from './api-fixture.mjs';
 import {napraviPredmete,predmetiRuta,predmetDetaljRuta,kombinuj} from './predmeti-api.mjs';
 import {nacrtRuta,naplataRuta,citajTelo} from './pisanje-api.mjs';
 import {createHash} from 'node:crypto';
+import {gzipSync} from 'node:zlib';
 const E=JSON.parse(await readFile(new URL('../../../tests/fixtures/output10/expected.json',import.meta.url),'utf8'));
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const token='SYNTHETIC-OUTPUT10-X',matters=napraviPredmete('kA',2);
@@ -51,10 +52,13 @@ const handler=async(req,url,res)=>{
   if(req.method==='GET'){json(res,200,{enabled:true,complete:process.env.OUTPUT10_COMPLETE_ARCHIVE==='1',scope_version:'complete_authorized_case_v2',snapshot:sha(archive),documents:2});return true;}
   const b=JSON.parse(await citajTelo(req));if(b.snapshot!==sha(archive)){json(res,409,{});return true;}
   archiveRequests++;
-  res.writeHead(200,{'Content-Type':'application/zip','Content-Length':archive.length,
+  const payload=process.env.OUTPUT10_GZIP_ARCHIVE==='1'?gzipSync(archive):archive;
+  res.writeHead(200,{'Content-Type':'application/zip','Content-Length':payload.length,
+    ...(process.env.OUTPUT10_GZIP_ARCHIVE==='1'?{'Content-Encoding':'gzip'}:{}),
+    'X-Vindex-Archive-Bytes':process.env.OUTPUT10_CORRUPT_LENGTH==='1'?archive.length+1:archive.length,
     'X-Vindex-Archive-SHA256':process.env.OUTPUT10_CORRUPT_ARCHIVE==='1'?'0'.repeat(64):sha(archive),
     'Content-Disposition':'attachment; filename="Spis-A.zip"','Cache-Control':'private, no-store'});
-  res.end(process.env.OUTPUT10_TRUNCATE_ARCHIVE==='1'?archive.subarray(0,archive.length-20):archive);return true;
+  res.end(process.env.OUTPUT10_TRUNCATE_ARCHIVE==='1'?payload.subarray(0,payload.length-20):payload);return true;
  }
  if(p==='/api/workspace'){json(res,200,{danas:[],kriticno:[],predstojece:[],za_pregled:[],na_cekanju:[],zavrseno_nedavno:[],ukupno_aktivnih:0,degradirani_izvori:[],provera_potpuna:true});return true;}
  if(p.startsWith('/billing/predmet/')&&p.endsWith('/izdavanje')){

@@ -646,7 +646,9 @@
       if (signal.aborted || gen !== spisGeneracija || !detaljPodaci || detaljPodaci.predmet.id !== id) return;
       if (!file.ok) {state.textContent = "Izvoz nije dovršen. Osvežite predmet i proverite dostupnost originala. Nema potvrde potpunog izvoza.";return;}
       try {
-        if (!/^[0-9a-f]{64}$/.test(file.archiveSha256 || "") || Number(file.declaredBytes) !== file.blob.size) throw Error("incomplete");
+        // Fetch decodes HTTP gzip. Content-Length describes the encoded wire
+        // representation (and may be absent for streaming), not ZIP bytes.
+        if (!/^[0-9a-f]{64}$/.test(file.archiveSha256 || "") || !/^[1-9][0-9]*$/.test(file.archiveBytes || "") || Number(file.archiveBytes) !== file.blob.size) throw Error("incomplete");
         var digest = await crypto.subtle.digest("SHA-256", await file.blob.arrayBuffer());
         var hash = Array.from(new Uint8Array(digest)).map(function(x){return x.toString(16).padStart(2,"0");}).join("");
         if (hash !== file.archiveSha256) throw Error("integrity");

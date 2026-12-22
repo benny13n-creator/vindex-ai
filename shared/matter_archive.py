@@ -321,7 +321,7 @@ async def build(supa,uid,mid,selection):
                     yield chunk
             finally:f.close()
         return StreamingResponse(stream(),background=BackgroundTask(f.close),media_type='application/zip',headers={
-          'Content-Length':str(length),'X-Vindex-Archive-SHA256':archive_hash.hexdigest(),
+          'Content-Length':str(length),'X-Vindex-Archive-Bytes':str(length),'X-Vindex-Archive-SHA256':archive_hash.hexdigest(),
           'Content-Disposition':'attachment; filename="Spis-'+mid+'.zip"',
           'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'})
     except HTTPException:
