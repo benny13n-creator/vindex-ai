@@ -36,6 +36,7 @@ TABLES={
  'zadaci':'id,predmet_id,kancelarija_id,kreirao_uid,dodeljen_uid,naziv,opis,prioritet,status,rok_datum,zavrseno_u,komentar,created_at,updated_at',
  'klijent_dokumenti':'id,klijent_id,predmet_id,uploaded_by,storage_key,naziv_fajla_encrypted,mime_type,velicina,tip_dokumenta,uploaded_at,deleted_at',
  'client_portal_uploads':'id,predmet_id,advokat_user_id,fajl_naziv,fajl_velicina,content_type,storage_path,napomena,pregledano,uploaded_at',
+ 'predmet_klijenti':'*',
 }
 EXCLUDED=[
  {'category':'other_cases_and_offices','reason':'outside_selected_case'},
@@ -76,9 +77,9 @@ def rows(supa,table,uid,mid,columns):
         # These two canonical readers authorize the owner of the case and read
         # its rows; neither table has a user_id column (099 and 045 respectively).
         owner={'client_portal_uploads':'advokat_user_id'}.get(table,'user_id')
-        scoped=table not in ('case_actions','zadaci','klijent_dokumenti')
+        scoped=table not in ('case_actions','zadaci','klijent_dokumenti','predmet_klijenti')
         if scoped:q=q.eq(owner,uid)
-        r=q.order('id').range(offset,offset+PAGE-1).execute()
+        r=q.order('klijent_id' if table=='predmet_klijenti' else 'id').range(offset,offset+PAGE-1).execute()
         if not isinstance(r.data,list) or type(r.count) is not int or not 0<=r.count<=MAX_ROWS:
             raise HTTPException(503,'Potpun skup spisa nije potvrđen. Izvoz nije napravljen.')
         if total is None:total=r.count

@@ -328,13 +328,13 @@
       "scope_field": "predmet_id",
       "owner": "verified_case_owner_or_parent_join",
       "authority": "owner-scoped source reader; case guard is not permission to export private module data",
-      "status": "UNRESOLVED_BLOCKS_COMPLETE_CLAIM",
-      "format": null,
-      "reason": "module reader/field policy and original/version linkage require explicit qualification",
+      "status": "EXPORTED",
+      "format": "JSON",
+      "reason": "existing authenticated case output",
       "callers": [
-        "klijenti/router.py:1246",
-        "klijenti/router.py:1541",
-        "klijenti/router.py:1589",
+        "klijenti/router.py:1248",
+        "klijenti/router.py:1543",
+        "klijenti/router.py:1591",
         "klijenti/router.py:477",
         "klijenti/router.py:737",
         "routers/analytics.py:218",
@@ -357,7 +357,7 @@
         "services/case_pipeline.py:261",
         "services/case_pipeline.py:820"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py"
     },
     {
       "table": "klijent_dokumenti",
@@ -1365,7 +1365,7 @@
         "shared/intake_queue.py:145",
         "shared/intake_queue.py:189",
         "shared/mailbox_ingress.py:211",
-        "shared/matter_archive.py:134",
+        "shared/matter_archive.py:135",
         "shared/predmet_deletion.py:283",
         "shared/preparation_rules.py:184"
       ],

@@ -80,11 +80,12 @@ def run(output):
             for suffix,uid,mid in (('1',E['owner_x'],E['matter_a']),('2',E['owner_y'],E['matter_y'])):
                 cid='00000000-0010-4000-8000-00000000050'+suffix
                 conn.execute("INSERT INTO klijenti(id,user_id,ime) VALUES(%s,%s,'SYNTHETIC')",(cid,uid))
+                conn.execute("INSERT INTO predmet_klijenti(predmet_id,klijent_id,uloga) VALUES(%s,%s,'stranka')",(mid,cid))
                 conn.execute("INSERT INTO klijent_dokumenti(id,klijent_id,predmet_id,storage_key,uploaded_by) VALUES(%s,%s,%s,%s,%s)",
                   ('00000000-0010-4000-8000-00000000081'+suffix,cid,mid,'encrypted_blob_'+suffix,uid))
                 conn.execute("INSERT INTO client_portal_uploads(predmet_id,advokat_user_id,token_hash,fajl_naziv) VALUES(%s,%s,'SYNTHETIC UNUSED','dokaz.pdf')",(mid,uid))
         def visible(role,uid,table,mid=None):
-            if table not in ('klijent_dokumenti','client_portal_uploads'):raise ValueError('LINKED_TABLE_REFUSED')
+            if table not in ('klijent_dokumenti','client_portal_uploads','predmet_klijenti'):raise ValueError('LINKED_TABLE_REFUSED')
             with psycopg.connect(**cluster.db) as conn:
                 conn.execute(sql.SQL('SET LOCAL ROLE {}').format(sql.Identifier(role)))
                 conn.execute("SELECT set_config('request.jwt.claims',%s,true)",(json.dumps({'sub':uid,'role':role}),))
@@ -95,6 +96,10 @@ def run(output):
         assert visible('authenticated',E['owner_y'],'client_portal_uploads')==[E['matter_y']]
         assert visible('anon',None,'client_portal_uploads')==[]
         result['checks']['portal_current_uid_rls']='PASS; authenticated owner A/C separated; real GoTrue enforcement is NOT_RUN'
+        assert visible('authenticated',E['owner_x'],'predmet_klijenti')==[E['matter_a']]
+        assert visible('authenticated',E['owner_y'],'predmet_klijenti')==[E['matter_y']]
+        assert visible('anon',None,'predmet_klijenti')==[]
+        result['checks']['case_client_link_owner_rls']='PASS; link metadata only, no client profile disclosure'
         assert visible('authenticated',E['owner_x'],'klijent_dokumenti')==[]
         assert len(visible('service_role',E['owner_x'],'klijent_dokumenti'))==2
         result['checks']['vault_service_only_rls']='PASS; authenticated direct content remains denied'

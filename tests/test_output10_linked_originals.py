@@ -15,6 +15,7 @@ def linked(case_files):
     uid=E['owner_x'];mid=E['matter_a'];cid=F['client']
     b.tabele['user_roles']=[{'user_id':uid,'rola':'advokat'}]
     b.tabele['klijenti']=[{'id':cid,'user_id':uid,'ime':'SYNTHETIC CLIENT A'}]
+    b.tabele['predmet_klijenti']=[{'predmet_id':mid,'klijent_id':cid,'uloga':'stranka','napomena':'SYNTHETIC CASE LINK'}]
     vault='encrypted_blob_00000000-0010-4000-8000-000000000811'
     portal=uid+'/'+mid+'/synthetic_dokaz.pdf'
     b.storage.sadrzaj[('klijent-dokumenti',vault)]=_encrypt((ROOT/F['vault']['file']).read_bytes())
@@ -26,6 +27,7 @@ def linked(case_files):
     for label,other,actor in (('B',E['matter_b'],uid),('C',E['matter_y'],E['owner_y'])):
         cid_other=E['controls']['client_b_id' if label=='B' else 'client_y_id']
         b.tabele['klijenti'].append({'id':cid_other,'user_id':actor,'ime':'SYNTHETIC '+label})
+        b.tabele['predmet_klijenti'].append({'predmet_id':other,'klijent_id':cid_other,'uloga':'stranka'})
         for table in ('klijent_dokumenti','client_portal_uploads'):
             row=copy.deepcopy(b.tabele[table][0]);row['id']=row['id'][:-2]+('91' if label=='B' else '92')
             row.update(predmet_id=other,napomena='SYNTHETIC FOREIGN CONTENT')
@@ -53,7 +55,7 @@ def test_vault_and_portal_originals_exact_bytes_and_identity(linked):
         expected_files={'predmet.json','manifest.json'}|{'zapisi/'+table+'.json' for table in (
           'predmet_dokumenti','staging_memory','predmet_beleske','predmet_hronologija','rocista','predmet_komentari',
           'billing_entries','fakture','predmet_istorija','predmet_dokazi','timer_sessions','case_actions','zadaci',
-          'klijent_dokumenti','client_portal_uploads')}
+          'klijent_dokumenti','client_portal_uploads','predmet_klijenti')}
         expected_files|={'originali/'+x['id']+'--dokaz.pdf' for x in E['originals']}
         expected_files|={'originali/'+kind+'/'+F[kind+'_id']+'--dokaz.pdf' for kind in ('vault','portal')}
         assert set(z.namelist())==expected_files

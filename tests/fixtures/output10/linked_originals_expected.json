@@ -1,6 +1,6 @@
 {
-  "schema": 1,
-  "frozen_against": "3b831c49e0e4c5ba3ac286c9e0d9ef9414370662",
+  "schema": 2,
+  "frozen_against": "e47c1f3115dc3ce57d54673bb09d1fe27e1c7557",
   "scope": "SYNTHETIC; independent source bytes and IDs, never exporter-generated",
   "client": "00000000-0010-4000-8000-000000000501",
   "vault_id": "00000000-0010-4000-8000-000000000811",
@@ -9,6 +9,6 @@
   "portal": {"file":"original-2.pdf","sha256":"eb4efae7f95e73d8b39af6e639fbab86298f28c437bea7e8dac4ae9100cde509"},
   "name": "dokaz.pdf",
   "original_count": 4,
-  "new_categories": ["klijent_dokumenti", "client_portal_uploads"],
+  "new_categories": ["klijent_dokumenti", "client_portal_uploads", "predmet_klijenti"],
   "forbidden": ["storage_key", "storage_path", "token_hash", "naziv_fajla_encrypted", "SYNTHETIC FOREIGN CONTENT"]
 }
