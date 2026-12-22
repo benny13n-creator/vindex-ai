@@ -164,3 +164,14 @@ def test_workflow_uses_same_branch_origin_and_real_git_checkout():
     assert 'refs/remotes/pull/' in runs and 'services preflight' in runs and 'services verdict' in runs
     assert not any('continue-on-error' in s for s in steps)
     assert not any('upload-artifact' in s.get('uses','') or 'actions/cache' in s.get('uses','') for s in steps)
+
+def test_runtime_uses_same_nonroot_uid_as_private_fixture_and_witness(tmp_path,monkeypatch):
+    path=tmp_path/'compose.json'
+    path.write_text(json.dumps({'services':{'app':{'environment':{},'ports':['8000:8000']},'auth':{'environment':{},'ports':['54321:8000']}}}))
+    monkeypatch.setattr(services.os,'getuid',lambda:1234,raising=False)
+    monkeypatch.setattr(services.os,'getgid',lambda:1234,raising=False)
+    services.configure(SimpleNamespace(),{'compose':str(path)})
+    app=json.loads(path.read_text())['services']['app']
+    assert app.get('user')=='1234:1234','OUTPUT10_PRIVATE_IPC_UID_MISMATCH'
+    assert app['command']==['python','-m','scripts.output10_lab.service_app']
+    assert 'ports' not in app

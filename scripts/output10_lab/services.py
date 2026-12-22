@@ -30,6 +30,9 @@ def configure(r,s):
     existing(r,s)
     path=Path(s['compose']);d=json.loads(path.read_text());a=d['services']['app']
     a['command']=['python','-m','scripts.output10_lab.service_app']
+    # Same admitted nonroot identity as the fixture/browser and host witness.
+    # MIME/session/control files remain private0600, without root-owned IPC.
+    a['user']=f'{os.getuid()}:{os.getgid()}'
     a['environment'].update(R13_OUTPUT10_ACCEPTANCE='1',VINDEX_MATTER_OUTPUTS_ENABLED='1',
       VINDEX_EMAIL_PODSETNICI_PAUZA='1',VINDEX_BENI_DOCUMENT_PROVENANCE_ENABLED='0')
     path.write_text(json.dumps(d));path.chmod(0o600)
@@ -43,7 +46,7 @@ def provider_once(root,counts):
             raw=(root/(nonce+'.eml')).read_bytes()
             c.require(0<len(raw)<25000000,'OUTPUT10_PROVIDER_SIZE')
             identity='synthetic-draft-'+str(counts['creates']+1)
-            with (root/(identity+'.saved')).open('xb') as f:f.write(raw)
+            with os.fdopen(os.open(root/(identity+'.saved'),os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'wb') as f:f.write(raw)
             counts['creates']+=1;response={'ok':True,'id':identity}
         elif value['operation']=='read':
             identity=value['id'];c.require(isinstance(identity,str) and re.fullmatch('synthetic-draft-[1-9][0-9]*',identity) is not None,'OUTPUT10_PROVIDER_ID')
@@ -53,7 +56,7 @@ def provider_once(root,counts):
         pending=root/(nonce+'.pending-response');pending.write_text(json.dumps(response));pending.replace(root/(nonce+'.response'))
 
 def controller(r,s,stop,counts):
-    folder=Path(s['folder'])/'control';provider=folder/'output10-provider';provider.mkdir(exist_ok=True)
+    folder=Path(s['folder'])/'control';provider=folder/'output10-provider';provider.mkdir(mode=0o700,exist_ok=True)
     while not stop.wait(.02):
         try:provider_once(provider,counts)
         except Exception as exc:

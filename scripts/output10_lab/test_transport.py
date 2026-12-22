@@ -6,7 +6,7 @@ from uuid import uuid4
 class Adapter:
     kind='LOCAL_TEST_DRAFT_ONLY'
     def __init__(self,control):
-        self.root=Path(control)/'output10-provider';self.root.mkdir(exist_ok=True)
+        self.root=Path(control)/'output10-provider';self.root.mkdir(mode=0o700,exist_ok=True)
         if self.root.is_symlink():raise ValueError('OUTPUT10_TEST_TRANSPORT_LINK_REFUSED')
     def call(self,operation,raw=None,identity=None):
         nonce=uuid4().hex
