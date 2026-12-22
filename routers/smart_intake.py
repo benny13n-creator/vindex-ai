@@ -766,6 +766,37 @@ async def intake_job_status(job_id: str, request: Request, user: dict = Depends(
     }
 
 
+async def _case_document_original_bytes(mid: str, did: str, uid: str, supa, *, max_bytes: int | None = None):
+    """Canonical stored-original read for case upload and linked Smart Intake.
+
+    No filename inference, OCR reconstruction or new file store. Bounded export
+    only accepts the known manual-upload owner/case path; old normal downloads
+    keep their existing storage contract when max_bytes is absent.
+    """
+    async def read():
+        r=await asyncio.to_thread(lambda:supa.table('predmeti').select('id,brisanje_zapoceto').eq('id',mid).eq('user_id',uid).maybe_single().execute())
+        if not r or not r.data or r.data.get('brisanje_zapoceto'):raise HTTPException(404,'Predmet nije dostupan.')
+        r=await asyncio.to_thread(lambda:supa.table('predmet_dokumenti').select('id,predmet_id,user_id,naziv_fajla,storage_path,source_intake_job_id').eq('id',did).eq('predmet_id',mid).eq('user_id',uid).maybe_single().execute())
+        if not r or not r.data:raise HTTPException(404,'Dokument nije dostupan.')
+        return r.data
+    row=await read();path=row.get('storage_path');jid=row.get('source_intake_job_id')
+    if jid:
+        job,raw,checksum=await _intake_original_bytes(str(jid),uid,supa,max_bytes=max_bytes)
+        if str(job.get('predmet_id'))!=mid:raise HTTPException(409,'Izvor ne pripada predmetu.')
+    else:
+        if not isinstance(path,str) or not path or path.startswith('session/'):
+            raise HTTPException(409,'Original nije sačuvan; nema potpunog izvoza.')
+        if max_bytes is not None and not path.startswith(uid+'/'+mid+'/'):
+            raise HTTPException(409,'Putanja starog originala nije kvalifikovana za ovaj predmet.')
+        try:
+            from shared.intake_worker import worker
+            raw=await worker._download_and_decrypt(path) if max_bytes is None else await worker._download_and_decrypt(path,max_bytes=max_bytes)
+        except Exception:raise HTTPException(503,'Original trenutno nije dostupan.') from None
+        checksum=hashlib.sha256(raw).hexdigest()
+    if await read()!=row:raise HTTPException(409,'Dokument ili pravo su promenjeni tokom čitanja.')
+    return row,raw,checksum
+
+
 async def _intake_original_bytes(job_id: str, uid: str, supa, *, max_bytes: int | None = None):
     """Same owner/current-case/hash boundary for original and derived view."""
     result = await asyncio.to_thread(

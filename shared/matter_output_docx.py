@@ -78,7 +78,11 @@ def records(supa,uid,mid):
         out[meta['id']]=meta
     return out
 def public(meta):
-    return {k:meta[k] for k in ('id','kind','filename','revision','text_sha256','sha256','bytes','memorandum_sha256')}
+    value={k:meta[k] for k in ('id','kind','filename','revision','text_sha256','sha256','bytes','memorandum_sha256')}
+    if meta['kind']=='eml':
+        from shared.matter_draft_adapter import get_adapter
+        value['test_draft_adapter_available']=get_adapter() is not None
+    return value
 def stable_docx(raw):
     result=io.BytesIO()
     with ZipFile(io.BytesIO(raw)) as src,ZipFile(result,'w',ZIP_DEFLATED) as dst:

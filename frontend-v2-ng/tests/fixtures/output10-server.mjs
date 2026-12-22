@@ -20,6 +20,8 @@ const invoiceRow=INVOICE?INVOICE.after_restart.invoices[0]:null;
 const invoicePdf=INVOICE?await readFile(new URL('invoice.pdf','file:///'+process.env.OUTPUT10_INVOICE_MANIFEST.replaceAll('\\','/'))):null;
 let invoices=[],previews=[],approvals=[],loseInvoice=process.env.OUTPUT10_LOSE_INVOICE_REPLY==='1';
 let prepares=[],downloads=[],emlPrepares=[],emlDownloads=[],enabled=true,failed=false;
+const testDraft=process.env.OUTPUT10_TEST_DRAFT==='1';
+let testCreates=0,testReads=0,testState='NOT_REQUESTED';
 const raw=await readFile(process.env.OUTPUT10_WORD_FILE);
 const eml=process.env.OUTPUT10_EML_FILE?await readFile(process.env.OUTPUT10_EML_FILE):null;
 const archive=process.env.OUTPUT10_ARCHIVE_FILE?await readFile(process.env.OUTPUT10_ARCHIVE_FILE):null;
@@ -28,11 +30,19 @@ const meta={id:'00000000-0010-4000-8000-000000000901',kind:'docx',revision:2,tex
  sha256:sha(raw),bytes:raw.length,filename:'Nacrt-rev-2.docx',memorandum_sha256:'c'.repeat(64)};
 const handler=async(req,url,res)=>{
  const p=url.pathname;
+ if(p==='/__output10'){
+  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer'});
+  res.end(`<!doctype html><meta charset="utf-8"><h1>#10 — samo lokalna sintetička proba</h1>
+   <p>Auth, HTTP, baza i transport su testni dvojnici. Gmail i produkcija nisu povezani. Ništa se ne šalje.</p>
+   <button id="enter">Uđi u sintetički predmet A</button><script>document.querySelector('#enter').onclick=()=>{
+    localStorage.setItem('sb-czsxymueizfqrbbgqqob-auth-token',JSON.stringify({access_token:${JSON.stringify(token)},refresh_token:'synthetic',expires_at:2000000000,user:{id:'kA'}}));
+    location.href='/?rezim=live#/predmeti/${E.matter_a}';};</script>`);return true;
+ }
  if(p==='/api/output10-test/control'){
   const b=JSON.parse(await citajTelo(req));enabled=b.enabled??enabled;failed=b.failed??failed;json(res,200,{ok:true});return true;
  }
  if(p==='/api/output10-test/observation'){
-  json(res,200,{prepares,downloads,emlPrepares,emlDownloads,invoices,previews,approvals,archiveRequests,drafts_unchanged:JSON.stringify(drafts)===initial,mutations:mutations.length});return true;
+  json(res,200,{prepares,downloads,emlPrepares,emlDownloads,invoices,previews,approvals,archiveRequests,testCreates,testReads,testState,sends:0,drafts_unchanged:JSON.stringify(drafts)===initial,mutations:mutations.length});return true;
  }
  if(p.startsWith('/api/export/predmet/')){
   if(req.headers.authorization!=='Bearer '+token){json(res,401,{});return true;}
@@ -78,15 +88,26 @@ const handler=async(req,url,res)=>{
  if(req.headers.authorization!=='Bearer '+token){json(res,401,{});return true;}
  if(failed){json(res,503,{});return true;}
  const emlId='00000000-0010-4000-8000-000000000902';
+ const emlMeta={...meta,id:emlId,kind:'eml',gmail_draft_created:false,sent:false,test_draft_adapter_available:testDraft};
+ if(p==='/api/predmeti/'+E.matter_a+'/poruke/eml/'+emlId+'/test-nacrt'&&eml&&testDraft){
+  if(req.method==='POST'&&testState==='NOT_REQUESTED'){
+   testCreates++;testState=process.env.OUTPUT10_TEST_DRAFT_UNKNOWN==='1'?'OUTCOME_UNKNOWN':'CONFIRMED_TEST_DRAFT';
+   if(testState==='CONFIRMED_TEST_DRAFT')testReads++;
+  }
+  json(res,200,{state:testState,live_gmail:false,sent:false,automatic_retry_allowed:false,
+    test_draft_id:testState==='CONFIRMED_TEST_DRAFT'?'SYNTHETIC-DRAFT-ONE':null,
+    preview:{recipient:E.recipient,subject:E.subject,body:E.mail_body,filename:'Nacrt-rev-2.docx',
+     mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',attachment_sha256:meta.sha256}});return true;
+ }
  if(p==='/api/predmeti/'+E.matter_a+'/poruke/eml'&&eml){
   const b=JSON.parse(await citajTelo(req));
   if(b.attachment_id!==meta.id||b.attachment_sha256!==meta.sha256||b.recipient!==E.recipient||b.recipient_confirmed!==true||b.subject!==E.subject||b.body!==E.mail_body){json(res,409,{});return true;}
-  emlPrepares.push(b);json(res,200,{...meta,id:emlId,kind:'eml',gmail_draft_created:false,sent:false});return true;
+  emlPrepares.push(b);json(res,200,emlMeta);return true;
  }
  if(p==='/api/predmeti/'+E.matter_a+'/poruke/eml/'+emlId&&eml){emlDownloads.push(emlId);res.writeHead(200,{'Content-Type':'message/rfc822','Content-Disposition':'attachment; filename="Neposlata-poruka.eml"','Cache-Control':'no-store'});res.end(eml);return true;}
  const draft=drafts.find(x=>p.includes('/'+x.predmet_id+'/nacrti/'+x.id));
  if(p.endsWith('/izvoz')&&draft){json(res,200,enabled?{enabled:true,current_revision:draft.rev,
-  revisions:[{revision:draft.rev,sha256:draft.sha256}],memorandum:{naziv:'SYNTHETIC OFFICE X',sha256:'c'.repeat(64)},artifacts:prepares.length?[meta]:[]}:{enabled:false});return true;}
+  revisions:[{revision:draft.rev,sha256:draft.sha256}],memorandum:{naziv:'SYNTHETIC OFFICE X',sha256:'c'.repeat(64)},artifacts:draft.id===E.draft_a&&prepares.length?[meta,...(emlPrepares.length?[emlMeta]:[])]:[]}:{enabled:false});return true;}
  if(p.endsWith('/docx-artefakt')&&draft){
   const b=JSON.parse(await citajTelo(req));
   if(!enabled||b.revision!==draft.rev||b.text_sha256!==draft.sha256||b.memorandum_sha256!=='c'.repeat(64)){json(res,409,{});return true;}

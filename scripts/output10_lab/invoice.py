@@ -32,6 +32,7 @@ ROOT=Path(__file__).resolve().parents[2]
 SQL=['migrations/008_sef_recurring.sql','migrations/043_security_bulletproof.sql',
      'migrations/081_audit_immutable_prev_hash_unique.sql','migrations/104_lambda008_faktura_broj_unique.sql','migrations/114_predmet_tombstone.sql',
      'migrations/174_matter_invoice_atomic.sql']
+EXTRA='migrations/175_output10_test_draft_claim.sql'
 E=json.loads((ROOT/'tests/fixtures/output10/expected.json').read_text(encoding='utf-8'))
 CLIENT=E['controls']['client_a_id']
 
@@ -50,7 +51,7 @@ def run(output,different_keys=False):
       'boundary':'REAL_PG_RLS; SYNTHETIC_AUTH_AND_NATIVE_SQL_TRANSPORT; NOT_GOTRUE_POSTGREST',
       'started':datetime.now(timezone.utc).isoformat(),'phases':{},'status':'RUNNING',
       'simultaneous_first_keys':'DIFFERENT' if different_keys else 'SAME',
-      'schema':manifest()+[{'path':p,'sha256':hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),'bytes':len((ROOT/p).read_bytes())} for p in SQL]}
+      'schema':manifest()+[{'path':p,'sha256':hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),'bytes':len((ROOT/p).read_bytes())} for p in SQL+[EXTRA]]}
     state['source']['working_files']={p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in
       SQL+['routers/billing.py','routers/billing_reports.py','shared/matter_invoice.py','shared/audit_immutable.py',
            'shared/matter_output_docx.py','scripts/output10_lab/app.py','scripts/output10_lab/pg.py',
@@ -87,6 +88,7 @@ def run(output,different_keys=False):
                 state['phases']['predecessor_missing_fail_closed']='PASS'
             else:raise AssertionError('MISSING_114_MUST_REFUSE')
             for name in SQL[2:]:conn.execute((ROOT/name).read_text(encoding='utf-8'))
+            conn.execute((ROOT/EXTRA).read_text(encoding='utf-8'))
             legacy_after=conn.execute("SELECT to_jsonb(f)-'output10_key'-'output10_request'-'output10_snapshot' FROM fakture f WHERE id=%s",(E['controls']['legacy_invoice'],)).fetchone()[0]
             check(legacy_before==legacy_after,'EXISTING_INVOICE_PRESERVED')
             state['phases']['legacy_invoice_preserved']='PASS'
@@ -121,6 +123,25 @@ def run(output,different_keys=False):
                     conn.execute('INSERT INTO billing_entries(id,user_id,predmet_id,opis,iznos_rsd,datum) VALUES(%s,%s,%s,%s,%s,%s)',
                                  (E['controls']['entry_'+key+'_id'],uid,mid,'SYNTHETIC separate '+key,E['controls']['entry_'+key+'_rsd'],'2030-03-10'))
         state['phases']['schema']='PASS';save()
+        with psycopg.connect(**cluster.db) as conn:
+            with conn.transaction(force_rollback=True):
+                conn.execute('SET LOCAL ROLE service_role')
+                catalog=conn.execute('SELECT matter_archive_catalog(%s,%s)',(E['owner_x'],E['matter_a'])).fetchone()[0]
+                check(any(x['table']=='fakture' and x['rls'] for x in catalog),'REAL_CASE_CATALOG')
+                try:
+                    with conn.transaction():conn.execute('SELECT matter_archive_catalog(%s,%s)',(E['owner_y'],E['matter_a']))
+                except psycopg.errors.InsufficientPrivilege:pass
+                else:raise AssertionError('CATALOG_FOREIGN_OWNER_DENIED')
+                # Direct DB constraint probe, not a fabricated provider/audit
+                # event. Both inserts roll back; no invalid hash enters history.
+                statement="INSERT INTO audit_immutable(user_id,action,resource_type,resource_id,prev_hash,entry_hash) VALUES(%s,'matter_test_draft_attempt','matter_test_draft','SYNTHETIC-CONSTRAINT',%s,%s)"
+                conn.execute(statement,(E['owner_x'],'b'*64,'c'*64))
+                try:
+                    with conn.transaction():conn.execute(statement,(E['owner_x'],'d'*64,'e'*64))
+                except psycopg.errors.UniqueViolation as exc:
+                    check(exc.diag.constraint_name=='audit_output10_test_draft_once','EXACT_DRAFT_CLAIM_CONSTRAINT')
+                else:raise AssertionError('DUPLICATE_DRAFT_CLAIM_REFUSED')
+        state['phases']['catalog_owner_and_claim_constraint']='PASS_DB_CONSTRAINT_ONLY';save()
         runtime_db={**cluster.db,'user':'s13_lab_runtime','password':password}
         config={'scope':'OUTPUT10_SYNTHETIC_OWNED','runtime_db':runtime_db,'port':free_port(),
                 'users':{'SYNTHETIC-X':E['owner_x'],'SYNTHETIC-Y':E['owner_y'],'SYNTHETIC-READER':E['reader_x']},

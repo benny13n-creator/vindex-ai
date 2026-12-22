@@ -71,10 +71,28 @@ def main():
                     attachments=list(message.iter_attachments());assert len(attachments)==1
                     assert attachments[0].get_payload(decode=True)==expected
                     page.get_by_text('Preuzeta je neposlata .eml poruka. Gmail nacrt nije kreiran.',exact=True).wait_for()
+                    if os.environ.get('OUTPUT10_TEST_DRAFT')=='1':
+                        confirm=page.get_by_role('button',name='Potvrđujem ovaj testni nacrt',exact=True)
+                        confirm.wait_for()
+                        assert page.get_by_text('Primalac: '+E['recipient'],exact=True).count()==1
+                        assert page.get_by_text('Naslov: '+E['subject'],exact=True).count()==1
+                        assert page.locator('#nc-output-email pre').inner_text()==E['mail_body']
+                        assert hashlib.sha256(expected).hexdigest() in page.locator('#nc-output-email').inner_text()
+                        with urlopen(base+'/api/output10-test/observation') as response:initial=json.load(response)
+                        assert initial['testCreates']==initial['testReads']==initial['sends']==0
+                        confirm.click()
+                        unknown=os.environ.get('OUTPUT10_TEST_DRAFT_UNKNOWN')=='1'
+                        text='Ishod nacrta nije poznat.' if unknown else 'Testni nacrt je sačuvan i ponovo pročitan.'
+                        page.get_by_text(text,exact=False).wait_for()
+                        assert confirm.is_disabled()
+                        page.screenshot(path=str(OUT/'test-draft-status.png'),full_page=True)
                     page.screenshot(path=str(OUT/'eml-preview.png'),full_page=True)
                 page.screenshot(path=str(OUT/'word-desktop.png'),full_page=True)
                 page.reload();page.locator('#nc-output-revision').wait_for()
                 assert page.locator('#nc-tekst').input_value()==E['text_revision_2']
+                if os.environ.get('OUTPUT10_TEST_DRAFT')=='1':
+                    page.get_by_text(text,exact=False).wait_for()
+                    assert page.get_by_role('button',name='Potvrđujem ovaj testni nacrt',exact=True).is_disabled()
                 page.set_viewport_size({'width':390,'height':844})
                 page.keyboard.press('Escape')
                 page.wait_for_function("getComputedStyle(document.querySelector('.sidenav')).visibility==='hidden'")
@@ -90,6 +108,7 @@ def main():
                 page.locator('#nc-output-revision').wait_for()
                 assert page.locator('#nc-tekst').input_value()==E['draft_b_text']
                 assert page.locator('#nc-output-revision').input_value()=='1'
+                assert page.get_by_role('button',name='Potvrđujem ovaj testni nacrt',exact=True).count()==0
                 # Unavailability must not fall through to the autosaving legacy action.
                 req=Request(base+'/api/output10-test/control',data=b'{"failed":true}',headers={'Content-Type':'application/json'})
                 with urlopen(req) as response:assert response.status==200
@@ -102,6 +121,8 @@ def main():
                 assert observed['prepares'][0]['draft']==info['draft']
                 if os.environ.get('OUTPUT10_EML_FILE'):
                     assert len(observed['emlPrepares'])==len(observed['emlDownloads'])==1
+                if os.environ.get('OUTPUT10_TEST_DRAFT')=='1':
+                    assert observed['testCreates']==1 and observed['testReads']==(0 if unknown else 1) and observed['sends']==0
                 result={'result':'PASS','boundary':'Chromium V2 with local HTTP/Auth/DB doubles',
                         'source':source,'source_unchanged_during_run':fingerprint()==source,
                         'download_sha256':hashlib.sha256(expected).hexdigest(),'observed':observed,

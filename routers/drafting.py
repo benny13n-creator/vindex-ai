@@ -2473,3 +2473,19 @@ async def matter_eml_download(predmet_id:str,artifact_id:str,request:Request,use
     except Exception:raise HTTPException(503,'Preuzimanje poruke nije potvrđeno. Ništa nije poslato.') from None
     return Response(raw,media_type='message/rfc822',headers={'Content-Disposition':'attachment; filename="Neposlata-poruka.eml"',
                     'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'})
+
+@router.get('/api/predmeti/{predmet_id}/poruke/eml/{artifact_id}/test-nacrt')
+async def matter_test_draft_status(predmet_id:str,artifact_id:str,user:dict=Depends(get_current_user)):
+    from shared import matter_draft_adapter as drafts
+    drafts.word.require()
+    if drafts.get_adapter() is None:raise HTTPException(404,'Testni adapter nije aktivan; pravi Gmail nije pozvan.')
+    value=await drafts.status(_get_supa(),user['user_id'],predmet_id,artifact_id)
+    return JSONResponse(value,headers={'Cache-Control':'no-store'})
+
+@router.post('/api/predmeti/{predmet_id}/poruke/eml/{artifact_id}/test-nacrt')
+async def matter_test_draft_create(predmet_id:str,artifact_id:str,user:dict=Depends(get_current_user)):
+    from shared import matter_draft_adapter as drafts
+    drafts.word.require()
+    if drafts.get_adapter() is None:raise HTTPException(404,'Testni adapter nije aktivan; pravi Gmail nije pozvan.')
+    value=await drafts.prepare(_get_supa(),user['user_id'],predmet_id,artifact_id)
+    return JSONResponse(value,headers={'Cache-Control':'no-store'})

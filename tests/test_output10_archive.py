@@ -11,6 +11,14 @@ P='/api/export/predmet/'+E['matter_a']
 @pytest.fixture
 def case_files(flow):
     c,b,mp=flow
+    # Named metadata-RPC double. This schema is a test fixture, not read from
+    # the exporter's TABLES or used to generate expected ZIP contents.
+    schema=('predmet_dokumenti','staging_memory','predmet_beleske','predmet_hronologija','rocista','predmet_komentari',
+      'billing_entries','fakture','predmet_istorija','predmet_dokazi','timer_sessions','case_actions','zadaci')
+    def metadata(db,params):
+        return [{'table':name,'columns':sorted({'id','predmet_id'}|{k for r in db.tabele.get(name,[]) for k in r}), 'rls':True}
+                for name in sorted(set(schema)|{n for n,records in db.tabele.items() if any('predmet_id' in r for r in records)})]
+    b.rpc_impl['matter_archive_catalog']=metadata
     from routers.smart_intake import _encrypt
     from shared import intake_storage_bounded
     def bounded(bucket,path,limit):

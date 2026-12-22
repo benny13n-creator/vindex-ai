@@ -455,6 +455,31 @@
       var button=el('button','btn','Pripremi poruku (.eml)');button.type='button';
       var status=el('p');status.setAttribute('role','status');section.append(label,button,status);card.append(section);
       function current(){return genOt===moja && nacrt && nacrt.sid===sid && trenutni && trenutni.id===mid;}
+      async function testDraft(artifact){
+        if(!artifact.test_draft_adapter_available || !current())return;
+        var box=el('section','notice'),info=el('p',null,'Lokalni testni adapter. Pravi Gmail nije pozvan.');box.append(info);section.append(box);
+        var path='/api/predmeti/'+encodeURIComponent(mid)+'/poruke/eml/'+encodeURIComponent(artifact.id)+'/test-nacrt';
+        var read=await api.get(path,{token:sesija.token()});if(!current())return;
+        if(!read.ok || !read.podaci.preview){info.textContent='Pregled testnog nacrta nije dostupan. Ništa nije poslato.';return;}
+        var saved=read.podaci.preview;
+        box.append(el('p',null,'Primalac: '+saved.recipient),el('p',null,'Naslov: '+saved.subject),el('pre',null,saved.body),
+          el('p',null,'Prilog: '+saved.filename+' · '+saved.attachment_sha256));
+        var confirm=el('button','btn','Potvrđujem ovaj testni nacrt');confirm.type='button';box.append(confirm);
+        function state(value){
+          info.textContent=value.state==='CONFIRMED_TEST_DRAFT'?'Testni nacrt je sačuvan i ponovo pročitan. Pravi Gmail nije pozvan; ništa nije poslato.':
+            value.state==='OUTCOME_UNKNOWN'?'Ishod nacrta nije poznat. Ne ponavljajte zahtev; potrebno je razjašnjenje.':
+            value.state==='NOT_SENT'?'Potvrđeno je da zahtev nije poslat. Nema automatskog ponavljanja.':'Pregledajte sačuvanu poruku pre potvrde testnog nacrta.';
+          confirm.disabled=value.state!=='NOT_REQUESTED';
+        }
+        state(read.podaci);
+        confirm.onclick=async function(){
+          if(confirm.disabled || !current())return;confirm.disabled=true;
+          var result=await api.send(path,{metod:'POST',token:sesija.token(),telo:{}});
+          if(!current())return;
+          if(result.ok && result.podaci.live_gmail===false && result.podaci.sent===false)state(result.podaci);
+          else info.textContent='Ishod testnog nacrta nije potvrđen. Osvežite status; ne ponavljajte naslepo.';
+        };
+      }
       async function download(id){
         var file=await api.preuzmi('/api/predmeti/'+encodeURIComponent(mid)+'/poruke/eml/'+encodeURIComponent(id),{metod:'GET',token:sesija.token(),tip:'message/rfc822'});
         if(!current())return;
@@ -463,6 +488,7 @@
       }
       (artifacts||[]).filter(function(a){return a.kind==='eml' && a.revision===attachment.revision;}).forEach(function(a){
         var saved=el('button','btn','Preuzmi sačuvanu neposlatu poruku');saved.type='button';saved.onclick=function(){download(a.id);};section.append(saved);
+        testDraft(a);
       });
       button.onclick=async function(){
         if(button.disabled || !current())return;
@@ -476,6 +502,7 @@
         if(!current())return;
         if(!r.ok){status.textContent='Ishod čuvanja nije potvrđen. Osvežite sačuvane izlaze pre novog pokušaja; ništa nije poslato.';return;}
         await download(r.podaci.id);
+        if(current())await testDraft(r.podaci);
         if(current())button.disabled=false;
       };
     }

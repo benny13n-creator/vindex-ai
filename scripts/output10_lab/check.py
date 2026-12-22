@@ -16,6 +16,8 @@ TESTS=(
  'tests/test_output10_manifest.py','tests/test_output10_word.py','tests/test_output10_eml.py',
  'tests/test_output10_invoice.py','tests/output10_invoice_boundary_probe.py',
  'tests/test_output10_archive.py','tests/test_output10_bounded_storage.py',
+ 'tests/test_output10_case_closure.py','tests/test_output10_draft_adapter.py',
+ 'tests/test_output10_service_contract.py',
  'tests/test_ns005_t8_nacrti.py','tests/test_ns005_t10_naplata.py','tests/test_n5_naplata.py',
  'tests/test_n5_false_success.py','tests/test_billing_reports.py','tests/test_lambda008_certification.py',
  'tests/test_s13_lab_bootstrap.py','tests/test_intake_original_file_storage.py',
