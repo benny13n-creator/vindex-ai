@@ -23,13 +23,13 @@ from shared.matter_archive import Selection as MatterArchiveSelection
 async def matter_archive_context(predmet_id:str,user:dict=Depends(get_current_user)):
     from shared import matter_output_docx as output
     from shared import matter_archive
-    if not output.enabled():return {'enabled':False}
+    if not output.enabled(user['user_id']):return {'enabled':False}
     return await matter_archive.context(_get_supa(),user['user_id'],predmet_id)
 
 @router.post('/predmet/{predmet_id}')
 async def matter_archive_download(predmet_id:str,body:MatterArchiveSelection,user:dict=Depends(get_current_user)):
     from shared import matter_archive
-    matter_archive.out.require()
+    matter_archive.out.require(user['user_id'])
     return await matter_archive.build(_get_supa(),user['user_id'],predmet_id,body)
 
 _README = """VINDEX AI — Export podataka

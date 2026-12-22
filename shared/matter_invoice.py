@@ -77,7 +77,7 @@ def payload(body,approve):
             'expected_fingerprint':extra.expected_fingerprint}
 
 async def run(supa,uid,body,approve):
-    outputs.require();data=payload(body,approve)
+    outputs.require(uid);data=payload(body,approve)
     await asyncio.to_thread(outputs.matter,supa,uid,body.predmet_id)
     try:
         result=await asyncio.to_thread(lambda:supa.rpc('matter_invoice_atomic',{'p_actor':uid,'p_body':data,'p_approve':approve}).execute())
@@ -103,7 +103,7 @@ async def run(supa,uid,body,approve):
     value=result.data
     if not isinstance(value,dict) or (approve and not isinstance(value.get('faktura'),dict)):
         raise HTTPException(503,'Odgovor finansijskog upisa nije potvrđen.')
-    outputs.require()
+    outputs.require(uid)
     await asyncio.to_thread(outputs.matter,supa,uid,body.predmet_id)
     return value
 

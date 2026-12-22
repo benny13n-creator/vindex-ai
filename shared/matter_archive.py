@@ -103,7 +103,7 @@ def rows(supa,table,uid,mid,columns):
     raise HTTPException(503,'Spis prelazi potvrđen opseg izvoza.')
 
 def scan(supa,uid,mid):
-    out.require();case=out.matter(supa,uid,mid)
+    out.require(uid);case=out.matter(supa,uid,mid)
     inventory=catalog(supa,uid,mid)
     if set(case)-set(ROOT_FIELDS)-{'brisanje_zapoceto'}:
         raise HTTPException(409,'Neklasifikovana polja osnovnog zapisa predmeta.')
@@ -184,7 +184,7 @@ def financial_right(supa,uid,mid):
         raise HTTPException(403,'Finansijski obuhvat izvoza nije dozvoljen.')
 
 async def context(supa,uid,mid):
-    out.require()
+    out.require(uid)
     try:data,fp=await asyncio.to_thread(scan,supa,uid,mid)
     except HTTPException:raise
     except Exception:raise HTTPException(503,'Spis trenutno nije moguće potpuno pročitati.') from None
@@ -215,7 +215,7 @@ def public_metadata(value):
     return clean
 
 async def build(supa,uid,mid,selection):
-    out.require()
+    out.require(uid)
     try:data,fp=await asyncio.to_thread(scan,supa,uid,mid)
     except HTTPException:raise
     except Exception:raise HTTPException(503,'Potpun izvoz spisa nije dostupan.') from None
@@ -301,13 +301,13 @@ async def build(supa,uid,mid,selection):
         if not audit:raise HTTPException(503,'Evidencija izvoza nije potvrđena.')
         _,final_fp=await asyncio.to_thread(scan,supa,uid,mid)
         if final_fp!=fp:raise HTTPException(409,'Spis je promenjen pre preuzimanja.')
-        out.require();f.seek(0);archive_hash=hashlib.sha256()
+        out.require(uid);f.seek(0);archive_hash=hashlib.sha256()
         while chunk:=f.read(65536):archive_hash.update(chunk)
         f.seek(0)
         async def stream():
             try:
                 while True:
-                    out.require();await asyncio.to_thread(out.matter,supa,uid,mid)
+                    out.require(uid);await asyncio.to_thread(out.matter,supa,uid,mid)
                     from shared.matter_archive_readers import authorize
                     await asyncio.to_thread(authorize,supa,uid,mid,data['tables'])
                     if data['tables']['klijent_dokumenti']:

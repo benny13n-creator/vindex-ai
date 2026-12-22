@@ -14,6 +14,7 @@ def path(matter=None,draft=None):return '/api/predmeti/'+(matter or E['matter_a'
 @pytest.fixture
 def flow(monkeypatch):
     monkeypatch.setenv('VINDEX_MATTER_OUTPUTS_ENABLED','1')
+    monkeypatch.setenv('VINDEX_MATTER_OUTPUTS_TEST_USER_ID',E['owner_x'])
     monkeypatch.setenv('FIELD_ENCRYPTION_KEY',base64.urlsafe_b64encode(os.urandom(32)).decode())
     monkeypatch.setattr(harness,'TOKENI',{'tok-A':E['owner_x'],'tok-B':E['owner_y'],'tok-C':E['reader_x']})
     qd={'n06_rev':2,'n06_text_sha256':sha(E['text_revision_2']),'izmenio_advokat':True,

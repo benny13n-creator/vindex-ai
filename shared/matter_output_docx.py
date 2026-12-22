@@ -13,9 +13,18 @@ class Selection(BaseModel):
     revision:int=Field(ge=1)
     text_sha256:str=Field(pattern=r'^[0-9a-f]{64}$')
     memorandum_sha256:str=Field(pattern=r'^[0-9a-f]{64}$')
-def enabled():return os.environ.get('VINDEX_MATTER_OUTPUTS_ENABLED')=='1'
-def require():
-    if not enabled():raise HTTPException(404,'Izlazi spisa nisu uključeni.')
+def enabled(uid=None):
+    # Exactly one server-owned canary actor, never an email/request/admin fallback.
+    # Missing/malformed policy closes all #10 entrypoints even with the flag ON.
+    value=os.environ.get('VINDEX_MATTER_OUTPUTS_TEST_USER_ID','')
+    try:
+        valid=bool(value) and str(uuid.UUID(value))==value
+    except (ValueError,AttributeError):
+        valid=False
+    return os.environ.get('VINDEX_MATTER_OUTPUTS_ENABLED')=='1' and valid and uid==value
+
+def require(uid=None):
+    if not enabled(uid):raise HTTPException(404,'Izlazi spisa nisu uključeni.')
 def sha(value):return hashlib.sha256(value.encode('utf-8') if isinstance(value,str) else value).hexdigest()
 def digest(value):return sha(json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=False,default=str))
 def one(response):
@@ -25,6 +34,7 @@ def one(response):
     if isinstance(data,list) and len(data)==1:return data[0]
     raise HTTPException(503,'Jednoznačno stanje nije potvrđeno.')
 def matter(supa,uid,mid):
+    require(uid)
     return one(supa.table('predmeti').select('*').eq('id',mid).eq('user_id',uid).is_('brisanje_zapoceto','null').maybe_single().execute())
 def office(supa,uid,case,draft):
     kid=case.get('kancelarija_id') or draft.get('kancelarija_id')
@@ -39,7 +49,7 @@ def office(supa,uid,case,draft):
     memo,_=validate((firm.get('settings') or {}).get('memorandum'))
     return firm,memo
 def snapshot(supa,uid,mid,sid,selection=None):
-    require()
+    require(uid)
     case=matter(supa,uid,mid)
     draft=one(supa.table('staging_memory').select('*').eq('id',sid).eq('user_id',uid).eq('predmet_id',mid).maybe_single().execute())
     # Never bypass the existing court-document / N07 gates. This contract is
@@ -106,14 +116,14 @@ async def put_bytes(supa,path,raw):
     check=await load_bytes(path)
     if check!=raw:raise HTTPException(503,'Sačuvani DOCX bajtovi nisu potvrđeni.')
 async def context(supa,uid,mid,sid):
-    require()
+    require(uid)
     snap=await asyncio.to_thread(snapshot,supa,uid,mid,sid)
     saved=await asyncio.to_thread(records,supa,uid,mid)
     return {'enabled':True,'current_revision':snap['current_revision'],'revisions':snap['revisions'],
             'memorandum':{'sha256':snap['memo_sha'],'naziv':snap['memo']['naziv']},
             'artifacts':[public(x) for x in saved.values() if x.get('staging_id')==sid]}
 async def prepare(supa,uid,mid,sid,selection,render):
-    require()
+    require(uid)
     snap=await asyncio.to_thread(snapshot,supa,uid,mid,sid,selection)
     identity={'uid':uid,'matter':mid,'staging':sid,'revision':selection.revision,'text':selection.text_sha256,
               'memo':snap['memo_sha'],'row':snap['row_sha'],'format':'memorandum-v1'}
@@ -128,9 +138,9 @@ async def prepare(supa,uid,mid,sid,selection,render):
     after=await asyncio.to_thread(snapshot,supa,uid,mid,sid,selection)
     if after['row_sha']!=snap['row_sha']:raise HTTPException(409,'Nacrt je promenjen tokom pripreme. Ništa nije predato.')
     path=uid+'/output10/'+aid+'.docx'
-    require()
+    require(uid)
     await put_bytes(supa,path,raw)
-    require()
+    require(uid)
     meta={'schema':1,'id':aid,'kind':'docx','matter_id':mid,'staging_id':sid,'revision':selection.revision,
           'text_sha256':selection.text_sha256,'memorandum_sha256':snap['memo_sha'],'row_sha256':snap['row_sha'],
           'sha256':sha(raw),'bytes':len(raw),'filename':'Nacrt-rev-'+str(selection.revision)+'.docx','storage_path':path}
@@ -141,7 +151,7 @@ async def prepare(supa,uid,mid,sid,selection,render):
     await download(supa,uid,mid,aid)
     return public(saved)
 async def download(supa,uid,mid,aid):
-    require()
+    require(uid)
     await asyncio.to_thread(matter,supa,uid,mid)
     meta=(await asyncio.to_thread(records,supa,uid,mid)).get(aid)
     if not meta or meta.get('kind')!='docx':raise HTTPException(404,'DOCX nije pronađen.')
@@ -154,5 +164,5 @@ async def download(supa,uid,mid,aid):
     if len(raw)!=meta['bytes'] or sha(raw)!=meta['sha256']:raise HTTPException(503,'Integritet DOCX-a nije potvrđen.')
     final=await asyncio.to_thread(snapshot,supa,uid,mid,meta['staging_id'],selection)
     if final['row_sha']!=snap['row_sha']:raise HTTPException(409,'Pravo ili nacrt su promenjeni pre preuzimanja.')
-    require()
+    require(uid)
     return meta,raw

@@ -15,6 +15,7 @@ assert owner['kind']=='S13_OWNED_POSTGRES'
 assert Path(owner['home']).resolve()==config_path.parent/'postgres'
 assert config['scope']=='OUTPUT10_SYNTHETIC_OWNED'
 os.environ['PYTHON_DOTENV_DISABLED']='1';os.environ['VINDEX_MATTER_OUTPUTS_ENABLED']='1'
+os.environ['VINDEX_MATTER_OUTPUTS_TEST_USER_ID']=config['users']['SYNTHETIC-X']
 from scripts.output10_lab.network import install
 # Guard before application imports; libpq target is separately ownership-attested.
 counts=install({config['runtime_db']['port']},config_path.parent/'network.json')

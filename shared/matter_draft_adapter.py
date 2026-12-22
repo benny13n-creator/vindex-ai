@@ -53,12 +53,12 @@ def public(records):
       'reason':final.get('reason') if final else 'Proverite ishod; nema automatskog ponavljanja.' if records else None}
 
 async def status(supa,uid,mid,aid):
-    word.require();await asyncio.to_thread(word.matter,supa,uid,mid)
+    word.require(uid);await asyncio.to_thread(word.matter,supa,uid,mid)
     _,raw=await eml.download(supa,uid,mid,aid)
     return {**public(await asyncio.to_thread(read,supa,uid,mid,aid)),'preview':mime_contract(raw)}
 
 async def prepare(supa,uid,mid,aid):
-    word.require();adapter=get_adapter()
+    word.require(uid);adapter=get_adapter()
     if adapter is None:raise HTTPException(404,'Odobren adapter za nacrt nije raspoloživ. EML nije Gmail nacrt.')
     meta,raw=await eml.download(supa,uid,mid,aid);contract=mime_contract(raw)
     if contract['attachment_sha256']!=meta['attachment_sha256']:raise HTTPException(409,'Prilog je promenjen.')
@@ -82,6 +82,6 @@ async def prepare(supa,uid,mid,aid):
         final={**common,'state':'NOT_SENT','reason':'Adapter je potvrdio da zahtev nije poslat; nema automatskog ponavljanja.'}
     except Exception:
         return public(await asyncio.to_thread(read,supa,uid,mid,aid))
-    await asyncio.to_thread(word.matter,supa,uid,mid);word.require()
+    await asyncio.to_thread(word.matter,supa,uid,mid);word.require(uid)
     await log_action(RESULT,user_id=uid,resource_type='matter_test_draft',resource_id=mid+'/'+aid,metadata=final)
     return public(await asyncio.to_thread(read,supa,uid,mid,aid))

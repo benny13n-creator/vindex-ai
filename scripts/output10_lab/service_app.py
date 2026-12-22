@@ -20,6 +20,10 @@ def allowed(method,path):
 def make_app():
     if os.environ.get('R13_OUTPUT10_ACCEPTANCE')!='1':raise ValueError('OUTPUT10_LAB_SCOPE_REQUIRED')
     envelope.allowed_request=allowed
+    import json
+    config=json.loads((envelope.CONTROL/'output10-private.json').read_text())
+    if config.get('auth')!='REAL_GOTRUE':raise ValueError('OUTPUT10_REAL_ACTOR_REQUIRED')
+    os.environ['VINDEX_MATTER_OUTPUTS_TEST_USER_ID']=config['actors'][0]['id']
     app=envelope.make_app()
     from shared.matter_draft_adapter import configure_test_adapter
     from scripts.output10_lab.test_transport import Adapter

@@ -2422,7 +2422,7 @@ from shared.matter_output_eml import MessageSelection as MatterMessageSelection
 @limiter.limit('30/minute')
 async def matter_word_context(predmet_id:str,staging_id:str,request:Request,user:dict=Depends(get_current_user)):
     from shared import matter_output_docx as output
-    if not output.enabled():return {'enabled':False}
+    if not output.enabled(user['user_id']):return {'enabled':False}
     try:value=await output.context(_get_supa(),user['user_id'],predmet_id,staging_id)
     except HTTPException:raise
     except Exception:raise HTTPException(503,'Pregled sačuvanog izlaza trenutno nije dostupan.') from None
@@ -2432,7 +2432,7 @@ async def matter_word_context(predmet_id:str,staging_id:str,request:Request,user
 @limiter.limit('20/minute')
 async def matter_word_prepare(predmet_id:str,staging_id:str,body:MatterWordSelection,request:Request,user:dict=Depends(get_current_user)):
     from shared import matter_output_docx as output
-    output.require()
+    output.require(user['user_id'])
     try:value=await output.prepare(_get_supa(),user['user_id'],predmet_id,staging_id,body,_nacrt_to_docx)
     except HTTPException:raise
     except Exception:raise HTTPException(503,'Priprema DOCX-a nije potvrđena. Proverite izlaze pre ponavljanja.') from None
@@ -2442,7 +2442,7 @@ async def matter_word_prepare(predmet_id:str,staging_id:str,body:MatterWordSelec
 @limiter.limit('30/minute')
 async def matter_word_download(predmet_id:str,artifact_id:str,request:Request,user:dict=Depends(get_current_user)):
     from shared import matter_output_docx as output
-    output.require()
+    output.require(user['user_id'])
     try:meta,raw=await output.download(_get_supa(),user['user_id'],predmet_id,artifact_id)
     except HTTPException:raise
     except Exception:raise HTTPException(503,'Preuzimanje izlaza nije potvrđeno.') from None
@@ -2456,7 +2456,7 @@ async def matter_word_download(predmet_id:str,artifact_id:str,request:Request,us
 async def matter_eml_prepare(predmet_id:str,body:MatterMessageSelection,request:Request,user:dict=Depends(get_current_user)):
     from shared import matter_output_eml as eml
     from shared.matter_output_docx import require
-    require()
+    require(user['user_id'])
     try:value=await eml.prepare(_get_supa(),user['user_id'],predmet_id,body)
     except HTTPException:raise
     except Exception:raise HTTPException(503,'Ishod čuvanja poruke nije potvrđen. Proverite sačuvane poruke; ništa nije poslato.') from None
@@ -2467,7 +2467,7 @@ async def matter_eml_prepare(predmet_id:str,body:MatterMessageSelection,request:
 async def matter_eml_download(predmet_id:str,artifact_id:str,request:Request,user:dict=Depends(get_current_user)):
     from shared import matter_output_eml as eml
     from shared.matter_output_docx import require
-    require()
+    require(user['user_id'])
     try:meta,raw=await eml.download(_get_supa(),user['user_id'],predmet_id,artifact_id)
     except HTTPException:raise
     except Exception:raise HTTPException(503,'Preuzimanje poruke nije potvrđeno. Ništa nije poslato.') from None
@@ -2477,7 +2477,7 @@ async def matter_eml_download(predmet_id:str,artifact_id:str,request:Request,use
 @router.get('/api/predmeti/{predmet_id}/poruke/eml/{artifact_id}/test-nacrt')
 async def matter_test_draft_status(predmet_id:str,artifact_id:str,user:dict=Depends(get_current_user)):
     from shared import matter_draft_adapter as drafts
-    drafts.word.require()
+    drafts.word.require(user['user_id'])
     if drafts.get_adapter() is None:raise HTTPException(404,'Testni adapter nije aktivan; pravi Gmail nije pozvan.')
     value=await drafts.status(_get_supa(),user['user_id'],predmet_id,artifact_id)
     return JSONResponse(value,headers={'Cache-Control':'no-store'})
@@ -2485,7 +2485,7 @@ async def matter_test_draft_status(predmet_id:str,artifact_id:str,user:dict=Depe
 @router.post('/api/predmeti/{predmet_id}/poruke/eml/{artifact_id}/test-nacrt')
 async def matter_test_draft_create(predmet_id:str,artifact_id:str,user:dict=Depends(get_current_user)):
     from shared import matter_draft_adapter as drafts
-    drafts.word.require()
+    drafts.word.require(user['user_id'])
     if drafts.get_adapter() is None:raise HTTPException(404,'Testni adapter nije aktivan; pravi Gmail nije pozvan.')
     value=await drafts.prepare(_get_supa(),user['user_id'],predmet_id,artifact_id)
     return JSONResponse(value,headers={'Cache-Control':'no-store'})

@@ -680,18 +680,18 @@ async def faktura_create(
     user: dict = Depends(get_current_user),
 ):
     uid  = user["user_id"]
-    supa = _get_supa()
-
     from shared import matter_invoice
-    if matter_invoice.outputs.enabled():
+    if body.output10 is not None:
+        matter_invoice.outputs.require(uid)
+        supa = _get_supa()
         if set(await request.json())-set(FakturaReq.model_fields):
             raise HTTPException(422,'Nepoznata polja odobrenja nisu dozvoljena.')
         value=await matter_invoice.run(supa,uid,body,True)
         audit_confirmed=await matter_invoice.confirm_audit(supa,uid,value['faktura'])
         return {'success':True,**value,'sent':False,'paid':value['faktura']['status']=='placena','audit_confirmed':audit_confirmed}
-    if body.output10 is not None:
-        raise HTTPException(404,'Ovaj režim izdavanja nije uključen.')
-
+    # Existing invoices stay on their canonical legacy path when no #10
+    # approval is supplied, including actors outside the private canary.
+    supa = _get_supa()
     entries_r = await _db(lambda: supa.table("billing_entries").select("*").eq("user_id", uid).in_("id", body.entry_ids).execute())
     entries   = entries_r.data or []
     if not entries:
@@ -822,7 +822,7 @@ async def faktura_create(
 @limiter.limit('20/minute')
 async def matter_invoice_preview(body:FakturaReq,request:Request,user:dict=Depends(get_current_user)):
     from shared import matter_invoice
-    matter_invoice.outputs.require()
+    matter_invoice.outputs.require(user['user_id'])
     value=await matter_invoice.run(_get_supa(),user['user_id'],body,False)
     return JSONResponse(value,headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
 
@@ -831,13 +831,13 @@ async def matter_invoice_preview(body:FakturaReq,request:Request,user:dict=Depen
 @limiter.limit('30/minute')
 async def matter_invoice_context(predmet_id:str,request:Request,user:dict=Depends(get_current_user)):
     from shared import matter_output_docx as outputs
-    if not outputs.enabled():return {'enabled':False}
+    if not outputs.enabled(user['user_id']):return {'enabled':False}
     supa=_get_supa();uid=user['user_id']
     await asyncio.to_thread(outputs.matter,supa,uid,predmet_id)
     try:
         r=await _db(lambda:supa.rpc('matter_invoice_atomic',{'p_actor':uid,'p_body':{'mode':'choices','predmet_id':predmet_id},'p_approve':False}).execute())
     except Exception:raise HTTPException(503,'Potpun pregled izdavanja trenutno nije dostupan.') from None
-    outputs.require();await asyncio.to_thread(outputs.matter,supa,uid,predmet_id)
+    outputs.require(uid);await asyncio.to_thread(outputs.matter,supa,uid,predmet_id)
     from shared.matter_invoice import choices_response
     return JSONResponse(choices_response(r.data),headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
 

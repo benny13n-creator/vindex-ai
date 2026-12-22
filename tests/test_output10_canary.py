@@ -1,0 +1,63 @@
+"""One private canary owner; real ASGI, synthetic Auth/DB/Storage doubles."""
+import pytest
+from tests.output10_harness import flow,E,path
+from tests.ns005_harness import zaglavlje
+from tests.test_output10_invoice import request as invoice_request
+
+ENV='VINDEX_MATTER_OUTPUTS_TEST_USER_ID'
+
+@pytest.mark.parametrize('value',[None,'','*',E['owner_x']+','+E['owner_y'],'not-a-user'])
+def test_missing_or_invalid_single_owner_closes_context_before_database(flow,value):
+    c,b,mp=flow
+    if value is None:mp.delenv(ENV,raising=False)
+    else:mp.setenv(ENV,value)
+    import routers.drafting as route
+    def denied():raise AssertionError('CANARY_MUST_DENY_BEFORE_DATABASE')
+    mp.setattr(route,'_get_supa',denied)
+    r=c.get(path()+'/izvoz',headers=zaglavlje('A'))
+    assert r.status_code==200 and r.json()=={'enabled':False}
+
+def test_other_authenticated_owner_cannot_enable_feature_with_own_case(flow):
+    c,b,mp=flow;mp.setenv(ENV,E['owner_x'])
+    import routers.data_export as route
+    def denied():raise AssertionError('FOREIGN_CANARY_DATABASE')
+    mp.setattr(route,'_get_supa',denied)
+    r=c.get('/api/export/predmet/'+E['matter_y'],headers=zaglavlje('B'))
+    assert r.status_code==200 and r.json()=={'enabled':False}
+
+@pytest.mark.parametrize('actor',['B','C'])
+def test_non_canary_actor_word_post_is_denied_before_db_factory(flow,actor):
+    c,b,mp=flow;mp.setenv(ENV,E['owner_x'])
+    import routers.drafting as route
+    def denied():raise AssertionError('NON_CANARY_DATABASE_FACTORY')
+    mp.setattr(route,'_get_supa',denied)
+    from tests.output10_harness import selection
+    r=c.post(path()+'/docx-artefakt',headers=zaglavlje(actor),json=selection())
+    assert r.status_code==404
+    assert not b.tabele['audit_immutable']
+
+def test_only_canary_owner_can_use_explicit_financial_mode(flow):
+    c,b,mp=flow;mp.setenv(ENV,E['owner_x'])
+    import routers.billing as route
+    def denied():raise AssertionError('NON_CANARY_FINANCIAL_DATABASE')
+    mp.setattr(route,'_get_supa',denied)
+    r=c.post('/billing/faktura',headers=zaglavlje('B'),json=invoice_request(True))
+    assert r.status_code==404
+
+def test_plain_legacy_invoice_is_not_redirected_to_output10_by_global_flag(flow):
+    c,b,mp=flow;mp.setenv(ENV,E['owner_x'])
+    body=invoice_request();body.pop('output10')
+    r=c.post('/billing/faktura',headers=zaglavlje('A'),json=body)
+    assert r.status_code==404 and r.json()['detail']=='Radnje nisu pronađene.'
+    assert any(row['tabela']=='billing_entries' for row in b.dnevnik)
+
+def test_revoke_canary_access_after_saved_docx_prevents_read(flow):
+    c,b,mp=flow;mp.setenv(ENV,E['owner_x'])
+    from tests.test_output10_word import prepare
+    saved=prepare(c);assert saved.status_code==200,saved.text
+    before=len(b.tabele['audit_immutable'])
+    mp.setenv(ENV,E['owner_y'])
+    r=c.get('/api/predmeti/'+E['matter_a']+'/izlazi/'+saved.json()['id'],headers=zaglavlje('A'))
+    assert r.status_code==404
+    assert len(b.tabele['audit_immutable'])==before
+

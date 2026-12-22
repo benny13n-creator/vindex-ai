@@ -47,7 +47,7 @@ def public(meta):
     return {**word.public(meta),'gmail_draft_created':False,'sent':False,'provider_outcome':'NOT_REQUESTED'}
 
 async def prepare(supa,uid,mid,body):
-    word.require()
+    word.require(uid)
     attachment,docx=await word.download(supa,uid,mid,body.attachment_id)
     if attachment['kind']!='docx' or attachment['sha256']!=body.attachment_sha256:
         raise HTTPException(409,'Prilog nije izabrani sačuvani DOCX. Osvežite pregled.')
@@ -62,7 +62,7 @@ async def prepare(supa,uid,mid,body):
     # Re-check the attachment after MIME assembly; never regenerate it.
     await word.download(supa,uid,mid,body.attachment_id)
     path=uid+'/output10/'+aid+'.eml'
-    word.require();await put(supa,path,raw);word.require()
+    word.require(uid);await put(supa,path,raw);word.require(uid)
     meta={**{k:attachment[k] for k in ('matter_id','staging_id','revision','text_sha256','memorandum_sha256','row_sha256')},
           'schema':1,'id':aid,'kind':'eml','attachment_id':attachment['id'],
           'attachment_sha256':attachment['sha256'],'sha256':word.sha(raw),'bytes':len(raw),
@@ -75,7 +75,7 @@ async def prepare(supa,uid,mid,body):
     return public(saved)
 
 async def download(supa,uid,mid,aid):
-    word.require();await asyncio.to_thread(word.matter,supa,uid,mid)
+    word.require(uid);await asyncio.to_thread(word.matter,supa,uid,mid)
     meta=(await asyncio.to_thread(word.records,supa,uid,mid)).get(aid)
     if not meta or meta.get('kind')!='eml':raise HTTPException(404,'Sačuvana poruka nije pronađena.')
     attached,_=await word.download(supa,uid,mid,meta['attachment_id'])
@@ -86,5 +86,5 @@ async def download(supa,uid,mid,aid):
     if len(raw)!=meta['bytes'] or word.sha(raw)!=meta['sha256']:
         raise HTTPException(503,'Integritet sačuvane poruke nije potvrđen.')
     await word.download(supa,uid,mid,meta['attachment_id'])
-    word.require()
+    word.require(uid)
     return meta,raw
