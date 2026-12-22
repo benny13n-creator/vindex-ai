@@ -48,7 +48,7 @@ def main():
                 if os.environ.get('OUTPUT10_MANUAL_ENTRY')=='1':
                     page.goto(base+'/api/output10-test/enter')
                     page.get_by_role('button',name='Uđi u sintetički predmet A',exact=True).click()
-                    page.get_by_text('SYNTHETIC OUTPUT A',exact=True).first.wait_for()
+                    page.locator('#predmet-naslov').filter(has_text='SYNTHETIC OUTPUT A').wait_for()
                 page.goto(address)
                 page.locator('#nc-output-revision').wait_for(timeout=10000)
                 assert page.locator('#nc-output-revision').input_value()=='2'
