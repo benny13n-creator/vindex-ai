@@ -24,6 +24,7 @@ TESTS=(
  'tests/test_output10_intake_readers.py','tests/test_output10_reasoning_readers.py',
  'tests/test_output10_final_readers.py','tests/test_output10_related_readers.py',
  'tests/test_output10_parent_history.py',
+ 'tests/test_output10_pagination.py','tests/test_z017_registar_offset.py',
  'tests/test_output10_service_launcher.py',
  'tests/test_output10_whole_inventory.py','tests/output10_whole_case_acceptance.py',
  'tests/test_client_portal.py','tests/test_v36e_client_portal_zero_row_guard.py','tests/test_v36f_audit_client_portal_upload.py',

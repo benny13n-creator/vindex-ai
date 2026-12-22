@@ -77,15 +77,19 @@ def encoded(value):return json.dumps(value,ensure_ascii=False,sort_keys=True,def
 
 def rows(supa,table,uid,mid,columns):
     result=[];total=None
-    for offset in range(0,MAX_ROWS,PAGE):
+    owner={'client_portal_uploads':'advokat_user_id'}.get(table,'user_id')
+    scoped=table not in CASE_SCOPED
+    def query():
         q=supa.table(table).select(columns,count='exact').eq('predmet_id',mid)
         if table=='klijent_dokumenti':q=q.is_('deleted_at','null')
         # These two canonical readers authorize the owner of the case and read
         # its rows; neither table has a user_id column (099 and 045 respectively).
-        owner={'client_portal_uploads':'advokat_user_id'}.get(table,'user_id')
-        scoped=table not in CASE_SCOPED
         if scoped:q=q.eq(owner,uid)
-        r=q.order('klijent_id' if table=='predmet_klijenti' else 'id').range(offset,offset+PAGE-1).execute()
+        return q
+    from shared.stranicenje import strana_ili_prazna
+    for offset in range(0,MAX_ROWS,PAGE):
+        r=strana_ili_prazna(lambda:query().order('klijent_id' if table=='predmet_klijenti' else 'id').range(offset,offset+PAGE-1).execute(),
+            lambda:query().limit(1).execute())
         if not isinstance(r.data,list) or type(r.count) is not int or not 0<=r.count<=MAX_ROWS:
             raise HTTPException(503,'Potpun skup spisa nije potvrđen. Izvoz nije napravljen.')
         if total is None:total=r.count

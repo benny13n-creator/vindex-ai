@@ -162,10 +162,14 @@ def bounded(supa,table,inventory,filters,*,limit=200,page=50,columns=None):
     for key in sorted(required):
         if key not in selected:selected.append(key)
     result=[];seen=set();total=None
-    for offset in range(0,limit,page):
+    def query():
         q=supa.table(table).select(','.join(selected),count='exact')
         for key,value in filters:q=q.eq(key,value)
-        r=q.order('id').range(offset,offset+page-1).execute()
+        return q
+    from shared.stranicenje import strana_ili_prazna
+    for offset in range(0,limit,page):
+        r=strana_ili_prazna(lambda:query().order('id').range(offset,offset+page-1).execute(),
+            lambda:query().limit(1).execute())
         if not isinstance(r.data,list) or type(r.count) is not int or not 0<=r.count<=limit:
             raise HTTPException(503,'Potpun skup kategorije nije potvrđen: '+table)
         if total is None:total=r.count
