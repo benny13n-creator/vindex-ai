@@ -31,6 +31,16 @@ def ensure_private_bucket(client,name,post):
     if r.status_code!=200 or r.json().get('id')!=name or r.json().get('public') is not False:
         raise ValueError('OUTPUT10_PRIVATE_OWNED_BUCKET_REQUIRED')
 
+def check_rls(table,is_owner,rows,expected_id):
+    if table not in ('predmeti','klijent_dokumenti','client_portal_uploads'):
+        raise ValueError('OUTPUT10_RLS_TABLE_REFUSED')
+    # Canonical002 kdok_service_all intentionally denies *every* authenticated
+    # direct vault read. The positive owner path is the guarded backend reader
+    # and exact original bytes in the browser ZIP, never a new RLS grant.
+    wanted=[{'id':expected_id}] if is_owner and table!='klijent_dokumenti' else []
+    if rows!=wanted:raise ValueError('OUTPUT10_REAL_RLS_PROBE_FAILED')
+    return len(rows)
+
 def main():
     assert os.environ.get('R13_OUTPUT10_ACCEPTANCE')=='1' and os.environ['SUPABASE_URL']=='http://api-gw:8000'
     control=Path('/lab/control');target=control/'output10-private.json';assert not target.exists()
@@ -130,8 +140,8 @@ def main():
                     headers={'Authorization':'Bearer '+token,'apikey':os.environ['SUPABASE_ANON_KEY']})
                 PHASE['http_status']=r.status_code
                 if r.status_code!=200:raise ValueError('OUTPUT10_REAL_RLS_PROBE_UNAVAILABLE')
-                count=len(r.json());wanted=1 if actor['id']==owner else 0
-                if count!=wanted:raise ValueError('OUTPUT10_REAL_RLS_PROBE_FAILED')
+                expected_id=expected['matter_a'] if table=='predmeti' else linked['portal_id']
+                count=check_rls(table,actor['id']==owner,r.json(),expected_id)
                 rls.append({'table':table,'actor':'owner' if actor['id']==owner else 'foreign','rows':count})
         stage('PRIVATE_SESSION_SAVE')
         cfg={'actors':actors,'expected':expected,'auth':'REAL_GOTRUE','transport':'REAL_POSTGREST','storage':'REAL_STORAGE','precreated_invoices':0}

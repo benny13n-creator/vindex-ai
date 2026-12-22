@@ -66,6 +66,18 @@ def test_private_bucket_requires_independent_private_readback():
     client=SimpleNamespace(get=lambda path:next(responses))
     with pytest.raises(ValueError):f.ensure_private_bucket(client,'klijent-dokumenti',lambda *a:None)
 
+@pytest.mark.parametrize('table',['predmeti','klijent_dokumenti','client_portal_uploads'])
+def test_actual_canonical_rls_contract_keeps_vault_backend_only(table):
+    from scripts.output10_lab.service_fixture import check_rls
+    expected='SYNTHETIC ID'
+    rows=[] if table=='klijent_dokumenti' else [{'id':expected}]
+    assert check_rls(table,True,rows,expected)==len(rows)
+    assert check_rls(table,False,[],expected)==0
+    with pytest.raises(ValueError):check_rls(table,False,[{'id':expected}],expected)
+    bad=[{'id':expected}] if table=='klijent_dokumenti' else []
+    with pytest.raises(ValueError):check_rls(table,True,bad,expected)
+    with pytest.raises(ValueError):check_rls(table,True,[{'id':'FOREIGN ID'}],expected)
+
 def test_gitleaks_report_is_preserved_without_weakening_source_or_scan():
     import yaml
     root=Path(__file__).resolve().parents[1]
