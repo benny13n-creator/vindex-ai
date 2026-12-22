@@ -1,8 +1,9 @@
 {
   "packet": "OUTPUT10-ACTIVATION-REVIEW-20261222",
+  "revision": 2,
   "status": "REVIEW_ONLY_NO_GO",
-  "source_head": "52fe43f994b38312e333d44bb2b3cd22a29f6de6",
-  "source_tree": "542dc49ee62cbecef06294a9683ddb7a09e6d558",
+  "source_head": "e0d630c9b0040808aa097f1a331516be00428aab",
+  "source_tree": "d046bd7d0a9f31e8bbb20d1a4ae10200c534fa89",
   "raw_bytes_source": "git show exact source_head:path, not PowerShell text output",
   "production_applied": "UNKNOWN_NOT_QUERIED",
   "migration_execution_approved": false,
@@ -49,6 +50,30 @@
         "output10_audit_metadata": "e8bf0056af16011ee8593785740561c5",
         "matter_archive_decisions": "03fdbbfe38cb0a83c30b6493565201b4"
       }
+    },
+    {
+      "order": 177,
+      "path": "migrations/177_output10_gmail_draft_claim.sql",
+      "bytes": 2266,
+      "sha256": "a709f141bae4d3f3f93a2b6e7350072ed19b71fc342f77c9ee17ed80efd3e31b",
+      "git_blob": "883c3f31b30043075b58e8a213079297ca8e166c",
+      "transaction": "single BEGIN/COMMIT",
+      "lock_timeout_seconds": 5,
+      "statement_timeout_seconds": 60,
+      "function_prosrc_md5": {
+        "matter_gmail_draft_ready": "87dc7ebe6a225d59528b6ff303a6d0e0"
+      }
+    },
+    {
+      "order": 178,
+      "path": "migrations/178_output10_legacy_invoice_fields.sql",
+      "bytes": 1004,
+      "sha256": "84b4965a251ed3113251031e0ba31f805f040f526331f879608220f9df274287",
+      "git_blob": "759daeb458562b5ed73399931e08a66e292bc611",
+      "transaction": "single BEGIN/COMMIT",
+      "lock_timeout_seconds": 5,
+      "statement_timeout_seconds": 60,
+      "function_prosrc_md5": {}
     }
   ],
   "known_prefix_function_sources": [
@@ -59,7 +84,7 @@
         "matter_invoice_snapshot_guard": "35cc98c4a86e9af8e40afd027d4461ed",
         "matter_invoice_entry_guard": "88d0da4aaa085e02d4c025298e49bf92"
       },
-      "scope": "source-body identity only; owner/config/effective ACL/index/constraint/trigger and schema checks also mandatory"
+      "scope": "source-body identity only; exact owner/config/effective ACL/index/constraint/trigger and schema comparisons mandatory"
     },
     {
       "after": 175,
@@ -69,7 +94,7 @@
         "matter_invoice_entry_guard": "88d0da4aaa085e02d4c025298e49bf92",
         "matter_archive_catalog": "ad8fdab18c806dcd642bf4ca50955439"
       },
-      "scope": "source-body identity only; owner/config/effective ACL/index/constraint/trigger and schema checks also mandatory"
+      "scope": "source-body identity only; exact owner/config/effective ACL/index/constraint/trigger and schema comparisons mandatory"
     },
     {
       "after": 176,
@@ -81,9 +106,40 @@
         "output10_audit_metadata": "e8bf0056af16011ee8593785740561c5",
         "matter_archive_decisions": "03fdbbfe38cb0a83c30b6493565201b4"
       },
-      "scope": "source-body identity only; owner/config/effective ACL/index/constraint/trigger and schema checks also mandatory"
+      "scope": "source-body identity only; exact owner/config/effective ACL/index/constraint/trigger and schema comparisons mandatory"
+    },
+    {
+      "after": 177,
+      "function_prosrc_md5": {
+        "matter_invoice_atomic": "d2c03edc7028b15b7459732aa8d398f7",
+        "matter_invoice_snapshot_guard": "35cc98c4a86e9af8e40afd027d4461ed",
+        "matter_invoice_entry_guard": "88d0da4aaa085e02d4c025298e49bf92",
+        "matter_archive_catalog": "aabaa29c3f2cdee839f9946135acd571",
+        "output10_audit_metadata": "e8bf0056af16011ee8593785740561c5",
+        "matter_archive_decisions": "03fdbbfe38cb0a83c30b6493565201b4",
+        "matter_gmail_draft_ready": "87dc7ebe6a225d59528b6ff303a6d0e0"
+      },
+      "scope": "source-body identity only; exact owner/config/effective ACL/index/constraint/trigger and schema comparisons mandatory"
+    },
+    {
+      "after": 178,
+      "function_prosrc_md5": {
+        "matter_invoice_atomic": "d2c03edc7028b15b7459732aa8d398f7",
+        "matter_invoice_snapshot_guard": "35cc98c4a86e9af8e40afd027d4461ed",
+        "matter_invoice_entry_guard": "88d0da4aaa085e02d4c025298e49bf92",
+        "matter_archive_catalog": "aabaa29c3f2cdee839f9946135acd571",
+        "output10_audit_metadata": "e8bf0056af16011ee8593785740561c5",
+        "matter_archive_decisions": "03fdbbfe38cb0a83c30b6493565201b4",
+        "matter_gmail_draft_ready": "87dc7ebe6a225d59528b6ff303a6d0e0"
+      },
+      "scope": "source-body identity only; exact owner/config/effective ACL/index/constraint/trigger and schema comparisons mandatory",
+      "ordinary_invoice_fields": {
+        "is_proforma": "nullable boolean, no default/generated/identity",
+        "datum_dospeca": "nullable date, no default/generated/identity",
+        "historical_values": "preserved; no backfill"
+      }
     }
   ],
   "unexpected_existing_or_partial_object": "STOP; no blind rerun, DROP, down migration, repair or db push",
-  "qualification": "existing LAB only; no claim of production catalog compatibility"
+  "qualification": "SQL177/178 scope + complete canonical schema/20 postconditions verified in isolated native PG17.9 LAB only; not production or GoTrue/PostgREST"
 }

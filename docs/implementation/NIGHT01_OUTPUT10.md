@@ -1,8 +1,8 @@
 # Bojan #10 — lokalni ugovor i review paket
 
-Lokalna security provera 22.12.2026. u 18:24 UTC: [GATE A BLOCKED — zvanični fixed paket nije objavljen](NIGHT01_OUTPUT10_SECURITY_RECOVERY.md). Pin, program i skeneri nisu menjani; nema novog runtime/CI PASS-a.
+Aktuelna lokalna dopuna 22.12.2026: pravi Gmail create/read transport i serverski canary su implementirani na e0d630c9 / tree d046bd7d. Puna lokalna kapija ima 771 PASS / 1 obavezni ordinary invoice lost-ack FAIL; novi GATE2 i CI NOT_RUN. [Jedini ažurirani release paket](NIGHT01_OUTPUT10_RELEASE_PACKAGE.md) i [implementacioni dokaz](NIGHT01_OUTPUT10_GMAIL_IMPLEMENTATION.md) su aktuelni. Pillow pin/skener nisu menjani; produkcija nije menjana.
 
-Aktuelni izvršeni ishod: GATE1 i GATE2 PASS u deklarisanom obimu; izdanje NO_GO zbog Pillow dependency-scan FAIL. [Završni review](NIGHT01_OUTPUT10_FINAL_REVIEW.md) je važeći presek. Sledeći početni inventar i ranije zabrane objave su istorijski; kasnije uslovno ovlašćenje je iskorišćeno za PR135/CI, bez merge-a/deploy-a.
+Istorijski izvršeni ishod na PR135 b7ff7722 / merge c7e2627d: GATE1 i GATE2 PASS u deklarisanom obimu; izdanje NO_GO zbog Pillow dependency-scan FAIL. [Tadašnji review](NIGHT01_OUTPUT10_FINAL_REVIEW.md) ne kvalifikuje novi lokalni adapter ili SQL177/178. Sledeći početni inventar i ranije zabrane objave su istorijski; kasnije uslovno ovlašćenje iskorišćeno je za taj PR135/CI, bez merge-a/deploy-a. Novi rad je ponovo LOCAL_ONLY.
 
 Osnovica i Render LIVE su ponovo očitani read-only: `139d5e22003c68c4dc7c7c23b29dc5b20ec605d0`,
 tree `11aa3142891ff95bb90ba85a3b22ccc2cf0717d3`, 21.12.2026.

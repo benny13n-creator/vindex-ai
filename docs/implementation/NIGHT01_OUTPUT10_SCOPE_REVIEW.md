@@ -1,8 +1,8 @@
 # #10 — izvršni obuhvat i kvalifikacija
 
-**Aktuelna odluka: GATE1 PASS_LOCAL — 691 čistih provera i šest browser scenarija; GATE2 PASS_REAL_SERVICES_DECLARED_SCOPE — dva kompletna stvarna ciklusa. CI 11/12; merge/deploy NO_GO zbog Pillow dependency-scan FAIL. [Završni review](NIGHT01_OUTPUT10_FINAL_REVIEW.md).**
+**Aktuelni lokalni kandidat: e0d630c9b0040808aa097f1a331516be00428aab / tree d046bd7d0a9f31e8bbb20d1a4ae10200c534fa89. Puna GATE1 FAIL: 771 PASS / 1 obavezni ordinary invoice lost-ack FAIL, 0 SKIP/XFAIL. Novi Gmail transport i serverski canary implementirani; 3 lokalna UI scenarija, 15 PG kontrola, 20 schema postuslova i 14 finansijskih faza PASS u svojim deklarisanim granicama. Novi GATE2 i CI NOT_RUN; release NO_GO. [Ažurirani jedini paket](NIGHT01_OUTPUT10_RELEASE_PACKAGE.md).**
 
-Granica tog preseka: PR135 b7ff7722 / merge c7e2627d, ne novi lokalni PNG fix 52fe43f9. Za stvarno uključivanje merodavan je [objedinjeni release paket](NIGHT01_OUTPUT10_RELEASE_PACKAGE.md): dodatno su otvoreni pravi Gmail adapter (trenutno samo LAB/EML), serverski opseg aktivacije, produkciona šema/oporavak i nulta potrošnja. Gornji servisni PASS nije produkcioni ili Gmail prihvat i ne prenosi se na budući fixed runtime.
+Istorijski presek: PR135 b7ff7722 / merge c7e2627d imao je 691 čistih lokalnih provera, šest browser scenarija, dva stvarna servisna ciklusa i 11/12 CI (dependency FAIL). [Tadašnji review](NIGHT01_OUTPUT10_FINAL_REVIEW.md) ostaje dokaz samo svog izvora. Novi adapter/canary ne kvalifikuje taj stari CI. Pravi Google/grant issuer, Pillow sanacija, ordinary oporavak, produkciona šema/oporavak i nulta buduća potrošnja ostaju konkretne kapije iz paketa. Sledeća matrica i broj 649 su istorijski reader checkpoint, ne aktuelan release PASS.
 
 Dokaz: gzipq/f2b5012fa0904c80a414f7539697153b/manifest.json, gzipclean-browser-<mode>/archive-browser.json. Novi header za dužinu dekodiranog ZIP-a čuva obaveznu SHA-256 proveru i radi kroz stvarni GZip middleware. SQL176 ostaje isključivo LAB. Sledeći tekst i broj 649 su istorijski checkpoint reader-a; puna matrica ostaje ista.
 
