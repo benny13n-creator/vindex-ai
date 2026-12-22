@@ -372,7 +372,7 @@ odobrenog dispatch-a; izvršene lokalne radnje imaju dodatni trošak 0.
 
 Ovaj odeljak dopunjuje prethodni dokaz; ne menja istorijskih 337 PASS/šest browser
 scenarija u potvrdu novog sadržaja. Početni čist kandidat bio je d527f762910a0e2cbcb10a2d0bedfcf1217c466f,
-tree e8ad73d090d99b4f3a88589958675fd9358c5e12. `git ls-remote origin refs/heads/main`
+tree e8ad73d090d99b4f3a88589958675fd9358c5e12. `git ls-remote https://github.com/benny13n-creator/vindex-ai.git refs/heads/main`
 potvrdio je nepromenjen main/base 139d5e22003c68c4dc7c7c23b29dc5b20ec605d0.
 Ista odvojena grana čuva istoriju i sve RED dokaze; nema reset-a ili tuđih izmena.
 
