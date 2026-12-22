@@ -207,3 +207,14 @@ def test_non_browser_http_client_uses_actual_service_dns_not_chromium_alias():
     source=Path(browser.__file__).read_text(encoding='utf-8')
     assert "page.request.get(API_BASE+path" in source
     assert "page.request.post(BASE+" not in source
+
+def test_early_browser_failure_preserves_safe_code_without_secret(tmp_path,monkeypatch):
+    from scripts.output10_lab import service_browser as browser
+    monkeypatch.setattr(browser,'OUT',tmp_path/'proof')
+    browser.early_failure(ValueError('OUTPUT10_OWNED_PRIVATE_APP_ADDRESS_REQUIRED'))
+    path=browser.OUT/'browser.json';before=path.read_bytes();value=json.loads(before)
+    assert value['failure']=={'phase':'BROWSER_INITIALIZE','class':'ValueError','assertion':'OUTPUT10_OWNED_PRIVATE_APP_ADDRESS_REQUIRED'}
+    browser.early_failure(RuntimeError('SYNTHETIC_SECRET_MUST_NOT_PRINT'))
+    assert path.read_bytes()==before
+    path.unlink();browser.early_failure(RuntimeError('SYNTHETIC_SECRET_MUST_NOT_PRINT'))
+    assert 'SECRET' not in path.read_text() and json.loads(path.read_text())['failure']['assertion']=='OUTPUT10_BROWSER_INITIALIZATION_FAILED'

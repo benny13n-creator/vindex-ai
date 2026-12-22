@@ -218,4 +218,15 @@ async def run():
             (OUT/'browser.json').write_text(json.dumps(proof,indent=2)+'\n')
             await browser.close()
 
-if __name__=='__main__':asyncio.run(run())
+def early_failure(exc):
+    # Preserve failures before the inner browser try/finally too. Never emit
+    # credentials, exception text, URLs or arbitrary subprocess output.
+    if (OUT/'browser.json').exists():return
+    OUT.mkdir(exist_ok=True)
+    code=str(exc) if re.fullmatch('OUTPUT10_[A-Z_]+',str(exc)) else 'OUTPUT10_BROWSER_INITIALIZATION_FAILED'
+    (OUT/'browser.json').write_text(json.dumps({'status':'FAIL','steps':{},
+        'failure':{'phase':'BROWSER_INITIALIZE','class':type(exc).__name__,'assertion':code}})+'\n')
+
+if __name__=='__main__':
+    try:asyncio.run(run())
+    except BaseException as error:early_failure(error);raise
