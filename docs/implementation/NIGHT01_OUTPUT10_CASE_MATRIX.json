@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "source_base": "3b831c49e0e4c5ba3ac286c9e0d9ef9414370662",
   "complete_claim": "BLOCKED until every relevant unresolved category is qualified or explicitly excluded",
   "original_paths": [
@@ -138,7 +138,15 @@
         "shared/task_continuation.py:119",
         "shared/vector_deletion.py:176"
       ],
-      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py"
+      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Original and extracted representation are different. Preserve document identity, source link, legal classification and the immutable original.",
+      "review_reader": "routers/smart_intake.py",
+      "review_reader_sha256": "4f6d3e58696520978fc8f86b9be254d106fd3d57576e1ca8805c0c35bfeb0fc7",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "routers/smart_intake.py:_case_document_original_bytes; original content hash, owner/case path or verified intake parent; derived text is separate"
     },
     {
       "table": "predmet_hronologija",
@@ -225,7 +233,15 @@
         "shared/rokovi.py:1073",
         "shared/rokovi.py:1107"
       ],
-      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py"
+      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Persisted chronology and confirmed deadline/source decisions are case history, not a disposable UI list.",
+      "review_reader": "routers/rok_odluka.py",
+      "review_reader_sha256": "bd3b6f6d80ff59140886d9118f251b9a40548abd0ffc9815b3d4beabc99469dd",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "predmet_beleske",
@@ -255,7 +271,15 @@
         "routers/search.py:249",
         "shared/voice_tools.py:151"
       ],
-      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py"
+      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Human case notes, including edits, belong to the case.",
+      "review_reader": "routers/copilot.py",
+      "review_reader_sha256": "dcca8b66318bee11da89ab4ea26829bf6a4b9f62b2fca3b63bf8415cd1ce86bd",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "predmet_istorija",
@@ -293,7 +317,15 @@
         "services/case_pipeline.py:743",
         "services/case_pipeline.py:824"
       ],
-      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py"
+      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Saved questions and answers are historical work; export must not regenerate them.",
+      "review_reader": "routers/case_pipeline.py",
+      "review_reader_sha256": "52664d96d2ec8413040eb8b2f7f5927b96db7316ab7ac64a6fff0690f2190f0a",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "predmet_komentari",
@@ -319,7 +351,15 @@
         "routers/search.py:275",
         "shared/case_context.py:276"
       ],
-      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py"
+      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Human comments and amendment times are case content.",
+      "review_reader": "routers/saradnja.py",
+      "review_reader_sha256": "d11fadb5c9bed9eb316f5ebe8ee77865a74e0c2d3ed8f01147f98c8c53d770e1",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "predmet_klijenti",
@@ -357,7 +397,15 @@
         "services/case_pipeline.py:261",
         "services/case_pipeline.py:820"
       ],
-      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py"
+      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py",
+      "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
+      "review_reason": "Case/client relation is required. A relation does not grant the entire private client dossier; select reviewed link fields only.",
+      "review_reader": "klijenti/router.py",
+      "review_reader_sha256": "7c863cc3ce6b1dbfa0853ff2a4b99754935b70d254811383afc82da88123b046",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "klijent_dokumenti",
@@ -376,7 +424,15 @@
         "klijenti/router.py:938",
         "klijenti/router.py:993"
       ],
-      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py"
+      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py",
+      "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
+      "review_reason": "Vault original remains mandatory only with the existing download role, client ownership, nondeleted row and strict audit. Case ownership alone is insufficient.",
+      "review_reader": "klijenti/router.py",
+      "review_reader_sha256": "7c863cc3ce6b1dbfa0853ff2a4b99754935b70d254811383afc82da88123b046",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "klijenti/router.py:_case_archive_original; current role + client owner + nondeleted document + strict audit + existing encrypted blob reader"
     },
     {
       "table": "fakture",
@@ -417,7 +473,15 @@
         "routers/sef.py:394",
         "shared/matter_invoice.py:96"
       ],
-      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py"
+      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py",
+      "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
+      "review_reason": "Saved invoice and immutable approved snapshot are financial case content. Reuse independent financial authority; no issuance or paid-state inference during export.",
+      "review_reader": "shared/matter_invoice.py",
+      "review_reader_sha256": "264da056ef560c917629d05e0b9630acbd3e79568eb2a6502cc8871406554a13",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "billing_entries",
@@ -471,7 +535,15 @@
         "routers/zadaci.py:630",
         "shared/predmet_deletion.py:208"
       ],
-      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py"
+      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py",
+      "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
+      "review_reason": "Approved and unapproved work must keep distinct statuses; financial authority is independent of reading a case.",
+      "review_reader": "routers/billing.py",
+      "review_reader_sha256": "92a5622ff4d80c3e2e4a3e26bfbe85e75ea7476590a6572f695a0fcb24fa1212",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "timer_sessions",
@@ -495,7 +567,15 @@
         "routers/billing.py:608",
         "routers/intake.py:465"
       ],
-      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py"
+      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py",
+      "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
+      "review_reason": "Recorded time is work evidence; exporting it does not approve a charge. Preserve canonical financial/owner boundary.",
+      "review_reader": "routers/billing.py",
+      "review_reader_sha256": "92a5622ff4d80c3e2e4a3e26bfbe85e75ea7476590a6572f695a0fcb24fa1212",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "rocista",
@@ -574,7 +654,15 @@
         "shared/rok_source_approval.py:196",
         "shared/rok_source_approval.py:215"
       ],
-      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py"
+      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Hearing identity, revision, cancellation and source decision are case content.",
+      "review_reader": "routers/rocista.py",
+      "review_reader_sha256": "27c7d88026a7164866128bf4bbf3e7bbb4e076ecfdc8a2e4268c661c45ede3c5",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "recurring_templates",
@@ -597,7 +685,15 @@
         "routers/recurring.py:334",
         "routers/recurring.py:408"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
+      "review_reason": "A case-bound recurring billing instruction is content, not a payment. Preserve template/version and financial permission without executing the template.",
+      "review_reader": "routers/recurring.py",
+      "review_reader_sha256": "d75f288b1cc5dd8fb96ab2021a42b42aef84a5cba1ebf4b71cef4279b3e6e62b",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "usage_events",
@@ -649,7 +745,15 @@
         "services/case_evolution.py:1724",
         "services/case_evolution.py:1743"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
+      "review_reason": "User notification text/status may describe case work. Exclude transport credentials; never infer physical delivery from a notification row.",
+      "review_reader": "routers/notifications.py",
+      "review_reader_sha256": "54f93ed63b14324b9edeafd733460d3152a60e05e29162eec46301a0c96e8fe4",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "client_portal_tokens",
@@ -711,7 +815,15 @@
         "routers/client_portal.py:839",
         "routers/client_portal.py:862"
       ],
-      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py"
+      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py",
+      "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
+      "review_reason": "Uploaded original and client note belong to the case. Portal token hashes are credentials, not export fields; preserve existing case/advokat guard and private reader.",
+      "review_reader": "routers/client_portal.py",
+      "review_reader_sha256": "4c88410aeafb692fef7dacd10b3b0c9e0a5e3b062b9fdcdfbb8274da5cb3f71b",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "routers/client_portal.py:_case_archive_original; current case/advokat + private owner/case path + bounded original read"
     },
     {
       "table": "predmet_dokazi",
@@ -751,7 +863,15 @@
         "shared/evidence_write.py:601",
         "shared/evidence_write.py:620"
       ],
-      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py"
+      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Evidence assertion, document/page/span, strength and human note are case content, including their source identity.",
+      "review_reader": "routers/evidence.py",
+      "review_reader_sha256": "b23b5a3ec5a21afa281edc6b0c332e70905ab92ec299f06eaef78c96fdaf142d",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "email_notif_log",
@@ -768,7 +888,15 @@
         "routers/email_notif.py:1287",
         "routers/email_notif.py:575"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
+      "review_reason": "A reminder log is evidence of a recorded application action, not proof of receipt. Only reviewed status/date/source metadata may be projected.",
+      "review_reader": "routers/email_notif.py",
+      "review_reader_sha256": "232236c075958312a4b7a9d9c7cb42cee11edf8d307c39eb43814b4d7eaa4314",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "predmet_health_log",
@@ -785,7 +913,15 @@
         "routers/matter_intel.py:215",
         "routers/matter_intel.py:226"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "DERIVED_OR_DUPLICATE",
+      "review_reason": "A historical health assessment is derived but user-visible history. Retain it with its time; it is not identical to the current score.",
+      "review_reader": "routers/matter_intel.py",
+      "review_reader_sha256": "aea331f696034586ecd5c107a2ffe1bce68062cfe45c9a92c69c8aa1820256d6",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "decision_log",
@@ -806,7 +942,15 @@
         "services/decision_log.py:68",
         "services/decision_log.py:96"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Human action, context and alternatives are decision provenance.",
+      "review_reader": "routers/decision_replay.py",
+      "review_reader_sha256": "9c9dab87291d97bcdc902ad3ea4dc658379cb583c35c225d20c5ad8f577088cd",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "proactive_alerts",
@@ -830,7 +974,15 @@
         "services/case_evolution.py:686",
         "shared/proactive_alerts.py:84"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Saved case alert/reason and read state are required work history; no delivery claim.",
+      "review_reader": "shared/proactive_alerts.py",
+      "review_reader_sha256": "3e17ec104e5d26cec407c1b22beecae510633eefb3584ccc9b68f67ca483cc24",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "outcome_log",
@@ -857,7 +1009,15 @@
         "services/learning_engine.py:709",
         "services/learning_engine.py:963"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Saved outcome and reasons belong to this case; do not substitute a current model assessment.",
+      "review_reader": "routers/learning.py",
+      "review_reader_sha256": "7d96290a525ed579653f76825d1204147e332d7d8ee469a368e3fb1007d71351",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "recommendation_log",
@@ -888,7 +1048,15 @@
         "services/learning_engine.py:86",
         "services/learning_engine.py:926"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Saved recommendation, acceptance, accuracy and staleness decisions must remain distinct.",
+      "review_reader": "routers/confidence_audit.py",
+      "review_reader_sha256": "aca1751561300f255976a662b250a88f5a3e22954039873c489a4d7e6a034c7c",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "lessons_learned",
@@ -920,7 +1088,15 @@
         "services/learning_engine.py:893",
         "services/learning_engine.py:944"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Case-bound lesson and its approval/staleness history are content; global lessons outside the case are excluded by scope.",
+      "review_reader": "routers/knowledge_hygiene.py",
+      "review_reader_sha256": "d8aebc39dda7a1ada04a929e4394ddec54df2caf56e30b5a60a403daeb3505c2",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "counterfactual_log",
@@ -936,7 +1112,15 @@
         "routers/learning.py:996",
         "services/learning_engine.py:671"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Saved hypothesis, answer, disclaimer and human comment are case work.",
+      "review_reader": "routers/learning.py",
+      "review_reader_sha256": "7d96290a525ed579653f76825d1204147e332d7d8ee469a368e3fb1007d71351",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "style_analize",
@@ -953,7 +1137,15 @@
         "routers/style_checker.py:693",
         "routers/style_checker.py:714"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Saved analysis belongs to the case; reading does not invoke the paid generation path.",
+      "review_reader": "routers/style_checker.py",
+      "review_reader_sha256": "21f06e5d89825c4ab967943e98d13830a79060dc942894e900abb12f584ebf6b",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "confidence_audit_log",
@@ -990,7 +1182,15 @@
         "routers/corrections.py:580",
         "routers/proof.py:199"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
+      "review_reason": "Human original/edited output and correction type belong to the case. Prompt summaries and firm-wide learning data need a reviewed projection and current office boundary.",
+      "review_reader": "routers/corrections.py",
+      "review_reader_sha256": "3e25630c212f1c969379425c9d5375856ab20e93794d47966229d08cd3162987",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "zadaci",
@@ -1026,7 +1226,15 @@
         "shared/beni_followup.py:77",
         "shared/beni_followup.py:90"
       ],
-      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py"
+      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Assigned task, responsibility, status and completion are case work; preserve current office and case access.",
+      "review_reader": "routers/workspace.py",
+      "review_reader_sha256": "62d220159cab7f8e4dcacfaca67b96af1282f484fdfe9db98e02edb2b2b4c173",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "memory_graph_edges",
@@ -1047,7 +1255,15 @@
         "routers/memory_graph.py:352",
         "services/law_brain.py:722"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
+      "review_reason": "Case-bound graph names/context are real content. Both endpoints need canonical matter/client visibility, not merely office membership.",
+      "review_reader": "shared/memorija_vidljivost.py",
+      "review_reader_sha256": "be7f3966b96847a7d786478057102f7db691658263c6741ccbb51b9ddff537d8",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "workflow_instances",
@@ -1066,7 +1282,15 @@
         "routers/workflow.py:437",
         "routers/workflow.py:599"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Case workflow includes its child workflow_steps. A parent row or office membership alone does not close the file.",
+      "review_reader": "routers/workflow.py",
+      "review_reader_sha256": "563191dd363164b9173bed461a92426831d6e3a3bb031d11c7d73151ece2d92b",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "twin_simulacije",
@@ -1083,7 +1307,15 @@
         "routers/digital_twin.py:492",
         "routers/digital_twin.py:546"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Saved simulation scenarios and hypothesis are legal work, not transient telemetry.",
+      "review_reader": "routers/digital_twin.py",
+      "review_reader_sha256": "b0fd2450e6c23120449c26ae5ef7c87f800eec945c57e67ada2c3710757e5f57",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "user_knowledge",
@@ -1102,7 +1334,15 @@
         "routers/knowledge_base.py:345",
         "routers/knowledge_base.py:389"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Explicitly case-bound user knowledge is content; exclude unrelated personal knowledge.",
+      "review_reader": "routers/knowledge_base.py",
+      "review_reader_sha256": "312ac9e915d8b4c366260b1aeef7996092da50522b82c8494efffff6a1275674",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "simulator_partije",
@@ -1121,7 +1361,15 @@
         "routers/strategy_simulator.py:183",
         "routers/strategy_simulator.py:494"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Saved discussion/history and status are case work, not just a game identifier.",
+      "review_reader": "routers/strategy_simulator.py",
+      "review_reader_sha256": "adf8b9538753d926bea57b25fdce7851986590817eaffdf1227ed9b56a59fd92",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "predmet_delegiranja",
@@ -1156,7 +1404,15 @@
       "callers": [
         "routers/case_commander.py:448"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Persisted analysis is a distinct historical result even if generation used a cache.",
+      "review_reader": "routers/case_commander.py",
+      "review_reader_sha256": "9a457899640980f7e90c11adcab4ad779f8402245fc79c237f48d0641b02dd33",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "evidence_grafovi",
@@ -1175,7 +1431,15 @@
         "routers/evidence_graph.py:394",
         "routers/evidence_graph.py:403"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Persisted graph data and versions cannot be replaced by the relational evidence list.",
+      "review_reader": "routers/evidence_graph.py",
+      "review_reader_sha256": "4734e5b04e02065c90c4d2ba13ade6fd87bf4dc3a0c5688e93db051251b2aee0",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "predmet_genome_history",
@@ -1197,7 +1461,15 @@
         "services/case_evolution.py:250",
         "services/case_evolution.py:302"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "DERIVED_OR_DUPLICATE",
+      "review_reason": "Historical genome versions and trigger are distinct snapshots; preserve all scoped versions rather than only the current case_dna.",
+      "review_reader": "routers/case_dna.py",
+      "review_reader_sha256": "d7edbb050efc4a0a94adb218d40c08ed0be8c22f21aeff80d061ee578dde984a",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "predictor_analize",
@@ -1218,7 +1490,15 @@
         "routers/court_predictor.py:428",
         "routers/court_predictor.py:635"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Saved forecast content and procedure/type belong to this case; it is not legal validation.",
+      "review_reader": "routers/court_predictor.py",
+      "review_reader_sha256": "d65d9c4e9f354dd31cb2786833f6e7ed15f91e7f85798ecf883111fdd81de01d",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "hearing_briefovi",
@@ -1233,7 +1513,15 @@
       "callers": [
         "routers/court_predictor.py:782"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Saved hearing brief and its date/source are required; do not silently regenerate.",
+      "review_reader": "routers/court_predictor.py",
+      "review_reader_sha256": "d65d9c4e9f354dd31cb2786833f6e7ed15f91e7f85798ecf883111fdd81de01d",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "uploaded_documents",
@@ -1246,7 +1534,15 @@
       "format": null,
       "reason": "module reader/field policy and original/version linkage require explicit qualification",
       "callers": [],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "UNRESOLVED_CATEGORY",
+      "review_reason": "057 contains extracted_text but no original reference or checksum; search now uses predmet_dokumenti. A nonempty legacy row must block completeness until original provenance is established, never reconstruct a PDF from text or infer identity from its name.",
+      "review_reader": "migrations/057_active_orphaned_tables.sql",
+      "review_reader_sha256": "90aac649973b59c0c70eb715949a512f1e9d9db12dfdc300cc6e2d38d78e12f2",
+      "export_obligation": "FAIL_CLOSED_IF_NONEMPTY_UNRESOLVED",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "NO_CANONICAL_ORIGINAL_REFERENCE; extracted_text/name/type cannot establish original bytes or a match to another table"
     },
     {
       "table": "privremeni_pristup",
@@ -1277,7 +1573,15 @@
         "routers/saradnja.py:486",
         "routers/saradnja.py:64"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
+      "review_reason": "Case collaboration decisions are history; arbitrary details may contain protected access state. Reuse canonical owner/access boundary and reviewed audit fields.",
+      "review_reader": "routers/saradnja.py",
+      "review_reader_sha256": "d11fadb5c9bed9eb316f5ebe8ee77865a74e0c2d3ed8f01147f98c8c53d770e1",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "vindex_memory",
@@ -1290,7 +1594,15 @@
       "format": null,
       "reason": "module reader/field policy and original/version linkage require explicit qualification",
       "callers": [],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "UNRESOLVED_CATEGORY",
+      "review_reason": "075 canonically removes this abandoned parallel table. Its absence is expected; a surviving nonempty table is drift and may contain case text. It must not be called internal or silently deleted/excluded.",
+      "review_reader": "migrations/075_remove_vindex_memory.sql",
+      "review_reader_sha256": "dba0206f659e2215d3fcc0a8ed1baeef2d9ee196fb86636a8ba10186f9232cba",
+      "export_obligation": "FAIL_CLOSED_IF_NONEMPTY_UNRESOLVED",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "events",
@@ -1323,7 +1635,15 @@
         "shared/rok_izvor.py:69",
         "shared/rokovi.py:959"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
+      "review_reason": "073 stores an internal dispatch outbox, but event_bus also carries verification decisions and source provenance in payload. Therefore the whole row cannot be discarded as system data. Preserve reviewed business-event identity/decision fields; omit dispatch leases/errors/credentials. Intake events may derive owner/case from intake_job_id, so a direct case/owner filter is not sufficient.",
+      "review_reader": "services/event_bus.py",
+      "review_reader_sha256": "85d940181e13bcf55a56a435ef789e21eb65a717effb580d073802c8d6f8e07c",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "intake_jobs",
@@ -1386,7 +1706,15 @@
         "shared/preparation_rules.py:165",
         "shared/preparation_rules.py:190"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
+      "review_reason": "Append-only intake changes include before/after legal decisions and technical state. They need a fixed reviewed projection joined through an authorized intake job; do not dump arbitrary JSON.",
+      "review_reader": "shared/intake_queue.py",
+      "review_reader_sha256": "00a5edcb0fb198e14219e95ec0d025833dfd0d18d8d6136024c39b56420be5d6",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "intake_job_id -> intake_jobs.id -> predmet_id + uploaded_by",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "intake_documents",
@@ -1412,7 +1740,15 @@
         "shared/predmet_deletion.py:315",
         "shared/rokovi.py:991"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Persisted document/classification and source review are content; join through the authorized job even though there is no predmet_id.",
+      "review_reader": "shared/intake_documents.py",
+      "review_reader_sha256": "ab0cbd50b4681d7434509f0a2ce03c082fbebfec03a51c2f6a22ef9ebccf2725",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "intake_job_id -> intake_jobs.id -> predmet_id + uploaded_by",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "extracted_entities",
@@ -1436,7 +1772,15 @@
         "shared/intake_documents.py:367",
         "shared/rokovi.py:1006"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Original value, correction and review flag are legal provenance; join document -> authorized job -> current case.",
+      "review_reader": "shared/intake_documents.py",
+      "review_reader_sha256": "ab0cbd50b4681d7434509f0a2ce03c082fbebfec03a51c2f6a22ef9ebccf2725",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "document_id -> intake_documents.id -> intake_jobs.id -> predmet_id + uploaded_by",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "intake_review_queue",
@@ -1457,7 +1801,15 @@
         "shared/intake_documents.py:332",
         "shared/intake_documents.py:462"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Open questions, resolution and resolver belong to intake history; join through the authorized job.",
+      "review_reader": "shared/intake_documents.py",
+      "review_reader_sha256": "ab0cbd50b4681d7434509f0a2ce03c082fbebfec03a51c2f6a22ef9ebccf2725",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "intake_job_id -> intake_jobs.id; document_id must agree with the same job",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "intake_processing_outcomes",
@@ -1477,7 +1829,15 @@
         "shared/intake_documents.py:425",
         "shared/office_results.py:29"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
+      "review_reason": "Keep human correction/error source and outcome by authorized job/segment. Exclude raw operational errors; a processing counter alone is not the case result.",
+      "review_reader": "shared/intake_accuracy.py",
+      "review_reader_sha256": "e076c6d0bd555c68c45d958727113bc5d3e750f2593008b9ee2b2bb2572cbf8f",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "intake_job_id -> intake_jobs.id; segment_id must agree with the same job",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "reasoning_graph",
@@ -1497,7 +1857,15 @@
         "services/legal_reasoning_engine.py:419",
         "services/legal_reasoning_engine.py:434"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Persisted reasoning versions/status are content. Phase-0 structured-only constraint is preserved; export must not generate prose.",
+      "review_reader": "routers/legal_reasoning.py",
+      "review_reader_sha256": "fbb43e746ded6c23e34cdf6b4b89e04ad4998621e9f6a401bbe3095004fbbd27",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "reasoning_nodes",
@@ -1516,7 +1884,15 @@
         "services/legal_reasoning_engine.py:367",
         "services/legal_reasoning_engine.py:390"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Node claim/norm/fact details must remain tied to the same authorized graph and case.",
+      "review_reader": "services/legal_reasoning_engine.py",
+      "review_reader_sha256": "cef344c765833ec8eb7cb1f111676b73de796a6ea08ae4bd97e79cfb2b670f3e",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "reasoning_edges",
@@ -1534,7 +1910,15 @@
         "services/legal_reasoning_engine.py:384",
         "services/legal_reasoning_engine.py:398"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Both node identities and graph/case must match; an owner filter alone does not prove referential closure.",
+      "review_reader": "services/legal_reasoning_engine.py",
+      "review_reader_sha256": "cef344c765833ec8eb7cb1f111676b73de796a6ea08ae4bd97e79cfb2b670f3e",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "reasoning_evidence",
@@ -1549,7 +1933,15 @@
       "callers": [
         "services/legal_reasoning_engine.py:344"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Evidence node/source links and note must retain the original document/evidence identity.",
+      "review_reader": "services/legal_reasoning_engine.py",
+      "review_reader_sha256": "cef344c765833ec8eb7cb1f111676b73de796a6ea08ae4bd97e79cfb2b670f3e",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "reasoning_sources",
@@ -1564,7 +1956,15 @@
       "callers": [
         "services/legal_reasoning_engine.py:379"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Retrieved norm/article and retrieval evidence are source provenance; no new research/provider call.",
+      "review_reader": "services/legal_reasoning_engine.py",
+      "review_reader_sha256": "cef344c765833ec8eb7cb1f111676b73de796a6ea08ae4bd97e79cfb2b670f3e",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "reasoning_confidence",
@@ -1580,7 +1980,15 @@
         "routers/legal_reasoning.py:74",
         "services/legal_reasoning_engine.py:413"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "DERIVED_OR_DUPLICATE",
+      "review_reason": "Stored confidence components explain the historical claim and may be reweighted; retain components, not only a new total.",
+      "review_reader": "routers/legal_reasoning.py",
+      "review_reader_sha256": "fbb43e746ded6c23e34cdf6b4b89e04ad4998621e9f6a401bbe3095004fbbd27",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "agent_recommendations",
@@ -1602,7 +2010,15 @@
         "services/agent_tasks/precedents_radar.py:339",
         "services/agent_tasks/precedents_radar.py:450"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
+      "review_reason": "Owner-visible recommendation and human resolution are content. A fixed payload projection is required; internal requests/dedupe transport are not implicitly exportable.",
+      "review_reader": "routers/agent_notifications.py",
+      "review_reader_sha256": "6264700097db5f8f3814210bb91914ecf86ecd6aca323d61541e31adde02ae6c",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "praceni_predmeti",
@@ -1625,7 +2041,15 @@
         "routers/proof.py:361",
         "services/agent_tasks/court_portal_watcher.py:138"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
+      "review_reason": "Case watch/status history is relevant; raw transport errors/credentials are not. Reading must not activate monitoring or poll a source.",
+      "review_reader": "routers/portal_monitoring.py",
+      "review_reader_sha256": "7411cf4de2c2e6700eb0def1cab31ff994dfbdf21d203fcff109e6fab2514138",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "staging_memory",
@@ -1691,7 +2115,15 @@
         "shared/task_continuation.py:26",
         "shared/task_continuation.py:51"
       ],
-      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py"
+      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py",
+      "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
+      "review_reason": "Saved legal drafts, manual notes, revisions and human decisions are mandatory. Pinecone/promotion tokens and model internals are excluded; current narrow quality_detail is not yet a full legal-history projection.",
+      "review_reader": "routers/drafting.py",
+      "review_reader_sha256": "31971182f9b88f80f3f96c377d8bd469fe8d0b3d89f5e1bb9afee82c039c3da1",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "intake_job_segments",
@@ -1717,7 +2149,15 @@
         "shared/intake_segments.py:95",
         "shared/rokovi.py:998"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Page boundaries and source-document linkage are required provenance; authorized parent job, not a detached segment ID, controls access.",
+      "review_reader": "shared/intake_segments.py",
+      "review_reader_sha256": "adfdedca1e05cc832afe75646b8594a46812e35390c38dad9dec6ce91a5ba20a",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "intake_job_id -> intake_jobs.id; document_id must agree with the same job",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "case_intelligence_summaries",
@@ -1733,7 +2173,15 @@
         "services/case_evolution.py:852",
         "services/case_evolution.py:940"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "DERIVED_OR_DUPLICATE",
+      "review_reason": "Saved evolution summaries are historical user results; deduplication does not make them disposable or identical to the current case.",
+      "review_reader": "services/case_evolution.py",
+      "review_reader_sha256": "8c5b5c257b82056708dc45309c18fe7daae8b3fd0ccf7cbf19bf084c0fdabe4c",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "case_actions",
@@ -1762,7 +2210,15 @@
         "services/case_pipeline.py:833",
         "shared/case_context.py:245"
       ],
-      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py"
+      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Single canonical action writer owns saved reason, source, status and closed state. Export is read-only and must not produce another action.",
+      "review_reader": "routers/case_actions.py",
+      "review_reader_sha256": "f5394e000c66d55937b0d114bb7be40fff6c17cf0a4acd7ec9ef081b07d00545",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "predmet_issues",
@@ -1785,7 +2241,15 @@
         "services/v2_projection.py:248",
         "services/v2_projection.py:306"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Issue, merge/closure decision and fingerprint are preserved case state.",
+      "review_reader": "routers/sporna_tacka.py",
+      "review_reader_sha256": "bfbe0d56e7ced517f7611c384749812a8a3633ee9a7f5b1b2b8b5572accbed99",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "autonomy_work_items",
@@ -1808,7 +2272,15 @@
         "services/agent_tasks/precedents_radar.py:286",
         "services/law_brain_promocija.py:58"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
+      "review_reason": "Reuse the owner-scoped detail projection in routers/autonomy.py. Saved content/source/review are work products; leases, budgets, keys and provider-attempt internals are not user case fields.",
+      "review_reader": "routers/autonomy.py",
+      "review_reader_sha256": "8842ad0e15f346ce2a3c1e37259d399a762257d60e4fb34fa5b6a7e73beafa46",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "email_podsetnik_dogadjaj",
@@ -1821,7 +2293,15 @@
       "format": null,
       "reason": "module reader/field policy and original/version linkage require explicit qualification",
       "callers": [],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
+      "review_reason": "Reservation/UNKNOWN/safe nonexecution states are distinct. No raw exception or assumption of physical delivery; reuse existing reminder state contract.",
+      "review_reader": "routers/email_notif.py",
+      "review_reader_sha256": "232236c075958312a4b7a9d9c7cb42cee11edf8d307c39eb43814b4d7eaa4314",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "beni_projection",
@@ -1840,7 +2320,15 @@
         "shared/beni_repository.py:61",
         "shared/beni_repository.py:69"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "DERIVED_OR_DUPLICATE",
+      "review_reason": "Derived card is not the business authority. Its source is the preparation task/result in staging_memory; preserve user read/version metadata only with current source visibility, never export a stale cached card as current truth.",
+      "review_reader": "shared/beni.py",
+      "review_reader_sha256": "e186968e1657ad058802ed189de932fb476c6459c64f6ab5740eb903b8080793",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     },
     {
       "table": "intake_field_applications",
@@ -1853,7 +2341,41 @@
       "format": null,
       "reason": "module reader/field policy and original/version linkage require explicit qualification",
       "callers": [],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "static source evidence only; NOT VERIFIED",
+      "review_category": "MANDATORY_CASE_CONTENT",
+      "review_reason": "Confirmed fields, source hash/provenance and before/after values are human decisions. Enforce actor, authorized job and current case together.",
+      "review_reader": "migrations/167_intake_confirmed_fields.sql",
+      "review_reader_sha256": "de225e42d3ba2bcd896b421a18c9f4c71eed66591ffe2fb507e8b5e9ccf5568d",
+      "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
+      "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
+      "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
+      "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader"
     }
-  ]
+  ],
+  "review_base": "58022cdfe8a2aef3decfeef116fe0440b351c4a1",
+  "classification_is_implementation_or_acceptance": false,
+  "category_universe": "62 original categories; companion paths are additional obligations, not hidden inside the count",
+  "companion_paths": [
+    {
+      "table": "workflow_steps",
+      "category_parent": "workflow_instances",
+      "scope": "workflow_id -> workflow_instances.id -> predmet_id",
+      "definition": "migrations/047_trust_graph_workflow.sql",
+      "reader": "routers/workflow.py",
+      "reader_sha256": "563191dd363164b9173bed461a92426831d6e3a3bb031d11c7d73151ece2d92b",
+      "definition_sha256": "0b69b8dd96e55d64350187bb106f2bf31abc702a44a4455fa1f9e9ab8bdd9459",
+      "qualification": "NOT_VERIFIED"
+    },
+    {
+      "table": "memory_entries",
+      "category_parent": "memory_graph_edges",
+      "scope": "entity_type='predmet' and entity_id; client/linked endpoint visibility remains separate",
+      "definition": "migrations/046_firm_memory.sql",
+      "reader": "shared/memorija_vidljivost.py",
+      "reader_sha256": "be7f3966b96847a7d786478057102f7db691658263c6741ccbb51b9ddff537d8",
+      "definition_sha256": "1d85df1af9eac92f0b7167b879ba3456ceb702d45981aaa7614e42442edc400f",
+      "qualification": "NOT_VERIFIED"
+    }
+  ],
+  "root_case_gap": "predmeti case_dna/legal metadata and staging_memory quality_detail need full reviewed field/version policies; current narrow projection is not complete"
 }

@@ -36,7 +36,7 @@ TABLES={
  'zadaci':'id,predmet_id,kancelarija_id,kreirao_uid,dodeljen_uid,naziv,opis,prioritet,status,rok_datum,zavrseno_u,komentar,created_at,updated_at',
  'klijent_dokumenti':'id,klijent_id,predmet_id,uploaded_by,storage_key,naziv_fajla_encrypted,mime_type,velicina,tip_dokumenta,uploaded_at,deleted_at',
  'client_portal_uploads':'id,predmet_id,advokat_user_id,fajl_naziv,fajl_velicina,content_type,storage_path,napomena,pregledano,uploaded_at',
- 'predmet_klijenti':'*',
+ 'predmet_klijenti':'predmet_id,klijent_id,uloga,uloga_klijenta,napomena,kreirano',
 }
 EXCLUDED=[
  {'category':'other_cases_and_offices','reason':'outside_selected_case'},
@@ -45,7 +45,7 @@ EXCLUDED=[
  {'category':'unverified_legacy_originals','reason':'export_is_rejected_if_any_required_original_is_unverifiable'},
  {'category':'other_product_modules','reason':'not_qualified_by_this_local_case_snapshot_contract'},
 ]
-from shared.matter_archive_catalog import UNQUALIFIED,EXCLUDED as EXCLUDED_MODULES
+from shared.matter_archive_catalog import UNQUALIFIED,PARENT_GUARDS,reject_unqualified_parent_content,EXCLUDED as EXCLUDED_MODULES
 
 def catalog(supa,uid,mid):
     r=supa.rpc('matter_archive_catalog',{'p_actor':uid,'p_matter':mid}).execute()
@@ -57,7 +57,7 @@ def catalog(supa,uid,mid):
             raise HTTPException(503,'Katalog spisa nije čitljiv.')
         name=item['table']
         if name in result or not all(isinstance(c,str) for c in item['columns']):raise HTTPException(503,'Katalog spisa nije jednoznačan.')
-        if name not in TABLES and name not in UNQUALIFIED and name not in EXCLUDED_MODULES and name!='intake_jobs':
+        if name not in TABLES and name not in UNQUALIFIED and name not in PARENT_GUARDS and name not in EXCLUDED_MODULES and name!='intake_jobs':
             raise HTTPException(409,'Nova ili neklasifikovana kategorija spisa: '+name)
         result[name]=item
     if not {'predmet_dokumenti','staging_memory','billing_entries','fakture'}<=set(result):raise HTTPException(503,'Osnovna šema spisa nije potvrđena.')
@@ -96,7 +96,16 @@ def scan(supa,uid,mid):
     out.require();case=out.matter(supa,uid,mid)
     inventory=catalog(supa,uid,mid)
     data={'predmet':{k:case.get(k) for k in ('id','naziv','broj_predmeta','sud_naziv','status','opis','created_at','updated_at')},'tables':{}}
-    for table,columns in TABLES.items():data['tables'][table]=rows(supa,table,uid,mid,columns) if table in inventory else []
+    for table,columns in TABLES.items():
+        if table=='predmet_klijenti' and table in inventory:
+            # Canonical setup and 002 installations have different optional
+            # link fields. Intersection narrows this FIXED reviewed allowlist;
+            # it never discovers new exportable columns from the database.
+            present=set(inventory[table]['columns'])
+            if not {'predmet_id','klijent_id'}<=present:
+                raise HTTPException(503,'Identitet veze predmeta i klijenta nije potvrđen.')
+            columns=','.join(key for key in columns.split(',') if key in present)
+        data['tables'][table]=rows(supa,table,uid,mid,columns) if table in inventory else []
     from klijenti.router import _archive_original_rights
     _archive_original_rights(supa,uid,[r for r in data['tables']['klijent_dokumenti'] if not r.get('deleted_at')])
     # Never quietly omit known unqualified business records or another original
@@ -111,9 +120,10 @@ def scan(supa,uid,mid):
             raise HTTPException(503,'Kompletnost kategorije spisa nije potvrđena: '+table)
         if found.count or found.data:
             raise HTTPException(409,'Spis sadrži još nekvalifikovanu kategoriju: '+table+'. Nema potpunog izvoza.')
+    reject_unqualified_parent_content(supa,uid,mid,inventory,MAX_ROWS)
     data['module_inventory']=[{'table':name,'installed':name in inventory,'disposition':
         'exported' if name in TABLES else 'credentials_or_telemetry_excluded' if name in EXCLUDED_MODULES else 'verified_empty_or_blocked_if_present'}
-        for name in sorted(set(TABLES)|set(UNQUALIFIED)|set(EXCLUDED_MODULES))]
+        for name in sorted(set(TABLES)|set(UNQUALIFIED)|set(PARENT_GUARDS)|set(EXCLUDED_MODULES))]
     if data['tables']['billing_entries'] or data['tables']['fakture']:
         # A case read is not an implicit financial permission. Reuse the same
         # server-side financial authority as the invoice preview.
