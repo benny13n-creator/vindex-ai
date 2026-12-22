@@ -37,8 +37,13 @@ def main():
                     assert file.read_bytes()==Path(os.environ['OUTPUT10_ARCHIVE_FILE']).read_bytes()
                     with ZipFile(file) as z:
                         manifest=json.loads(z.read('manifest.json'));assert manifest['matter_id']==E['matter_a']
-                        assert len(manifest['originals'])==2
-                        for got,want in zip(sorted(manifest['originals'],key=lambda x:x['id']),E['originals']):
+                        expected=list(E['originals'])
+                        if os.environ.get('OUTPUT10_LINKED_ARCHIVE')=='1':
+                            linked=json.loads((ROOT/'tests/fixtures/output10/linked_originals_expected.json').read_text(encoding='utf-8'))
+                            expected+=[{'id':linked[kind+'_id'],**linked[kind]} for kind in ('vault','portal')]
+                        assert {x['id'] for x in manifest['originals']}=={x['id'] for x in expected}
+                        assert len(manifest['originals'])==len(expected)
+                        for got,want in zip(sorted(manifest['originals'],key=lambda x:x['id']),sorted(expected,key=lambda x:x['id'])):
                             assert hashlib.sha256(z.read(got['path'])).hexdigest()==want['sha256']
                             assert z.read(got['path'])==(ROOT/'tests/fixtures/output10'/want['file']).read_bytes()
                         target=out/'unpacked';target.mkdir(exist_ok=True)

@@ -1,5 +1,6 @@
 """Archive route; synthetic Auth/Storage doubles. Real RLS is a separate gate."""
-import copy,io,json
+import copy,io,json,os
+from pathlib import Path
 from zipfile import ZipFile
 import pytest
 from tests.output10_harness import E,ROOT,flow,sha
@@ -72,6 +73,8 @@ def test_vault_and_portal_originals_exact_bytes_and_identity(linked):
         assert all(term.encode() not in contents for term in F['forbidden'])
         assert len(z.namelist())==len(set(z.namelist()))
     assert any(x['akcija']=='DOWNLOAD' and x['entitet_id']==F['vault_id'] for x in b.tabele['klijenti_audit'])
+    if os.environ.get('NIGHT01_OUTPUT10_EVIDENCE'):
+        (Path(os.environ['NIGHT01_OUTPUT10_EVIDENCE'])/'linked-case-a.zip').write_bytes(result.content)
 
 @pytest.mark.parametrize('fault',['role','role_unavailable','client','foreign_matter','missing','path','size'])
 def test_linked_source_failures_never_return_partial_zip(linked,fault):
