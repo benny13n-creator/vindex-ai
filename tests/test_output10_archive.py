@@ -7,6 +7,7 @@ from tests.output10_harness import flow,E,ROOT,sha
 from tests.ns005_harness import zaglavlje
 
 P='/api/export/predmet/'+E['matter_a']
+SCHEMA=json.loads((ROOT/'base_schema.json').read_text(encoding='utf-8'))
 
 @pytest.fixture
 def case_files(flow):
@@ -16,7 +17,7 @@ def case_files(flow):
     schema=('predmet_dokumenti','staging_memory','predmet_beleske','predmet_hronologija','rocista','predmet_komentari',
       'billing_entries','fakture','predmet_istorija','predmet_dokazi','timer_sessions','case_actions','zadaci')
     def metadata(db,params):
-        return [{'table':name,'columns':sorted({'id','predmet_id'}|{k for r in db.tabele.get(name,[]) for k in r}), 'rls':True}
+        return [{'table':name,'columns':sorted(set(SCHEMA.get(name,('id','predmet_id')))|{k for r in db.tabele.get(name,[]) for k in r}), 'rls':True,'relation_closure_version':2}
                 for name in sorted(set(schema)|{n for n,records in db.tabele.items() if any('predmet_id' in r for r in records)})]
     b.rpc_impl['matter_archive_catalog']=metadata
     from routers.smart_intake import _encrypt

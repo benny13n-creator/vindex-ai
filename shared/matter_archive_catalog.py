@@ -16,7 +16,7 @@ PARENT_GUARDS = {
  'memory_entries':('entity_id','case_entity'),
 }
 
-def reject_unqualified_parent_content(supa,uid,mid,inventory,limit):
+def reject_unqualified_parent_content(supa,uid,mid,inventory,limit,qualified=()):
     """Read only scoped identities/counts, never raw children or private JSON.
 
     Uses current case authorization performed by scan before this call. Uploader
@@ -55,7 +55,7 @@ def reject_unqualified_parent_content(supa,uid,mid,inventory,limit):
                 raise HTTPException(503,'Potpun skup roditeljskih dokumenata nije potvrđen.')
         parents[kind]=result;return result
     for table,(key,kind) in PARENT_GUARDS.items():
-        if table not in inventory:continue
+        if table not in inventory or table in qualified:continue
         if kind=='case_entity':
             # The canonical visibility helper requires BOTH the office and
             # matter ACL. The export already has the current case-owner guard.

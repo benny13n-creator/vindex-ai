@@ -1,0 +1,9 @@
+{
+ "schema":1,
+ "frozen_input_not_exporter_output":true,
+ "ai_corrections":{"context_type":"draft","original_output":"SYNTHETIC 18.000","edited_output":"SYNTHETIC 20.000","prompt_summary":"SYNTHETIC promeni samo iznos","tip_korekcije":"iznos","processed":false},
+ "workflow_instances":{"naziv":"SYNTHETIC saved workflow A","status":"aktivan","current_step":0},
+ "workflow_steps":{"step_idx":0,"naziv":"SYNTHETIC saved step A","opis":"Pribaviti SYNTHETIC dokaz","status":"ceka","komentar":"SYNTHETIC human note"},
+ "memory_entries":{"entity_type":"predmet","entity_name":"SYNTHETIC case A","tip":"napomena","sadrzaj":"SYNTHETIC saved case memory","kontekst":"SYNTHETIC decision context","confidence":0.6,"zastarela":false},
+ "memory_graph_edges":{"from_type":"predmet","from_naziv":"SYNTHETIC case A","to_type":"klijent","to_naziv":"SYNTHETIC client A","relacija":"zastupao","kontekst":"SYNTHETIC saved legal relation","snaga":0.8}
+}

@@ -1,0 +1,12 @@
+{
+ "schema":1,
+ "frozen_input_not_exporter_output":true,
+ "intake_documents":{"document_type":"invoice","classification_confidence":0.97,"classification_method":"heuristic","ocr_confidence":0.92,"ocr_used":true,"suggested_filename":"isti-naziv.pdf"},
+ "extracted_entities":{"entity_type":"amount","value":"18.000 dinara","corrected_value":"20.000 dinara","confidence":0.9,"extraction_method":"regex","reviewed":true},
+ "intake_review_queue":{"reason":"low_confidence_extraction","low_confidence_fields":["amount"],"resolved_at":"2030-03-10T12:00:00Z"},
+ "intake_processing_outcomes":{"document_type":"invoice","entity_confidence":{"amount":0.9},"user_corrected":true,"fields_corrected":["amount"],"correction_reason":"SYNTHETIC human correction","error_source":"human_annotation","processing_time_ms":150},
+ "intake_job_segments":{"segment_index":0,"start_page":1,"end_page":1,"segmentation_reason":"SYNTHETIC heading","segmentation_method":"deterministic_signals_v1","boundary_signals":[{"kind":"heading","page_number":1,"detail":"SYNTHETIC source boundary"}],"status":"completed"},
+ "intake_audit_log":{"event_type":"entity_corrected","actor":"user","before":{"value":"18.000 dinara","reviewed":false},"after":{"value":"20.000 dinara","reviewed":true}},
+ "intake_field_applications":{"before_values":{"vrednost_spora":"18000.00"},"after_values":{"vrednost_spora":"20000.00"}},
+ "orphan_original_suffix":"\n% SYNTHETIC ACCEPTED SOURCE\n"
+}

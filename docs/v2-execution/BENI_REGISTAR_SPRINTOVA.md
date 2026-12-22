@@ -3227,3 +3227,36 @@ preostale granice u postojećem NIGHT01_OUTPUT10.md i REVIEW.json.
 e380d56e / tree 9f05b333, osnovica 139d5e22. 35 obaveznih + 20 zaštićenih projekcija + 5 izvedenih + 2 nerazjašnjene; dve dodatne parent/entity putanje. Klasifikacija nije kvalifikacija.
 
 Wildcard link izvoz RED → GREEN; katalog175 neprazne workflow_steps/memory_entries ne vidi; lokalni aditivni176 i parent guard-i popravljaju otkrivanje/odbijanje. 516 komponentnih PASS, bez SKIP/XFAIL; 7/7 stvarnih PG17/catalog/ACL provera uz izričite Auth/Storage metadata dvojnike i cleanup. Originalni GATE1 ostaje izvršeni FAIL. 46 početnih kategorija i dve dodatne putanje još nemaju kvalifikovan potpuni reader. GATE2/11+1 CI/merge/deploy NOT_RUN; aktivacija OFF, trošak 0. To je nezavršen tehnički obim, ne nedostatak opšteg ovlašćenja. Potpuna matrica i dokaz u NIGHT01_OUTPUT10_SCOPE_REVIEW.md/CASE_MATRIX.json/REVIEW.json; istorijski dokazi se ne prepravljaju.
+
+#### Nastavak izvršnih reader-a — grupa A
+
+Od e8466f15 stvarno su povezani 21 vlasnički modul i dve predmetne istorije
+u redovni archive scan/build. Fiksne liste polja, vlasnik/predmet, tačan count,
+paginacija, jedinstveni ID-jevi i snapshot readback. Nezavisan neprazan ulaz je
+`tests/fixtures/output10/module_records.json`. Stari program: 23 FAIL; implementacija:
+61 PASS u test_output10_module_readers + archive + linked_originals, bez SKIP/XFAIL.
+Komande/source fingerprint/RED/GREEN: output10-evidence/executable-readers/01-owner-RED.log,
+02-owner-GREEN.log, 02-owner-source.json. Auth/DB/Storage dvojnici; nije GATE1/GATE2.
+Nastavak grupe B obuhvata postojeće kancelarijske guard-e, workflow parent/steps
+i memoriju/graf sa proverom oba kraja; nije proglašen završenim pre njegove probe.
+
+#### Izvršne grupe B–E, nastavak istog #10
+
+B: kancelarijski workflow/koraci, memorija i graf, original/edited korekcije;
+postojeći office i endpoint ACL helper-i, provera pre čitanja tela i tokom stream-a.
+C: kompletni povezani intake podaci, original prihvaćenog ali nefinalizovanog posla,
+potvrđena polja i audit pre/posle; potvrđeni parent/document/segment/entity odnosi.
+D: sve sačuvane reasoning verzije, čvorovi, veze, izvori, potpora i confidence;
+cross-graph i tuđe/orphan reference odbijaju izvoz. E: vlasnički recurring šabloni,
+case-owner saradnja audit svih aktera, kanonski autonomy detalj, istorijski događaji
+(i nullable source/job događaj), Beni kroz read-only primarni posao i istorijska
+vindex_memory projekcija. uploaded_documents dobija eksplicitan
+LEGACY_ORIGINAL_UNAVAILABLE za neprazan izvor bez originala, bez izbora po nazivu.
+
+Svi reader-i su stvarno povezani sa scan/build, nisu samo predlozi. Neprazni nezavisni
+JSON ulazi i A/B/C kontrole su u fixtures/output10/*_records.json. Source/komanda:
+executable-readers/09-source.json. Novi kombinovani skup: 88 PASS bez SKIP/XFAIL;
+Auth/DB/Storage imenovani dvojnici. RED 06-final-projections.log čuva nedostajuću
+šemu prazne fixture tabele; popravljen je fixture manifest 057, ne zaštita reader-a.
+Izvorni 23 FAIL i provere ostaju. GATE1 objedinjeni oracle, pune regresije i dva
+stvarna servisna ciklusa tek slede; nema prisvojenog GATE2 ili produkcionog PASS-a.

@@ -1,0 +1,19 @@
+{
+ "predmet_dokumenti":["id","predmet_id","user_id","naziv_fajla","storage_path","pinecone_namespace","status","velicina_kb","created_at","redni_broj","tekst_sadrzaj","content_sha256","source_intake_job_id","source_intake_job_segment_id","tip_dokaza","ai_tags","pravni_elementi","klasifikovan_at"],
+ "staging_memory":["id","user_id","kancelarija_id","predmet_id","tip","naziv","tekst","confidence_score","quality_detail","is_lawyer_approved","approved_by","approved_at","status","pinecone_indexed","pinecone_namespace","created_at","promocija_token","promocija_preuzeta_at"],
+ "predmet_beleske":["id","predmet_id","user_id","sadrzaj","created_at","updated_at"],
+ "predmet_hronologija":["id","predmet_id","user_id","dokument_naziv","datum","datum_iso","dogadjaj","akter","vaznost","created_at","dokument_id","izvor","vrsta","stanje","obaveza_kljuc","dogadjaj_event_id"],
+ "rocista":["id","predmet_id","user_id","sud","broj_predmeta_suda","datum","vreme","sudnica","status","napomena","created_at","updated_at"],
+ "predmet_komentari":["id","predmet_id","user_id","tekst","kreirano","izmenjeno"],
+ "billing_entries":["id","user_id","predmet_id","faktura_id","opis","tip","tarifa_sifra","tarifa_naziv","bodovi","sati","iznos_rsd","datum","obracunato","created_at","updated_at"],
+ "fakture":["id","user_id","predmet_id","broj_fakture","datum_fakture","klijent_naziv","klijent_adresa","klijent_pib","iznos_bez_pdv","pdv_iznos","iznos_sa_pdv","status","napomena","created_at","updated_at","output10_key","output10_request","output10_snapshot"],
+ "predmet_istorija":["id","predmet_id","user_id","pitanje","odgovor","confidence","created_at"],
+ "predmet_dokazi":["id","predmet_id","dokument_id","user_id","tvrdnja","kategorija","snaga","pravni_element","napomena","created_at","deleted_at","stranica","paragraf","start_offset","end_offset","identitet","izvor_snage","izvor_tvrdnje","nacin_pronalaska"],
+ "timer_sessions":["id","user_id","predmet_id","opis","start_at","stop_at","trajanje_s","aktivan","created_at"],
+ "case_actions":["id","predmet_id","tip","razlog","dokaz","prioritet","rok","status","kreirao","correlation_id","confidence","izvor_dokumenti","dedupe_key","event_id","created_at","updated_at","closed_at"],
+ "zadaci":["id","kancelarija_id","predmet_id","kreirao_uid","dodeljen_uid","naziv","opis","prioritet","status","rok_datum","zavrseno_u","komentar","created_at","updated_at"],
+ "predmet_klijenti":["predmet_id","klijent_id","uloga","uloga_klijenta","napomena","kreirano"],
+ "klijent_dokumenti":["id","klijent_id","predmet_id","storage_key","tip_dokumenta","naziv_fajla_encrypted","mime_type","velicina","uploaded_by","uploaded_at","deleted_at"],
+ "client_portal_uploads":["id","predmet_id","advokat_user_id","token_hash","fajl_naziv","fajl_velicina","content_type","storage_path","napomena","pregledano","uploaded_at"],
+ "klijenti":["id","user_id","ime","prezime","firma","email","tip","status"]
+}
