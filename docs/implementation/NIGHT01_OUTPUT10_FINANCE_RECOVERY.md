@@ -18,4 +18,26 @@ Sačuvani finansijski snapshot je trajni outbox za postojeći jedini audit write
 
 Račun koristi postojeći kanonski NUMERIC/round ugovor SQL174; stope, poreski osnov ordinary zahteva i datum/napomena se ne izmišljaju. Svaka razlika naspram starog float rubnog slučaja mora biti posebno prikazana i ostaje predmet poslovnog pregleda pre aktivacije. Nova matematička ili poreska pretpostavka nije skrivena u zelenom broju testova.
 
-Implementacija/provere slede na ovoj osnovi; ovaj zapis nije PASS kapije1–6.
+## Završni lokalni checkpoint
+
+Program ac57d81d / tree7992a8e0:835 PASS u ciljanoj kapiji,29 PG/API/V2 kontrola,
+14 postojećih #10 finansijskih faza i30 schema postuslova. Nema prenosa njihovog
+ograničenog PASS-a na stvarni Auth/PostgREST ili kompletan finansijski release.
+Puni dijagnostički prolaz i recurring RED sprečavaju GO. Novi predlog179 nije
+primenjen i ne sme se primeniti pre zatvaranja te nekompatibilnosti.
+
+Recurring reproduktor koristi stvarnu `generisi_iz_sablona` HTTP rutu i stvarni
+PG, uz imenovani Auth/native SQL dvojnik. Pre179:201/1 faktura/0 entries i
+pomeren datum. Posle179 na čistoj bazi:500/BILLING_ATOMIC_WRITER_REQUIRED,
+bez efekta i bez pomerenog datuma. Preflight čuva raniji legitimni entryless
+zapis; ne proglašava se njegov poslovni smisao automatski korupcijom. Uzak
+nastavak mora definisati trajnu recurring nameru i zajedničku transakciju bez
+fiktivnih stavki ili bypass-a. NO_GO ostaje.
+
+Jedanaest browser regresija prolazi. U native mobile screenshot-u je zatečen
+trenutak tranzicije bočnog menija: to nije kvalifikovan vizuelni mobile prihvat.
+Desktop tok i nezavisni DB readback su izvršeni; stabilni mobile snimci zasebnih
+Gmail/ZIP/invoice UI regresija su pregledani. Ne tvrdi se fizički iPhone prihvat.
+
+Detalji, tačni artefakti i granice su u aktuelnom
+[release paketu](NIGHT01_OUTPUT10_RELEASE_PACKAGE.md).

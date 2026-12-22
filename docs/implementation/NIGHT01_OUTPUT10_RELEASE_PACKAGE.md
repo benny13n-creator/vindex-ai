@@ -1,207 +1,174 @@
-# #10 — ažuriran paket za odobrenje puštanja u rad
+# #10 — jedini aktuelni paket za pregled, revizija 3
 
-Paket **OUTPUT10-ACTIVATION-REVIEW-20261222**, revizija 2, 22.12.2026.
-**NO_GO za produkcione promene i aktivaciju.** Implementirani su stvarni
-Gmail create/read transport i serverski opseg jednog testnog korisnika.
-Obavezna puna lokalna kapija i dalje ima jedan finansijski FAIL; Pillow
-sanacija i stvarni Gmail grant/servisni prihvat nisu potvrđeni. Ovo je jedan
-paket za pregled, bez odobrenja produkcionog SQL-a ili budućeg nepoznatog SHA-a.
-Revizija 1 ostaje u Git istoriji i privatnom chain-of-custody otisku.
+**NO_GO. Nije završen finansijski prihvat niti je odobreno izdanje.**
+Običan invoice/proforma upis i njegov oporavak su popravljeni i lokalno dokazani.
+Završni pregled je potvrdio dodatnu nekompatibilnost kanonskog recurring writer-a
+sa predlogom 179. Puni lokalni prolaz takođe ima nerazjašnjene FAIL/ERROR rezultate.
+Pillow, novi stvarni servisni prihvat i lična Gmail saglasnost ostaju otvoreni.
+Revizija 2 i njen RED ostaju u Git istoriji i privatnom istorijskom otisku; nisu
+paralelni aktuelni predlog.
 
-## 1. Kandidat i trenutno stanje
+## Identitet i granica
 
-| Stavka | Dokaz | Granica |
+- Ulazni docs HEAD: 3eb5ec53422af40628ddacd31099509fbba7b7a4,
+  tree 1789399390fcf093d1a59a6e21ca5af2eb415641; ranije testirani program e0d630c9
+  razlikuje se samo u šest dokumenata.
+- Novi zamrznuti program: `ac57d81d3d1b942b7ad31b4a303066979eb02a35`, tree `7992a8e0bf8a94581e4c6ab36d91ea386c14ef1c`. Svi izvršeni konačni lokalni
+  programski dokazi ispod označavaju taj čist izvor; ova naknadna evidencija je
+  docs-only i ne predstavlja novi CI dokaz.
+- Main/base 139d5e22003c68c4dc7c7c23b29dc5b20ec605d0, potvrđen read-only.
+  [PR #135](https://github.com/benny13n-creator/vindex-ai/pull/135) je i dalje Draft:
+  head b7ff772253c79ec0154f2c73c82111605404b1fc, merge
+  c7e2627df99b8146ae74e3984becea57c2e52d70. Poslednje PR čitanje22:58:30 UTC.
+  Novi program nije pushovan. Stari integrisani CI nije dokaz ovog kandidata.
+- Postojeći Render target i ranije live139d5e22 ostaju samo prethodno očitani
+  metadata identiteti. Nema novih produkcionih poziva ili potvrde aktivacije.
+
+## Kapije iz naloga
+
+| Kapija | Status | Stvarni dokaz i ograničenje |
 |---|---|---|
-| Ulaz ove implementacije | `29732d1627bd8db1ab6e3a8e78bbb939f96b0b23`, tree `7a55da17cb2082305cea533073ff4b94c4cd566c` | Prethodni paket i raniji dokazi su očuvani. |
-| Zamrznut lokalni program | `e0d630c9b0040808aa097f1a331516be00428aab`, tree `d046bd7d0a9f31e8bbb20d1a4ae10200c534fa89` | Čist source pre i posle proba; nije release-qualified. Naknadna evidencija je docs-only. |
-| main / Render LIVE | `139d5e22003c68c4dc7c7c23b29dc5b20ec605d0` | Sveže GitHub/Render metadata čitanje 21:35–21:36 UTC; bez produkcionih poslovnih upita. Novi kod nije LIVE. |
-| [PR #135](https://github.com/benny13n-creator/vindex-ai/pull/135) | Draft, head `b7ff772253c79ec0154f2c73c82111605404b1fc`; base isti main; merge `c7e2627df99b8146ae74e3984becea57c2e52d70` / tree `2a0d49ba50018d516578e81d7b07d7c4a35584fc` | Lokalni novi kod nije pushovan. Starih 11/12 nije njegov CI. |
-| Ciljni servis | Postojeći vindex-ai / My Workspace, Starter, jedna Docker instanca, main, auto-deploy OFF i previews OFF | Bez novih resursa, promene plana, regiona, tajni ili start komande. |
-| Baza / oporavak | Postojeći VindexAI projekat inventarisan; runtime→project binding, stvarna šema, postojeći restore/Storage zaštita i kapacitet UNKNOWN | Ime projekta i prethodni zdrav deploy nisu potvrda bezbednog DDL-a ili rollback-a. |
+|0 — identitet / RED | PASS | Tačni Git izvori main 139d i3eb: četiri granice kroz stvarni HTTP/PG. INSERT bez veza, UPDATE commit/izgubljen odgovor/DELETE, nestanak procesa i preklapajući skupovi. Auth/SQL transport su imenovani dvojnici; nije dokaz da su produkcioni podaci oštećeni. |
+|1 — ordinary transakcija | PASS_LOCAL u ograničenom obimu | Jedan RPC/PG COMMIT, sve stavke ili nijedna, zajednički #10 actor lock i numeracija, trajni ključ/snapshot, bez kompenzacionog DELETE-a. Šira finansijska kompatibilnost je FAIL zbog recurring putanje. |
+|2 — negativni slučajevi | PASS_LOCAL u ograničenom obimu | 29 PG/API/V2 kontrola: rollback posle zaglavlja i tokom link-a, nezavisno vidljiv COMMIT pre gubitka odgovora, prekid i nov proces, isti ID/broj, paralelni isti/drugi ključevi/preklapanje, nevažeći skupovi, stvarni authenticated RLS i audit1. Dodatnih14 postojećih #10 PG/API/PDF/CSV faza prolazi. Nije GoTrue/PostgREST prihvat. |
+|3 — Gmail | PASS_LOCAL / GMAIL_REAL_ACCEPTANCE BLOCKED |17 provera testnog issuera: state/PKCE/sesija/aktor, expiry/revocation, trajni claim/UNKNOWN i restart, stvarni consumer prihvata namenski omotač. Stvarni create/read adapter ostaje ograničen. Google HTTP je dvojnik; nije pokrenut OAuth niti Google poziv. |
+|4 — Pillow | BLOCKED | Zvanični metadata22:37 UTC: PyPI/release13.0.0;13.1.0 JSON/tag/release404, dokumentacija unreleased. Pin, audit scope, izuzeci i skeneri nepromenjeni. |
+|5 — integracija | FAIL / NOT_RUN |835 ciljanih lokalnih provera PASS,0 SKIP/XFAIL,25 upozorenja,0 neočekivanih izlaznih pokušaja;11 browser regresija PASS. Puni repozitorijum: 15241 PASS,248 FAIL,260 ERROR,615 SKIP,2 XFAIL, exit1. Grupe nisu proglašene okruženjem bez baseline dokaza. Dva nova stvarna servisna ciklusa i Runtime Parity NOT_RUN. |
+|6 — paket | PASS kao review dokument / RELEASE NO_GO | Jedan raw SQL manifest174–179, preflight/postconditions, safe-stop i kontrolisana Gmail procedura. Nije dozvola za SQL, push, CI, merge, deploy ili aktivaciju. |
 
-Privatni ID-jevi servisa/projekta/deployment-a i potvrde su samo u jednom
-sestrinskom `output10-evidence/PRODUCTION-APPROVAL-PACKAGE.json`.
-Nema čitanja tokena, env vrednosti, DSN-a ili poslovnih redova u produkciji.
-Odsustvo GitHub branch protection/ruleset-a ne ukida obaveznih 12 poslova.
+## Četiri izlaza istog predmeta
 
-## 2. Šta je sada implementirano i dokazano
-
-| Izlaz / kontrola | Izmena i rezultat na zamrznutom programu | Preostala granica |
-|---|---|---|
-| DOCX i sačuvani EML | Postojeći izbor revizije i memoranduma ostaje; novi Gmail put koristi iste sačuvane EML/DOCX bajtove | Novi real-service / stručni i vizuelni prihvat nije ovim izvršen. |
-| Pravi Gmail HTTP adapter | Samo zvanični token refresh + OpenID userinfo + drafts create/raw-read; bounded HTTPX, TLS, bez redirect-a/proxy env-a/retry-a; provera naloga i tačnog scope-a | Transport je implementiran. Stvarni Google nije pozvan; LIVE_GMAIL_NOT_RUN. |
-| Trajni ishod nacrta | Kanonski append-only audit: attempt → poznat provider ID → potvrđen MIME; SQL177 unique claim; UNKNOWN ne pravi novi nacrt, poznati ID dozvoljava samo read | Dve nezavisne PG sesije/jedan claim PASS. Puni novi GoTrue/PostgREST tok još NOT_RUN. |
-| Jedan testni korisnik | Flag i jedan kanonski Auth UUID; nedostajući/neispravan UUID zatvara režim; dodatno postojeća prava predmeta/kancelarije/finansija | Stvarni testni UUID nije tražen niti upisan. Operater ga unosi privatno tek po odobrenju. Nije globalna aktivacija. |
-| V2 preview i odluka | Tačan primalac/naslov/telo/prilog, eksplicitno pravljenje, refresh/replay, UNKNOWN i pending→read; desktop/mobile; SW v193 | 3/3 stvarna Chromium/loopback scenarija PASS uz imenovane Auth/DB/Storage/Google dvojnike. |
-| Finansije #10 | 14/14 PG17.9 faza PASS: ranijih 12 + OFF safe-stop i normalan običan writer; 2400.90 RSD ostaje isti #10 ID/broj; zasebni ordinary 1200.50 RSD/nacrt | Sintetički Auth i SQL transport; normalan ordinary prolaz **ne pokriva** njegov gubitak INSERT potvrde. |
-| Cela deklarisana arhiva | Whole-case oracle stvarno izvršen: 62 početne kategorije = 61 reader + legacy guard, 6 parent/entity putanja, 73 JSON kategorije, 95 identiteta, 4 originala; klasifikacija nije slablјena | To je lokalni oracle sa dvojnicima. Puna GATE1 nije PASS zbog zasebnog obaveznog finansijskog čvora. |
-| Šema / metadata | 15/15 SQL177/178 kontrola i pun kanonski schema rehearsal / 20 od 20 postuslova PASS; cleanup PASS | Samo novi sopstveni lokalni PG17.9. Nije produkcijski, GoTrue/PostgREST/Storage ili backup dokaz. |
-
-**Puna lokalna kapija: 771 PASS / 1 FAIL / 0 SKIP/XFAIL, exit 1, 25 upozorenja.**
-Tačan FAIL: `tests/output10_invoice_boundary_probe.py::test_invoice_lost_insert_ack_requires_atomic_recovery`.
-Pod kontrolisanim gubitkom INSERT potvrde obična ruta ostavlja 1 fakturu i
-0 povezanih stavki. Isti neizmenjeni assertion i dalje obara kapiju.
-Statičko poređenje potvrđuje jednak legacy core na main-u i kandidatu; to
-nije samostalno dokaz produkcionog incidenta. Ranije je globalni #10 dispatch
-zaustavljao zahtev pre upisa i davao lažno umirujući 0/0. Sada običan zahtev
-opet ide svojim postojećim putem. Ne uklanjamo probu, ne vraćamo globalni
-dispatch i ne proglašavamo taj oporavak završenim. Sanacija zahteva usku
-transakcionu/oporavnu korekciju kanonskog ordinary writer-a sa zasebnim dokazom.
-
-Prethodni puni rezultat 768 PASS / 4 FAIL i tri canary-fixture ispravke su
-sačuvani. Pozitivan Y izvoz i 404 za tuđi predmet sada se proveravaju sa
-izričito primljenim sintetičkim aktorom; nisu zamenjeni prihvatanjem tuđeg ZIP-a.
-Detalji i komande: [implementacija](NIGHT01_OUTPUT10_GMAIL_IMPLEMENTATION.md).
-Privatni zbir: `gmail-adapter-20261222/FROZEN_EVIDENCE_SUMMARY.json`.
-
-## 3. Sve preostale blokade, vlasnik i potreban dokaz
-
-| Blokada | Tačno šta nedostaje | Vlasnik |
-|---|---|---|
-| **LEGACY_INVOICE_UNKNOWN_INSERT_OUTCOME — FAIL** | Kanonski writer mora razrešiti izgubljenu potvrdu bez siročeta/drugog broja; neizmenjena obavezna proba mora proći, uz stvarni PG/process dokaz | Codex, lokalna uska korekcija i pregled, bez promena obračuna |
-| **BLOCKED_UPSTREAM_FIXED_RELEASE_UNAVAILABLE** | 21:21 UTC: zvanični Pillow latest 13.0.0, 13.1.0 JSON/tag/release nisu objavljeni, notes unreleased; potreban stvarno zakrpljen zvaničan paket i nepromenjen strict audit | Upstream + Codex kvalifikacija; nema novog ignore-a ili lažnog version bump-a |
-| **COMPOSE_GRANT_ISSUANCE_NOT_AVAILABLE** | Novi transport troši namenski zapečaćen grant. Postojeći CONNECT_ONLY callback izdaje drugi payload/scope i ne može ga obezbediti. Nije pronađen/izvršen odobren podržan issuer za ovaj grant | Codex: podržani issuance/provisioning tok pre aktivacije; Benjamin: lična Google prijava/2FA/compose saglasnost |
-| **LIVE_GMAIL_NOT_RUN** | Jedan odobren izolovan nalog, potvrđen Google sub/email/owner i besplatna dozvoljena konfiguracija; create→nezavisan raw read→isti prilog, 0 send | Benjamin i operator, zatim Codex odobrena proba |
-| **NEW_REAL_SERVICES_AND_CI_NOT_RUN** | Dva nova čista stvarna servisna ciklusa i svih 12 poslova na istom stvarnom PR merge ref/tree/roditeljima; pregled security nalaza i delte | Codex, nakon posebnog odobrenja udaljenog CI-ja i uslova bez naplate |
-| **TARGET_SCHEMA_AND_178_PROFILE_UNKNOWN** | Privatni runtime→project binding; dozvoljen metadata-only preflight; poznat primenjeni prefiks, owner/RLS/ACL/config/index/trigger; stvarne ordinary kolone | Operator, predložen Benjamin Nađ; ne bira bazu po sličnom imenu |
-| **BACKUP_STORAGE_DRAIN_RECOVERY_UNKNOWN** | Postojeći upotrebljiv restore point + odvojena zaštita Storage originala; zaustavljeni svi finansijski writer-i pre SQL174; rollback artefakt i kompatibilnost potvrđeni | Ovlašćeni operator; maintenance javne rute ne dokazuje drain |
-| **QUOTA_ZERO_COST_UNKNOWN_FOR_ACTIVATION** | Slobodan postojeći DB/Storage/egress kapacitet/hard cap, važeći Actions $0 uslovi i dozvoljena besplatna Google putanja | Benjamin/operator direktno u odgovarajućim konzolama; bez kupovine ili promene limita |
-| **CANARY_DATA_AND_LAWYER_ACCEPTANCE_NOT_RUN** | Potvrđen postojeći sintetički predmet, nacrt/revizija, memorandum, originali, fizičko lice/RSD i finansijska prava; odobren trajni sintetički broj fakture; stručni/poslovni i DOCX vizuelni prihvat | Benjamin/advokat; bez stvarnih spisa i bez izmišljanja Bojanovog prihvata |
-
-`gmail.compose` omogućava i slanje. No-send je kontrola Vindex adaptera,
-ne obećanje Google OAuth scope-a. CONNECT_ONLY/gmail.readonly ostaje neizmenjen.
-Ovaj kod ne implementira compose OAuth onboarding niti proizvodni token
-issuer. Sintetički fixture, OAuth Playground, ručna razmena koda ili token
-drugog konektora nisu put za aktivaciju. Ne tražiti tokene u chatu.
-Ako postojeće odobreno izdavanje ne postoji, prvo ga bezbedno implementirati
-i kvalifikovati; ne ostaviti „samo env“ kao prividno rešenje.
-
-## 4. Tačan predloženi produkcioni paket — još bez primene
-
-### SQL, samo potvrđen nedostajući prefiks
-
-Raw izvor je Git blob na zamrznutom programu, ne PowerShell tekst niti
-neprovereni CRLF. [Mašinski manifest](output10-release/sql-manifest.json)
-sadrži blob ID, bajtove, hash i prosrc MD5 po svakom prefiksu.
-
-| Red | Datoteka | Bajtovi | SHA-256 |
-|---|---|---:|---|
-| 174 | `174_matter_invoice_atomic.sql` | 14258 | `0ea273d504b0f52c17e116b57bb7133f4cda617fd9ab9dc05ad8557e0fd277ed` |
-| 175 | `175_output10_test_draft_claim.sql` | 1733 | `0269f4d1789e84c508a7c39219b07b113875bc3e0af8596408208b8a66c62ea7` |
-| 176 | `176_output10_case_relation_closure.sql` | 7532 | `e7fdd5fb693e459bc0d0837ef21730925ce3dac864df1484525789312d31e74b` |
-| 177 | `177_output10_gmail_draft_claim.sql` | 2266 | `a709f141bae4d3f3f93a2b6e7350072ed19b71fc342f77c9ee17ed80efd3e31b` |
-| 178 | `178_output10_legacy_invoice_fields.sql` | 1004 | `84b4965a251ed3113251031e0ba31f805f040f526331f879608220f9df274287` |
-
-174–176 su neizmenjeni. 177 dodaje unique audit claim i backend-only invoker
-readiness RPC; nema token kolona ili novog writer-a. 178 verzioniše dve već
-korišćene ordinary API kolone: nullable boolean `is_proforma` i date
-`datum_dospeca`, bez default-a/backfill-a. Ne zaključuje istorijsku proformu
-ili datum; ne sanira ordinary lost-ack FAIL. Ako produkcija već ima drugi
-tip/default/NOT NULL/generated/identity, **STOP**, bez skidanja ograničenja
-ili prepravljanja nepoznatog profila radi LAB-a.
-
-Svaki fajl je zaseban BEGIN/COMMIT, lock 5 s / statement 60 s.
-174 trigger-i utiču i na ordinary invoice INSERT / povezivanje stavki dok
-je UI OFF. 175 je predecessor za 176 i ne preskače se. Nema startup migracija,
-seed-a, novih login uloga, DROP/DOWN/RLS bypass-a ili ponavljanja SQL1–173.
-Stanje produkcije nije očitano. Ako objekti već postoje, potvrditi prefiks;
-ne izvršavati paket naslepo. Nova korekcija ordinary writer-a može promeniti
-ovaj manifest; tada ponovo pregledati stvarne bajtove pre odobrenja.
-
-[Metadata preflight](output10-release/metadata_preflight.sql) i
-[postconditions](output10-release/postconditions.sql) su predložena ograničena
-READ ONLY čitanja, sa istim 5/60 s limitima. Popisuju samo relevantne definicije,
-kolone/vlasnike/RLS/efektivni ACL/grantor/grantoption, 7 funkcija, indekse i
-triggere, bez poslovnih redova. Svih **20** postuslova mora biti true, uz
-jednakost kompletnog odobrenog kataloškog profila. Sam zbir true nije dokaz
-iste šeme. Oba upita sada prolaze u punom sopstvenom kanonskom PG LAB-u.
-Nisu izvršena u produkciji.
-
-### Minimalna konfiguracija i privatne reference
-
-| Promena, tek po odobrenju | Vrednost i granica |
+| Izlaz | Lokalna granica |
 |---|---|
-| `VINDEX_MATTER_OUTPUTS_ENABLED` | `1` samo uz tačan jedan testni Auth UID; safe-stop `0`; default OFF |
-| `VINDEX_MATTER_OUTPUTS_TEST_USER_ID` | Jedan privatni kanonski UUID odobrenog testnog naloga; bez liste/wildcard-a/email/admin fallback-a. Ne upisuje se u javni repo. |
-| `VINDEX_MATTER_GMAIL_DRAFTS_ENABLED` | `1` tek posle legitimnog granta i Gmail kapije; zaseban safe-stop `0`; default OFF |
-| `VINDEX_MATTER_GMAIL_GRANT_JSON` | Namenski serverski JSON: version, owner_id, grant_id, revision, account_email, account_sub, expires_at, credential_envelope. Unos samo podržanim odobrenim issuer-om u privatnu konfiguraciju, nikad ručni fixture. |
-| Postojeće key/client reference | `VINDEX_MAILBOX_TOKEN_KEYS_JSON`, `VINDEX_MAILBOX_TOKEN_ACTIVE_KEY_ID`, `VINDEX_MAILBOX_GMAIL_CLIENT_ID`, `VINDEX_MAILBOX_GMAIL_CLIENT_SECRET`; potvrditi postojeće odobrene reference bez ispisa/rotacije ili novih prava. Nedostajuća referenca zaustavlja uključivanje. |
-| Omotač | Postojeći TokenCipher/AAD vezuje owner/grant/gmail/credentials; payload dodatno purpose `matter_gmail_draft_v1`, client i Google sub/email. Star CONNECT_ONLY payload se odbija. Tokeni/secret/envelope ne ulaze u browser ili audit. |
-| Izmena/istek granta | Pre svake predaje ponovna provera; promenjena referenca/revizija ili istek zaustavlja tok. Neočekivana refresh rotacija traži podržan oporavak, ne tiho prepisivanje. Opoziv/config change primeniti kontrolisano, bez slepog create-a. |
-| Ostalo | Sva Beni/Office/mailbox/poll/voice/avatar/autonomija podešavanja ostaju ista. R13/LAB mode i Google HTTP double nikad u produkciju. Nema novog workera, projekta, servisa ili plana. |
+| Word na memorandumu | PASS_LOCAL: sačuvana revizija 2, napomena i DOCX/MIME bajtovi; browser i nezavisan OOXML oracle. Nema novog ljudskog vizuelnog/stručnog prihvata. |
+| Gmail nacrt | PASS_LOCAL za adapter/protokol; pravi Gmail BLOCKED. EML je zasebno označen lokalni izlaz. Compose na Google nivou dopušta slanje; Vindex adapter ga ne izlaže. |
+| Obračun/faktura | Ordinary i #10 ograničeni PG tokovi PASS_LOCAL; kompletan finansijski release FAIL_RECURRING_COMPATIBILITY. |
+| Ceo spis | PASS_LOCAL: nepromenjen nezavisan oracle73 JSON kategorije/95 identiteta/četiri originala, svi reader-i i parent/entity putanje; gzip/hash/dužina/skraćen/pravo/snapshot negativne kontrole. Ne predstavlja novi real-services PASS. |
 
-Ograničenje važi za jednog testnog korisnika i njegove inače dozvoljene
-predmete; ne daje pravo na tuđe spise i ne odlučuje automatski da je sadržaj
-sintetički. Stvarni UUID/email/sub još nisu očitani ili konfigurisani.
-Scope obnove mora biti tačno compose + openid + email; Google identitet
-mora biti verified i jednak grantu. Nema send/list/history/messages endpointa.
-EML export je zaseban lokalni izlaz, ne stvaranje Gmail nacrta.
+## Novi blokator koji unit testovi nisu uhvatili
 
-## 5. Redosled i prekid
+`routers/recurring.py:397–399` koristi `_build_faktura_row` i direktan INSERT,
+zatim poseban UPDATE datuma. U postojećem ugovoru ta faktura legitimno nema
+billing_entries. Stvarni izolovani HTTP/PG:
 
-1. Lokalno zatvoriti obavezni ordinary lost-ack FAIL i podržano izdavanje
-   compose granta; kvalifikovati dostupnu Pillow sanaciju bez novih izuzetaka.
-   Zamrznuti novi konačni source/dependency/SQL manifest. Ovaj lokalni kandidat
-   nije unapred odobren release SHA.
-2. Po odobrenju besplatnog udaljenog rada: svih **12** poslova na istom stvarnom
-   PR merge ref-u i potvrđenim head/base roditeljima/tree-u, uključujući dva
-   nova čista GoTrue/PostgREST/PG17/RLS/Storage/API/V2 ciklusa. Postojeći posao
-   sada koristi novi produkcioni transport sa jasno imenovanim lokalnim Google
-   HTTP dvojnikom, zahteva 1 attempt/created/result i replay posle API restarta.
-   Stari LAB adapter ne može da zadovolji taj verdict. Nikad pravi Google u CI-ju.
-3. Vlasnik/operator u konzolama potvrđuje runtime→project binding, operatora,
-   tačan schema prefix, quota/hard cost cap, DB restore + Storage originale i
-   writer drain. Nedostajuće privatne vrednosti uneti direktno u konzolu i
-   vratiti samo potvrdu spremnosti, bez tokena/ključeva/DSN-a u razgovoru.
-4. Tek zasebno odobren tačan paket može regularno na main i postojeći servis.
-   CODE_OFF izdanje ide bez SQL-a ili Gmail flagova; aktivacija je posebna
-   operativna odluka. Za aktivaciju prvo održavanje i potvrđen drain svih
-   finansijskih writer-a, zatim samo utvrđen nedostajući SQL174→175→176→177→178,
-   metadata readback posle svakog COMMIT-a. Izgubljen DDL odgovor najpre
-   razrešiti iz nezavisne sesije; ne ponavljati paket naslepo.
-5. Sačuvati samo odobrenu env deltu uz `deploy:false, replace:false`, pa jedan
-   kontrolisan deploy tačnog pregledanog merge SHA-a. Auto-deploy/previews ne
-   menjati. Za svaku promenu proveriti aktuelni main/hash/drift i odobrenja.
-6. Render LIVE/isti SHA, /health, /api/version, /app/cache i osnovne read-only
-   rute; tek zatim odobren sintetički canary iz redovne sesije. Pravi Gmail
-   create/read zahteva ličnu saglasnost i jedan izolovan nalog; nema slanja.
-   SQL174 pravi `izdata`, troši trajan broj i audit: taj konkretan sintetički
-   efekat mora biti izričito odobren, bez brisanja testa/reupotrebe broja.
-   Crash/replay se dokazuje u LAB-u, ne rušenjem produkcije.
+- pre 179: HTTP 201, jedna faktura,0 povezanih stavki, sledeći datum2030-02-28;
+-179 preflight čuva taj zapis i odbija neobjašnjenu istoriju; to nije dokaz korupcije;
+- u drugom čistom klasteru sa 179: HTTP 500/BILLING_ATOMIC_WRITER_REQUIRED,
+ 0 faktura i nepromenjen datum2030-01-31.
 
-Potrebnih 12 poslova: pytest 3.11/3.13; production build/import/boot;
-production full suite + 67 OCR; byte-compile; sast-core/full;
-semgrep-core/full; secret-scan; dependency-scan; output10-real-services.
-Postojeći source/branch/repo guard ostaje; SKIPPED nije PASS. Security SUCCESS
-nije nula nalaza: istorijski Semgrep60/Bandit1977 i dva api.py timeout-a ostaju
-granice dok nisu razjašnjeni. Pojedinačna mapa 3 ignorisana audit aliasa je
-otvorena; python-jose izuzetak do 09.01.2027 nije produžen.
-Fokusirani lokalni Bandit1.9.4 pregled tri Gmail/routing fajla daje exit1 zbog
-jednog LOW B105 za javni OAuth token URL, bez HIGH/MEDIUM severity nalaza,
-grešaka ili preskoka. To je pregledana ne-tajna, bez ignore-a ili izmene
-threshold-a, ne puni SAST/CI PASS. Nova CI instalacija
-mora koristiti stvarni pinned runtime; dodatnih 163 PASS na postojećem lokalnom
-3.13/Pillow12.3.0 nisu njegova zamena ili CVE sanacija.
+Njegovih30 unit testova prolazi uz DB dvojnike. To nije prihvat novog guard-a.
+Ne sme se izmišljati billing entry, otvarati izuzetak u guard-u ili zaključiti
+poreklo stare fakture iz tekstualne napomene. Potreban je uzak kanonski recurring
+ugovor: transakcija fakture+šablona/datum, trajna identifikacija namere/ciklusa,
+ista numeraciona zaštita, eksplicitno poreklo i bezbedan odgovor starom klijentu
+pri neizvesnom retry-u. Istorijski entryless zapisi zahtevaju pregled pre DDL-a;
+ovaj nalog ne ovlašćuje čitanje ili automatsku ispravku stvarnih finansijskih redova.
 
-### Oporavak i trošak
+## SQL, konfiguracija i povratak
 
-Podrazumevani safe-stop je oba nova flag-a na `0`, sprečeni novi zahtevi i
-očuvan novi kvalifikovani kod/zapisi. Lokalna PG proba čuva isti #10 izdat
-ID/broj pri OFF. UNKNOWN bez poznatog Gmail ID-ja se ne ponavlja; poznati ID
-može samo na izričit read. Ne brisati fakturu, audit, izvor ili Gmail nacrt.
-Prethodni zdrav Render artefakt i njegov rollback eligibility/kompatibilnost
-sa SQL174–178 i novim podacima nisu potvrđeni. Render rollback ne vraća šemu,
-Google saglasnost ili spoljne efekte. DB backup ne sadrži Storage bajtove.
-Bez DROP/DOWN, generičkog db push-a, reset-a ili automatskog restore-a preko
-novijih podataka. Ako se potvrđeni prefiks ili integritet ne mogu utvrditi,
-ostati OFF i predati konkretan podatke-čuvajući oporavak operatoru.
+[Raw Git manifest](output10-release/sql-manifest.json) čuva nepromenjene hash-eve174–178
+i zasebnu novu179. [Metadata preflight](output10-release/metadata_preflight.sql)
+i [30 postuslova](output10-release/postconditions.sql) kvalifikovani su u svežem
+PG 17.9 metadata LAB-u; nema produkcione primene. SQL 179 ostaje **neodobren i
+globalno nekvalifikovan** zbog gore opisanog writer-a i istorijskog porekla.
 
-Lokalna priprema: **0 dodatnog troška**, 0 novih cloud resursa i 0 stvarnih
-Google/model/send poziva; cleanup svih sopstvenih PG/API/browser temp resursa
-PASS. Nulta dodatna potrošnja buduće aktivacije je preduslov, još UNKNOWN,
-ne obećanje na osnovu postojećeg plana. Bez plaćene Google verifikacije,
-promene billing limita, novih tajni/prava ili infrastrukture na svoju ruku.
+**CODE_OFF više ne znači ordinary pisanje bez nove šeme.** Bez179 običan writer
+fail-closed vraća503; ne koristi nebezbedni stari put. Novi režimi ostaju OFF.
+Nema produkcionog config/secret/plan predloga za automatsku primenu.
+[179 safe-stop/recovery](output10-release/179_RECOVERY.md) zahteva drain starih
+writer-a i očuvanje faktura/veza/snapshot-a. Nema down migracije, destruktivnog
+rollback-a, reaper brisanja, ponovnog korišćenja broja ili povratka starom writer-u
+za nastavak izdavanja. Stvarni DB binding/restore/operator/Storage ostaju UNKNOWN.
 
-**NOT_MERGED / NOT_DEPLOYED / NO_ACTIVATION / REMOTE_CI_NOT_RUN.**
-LIVE_GMAIL_NOT_RUN i LAWYER_ACCEPTANCE_NOT_RUN ostaju odvojeni. Bez promene
-produkcije, produkcionog SQL-a, stvarnih spisa ili spoljnog slanja.
+Rubni obračun je izričito otvoren:0,15 RSD × 10% daje0,02 u postojećem NUMERIC/round
+ugovoru SQL 174, naspram starog float 0,01. Potreban je poslovni pregled; nijedna
+nova poreska tvrdnja nije prihvaćena. [Jednokratni Gmail postupak](output10-release/GMAIL_CONTROLLED_TEST.md)
+navodi tačan potreban host/lični consent/privatne reference i0 slanja. Produkcioni
+onboarding i koegzistencija sa starim readonly grantom nisu kvalifikovani.
+
+## Dokazi, komande i pregled
+
+Privatni dokazi su u sestrinskom `output10-evidence/finance-gmail-final-20261222`.
+Stari RED i neuspešni bootstrap/browser/schema pokušaji nisu obrisani. Native
+blokovi koriste stvarni PG17/RLS/API, uz **sintetički Auth i native SQL transport**.
+Browser matrica koristi eksplicitne Auth/HTTP/DB/Storage/Gmail dvojnike.
+
+```text
+python -m scripts.output10_lab.check --output <owned-output> --tokenizer-cache <existing-cache>
+python -m scripts.output10_lab.legacy_invoice --output <owned-output> --browser-python <existing-playwright-python>
+python -m scripts.output10_lab.invoice --output <owned-output>
+python -m scripts.output10_lab.service_schema_pg --output <owned-output>
+python -m scripts.output10_lab.services run --head <approved-head> --base <confirmed-base>
+```
+
+Poslednja komanda je **NOT_RUN**, samo za već odobren standardni Ubuntu Actions
+LAB: zadržani repo/branch/merge-ref/parent/tree guard-i, dva odvojena ciklusa i
+cleanup. Novi required korak `ordinary_off_atomic` ne dopušta prenos starog PASS-a.
+Na Windowsu Docker/admisija tog runner-a nisu dostupni; nema novog okruženja.
+Puni lokalni dijagnostički prolaz pokrenut je jednom preko postojećeg offline
+wrapper-a; nije CI i nema uzročnog zaključka o svim FAIL/ERROR grupama.
+
+Bandit 1.9.4 core po postojećem workflow scope-u HIGH/HIGH: exit0. Fokusirani
+full sken pet fajlova, uključujući novi issuer: exit1 zbog istog LOW/MEDIUM B105
+na javnom fiksnom TOKEN_URL-u,0 HIGH/MEDIUM nalaza i0 grešaka. Nema izuzetka ili
+slabljenja pravila. Semgrep api.py timeout-i su istorijska otvorena granica;
+blob api.py i requirements ostaje jednak prethodnom programu. Nema novog
+Dependency Audit PASS-a; Pillow blokada nije sanirana.
+
+Pregled je interni agentski, bez izmišljenog ljudskog ili nezavisnog security
+prihvata. Pre bilo kog budućeg izdanja potrebno je stvarno izvršenih12 poslova
+na jednom potvrđenom GitHub merge checkout-u: pytest3.11/3.13; production
+build/import/boot/OCR; production full; byte compile; sast-core/full;
+semgrep-core/full; secret; dependency; output10-real-services. SKIPPED nije PASS.
+
+Lokalni dodatni trošak0; novih cloud resursa0; pravih mailova/model/naplatnih
+poziva0. Buduća kvota/trošak nisu izmišljeni kao potvrđeni. **NOT_PUSHED,
+REMOTE_CI_NOT_RUN, NOT_MERGED, NOT_DEPLOYED, NO_ACTIVATION.**
+Pravi Gmail i LAWYER_ACCEPTANCE ostaju odvojeni BLOCKED/NOT_RUN. #10 nije zatvoren.
+
+## Mapa programske delte prema ulazu3eb5ec53
+
+| Fajl | Razlog |
+|---|---|
+| `.gitattributes` | Raw SQL177–179 LF isti na Windows/Ubuntu/operator hostu; ne menja stare SQL blobove. |
+| `docs/implementation/NIGHT01_OUTPUT10_CASE_MATRIX.json` | Review/proposal/metadata manifest; nije produkciona odluka ili izvršenje. |
+| `docs/implementation/NIGHT01_OUTPUT10_FINANCE_RECOVERY.md` | Review/proposal/metadata manifest; nije produkciona odluka ili izvršenje. |
+| `docs/implementation/output10-release/179_RECOVERY.md` | Review/proposal/metadata manifest; nije produkciona odluka ili izvršenje. |
+| `docs/implementation/output10-release/GMAIL_CONTROLLED_TEST.md` | Review/proposal/metadata manifest; nije produkciona odluka ili izvršenje. |
+| `docs/implementation/output10-release/metadata_preflight.sql` | Review/proposal/metadata manifest; nije produkciona odluka ili izvršenje. |
+| `docs/implementation/output10-release/postconditions.sql` | Review/proposal/metadata manifest; nije produkciona odluka ili izvršenje. |
+| `frontend-v2-ng/src/naplata-predmeta.js` | Trajni UUID i otisak namere, current-user/case kontrola i istinit replay/audit status. |
+| `frontend-v2-ng/tests/fixtures/output10-server.mjs` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
+| `migrations/179_billing_atomic_recovery.sql` | Nova neprimenjena179; globalna recurring kompatibilnost nije zatvorena. |
+| `routers/billing.py` | Ordinary RPC, proforma conversion, audit readback i read-only orphan review; nema kompenzacionog DELETE-a. |
+| `scripts/output10_lab/app.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
+| `scripts/output10_lab/check.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
+| `scripts/output10_lab/gmail_oauth.py` | Inertni test-only issuer i opt-in router/consent stranica; nema produkcione registracije. |
+| `scripts/output10_lab/invoice.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
+| `scripts/output10_lab/legacy_invoice.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
+| `scripts/output10_lab/pg.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
+| `scripts/output10_lab/service_browser.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
+| `scripts/output10_lab/service_contract.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
+| `scripts/output10_lab/service_fixture.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
+| `scripts/output10_lab/service_schema.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
+| `scripts/output10_lab/service_schema_pg.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
+| `scripts/output10_lab/services.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
+| `shared/billing_invoice.py` | Trajni intent/payload/unknown-readback i jedini kanonski audit writer. |
+| `shared/matter_archive.py` | Sačuvaj ordinary poslovni snapshot, izostavi tehnički request protokol. |
+| `shared/matter_archive_readers.py` | Sačuvaj ordinary poslovni snapshot, izostavi tehnički request protokol. |
+| `static/sw.js` | v193→v194 uz promenu frontenda; offline ponašanje ne menjano. |
+| `tests/billing_atomic_browser.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
+| `tests/billing_atomic_fake.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
+| `tests/fixtures/output10/finance_recovery_expected.json` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
+| `tests/ns005_harness.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
+| `tests/output10_invoice_boundary_probe.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
+| `tests/test_billing_atomic_api.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
+| `tests/test_billing_reports.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
+| `tests/test_blackswan_mission001.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
+| `tests/test_lambda008_certification.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
+| `tests/test_output10_canary.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
+| `tests/test_output10_gmail_oauth.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
+| `tests/test_output10_service_contract.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
+| `tests/test_output10_service_launcher.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
+| `tests/test_phoenix_mission_011_billing_reference_integrity.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
+| `tests/test_v37_audit_faktura_create.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |

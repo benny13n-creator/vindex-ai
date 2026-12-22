@@ -1,3 +1,5 @@
+> Aktuelna odluka22.12.2026: [paket revizije3](NIGHT01_OUTPUT10_RELEASE_PACKAGE.md), program ac57d81d, NO_GO. Ordinary PG sanacija je scoped PASS; recurring kompatibilnost i puni lokalni prolaz nisu prošli. Stare servisne/CI tvrdnje ispod su istorijske, ne kvalifikacija ovog kandidata.
+
 # #10 — izvršni obuhvat i kvalifikacija
 
 **Aktuelni lokalni kandidat: e0d630c9b0040808aa097f1a331516be00428aab / tree d046bd7d0a9f31e8bbb20d1a4ae10200c534fa89. Puna GATE1 FAIL: 771 PASS / 1 obavezni ordinary invoice lost-ack FAIL, 0 SKIP/XFAIL. Novi Gmail transport i serverski canary implementirani; 3 lokalna UI scenarija, 15 PG kontrola, 20 schema postuslova i 14 finansijskih faza PASS u svojim deklarisanim granicama. Novi GATE2 i CI NOT_RUN; release NO_GO. [Ažurirani jedini paket](NIGHT01_OUTPUT10_RELEASE_PACKAGE.md).**

@@ -1,9 +1,9 @@
 {
   "packet": "OUTPUT10-ACTIVATION-REVIEW-20261222",
-  "revision": 2,
-  "status": "REVIEW_ONLY_NO_GO",
-  "source_head": "e0d630c9b0040808aa097f1a331516be00428aab",
-  "source_tree": "d046bd7d0a9f31e8bbb20d1a4ae10200c534fa89",
+  "revision": 3,
+  "status": "NO_GO_RECURRING_COMPATIBILITY_REVIEW_ONLY",
+  "source_head": "ac57d81d3d1b942b7ad31b4a303066979eb02a35",
+  "source_tree": "7992a8e0bf8a94581e4c6ab36d91ea386c14ef1c",
   "raw_bytes_source": "git show exact source_head:path, not PowerShell text output",
   "production_applied": "UNKNOWN_NOT_QUERIED",
   "migration_execution_approved": false,
@@ -74,6 +74,19 @@
       "lock_timeout_seconds": 5,
       "statement_timeout_seconds": 60,
       "function_prosrc_md5": {}
+    },
+    {
+      "order": 179,
+      "path": "migrations/179_billing_atomic_recovery.sql",
+      "bytes": 24460,
+      "sha256": "6e6fa6ef8591d8c4a6bfebe57edb586bde80afb92ebf65590d07a384e0196b74",
+      "git_blob": "3659188614c11caeeb7e1ebb5c7e6d94aa28527d",
+      "transaction": "single BEGIN/COMMIT",
+      "production_applied": "NOT_APPLIED_THIS_TASK_TARGET_NOT_QUERIED",
+      "approved": false,
+      "status": "BLOCKED_RECURRING_COMPATIBILITY",
+      "preconditions": "exact174 owner/config/effective ACL/source;104 unique;178 fields; ambiguous history/manual review; no backfill",
+      "rollback": "safe-stop/forward-compatible recovery only; do not remove guard or delete issued data"
     }
   ],
   "known_prefix_function_sources": [
@@ -138,8 +151,30 @@
         "datum_dospeca": "nullable date, no default/generated/identity",
         "historical_values": "preserved; no backfill"
       }
+    },
+    {
+      "after": 179,
+      "function_prosrc_md5": {
+        "matter_invoice_atomic": "55c78b94d4187cb5b1f015759f7329df",
+        "matter_invoice_snapshot_guard": "35cc98c4a86e9af8e40afd027d4461ed",
+        "matter_invoice_entry_guard": "88d0da4aaa085e02d4c025298e49bf92",
+        "matter_archive_catalog": "aabaa29c3f2cdee839f9946135acd571",
+        "output10_audit_metadata": "e8bf0056af16011ee8593785740561c5",
+        "matter_archive_decisions": "03fdbbfe38cb0a83c30b6493565201b4",
+        "matter_gmail_draft_ready": "87dc7ebe6a225d59528b6ff303a6d0e0",
+        "billing_invoice_atomic": "b9fc90c8d66031174a542f359dcf742e",
+        "billing_invoice_convert": "ebc11f7220e85bf18390b1a69fc90289",
+        "billing_atomic_guard": "c1ece9aa9b08d03be30b3376a8344a44"
+      },
+      "scope": "source-body identity only; exact owner/config/effective ACL/index/constraint/trigger and schema comparisons mandatory",
+      "ordinary_invoice_fields": {
+        "is_proforma": "nullable boolean, no default/generated/identity",
+        "datum_dospeca": "nullable date, no default/generated/identity",
+        "historical_values": "preserved; no backfill"
+      },
+      "status": "PASS_NATIVE_CATALOG_ONLY; RECURRING_RELEASE_BLOCKED"
     }
   ],
   "unexpected_existing_or_partial_object": "STOP; no blind rerun, DROP, down migration, repair or db push",
-  "qualification": "SQL177/178 scope + complete canonical schema/20 postconditions verified in isolated native PG17.9 LAB only; not production or GoTrue/PostgREST"
+  "qualification": "30 isolated native PG postconditions PASS; raw bytes matched. Global recurring compatibility RED; no production qualification."
 }

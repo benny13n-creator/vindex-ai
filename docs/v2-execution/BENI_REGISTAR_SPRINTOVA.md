@@ -3415,3 +3415,35 @@ Obavezni FAIL nije ublažen ili izuzet: tests/output10_invoice_boundary_probe.py
 SQL174–176 raw Git hash-evi ostaju isti; novi predlozi177/178 su isključivo LAB. 178 dodaje dve postojeće ordinary API kolone nullable/no-default/no-backfill; ne popravlja lost-ack i ne menja obračun. Nepoznat produkcioni tip/default/NOT NULL znači STOP. Ažurirani raw manifest i 20 metadata postuslova su deo [jedinog paketa revizije2](../implementation/NIGHT01_OUTPUT10_RELEASE_PACKAGE.md). Jedini privatni PRODUCTION-APPROVAL-PACKAGE.json se ažurira na taj program uz očuvan otisak prethodne revizije; nema paralelnih aktivnih predloga.
 
 Svi sopstveni PG/API/browser temp resursi očišćeni; postojeće ručne instance i dokazi netaknuti. Nula stvarnih Google/model/send ili neočekivanih spoljnih poziva. Lokalni dodatni trošak 0. Pillow provera21:21 UTC i dalje BLOCKED_UPSTREAM_FIXED_RELEASE_UNAVAILABLE. Quota, legitiman grant/lična saglasnost, operator/binding/šema/backup/Storage/restore i stručni prihvat ostaju otvoreni. Konačno **NO_GO**, NOT_MERGED / NOT_DEPLOYED / NO_ACTIVATION / REMOTE_CI_NOT_RUN. Detaljan [lokalni dokaz](../implementation/NIGHT01_OUTPUT10_GMAIL_IMPLEMENTATION.md) i privatni gmail-adapter-20261222/FROZEN_EVIDENCE_SUMMARY.json; prethodni FAIL logovi/snimci ostaju sačuvani.
+
+
+## #10 — finansijska/OAuth sanacija, lokalni checkpoint,22.12.2026.
+
+Program `ac57d81d3d1b942b7ad31b4a303066979eb02a35` / tree `7992a8e0bf8a94581e4c6ab36d91ea386c14ef1c`, base139d5e22. Ulaz3eb5ec53/e0d630c9 i svi prethodni
+RED/PASS izvori ostaju očuvani. Novi rad nije pushovan niti je dobio CI.
+
+| Radnja | Ishod | Granica |
+|---|---|---|
+| Legacy RED na oba izvora, četiri granice | PASS reprodukcije | Stvarni PG/HTTP, Auth/native SQL dvojnici; ne produkcioni incident. |
+| Ordinary/proforma atomic+idempotence/audit | PASS_LOCAL scoped |29 native PG/API/V2 kontrola, isti ID/broj/veze posle restarta; bez DELETE-a; nova179 samo LAB. |
+| Pogođena #10 kapija |835 PASS,0 SKIP/XFAIL |73 JSON/95 identiteta/četiri originala, postojeće granice dvojnika. |
+| Postojeći #10 finansijski tok |14 faza PASS_LOCAL | PG/RLS/PDF/CSV, Auth/SQL dvojnici, nije novi GoTrue/PostgREST prihvat. |
+| Schema/postuslovi |30 PASS_NATIVE |Raw SQL174–178 nepromenjen;179 nova. Nije produkciona kompatibilnost. |
+| Recurring kompatibilnost |FAIL | Kanonski HTTP/PG pre 179201/1 entryless invoice; posle 179500/0 effects.30 unit PASS nije dokaz guard-a. |
+| Gmail issuer |17 PASS_LOCAL | PKCE/state/session/actor/claim/UNKNOWN/restart; stvarni consumer; Google dvojnik. Lični consent nije pokrenut. |
+| Browser regresije |11 PASS_LOCAL |3 Gmail,6 ZIP,2 invoice; nije pravi Gmail. Native mobile capture tranzicije nije vizuelni prihvat. |
+| Puni lokalni repozitorijum |15241 PASS/248 FAIL/260 ERROR/615 SKIP/2 XFAIL |Jedan dijagnostički pokušaj; uzroci/granice nisu preimenovani u okruženje bez baseline dokaza. |
+| Security |Core Bandit exit0; fokusirani full exit1/isti LOW B105 |Pillow BLOCKED; Semgrep timeout-i ostaju; nema novog audit/CI PASS-a. |
+
+Komande i svi stvarni artefakti: [jedan paket revizije3](../implementation/NIGHT01_OUTPUT10_RELEASE_PACKAGE.md).
+Jedini privatni PRODUCTION-APPROVAL-PACKAGE.json ažuriran uz otisak revizije2;
+SQL179, read-only preflight/postconditions i safe-stop nisu odobreni za produkciju.
+**CODE_OFF zahteva179 za ordinary pisanje**; nedostajuća šema vraća503. Recurring
+writer i neobjašnjeno istorijsko poreklo moraju se razrešiti bez fiktivnih entries,
+bez sklanjanja guard-a ili auto-ispravke stvarnih podataka.
+
+GATE2_REAL_SERVICES NOT_RUN: postojeći launcher zahteva standardni Ubuntu/Docker
+i stvarni odobreni GitHub merge ref; udaljeni CI ovde nije odobren. Pravi Gmail
+BLOCKED, LAWYER_ACCEPTANCE NOT_RUN, PILLOW BLOCKED_UPSTREAM_FIXED_RELEASE_UNAVAILABLE.
+Izdanje i puna aktivacija **NO_GO**. NOT_PUSHED / REMOTE_CI_NOT_RUN / NOT_MERGED /
+NOT_DEPLOYED / NO_ACTIVATION. Trošak0. Nema novog sprinta.

@@ -19,6 +19,10 @@ privatne client/key reference, tačan Vindex UID i očekivani testni email.
 Ne kreira se novi projekat, ne šire tuđi tokeni i ne podrazumeva besplatna ili
 odobrena produkciona verifikacija. Host i browser moraju koristiti isti odobren
 lokalni origin i isti postojeći V2 Auth storage key; ne povezivati ga sa produkcijom.
+Koristiti čist privatni browser profil i nov odobren lokalni origin bez aktivnog
+service-worker kontrolera. Access log za callback query mora biti isključen kao
+u postojećem launcher-u; HTML već daje no-store/no-referrer/CSP. Stari offline
+keš i produkcioni auth/profile nisu kvalifikovana testna postavka.
 Stanje se kreira jednom kroz `Issuer.fresh(...)` u novom privatnom direktorijumu
 izvan repozitorijuma/evidence-a; `personal_approval` ostaje false dok Benjamin ne
 odobri konkretnu probu. Za stvarni poziv potreban je posebno odobren uzak egress

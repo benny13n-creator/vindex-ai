@@ -36,5 +36,26 @@ Ordinary status ostaje `nacrt`, profaktura zadržava `PRF-YYYY/NNNN`; #10 zadrž
 svoje izričito odobrenje i finansijski RBAC. Nema novog prava za izdavanje.
 Broj se sada numerički bira pod zajedničkim actor lock-om; uklonjena je blokada
 druge uzastopne profakture. NUMERIC/round prati postojeći SQL174. Rubni primer
-0,15 RSD ×10% daje0,02 RSD umesto starog Python float0,01: to je izričita poslovna
+0,15 RSD ×10% daje0,02 RSD umesto starog Python float 0,01: to je izričita poslovna
 granica za pregled pre puštanja, nije prećutno potvrđena poreska odluka.
+
+## Potvrđena release blokada ovog predloga
+
+Stvarni kanonski recurring writer (routers/recurring.py:397–399) ne koristi radne
+stavke. U zasebnim čistim PG/HTTP probama pre 179 daje 201 i jednu legitimnu
+entryless fakturu; posle 179 daje 500/WRITER_REQUIRED bez upisa. 30 unit PASS uz
+dvojnik nije prihvat guard-a. Predlog179 se zato **ne sme primeniti** kao gotova
+sanacija svih finansijskih writer-a. Ni preflight za entryless istoriju nije
+automatski dokaz korupcije; potrebni su poreklo i pregled, bez zaključivanja iz
+napomene, brisanja ili backfill-a.
+
+Konkretan minimalan naredni ugovor za review: zadržati postojeći recurring tok,
+njegovu fakturu bez fiktivnih billing_entries, eksplicitan ključ namere uz identitet
+šablona/ciklusa/verzije, jednu transakciju fakture+datuma šablona i istu numeracionu
+zaštitu. Stariji pozivalac bez ključa mora dobiti istinit postojeći rezultat ili
+odbijanje neizvesne operacije; ne sme tiho proizvesti sledeći period. To nije
+automatski prihvaćen poslovni izbor u ovom ordinary/#10 checkpointu.
+
+Guard takođe sprečava fizičko brisanje faktura. Kompatibilnost sa odobrenim
+postupkom zadržavanja/brisanja naloga zahteva pregled; nema novog prihvata te
+politike niti produkcionog brisanja u ovom nalogu. Safe-stop je očuvanje podataka.

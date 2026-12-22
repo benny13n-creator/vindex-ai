@@ -1,3 +1,5 @@
+> Aktuelna odluka22.12.2026: [paket revizije3](NIGHT01_OUTPUT10_RELEASE_PACKAGE.md), program ac57d81d, NO_GO. Ordinary PG sanacija je scoped PASS; recurring kompatibilnost i puni lokalni prolaz nisu prošli. Stare servisne/CI tvrdnje ispod su istorijske, ne kvalifikacija ovog kandidata.
+
 # Bojan #10 — lokalni ugovor i review paket
 
 Aktuelna lokalna dopuna 22.12.2026: pravi Gmail create/read transport i serverski canary su implementirani na e0d630c9 / tree d046bd7d. Puna lokalna kapija ima 771 PASS / 1 obavezni ordinary invoice lost-ack FAIL; novi GATE2 i CI NOT_RUN. [Jedini ažurirani release paket](NIGHT01_OUTPUT10_RELEASE_PACKAGE.md) i [implementacioni dokaz](NIGHT01_OUTPUT10_GMAIL_IMPLEMENTATION.md) su aktuelni. Pillow pin/skener nisu menjani; produkcija nije menjana.
