@@ -45,6 +45,27 @@ def test_fixture_failure_diagnostic_does_not_copy_exception_or_response(tmp_path
     f.failed(tmp_path,RuntimeError('SECOND_FAILURE'))
     assert json.loads((tmp_path/'output10-fixture-failure.json').read_text())==value
 
+def test_fresh_private_storage_bucket_accepts_actual_missing_status_400():
+    from scripts.output10_lab import service_fixture as f
+    calls=[]
+    responses=iter([SimpleNamespace(status_code=400),SimpleNamespace(status_code=200,json=lambda:{'id':'klijent-dokumenti','public':False})])
+    client=SimpleNamespace(get=lambda path:calls.append(('GET',path)) or next(responses))
+    f.ensure_private_bucket(client,'klijent-dokumenti',lambda path,body:calls.append(('POST',path,body)))
+    assert calls==[('GET','/storage/v1/bucket/klijent-dokumenti'),('POST','/storage/v1/bucket',{'id':'klijent-dokumenti','name':'klijent-dokumenti','public':False}),('GET','/storage/v1/bucket/klijent-dokumenti')]
+
+@pytest.mark.parametrize('status',[401,403,500])
+def test_private_bucket_lookup_other_errors_do_not_create(status):
+    from scripts.output10_lab import service_fixture as f
+    writes=[];client=SimpleNamespace(get=lambda path:SimpleNamespace(status_code=status))
+    with pytest.raises(ValueError):f.ensure_private_bucket(client,'klijent-dokumenti',lambda *a:writes.append(a))
+    assert writes==[]
+
+def test_private_bucket_requires_independent_private_readback():
+    from scripts.output10_lab import service_fixture as f
+    responses=iter([SimpleNamespace(status_code=400),SimpleNamespace(status_code=200,json=lambda:{'id':'klijent-dokumenti','public':True})])
+    client=SimpleNamespace(get=lambda path:next(responses))
+    with pytest.raises(ValueError):f.ensure_private_bucket(client,'klijent-dokumenti',lambda *a:None)
+
 def test_gitleaks_report_is_preserved_without_weakening_source_or_scan():
     import yaml
     root=Path(__file__).resolve().parents[1]

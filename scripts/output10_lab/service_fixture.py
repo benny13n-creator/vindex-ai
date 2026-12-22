@@ -17,6 +17,20 @@ def failed(control,error):
         if not re.fullmatch('OUTPUT10_[A-Z0-9_]{1,100}',code):code='FIXTURE_'+type(error).__name__.upper()
         target.write_text(json.dumps({**PHASE,'code':code}))
 
+def ensure_private_bucket(client,name,post):
+    if name not in ('intake-dokumenti','klijent-dokumenti','portal-uploads'):
+        raise ValueError('OUTPUT10_BUCKET_NAME_REFUSED')
+    path='/storage/v1/bucket/'+name
+    stage('PRIVATE_BUCKET_LOOKUP');r=client.get(path);PHASE['http_status']=r.status_code
+    if r.status_code in (400,404):
+        # This pinned Storage API returns400 for a missing bucket. Creation is
+        # confined to our admitted fresh LAB and cannot modify an existing one.
+        # Do not infer success from400 or the create response: reread metadata.
+        post('/storage/v1/bucket',{'id':name,'name':name,'public':False})
+        stage('PRIVATE_BUCKET_READBACK');r=client.get(path);PHASE['http_status']=r.status_code
+    if r.status_code!=200 or r.json().get('id')!=name or r.json().get('public') is not False:
+        raise ValueError('OUTPUT10_PRIVATE_OWNED_BUCKET_REQUIRED')
+
 def main():
     assert os.environ.get('R13_OUTPUT10_ACCEPTANCE')=='1' and os.environ['SUPABASE_URL']=='http://api-gw:8000'
     control=Path('/lab/control');target=control/'output10-private.json';assert not target.exists()
@@ -70,12 +84,7 @@ def main():
             post('/rest/v1/billing_entries',{'id':expected['billing']['entry_'+str(n)],'user_id':owner,'predmet_id':expected['matter_a'],
               'opis':'SYNTHETIC approved N5 '+str(n),'iznos_rsd':expected['billing']['entry_'+str(n)+'_rsd'],'datum':expected['billing']['date']})
         def bucket(name):
-            stage('PRIVATE_BUCKET_LOOKUP')
-            r=client.get('/storage/v1/bucket/'+name)
-            PHASE['http_status']=r.status_code
-            if r.status_code==404:post('/storage/v1/bucket',{'id':name,'name':name,'public':False})
-            elif r.status_code!=200 or r.json().get('public') is not False:
-                raise ValueError('OUTPUT10_PRIVATE_OWNED_BUCKET_REQUIRED')
+            ensure_private_bucket(client,name,post)
         def upload(name,path,raw):
             stage('ORIGINAL_UPLOAD')
             r=client.post('/storage/v1/object/'+name+'/'+path,content=raw,headers={'Content-Type':'application/octet-stream','x-upsert':'false'})
