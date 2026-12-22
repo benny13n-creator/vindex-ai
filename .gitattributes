@@ -36,3 +36,6 @@ tests/fixtures/output10/*.json text eol=lf
 migrations/174_matter_invoice_atomic.sql text eol=lf
 migrations/175_output10_test_draft_claim.sql text eol=lf
 migrations/176_output10_case_relation_closure.sql text eol=lf
+migrations/177_output10_gmail_draft_claim.sql text eol=lf
+migrations/178_output10_legacy_invoice_fields.sql text eol=lf
+migrations/179_billing_atomic_recovery.sql text eol=lf

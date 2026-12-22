@@ -34,6 +34,18 @@ const meta={id:'00000000-0010-4000-8000-000000000901',kind:'docx',revision:2,tex
  sha256:sha(raw),bytes:raw.length,filename:'Nacrt-rev-2.docx',memorandum_sha256:'c'.repeat(64)};
 const handler=async(req,url,res)=>{
  const p=url.pathname;
+ if(process.env.OUTPUT10_NATIVE_BILLING_BASE &&
+    (p==='/billing/faktura'||p==='/billing/entries'||/^\/billing\/predmet\/[A-Fa-f0-9-]+\/izdavanje$/.test(p))){
+  const base=new URL(process.env.OUTPUT10_NATIVE_BILLING_BASE);
+  if(base.protocol!=='http:'||base.hostname!=='127.0.0.1'||!base.port||base.pathname!=='/'||base.search||base.username||base.password)throw new Error('OWNED_LOOPBACK_REQUIRED');
+  if(req.headers.authorization!=='Bearer '+token){json(res,401,{});return true;}
+  if(!['GET','POST'].includes(req.method)||req.method==='POST'&&p!=='/billing/faktura'){json(res,403,{});return true;}
+  const body=req.method==='POST'?await citajTelo(req):undefined;
+  const response=await fetch(new URL(p+url.search,base),{method:req.method,body,
+   headers:{'Content-Type':'application/json',Authorization:'Bearer SYNTHETIC-X'},redirect:'error',signal:AbortSignal.timeout(12000)});
+  const value=await response.text();if(Buffer.byteLength(value)>4*1024*1024)throw new Error('OWNED_RESPONSE_LIMIT');
+  json(res,response.status,value);return true;
+ }
  if(p==='/api/output10-test/enter'){
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer'});
   res.end(`<!doctype html><meta charset="utf-8"><h1>#10 — samo lokalna sintetička proba</h1>

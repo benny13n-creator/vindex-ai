@@ -48,9 +48,16 @@ def test_only_canary_owner_can_use_explicit_financial_mode(flow):
 def test_plain_legacy_invoice_is_not_redirected_to_output10_by_global_flag(flow):
     c,b,mp=flow;mp.setenv(ENV,E['owner_x'])
     body=invoice_request();body.pop('output10')
+    calls=[]
+    def ordinary(db,params):
+        calls.append(params)
+        raise RuntimeError('BILLING_ATOMIC_ENTRIES_NOT_FOUND')
+    def forbidden(db,params):raise AssertionError('LEGACY_REDIRECTED_TO_OUTPUT10')
+    b.rpc_impl['billing_invoice_atomic']=ordinary;b.rpc_impl['matter_invoice_atomic']=forbidden
     r=c.post('/billing/faktura',headers=zaglavlje('A'),json=body)
     assert r.status_code==404 and r.json()['detail']=='Radnje nisu pronađene.'
-    assert any(row['tabela']=='billing_entries' for row in b.dnevnik)
+    assert len(calls)==1 and calls[0]['p_readonly'] is False
+    assert not b.tabele.get('fakture') and not b.tabele['audit_immutable']
 
 def test_revoke_canary_access_after_saved_docx_prevents_read(flow):
     c,b,mp=flow;mp.setenv(ENV,E['owner_x'])
@@ -79,4 +86,21 @@ def test_archive_explicitly_preserves_legacy_invoice_kind_and_due_date(case_file
     assert len(saved)==1 and saved[0]['id']==b.tabele['fakture'][0]['id']
     assert saved[0]['is_proforma'] is kind and saved[0]['datum_dospeca']=='2030-04-09'
     assert saved[0]['iznos_sa_pdv']=='1200.50'
+
+def test_archive_preserves_ordinary_business_snapshot_without_request_protocol(case_files):
+    import io,json
+    from zipfile import ZipFile
+    c,b,mp=case_files
+    b.rpc_impl['matter_invoice_atomic']=lambda db,params:{'enabled':True}
+    snapshot={'schema':1,'matter_id':E['matter_a'],'currency':'RSD','total_rsd':'2400.90',
+      'entries':[{'id':E['billing']['entry_1'],'iznos_rsd':'1200.50'}],'initial_number':'2030/0001'}
+    b.tabele['fakture']=[{'id':'00000000-0010-4000-8000-000000009704','user_id':E['owner_x'],
+      'predmet_id':E['matter_a'],'broj_fakture':'2030/0001','status':'nacrt','billing_snapshot':snapshot,
+      'billing_request_key':'00000000-0010-4000-8000-000000009705','billing_request':{'technical':'DO_NOT_EXPORT_PROTOCOL'}}]
+    context=c.get(P,headers=zaglavlje('A'));assert context.status_code==200
+    response=c.post(P,headers=zaglavlje('A'),json={'snapshot':context.json()['snapshot']});assert response.status_code==200
+    with ZipFile(io.BytesIO(response.content)) as archive:
+        row=json.loads(archive.read('zapisi/fakture.json'))[0]
+    assert row['billing_snapshot']==snapshot
+    assert 'billing_request_key' not in row and 'billing_request' not in row
 

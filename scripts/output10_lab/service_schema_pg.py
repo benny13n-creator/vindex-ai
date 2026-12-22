@@ -68,8 +68,8 @@ def run(output):
                 (folder/name.replace('.sql','.json')).write_text(json.dumps(sets,indent=2,default=str)+'\n',encoding='utf-8')
                 if name=='postconditions.sql':
                     checks=[row[-1] for item in sets for row in item['rows']]
-                    assert len(checks)==20 and all(value is True for value in checks),'OUTPUT10_POSTCONDITIONS_FAILED'
-                    result['release_postconditions_20']='PASS_LAB_ONLY'
+                    assert len(checks)==30 and all(value is True for value in checks),'OUTPUT10_POSTCONDITIONS_FAILED'
+                    result['release_postconditions_30']='PASS_LAB_ONLY'
         result['network']=dict(network);assert network['unexpected_outbound_attempts']==0
         result['status']='PASS_LOCAL_SQL_REHEARSAL_ONLY'
     except BaseException as exc:

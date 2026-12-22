@@ -71,7 +71,12 @@ def test_partial_zip_or_missing_step_cannot_pass_future_service_gate():
     with pytest.raises(ValueError,match='NOT_EXECUTED'):c.verdict(proof,observer,identity)
     # This is only a predicate self-test with synthetic inputs, never acceptance.
     proof['steps']['restart_replay']='PASS'
+    proof.update(ordinary_id='SYNTHETIC-ORDINARY',ordinary_number='SYNTHETIC-2')
+    observer.update(ordinary={'count':1,'id':'SYNTHETIC-ORDINARY','number':'SYNTHETIC-2','gross':'2400.90','status':'nacrt'},
+      ordinary_links=2,ordinary_audits=1,broken_billing_links=0)
     assert c.verdict(proof,observer,identity)['status']=='PASS_REAL_SERVICES_DECLARED_SCOPE'
+    for key,value in (('ordinary_links',1),('ordinary_audits',0),('broken_billing_links',1)):
+        with pytest.raises(ValueError,match='ORDINARY_ATOMIC_NOT_EXECUTED'):c.verdict(proof,{**observer,key:value},identity)
     old=copy.deepcopy(proof);old['gmail_client']='OLD_TEST_ADAPTER'
     with pytest.raises(ValueError,match='NEW_GMAIL_CLIENT_NOT_EXECUTED'):c.verdict(old,observer,identity)
     old=copy.deepcopy(proof);old['gmail_replay_after_api_restart']=False

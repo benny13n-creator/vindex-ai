@@ -68,93 +68,36 @@ def _faktura_body():
 
 
 def test_faktura_create_retries_on_broj_fakture_conflict_then_succeeds():
+    """Historical node retained: numbering is now serialized inside one RPC.
+    Real PG contenders are covered by output10_lab.legacy_invoice, not this double.
+    """
     import routers.billing as billing
+    from tests.ns005_harness import Baza
+    db=Baza({'predmeti':[{'id':'p1','user_id':'u1'}],
+      'billing_entries':[{'id':'e1','predmet_id':'p1','user_id':'u1','iznos_rsd':1000,'obracunato':False}]})
+    db.tabele['fakture']=[{'id':'prior','user_id':'u1','broj_fakture':str(__import__('datetime').date.today().year)+'/0001'}]
+    with patch.object(billing,'_get_supa',return_value=db), patch('shared.audit_immutable.log_action',new=__import__('unittest.mock',fromlist=['AsyncMock']).AsyncMock(return_value='audit')):
+        result=asyncio.run(billing.faktura_create(_faktura_body(),_req(),{'user_id':'u1'}))
+    assert result['faktura']['broj_fakture'].endswith('/0002')
+    assert len(db.tabele['fakture'])==2
+    assert db.tabele['billing_entries'][0]['faktura_id']==result['faktura']['id']
 
-    entries_chain = _chain(MagicMock(data=[{"id": "e1", "predmet_id": "p1", "iznos_rsd": 1000, "obracunato": False}]))
-    broj_select_chain = _chain(MagicMock(data=[]))  # _sledeci_broj_fakture: no prior invoices
-    conflict_err = Exception('duplicate key value violates unique constraint "fakture_user_broj_unique" 23505')
-    insert_conflict_chain = _chain(execute_side_effect=conflict_err)
-    insert_ok_chain = _chain(MagicMock(data=[{"id": "f1", "broj_fakture": "2026/0002"}]))
-    update_chain = _chain(MagicMock(data=[{"id": "e1"}]))
-
-    fakture_calls = iter([insert_conflict_chain, insert_ok_chain])
-
-    supa = MagicMock()
-    # billing_entries.select (lookup) then billing_entries.update (link) both hit
-    # the same table name -- route by call count instead.
-    be_calls = {"n": 0}
-
-    def _be_table(name):
-        if name == "billing_entries":
-            be_calls["n"] += 1
-            return entries_chain if be_calls["n"] == 1 else update_chain
-        if name == "fakture":
-            # _sledeci_broj_fakture always SELECTs first (broj_select_chain);
-            # the actual .insert() call is what must alternate fail->succeed.
-            return _FakturaTableRouter
-        return _chain(MagicMock(data=[]))
-
-    class _FakturaTableRouter:
-        select = broj_select_chain.select
-        eq = broj_select_chain.eq
-        like = broj_select_chain.like
-        order = broj_select_chain.order
-        limit = broj_select_chain.limit
-        execute = broj_select_chain.execute
-
-        @staticmethod
-        def insert(_row):
-            return next(fakture_calls)
-
-    supa.table.side_effect = _be_table
-
-    with patch.object(billing, "_get_supa", return_value=supa):
-        result = asyncio.run(billing.faktura_create(_faktura_body(), _req(), {"user_id": "u1", "email": "a@b.com"}))
-
-    # Insert was attempted twice (1 conflict, 1 success) and the caller got the
-    # invoice created on the successful retry, not an error.
-    assert insert_conflict_chain.execute.called
-    assert insert_ok_chain.execute.called
-    assert result["faktura"]["id"] == "f1"
 
 
 def test_faktura_create_exhausts_retries_returns_409_not_500():
+    """A rejected numbering transaction is visible; never blind write retries."""
     import routers.billing as billing
-
-    entries_chain = _chain(MagicMock(data=[{"id": "e1", "predmet_id": "p1", "iznos_rsd": 1000, "obracunato": False}]))
-    broj_select_chain = _chain(MagicMock(data=[]))
-    conflict_err = Exception('duplicate key value violates unique constraint "fakture_user_broj_unique" 23505')
-
-    class _AlwaysConflict:
-        select = broj_select_chain.select
-        eq = broj_select_chain.eq
-        like = broj_select_chain.like
-        order = broj_select_chain.order
-        limit = broj_select_chain.limit
-        execute = broj_select_chain.execute
-
-        @staticmethod
-        def insert(_row):
-            return _chain(execute_side_effect=conflict_err)
-
-    be_calls = {"n": 0}
-
-    def _table(name):
-        if name == "billing_entries":
-            be_calls["n"] += 1
-            return entries_chain
-        if name == "fakture":
-            return _AlwaysConflict
-        return _chain(MagicMock(data=[]))
-
-    supa = MagicMock()
-    supa.table.side_effect = _table
-
-    with patch.object(billing, "_get_supa", return_value=supa):
+    from tests.ns005_harness import Baza
+    db=Baza({'predmeti':[{'id':'p1','user_id':'u1'}],
+      'billing_entries':[{'id':'e1','predmet_id':'p1','user_id':'u1','iznos_rsd':1000,'obracunato':False}]})
+    db.greske['fakture']=RuntimeError('BILLING_ATOMIC_NUMBER_CONFLICT')
+    with patch.object(billing,'_get_supa',return_value=db):
         with pytest.raises(HTTPException) as exc:
-            asyncio.run(billing.faktura_create(_faktura_body(), _req(), {"user_id": "u1", "email": "a@b.com"}))
+            asyncio.run(billing.faktura_create(_faktura_body(),_req(),{'user_id':'u1'}))
+    assert exc.value.status_code==409
+    assert not db.tabele.get('fakture')
+    assert not db.tabele['billing_entries'][0]['obracunato']
 
-    assert exc.value.status_code == 409
 
 
 # ═══════════════════════════════════════════════════════════════════════════

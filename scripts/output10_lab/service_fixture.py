@@ -90,6 +90,9 @@ def main():
         owner,foreign,reader=[x['id'] for x in actors]
         for key,uid,label in (('matter_a',owner,'A'),('matter_b',owner,'B'),('matter_y',foreign,'Y')):
             post('/rest/v1/predmeti',{'id':expected[key],'user_id':uid,'naziv':'SYNTHETIC OUTPUT '+label,'tip':'parnicno','opis':'SYNTHETIC '+label+' PRESERVE'})
+        for n,amount in ((1,'1200.50'),(2,'800.25')):
+            post('/rest/v1/billing_entries',{'id':'00000000-0010-4000-8000-00000000930'+str(n),'user_id':owner,
+              'predmet_id':expected['matter_b'],'opis':'SYNTHETIC ordinary OFF '+str(n),'iznos_rsd':amount,'datum':'2030-03-10'})
         stage('MEMORANDUM')
         memo={'naziv':'SYNTHETIC OFFICE X','adresa':'Test ulica 10','kontakt':'synthetic-office@example.invalid','podnozje':'SYNTHETIC OFFICE X — samo za pregled',
           'logo_png_b64':base64.b64encode((ROOT/'tests/fixtures/output10/office-x.png').read_bytes()).decode()}

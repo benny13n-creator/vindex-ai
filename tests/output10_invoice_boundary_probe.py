@@ -1,8 +1,9 @@
-"""Mandatory #10 invoice gate, explicit invocation while the writer is blocked.
+"""Mandatory ordinary invoice lost-ack contract, retained from the saved RED.
 
 pytest -q tests/output10_invoice_boundary_probe.py
-This RED is not a PostgreSQL/process-crash proof and must not be counted as PASS.
-It preserves the canonical writer's observed handling of a lost insert response.
+This ASGI/RPC-double proof is separate from real PG/process-crash evidence.
+The new double commits both header/links, loses the reply, and requires one
+authoritative read with the same key; zero work cannot satisfy this assertion.
 """
 import copy
 import json
@@ -19,6 +20,14 @@ def test_invoice_lost_insert_ack_requires_atomic_recovery(flow):
     b.tabele['fakture']=[]
     import routers.billing as billing
     original=billing._db
+    atomic=b.rpc_impl['billing_invoice_atomic'];atomic_calls=[]
+    def committed_reply_lost(db,params):
+        atomic_calls.append(params['p_readonly'])
+        value=atomic(db,params)
+        if not params['p_readonly']:
+            raise TimeoutError('SYNTHETIC response lost after atomic invoice commit')
+        return value
+    b.rpc_impl['billing_invoice_atomic']=committed_reply_lost
     async def lost_ack(call):
         result=await original(call)
         if b.tabele['fakture'] and not any(x['obracunato'] for x in b.tabele['billing_entries']):
@@ -26,7 +35,7 @@ def test_invoice_lost_insert_ack_requires_atomic_recovery(flow):
         return result
     mp.setattr(billing,'_db',lost_ack)
     try:
-        c.post('/billing/faktura',headers=zaglavlje('A'),json={'predmet_id':E['matter_a'],
+        response=c.post('/billing/faktura',headers=zaglavlje('A'),json={'predmet_id':E['matter_a'],
           'entry_ids':[E['billing']['entry_1']],'klijent_naziv':E['client_a'],'pdv_stopa':20,
           'datum_dospeca':'2030-04-09'})
     except TimeoutError:
@@ -38,3 +47,8 @@ def test_invoice_lost_insert_ack_requires_atomic_recovery(flow):
     if os.environ.get('NIGHT01_OUTPUT10_EVIDENCE'):
         (Path(os.environ['NIGHT01_OUTPUT10_EVIDENCE'])/'invoice-RED.json').write_text(json.dumps(observed,indent=2)+'\n')
     assert (observed['invoices'],observed['linked_entries']) in ((0,0),(1,1)),observed
+    # The old pre-transaction path still fails the assertion above. The new
+    # path must actually commit and lose its reply, not pass by doing nothing.
+    assert atomic_calls==[False,True]
+    assert response.status_code==200 and response.json()['readback_after_unknown']
+    assert (observed['invoices'],observed['linked_entries'],observed['billed_entries'])==(1,1,1)

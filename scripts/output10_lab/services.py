@@ -9,16 +9,21 @@ from scripts.output10_lab import service_contract as c
 from scripts.output10_lab.service_schema import schema
 
 OBSERVE="""BEGIN READ ONLY;
-SELECT json_build_object('invoices',(SELECT count(*) FROM fakture),
- 'linked_entries',(SELECT count(*) FROM billing_entries WHERE faktura_id IS NOT NULL),
- 'id',(SELECT id::text FROM fakture LIMIT 1),'number',(SELECT broj_fakture FROM fakture LIMIT 1),
- 'gross',(SELECT iznos_sa_pdv::text FROM fakture LIMIT 1),'status',(SELECT status FROM fakture LIMIT 1),
+SELECT json_build_object('invoices',(SELECT count(*) FROM fakture WHERE output10_key IS NOT NULL),
+ 'linked_entries',(SELECT count(*) FROM billing_entries e JOIN fakture f ON f.id=e.faktura_id WHERE f.output10_key IS NOT NULL),
+ 'id',(SELECT id::text FROM fakture WHERE output10_key IS NOT NULL LIMIT 1),'number',(SELECT broj_fakture FROM fakture WHERE output10_key IS NOT NULL LIMIT 1),
+ 'gross',(SELECT iznos_sa_pdv::text FROM fakture WHERE output10_key IS NOT NULL LIMIT 1),'status',(SELECT status FROM fakture WHERE output10_key IS NOT NULL LIMIT 1),
  'orphan_entries',(SELECT count(*) FROM billing_entries e WHERE e.faktura_id IS NOT NULL AND NOT EXISTS(SELECT FROM fakture f WHERE f.id=e.faktura_id)),
  'approvals',(SELECT count(*) FROM audit_immutable WHERE action='matter_invoice_approved'),
  'gmail_attempts',(SELECT count(*) FROM audit_immutable WHERE action='matter_gmail_draft_attempt'),
  'gmail_created',(SELECT count(*) FROM audit_immutable WHERE action='matter_gmail_draft_created'),
  'gmail_verified',(SELECT count(*) FROM audit_immutable WHERE action='matter_gmail_draft_result'),
  'drafts',(SELECT json_agg(json_build_object('id',id,'text',tekst,'revision',quality_detail->>'n06_rev')) FROM staging_memory),
+ 'ordinary',(SELECT json_build_object('count',count(*),'id',min(id::text),'number',min(broj_fakture),
+ 'gross',min(iznos_sa_pdv)::text,'status',min(status)) FROM fakture WHERE billing_request_key IS NOT NULL),
+ 'ordinary_links',(SELECT count(*) FROM billing_entries e JOIN fakture f ON f.id=e.faktura_id WHERE f.billing_request_key IS NOT NULL),
+ 'ordinary_audits',(SELECT count(*) FROM audit_immutable WHERE action='faktura_create' AND resource_id IN(SELECT id::text FROM fakture WHERE billing_request_key IS NOT NULL)),
+ 'broken_billing_links',(SELECT count(*) FROM billing_entries WHERE obracunato IS DISTINCT FROM(faktura_id IS NOT NULL)),
  'originals',(SELECT count(*) FROM predmet_dokumenti),
  'vault_originals',(SELECT count(*) FROM klijent_dokumenti),
  'portal_originals',(SELECT count(*) FROM client_portal_uploads))::text;

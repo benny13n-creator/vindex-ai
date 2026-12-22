@@ -128,7 +128,7 @@ SOURCE_RELATIONS=frozenset(('audit_immutable','klijenti','sef_log','email_log'))
 OMITTED_COLUMNS={
  'predmet_dokumenti':{'pinecone_namespace'},
  'staging_memory':{'pinecone_indexed','pinecone_namespace','promocija_token','promocija_preuzeta_at'},
- 'fakture':{'output10_key','output10_request'},
+ 'fakture':{'output10_key','output10_request','billing_request_key','billing_request'},
  'client_portal_uploads':{'token_hash'},
  'events':{'dispatch_attempts','last_error','claimed_at'},
  'intake_jobs':{'idempotency_key','attempts','max_attempts','next_retry_at','last_error','claimed_at',

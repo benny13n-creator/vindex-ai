@@ -376,6 +376,11 @@ class Baza:
         # testove rute; SQL semantiku dokazuju tests/test_ns4f_pg_*.py nad stvarnim PostgreSQL-om.
         from tests.ns4f_rpc_fake import RPC_NS4
         self.rpc_impl.update(RPC_NS4)
+        # Named transaction double; actual SQL/locking/RLS/process evidence is
+        # independently required by output10_lab.legacy_invoice.
+        from tests.billing_atomic_fake import atomic,convert
+        self._billing_lock=threading.RLock()
+        self.rpc_impl.update(billing_invoice_atomic=atomic,billing_invoice_convert=convert)
         self.podrazumevano = {}   # {tabela: {kolona: DEFAULT}} — kao DEFAULT u šemi
         self.storage = _Skladiste()
 

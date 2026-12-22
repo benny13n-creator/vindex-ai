@@ -62,7 +62,10 @@ AGED_ENTRIES = [
 
 
 @pytest.fixture(autouse=True)
-def _clear():
+def _clear(monkeypatch):
+    # These ASGI report tests have no database. Authentication failures use a
+    # named local audit sink; the real canonical writer is qualified in PG LAB.
+    monkeypatch.setattr('shared.audit_immutable._build_and_insert',lambda *a,**kw:'synthetic-report-auth-audit')
     yield
     api.app.dependency_overrides.pop(get_current_user, None)
 

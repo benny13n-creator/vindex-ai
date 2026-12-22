@@ -148,7 +148,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "routers/smart_intake.py:_case_document_original_bytes; original content hash, owner/case path or verified intake parent; derived text is separate",
       "execution_reader": "shared/matter_archive.py",
-      "execution_reader_sha256": "bc6fe603d407c28690e099376219b55a3bcbeb6e266db7483c1693818d974811",
+      "execution_reader_sha256": "20024089faefa341ba3c735918db37265ad3fb3f7c75fa7e3656eebadf2fdd21",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -246,7 +246,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive.py",
-      "execution_reader_sha256": "bc6fe603d407c28690e099376219b55a3bcbeb6e266db7483c1693818d974811",
+      "execution_reader_sha256": "20024089faefa341ba3c735918db37265ad3fb3f7c75fa7e3656eebadf2fdd21",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -287,7 +287,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive.py",
-      "execution_reader_sha256": "bc6fe603d407c28690e099376219b55a3bcbeb6e266db7483c1693818d974811",
+      "execution_reader_sha256": "20024089faefa341ba3c735918db37265ad3fb3f7c75fa7e3656eebadf2fdd21",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -336,7 +336,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive.py",
-      "execution_reader_sha256": "bc6fe603d407c28690e099376219b55a3bcbeb6e266db7483c1693818d974811",
+      "execution_reader_sha256": "20024089faefa341ba3c735918db37265ad3fb3f7c75fa7e3656eebadf2fdd21",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -373,7 +373,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive.py",
-      "execution_reader_sha256": "bc6fe603d407c28690e099376219b55a3bcbeb6e266db7483c1693818d974811",
+      "execution_reader_sha256": "20024089faefa341ba3c735918db37265ad3fb3f7c75fa7e3656eebadf2fdd21",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -422,7 +422,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive.py",
-      "execution_reader_sha256": "bc6fe603d407c28690e099376219b55a3bcbeb6e266db7483c1693818d974811",
+      "execution_reader_sha256": "20024089faefa341ba3c735918db37265ad3fb3f7c75fa7e3656eebadf2fdd21",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -452,7 +452,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "klijenti/router.py:_case_archive_original; current role + client owner + nondeleted document + strict audit + existing encrypted blob reader",
       "execution_reader": "shared/matter_archive.py",
-      "execution_reader_sha256": "bc6fe603d407c28690e099376219b55a3bcbeb6e266db7483c1693818d974811",
+      "execution_reader_sha256": "20024089faefa341ba3c735918db37265ad3fb3f7c75fa7e3656eebadf2fdd21",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -504,7 +504,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive.py",
-      "execution_reader_sha256": "bc6fe603d407c28690e099376219b55a3bcbeb6e266db7483c1693818d974811",
+      "execution_reader_sha256": "20024089faefa341ba3c735918db37265ad3fb3f7c75fa7e3656eebadf2fdd21",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -563,13 +563,13 @@
       "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
       "review_reason": "Approved and unapproved work must keep distinct statuses; financial authority is independent of reading a case.",
       "review_reader": "routers/billing.py",
-      "review_reader_sha256": "fb20452226bc5fcc738b161ecc2dbeaec622383f9fa587b50946220f4ee81641",
+      "review_reader_sha256": "7829875e02ad14edb7557a526161e298c61506a1fadc5ab54c8b8aa5fd3b4f3d",
       "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
       "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive.py",
-      "execution_reader_sha256": "bc6fe603d407c28690e099376219b55a3bcbeb6e266db7483c1693818d974811",
+      "execution_reader_sha256": "20024089faefa341ba3c735918db37265ad3fb3f7c75fa7e3656eebadf2fdd21",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -598,13 +598,13 @@
       "review_category": "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION",
       "review_reason": "Recorded time is work evidence; exporting it does not approve a charge. Preserve canonical financial/owner boundary.",
       "review_reader": "routers/billing.py",
-      "review_reader_sha256": "fb20452226bc5fcc738b161ecc2dbeaec622383f9fa587b50946220f4ee81641",
+      "review_reader_sha256": "7829875e02ad14edb7557a526161e298c61506a1fadc5ab54c8b8aa5fd3b4f3d",
       "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
       "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive.py",
-      "execution_reader_sha256": "bc6fe603d407c28690e099376219b55a3bcbeb6e266db7483c1693818d974811",
+      "execution_reader_sha256": "20024089faefa341ba3c735918db37265ad3fb3f7c75fa7e3656eebadf2fdd21",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -694,7 +694,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive.py",
-      "execution_reader_sha256": "bc6fe603d407c28690e099376219b55a3bcbeb6e266db7483c1693818d974811",
+      "execution_reader_sha256": "20024089faefa341ba3c735918db37265ad3fb3f7c75fa7e3656eebadf2fdd21",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -728,7 +728,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -791,7 +791,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -864,7 +864,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "routers/client_portal.py:_case_archive_original; current case/advokat + private owner/case path + bounded original read",
       "execution_reader": "shared/matter_archive.py",
-      "execution_reader_sha256": "bc6fe603d407c28690e099376219b55a3bcbeb6e266db7483c1693818d974811",
+      "execution_reader_sha256": "20024089faefa341ba3c735918db37265ad3fb3f7c75fa7e3656eebadf2fdd21",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -915,7 +915,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive.py",
-      "execution_reader_sha256": "bc6fe603d407c28690e099376219b55a3bcbeb6e266db7483c1693818d974811",
+      "execution_reader_sha256": "20024089faefa341ba3c735918db37265ad3fb3f7c75fa7e3656eebadf2fdd21",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -943,7 +943,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -971,7 +971,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1003,7 +1003,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1038,7 +1038,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1076,7 +1076,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1118,7 +1118,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1161,7 +1161,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1188,7 +1188,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1216,7 +1216,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1264,7 +1264,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1311,7 +1311,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive.py",
-      "execution_reader_sha256": "bc6fe603d407c28690e099376219b55a3bcbeb6e266db7483c1693818d974811",
+      "execution_reader_sha256": "20024089faefa341ba3c735918db37265ad3fb3f7c75fa7e3656eebadf2fdd21",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1343,7 +1343,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1373,7 +1373,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1401,7 +1401,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1431,7 +1431,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1461,7 +1461,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1507,7 +1507,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1537,7 +1537,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1570,7 +1570,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1602,7 +1602,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1628,7 +1628,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1652,7 +1652,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "NO_CANONICAL_ORIGINAL_REFERENCE; extracted_text/name/type cannot establish original bytes or a match to another table",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "REJECT_NONEMPTY_WITHOUT_ORIGINAL"
     },
     {
@@ -1694,7 +1694,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1718,7 +1718,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1762,7 +1762,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1836,7 +1836,7 @@
       "review_scope_path": "intake_job_id -> intake_jobs.id -> predmet_id + uploaded_by",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1873,7 +1873,7 @@
       "review_scope_path": "intake_job_id -> intake_jobs.id -> predmet_id + uploaded_by",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1908,7 +1908,7 @@
       "review_scope_path": "document_id -> intake_documents.id -> intake_jobs.id -> predmet_id + uploaded_by",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1940,7 +1940,7 @@
       "review_scope_path": "intake_job_id -> intake_jobs.id; document_id must agree with the same job",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -1971,7 +1971,7 @@
       "review_scope_path": "intake_job_id -> intake_jobs.id; segment_id must agree with the same job",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -2002,7 +2002,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -2032,7 +2032,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -2061,7 +2061,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -2087,7 +2087,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -2113,7 +2113,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -2140,7 +2140,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -2173,7 +2173,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -2207,7 +2207,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -2284,7 +2284,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive.py",
-      "execution_reader_sha256": "bc6fe603d407c28690e099376219b55a3bcbeb6e266db7483c1693818d974811",
+      "execution_reader_sha256": "20024089faefa341ba3c735918db37265ad3fb3f7c75fa7e3656eebadf2fdd21",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -2321,7 +2321,7 @@
       "review_scope_path": "intake_job_id -> intake_jobs.id; document_id must agree with the same job",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -2348,7 +2348,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -2388,7 +2388,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive.py",
-      "execution_reader_sha256": "bc6fe603d407c28690e099376219b55a3bcbeb6e266db7483c1693818d974811",
+      "execution_reader_sha256": "20024089faefa341ba3c735918db37265ad3fb3f7c75fa7e3656eebadf2fdd21",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -2422,7 +2422,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -2456,7 +2456,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -2480,7 +2480,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -2510,7 +2510,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     },
     {
@@ -2534,7 +2534,7 @@
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
       "original_rule": "No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader",
       "execution_reader": "shared/matter_archive_readers.py",
-      "execution_reader_sha256": "25c6387fd04fbbeff5fe976201378a1712f8011c8277a5124b2ffb8876b543fb",
+      "execution_reader_sha256": "92ad5b483922ec2673df30c51c9c8b7123b5e3d9b89d34a90badba7bff30d396",
       "execution_boundary": "READ_ONLY_CANONICAL_SCOPED_CONTENT"
     }
   ],

@@ -225,6 +225,29 @@ async def run():
             disabled=await get(a,owner);require(disabled.status==200 and (await disabled.json())=={'enabled':False},'OUTPUT10_OFF_READ')
             denied=await page.request.post(API_BASE+'/billing/faktura',headers={'Authorization':'Bearer '+owner['access_token']},data=body);require(denied.status==404,'OUTPUT10_OFF_WRITE')
             require((await control('snapshot'))['state']['invoices']==1,'OUTPUT10_OFF_BUSINESS_EFFECT');proof['off']='PASS'
+            phase='ORDINARY_OFF_ATOMIC'
+            await page.goto(BASE+'/app?rezim=live#/predmeti/'+e['matter_b']+'/naplata')
+            await page.locator('#np-faktura-forma').wait_for(state='visible')
+            for eid in ('00000000-0010-4000-8000-000000009301','00000000-0010-4000-8000-000000009302'):
+                await page.locator('#np-stavke input[data-stavka="'+eid+'"]').check()
+            await page.locator('#np-klijent').fill('SYNTHETIC ordinary OFF')
+            await page.locator('#np-pdv').select_option('20')
+            async with page.expect_response(lambda r:r.request.method=='POST' and r.url.endswith('/billing/faktura')) as event:
+                await page.locator('#np-faktura-forma button[type=submit]').click()
+            response=await event.value;require(response.status==200,'OUTPUT10_ORDINARY_OFF_CREATE')
+            saved=await response.json();ordinary_id=saved['faktura']['id'];ordinary_number=saved['faktura']['broj_fakture']
+            ordinary_request=response.request.post_data_json
+            require(ordinary_request.get('request_key') is not None,'OUTPUT10_ORDINARY_DURABLE_INTENT_REQUIRED')
+            await control('restart-app');await page.reload();await page.locator('#np-fakture .review').wait_for()
+            require(await page.locator('#np-fakture .review').count()==1,'OUTPUT10_ORDINARY_REFRESH_DUPLICATE')
+            responses=await asyncio.gather(*[page.request.post(API_BASE+'/billing/faktura',headers={'Authorization':'Bearer '+owner['access_token']},data=ordinary_request) for _ in range(2)])
+            for replay in responses:
+                value=await replay.json();require(replay.status==200 and value['faktura']['id']==ordinary_id
+                  and value['faktura']['broj_fakture']==ordinary_number,'OUTPUT10_ORDINARY_PARALLEL_REPLAY')
+            actual=(await control('snapshot'))['state'];ordinary=actual['ordinary']
+            require(ordinary=={'count':1,'id':ordinary_id,'number':ordinary_number,'gross':'2400.90','status':'nacrt'}
+              and actual['ordinary_links']==2 and actual['ordinary_audits']==1 and actual['broken_billing_links']==0,'OUTPUT10_ORDINARY_DB_OR_AUDIT_MISMATCH')
+            proof['ordinary_id']=ordinary_id;proof['ordinary_number']=ordinary_number;proof['steps']['ordinary_off_atomic']='PASS'
             events=[json.loads(line) for line in (CONTROL/'s13-egress.jsonl').read_text().splitlines()]
             proof['unexpected_outbound']=sum(r['kind']=='DENIED' for r in events)
             # The admitted network guard permits only owned local services.

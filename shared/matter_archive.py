@@ -28,7 +28,7 @@ TABLES={
  'rocista':'id,predmet_id,user_id,datum,vreme,sud,broj_predmeta_suda,sudnica,status,napomena,created_at,updated_at',
  'predmet_komentari':'id,predmet_id,user_id,tekst,kreirano,izmenjeno',
  'billing_entries':'id,predmet_id,user_id,opis,tip,tarifa_sifra,tarifa_naziv,bodovi,sati,iznos_rsd,datum,obracunato,faktura_id,created_at,updated_at',
- 'fakture':'id,predmet_id,user_id,broj_fakture,datum_fakture,datum_dospeca,is_proforma,klijent_naziv,klijent_adresa,klijent_pib,iznos_bez_pdv,pdv_iznos,iznos_sa_pdv,status,napomena,created_at,updated_at,output10_snapshot',
+ 'fakture':'id,predmet_id,user_id,broj_fakture,datum_fakture,datum_dospeca,is_proforma,klijent_naziv,klijent_adresa,klijent_pib,iznos_bez_pdv,pdv_iznos,iznos_sa_pdv,status,napomena,created_at,updated_at,output10_snapshot,billing_snapshot',
  'predmet_istorija':'id,predmet_id,user_id,pitanje,odgovor,confidence,created_at',
  'predmet_dokazi':'id,predmet_id,user_id,dokument_id,tvrdnja,kategorija,snaga,pravni_element,napomena,stranica,paragraf,start_offset,end_offset,identitet,izvor_snage,izvor_tvrdnje,nacin_pronalaska,deleted_at,created_at',
  'timer_sessions':'id,predmet_id,user_id,opis,start_at,stop_at,trajanje_s,aktivan,created_at',

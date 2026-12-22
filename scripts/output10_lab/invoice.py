@@ -34,6 +34,7 @@ SQL=['migrations/008_sef_recurring.sql','migrations/043_security_bulletproof.sql
      'migrations/174_matter_invoice_atomic.sql']
 EXTRA='migrations/175_output10_test_draft_claim.sql'
 LEGACY_FIELDS='migrations/178_output10_legacy_invoice_fields.sql'
+ATOMIC_RECOVERY='migrations/179_billing_atomic_recovery.sql'
 E=json.loads((ROOT/'tests/fixtures/output10/expected.json').read_text(encoding='utf-8'))
 CLIENT=E['controls']['client_a_id']
 
@@ -52,7 +53,7 @@ def run(output,different_keys=False):
       'boundary':'REAL_PG_RLS; SYNTHETIC_AUTH_AND_NATIVE_SQL_TRANSPORT; NOT_GOTRUE_POSTGREST',
       'started':datetime.now(timezone.utc).isoformat(),'phases':{},'status':'RUNNING',
       'simultaneous_first_keys':'DIFFERENT' if different_keys else 'SAME',
-      'schema':manifest()+[{'path':p,'sha256':hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),'bytes':len((ROOT/p).read_bytes())} for p in SQL+[EXTRA,LEGACY_FIELDS]]}
+      'schema':manifest()+[{'path':p,'sha256':hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),'bytes':len((ROOT/p).read_bytes())} for p in SQL+[EXTRA,LEGACY_FIELDS,ATOMIC_RECOVERY]]}
     state['source']['working_files']={p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in
       SQL+['routers/billing.py','routers/billing_reports.py','shared/matter_invoice.py','shared/audit_immutable.py',
            'shared/matter_output_docx.py','scripts/output10_lab/app.py','scripts/output10_lab/pg.py',
@@ -91,7 +92,11 @@ def run(output,different_keys=False):
             for name in SQL[2:]:conn.execute((ROOT/name).read_text(encoding='utf-8'))
             conn.execute((ROOT/EXTRA).read_text(encoding='utf-8'))
             conn.execute((ROOT/LEGACY_FIELDS).read_text(encoding='utf-8'))
-            legacy_after=conn.execute("SELECT to_jsonb(f)-'output10_key'-'output10_request'-'output10_snapshot'-'is_proforma'-'datum_dospeca' FROM fakture f WHERE id=%s",(E['controls']['legacy_invoice'],)).fetchone()[0]
+            # Coherent historical fixture, before179; never a production repair.
+            conn.execute("INSERT INTO billing_entries(user_id,predmet_id,opis,iznos_rsd,obracunato,faktura_id) VALUES(%s,%s,'SYNTHETIC legacy linked',%s,true,%s)",
+              (E['controls']['legacy_owner'],E['controls']['legacy_case'],E['controls']['legacy_base_rsd'],E['controls']['legacy_invoice']))
+            conn.execute((ROOT/ATOMIC_RECOVERY).read_text(encoding='utf-8'))
+            legacy_after=conn.execute("SELECT to_jsonb(f)-'output10_key'-'output10_request'-'output10_snapshot'-'is_proforma'-'datum_dospeca'-'billing_request_key'-'billing_request'-'billing_snapshot' FROM fakture f WHERE id=%s",(E['controls']['legacy_invoice'],)).fetchone()[0]
             check(legacy_before==legacy_after,'EXISTING_INVOICE_PRESERVED')
             check(conn.execute('SELECT is_proforma,datum_dospeca FROM fakture WHERE id=%s',(E['controls']['legacy_invoice'],)).fetchone()==(None,None),'UNKNOWN_LEGACY_FIELDS_NOT_INVENTED')
             state['phases']['legacy_invoice_preserved']='PASS'

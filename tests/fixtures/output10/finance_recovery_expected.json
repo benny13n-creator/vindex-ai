@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "scope": "SYNTHETIC independent expectations, frozen before the new transaction output",
+  "ordinary": {"amounts": ["1200.50", "800.25"], "rate": "20", "base": "2000.75", "vat": "400.15", "total": "2400.90", "currency": "RSD", "status": "nacrt"},
+  "proforma": {"amounts": ["100.00"], "rate": "0", "total": "100.00", "prefix": "PRF-", "status": "nacrt"},
+  "before_commit": {"invoice_delta": 0, "billed_delta": 0, "audit_delta": 0},
+  "committed_replay": {"invoice_delta": 1, "linked": 2, "audit_after_reconciliation": 1, "same_id": true, "same_number": true},
+  "overlap": {"successful_invoices": 1, "linked": 2, "unbilled": 1, "billed_without_invoice": 0},
+  "bad_sets": {"missing": 0, "duplicate": 0, "foreign": 0, "other_case": 0},
+  "half_cent": {"amounts": ["0.15"], "rate": "10", "canonical_sql174_vat": "0.02", "legacy_python_float_vat": "0.01", "business_review_before_activation": true}
+}

@@ -51,6 +51,22 @@
     function prekini(x) { if (x) x.abort(); return null; }
     function istiPredmet(id, korisnik) { return !!trenutni && trenutni.id === id && sesija.stanje().korisnik === korisnik; }
     function prijavljen() { var s = sesija.stanje(); return s.stanje === sesija.STANJA.PRIJAVLJEN && !!trenutni && s.korisnik === trenutni.korisnik; }
+    async function invoiceIntent(who, mid, body) {
+      if (!root.crypto || !root.crypto.subtle || !root.crypto.getRandomValues) throw new Error('INTENT_CRYPTO_UNAVAILABLE');
+      var canonical = JSON.stringify([who, mid, body.entry_ids.slice().sort(), body.klijent_naziv, body.pdv_stopa, body.napomena || null]);
+      var hash = new Uint8Array(await root.crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical)));
+      var slot = 'vx-billing-intent-v1:' + who + ':' + mid + ':' + Array.from(hash).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+      var key = root.localStorage.getItem(slot);
+      if (key !== null && !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(key)) throw new Error('INTENT_INVALID');
+      if (!key) {
+        var bytes = new Uint8Array(16); root.crypto.getRandomValues(bytes); bytes[6] = bytes[6] & 15 | 64; bytes[8] = bytes[8] & 63 | 128;
+        var hex = Array.from(bytes).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+        key = hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20);
+        root.localStorage.setItem(slot, key);
+      }
+      if (root.localStorage.getItem(slot) !== key) throw new Error('INTENT_NOT_SAVED');
+      return key;
+    }
     function greskaUpisa(g, nista) {
       return {
         BAD_REQUEST: "Server nije prihvatio zahtev. " + nista,
@@ -297,14 +313,23 @@
       if (nap) telo.napomena = nap.slice(0, 1000);
       var id = trenutni.id, korisnik = trenutni.korisnik;
       zakljucajFakturu(true); poruka("np-faktura-poruka", "ucitavanje", "Pravljenje nacrta fakture…");
+      try { telo.request_key = await invoiceIntent(korisnik, id, telo); }
+      catch (e) {
+        if (istiPredmet(id, korisnik)) { zakljucajFakturu(false); poruka('np-faktura-poruka', 'greska', 'Zahtev nije mogao pouzdano da se sačuva u ovom pregledaču. Faktura nije zatražena.'); }
+        return;
+      }
+      if (!istiPredmet(id, korisnik) || !prijavljen()) return;
       var r = await api.send("/billing/faktura", { telo: telo, token: sesija.token(), oblik: function (x) { return !!x.faktura && typeof x.faktura === "object"; } });
       if (!istiPredmet(id, korisnik)) return;
       zakljucajFakturu(false);
       if (r.ok) {
         var f = r.podaci && r.podaci.faktura;
         $("np-faktura-forma").reset();
-        poruka("np-faktura-poruka", "uspeh", (f ? "Napravljen je nacrt fakture br. " + (tekst(f.broj_fakture) || "—") + " na " + rsd(f.iznos_sa_pdv) + "." : "Nacrt fakture je napravljen, ali odgovor nije mogao da se pročita.")
-          + " Faktura nije izdata, nije poslata klijentu i nije prijavljena u SEF.");
+        var replay = r.podaci.replay === true;
+        poruka("np-faktura-poruka", r.podaci.audit_confirmed === false ? 'nepoznato' : 'uspeh',
+          (replay ? 'Otvoren je već sačuvan zapis fakture br. ' : 'Napravljen je nacrt fakture br. ') + (tekst(f.broj_fakture) || '—') + ' na ' + rsd(f.iznos_sa_pdv) + '.'
+          + (replay ? ' Nema nove fakture.' : ' Faktura nije izdata, nije poslata klijentu i nije prijavljena u SEF.')
+          + (r.podaci.audit_confirmed === false ? ' Faktura je sačuvana; potvrda evidencije još nije dostupna.' : ''));
         ucitajStavke(); ucitajFakture();
         return;
       }

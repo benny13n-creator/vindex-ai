@@ -34,21 +34,29 @@ from scripts.output10_lab.pg import Client
 def after_commit(value):
     if config.get('hold_after_commit') and not value.get('replay'):
         temporary=config_path.parent/'committed.tmp'
-        temporary.write_text(json.dumps({'id':value['faktura']['id'],'key':value['faktura']['output10_key']}))
+        temporary.write_text(json.dumps({'id':value['faktura']['id'],'key':value['faktura'].get('output10_key') or value['faktura'].get('billing_request_key')}))
         temporary.replace(config_path.parent/'committed.json')
         if not threading.Event().wait(45):raise TimeoutError('OUTPUT10_LAB_COMMIT_REPLY_WITHHELD')
+
+def before_commit(value):
+    if config.get('hold_before_commit') and isinstance(value,dict) and isinstance(value.get('faktura'),dict) and not value.get('replay'):
+        target=config_path.parent/'uncommitted.json'
+        target.write_text(json.dumps({'id':value['faktura']['id']}))
+        if not threading.Event().wait(45):raise TimeoutError('OUTPUT10_LAB_UNCOMMITTED_REPLY_WITHHELD')
 
 claim_barrier=threading.Barrier(2,timeout=15);claim_attempts=[];claim_lock=threading.Lock()
 def before_call(params):
     current=json.loads(config_path.read_text())
-    if params['p_approve'] and params['p_body'].get('key') in current.get('barrier_keys',[]):
+    writing=params.get('p_approve') is True or params.get('p_readonly') is False
+    key=params.get('p_body',{}).get('key') or params.get('p_key')
+    if writing and key in current.get('barrier_keys',[]):
         with claim_lock:
             claim_attempts.append(threading.get_ident())
             temp=config_path.parent/'claim.tmp';temp.write_text(json.dumps({'arrivals':len(claim_attempts)}))
             temp.replace(config_path.parent/'claim.json')
         claim_barrier.wait()
 
-client=Client(config['runtime_db'],after_commit=after_commit,before_call=before_call)
+client=Client(config['runtime_db'],after_commit=after_commit,before_call=before_call,before_commit=before_commit)
 deps._get_supa=lambda:client
 canonical_api._get_supa=lambda:client
 for module in (billing,billing_reports):module._get_supa=lambda:client

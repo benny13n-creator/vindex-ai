@@ -61,7 +61,8 @@ WITH requested(signature) AS (VALUES
  ('public.matter_invoice_snapshot_guard()'),('public.matter_invoice_entry_guard()'),
  ('public.matter_archive_catalog(uuid,uuid)'),('public.output10_audit_metadata(jsonb)'),
  ('public.matter_archive_decisions(uuid,uuid,jsonb)'),
- ('public.matter_gmail_draft_ready(uuid,uuid)'))
+ ('public.matter_gmail_draft_ready(uuid,uuid)'),
+ ('public.billing_invoice_atomic(uuid,uuid,jsonb,boolean)'),('public.billing_invoice_convert(uuid,uuid)'),('public.billing_atomic_guard()'))
 SELECT r.signature,p.oid IS NOT NULL AS present,pg_get_userbyid(p.proowner) AS owner,
  p.prosecdef AS security_definer,p.proconfig,
  md5(p.prosrc) AS source_md5,
