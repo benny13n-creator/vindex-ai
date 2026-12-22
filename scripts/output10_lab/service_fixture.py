@@ -1,5 +1,5 @@
 """Fresh real GoTrue/PostgREST/Storage setup; no precreated invoice or tokens."""
-import base64,json,os,secrets,re
+import asyncio,base64,json,os,secrets,re
 from pathlib import Path
 from uuid import uuid4
 import httpx
@@ -41,9 +41,30 @@ def check_rls(table,is_owner,rows,expected_id):
     if rows!=wanted:raise ValueError('OUTPUT10_REAL_RLS_PROBE_FAILED')
     return len(rows)
 
+async def saved_reply_metadata(supa,owner,matter,text,revision,previous=None):
+    # Starting data only: no generation, approval, source override or model.
+    # Use the exact source reader that the normal staging GET verifies again.
+    from routers.multi_agent import _kontekst_predmeta,_javni_izvori
+    from routers.drafting import _n06_json_sha,_n06_sha
+    task='SYNTHETIC saved reply for output review only; no sending or legal approval.'
+    message='SYNTHETIC manual input; this is not a verified email.'
+    _,verified,sources=await _kontekst_predmeta(supa,owner,matter,zahtev=task,procesno=False,n06_snimak=True,pomocni_kontekst=False)
+    snapshot=(sources or {}).get('_n06_source_snapshot')
+    if not verified or not isinstance(snapshot,dict) or snapshot.get('predmet_id')!=matter or snapshot.get('korekcije_pouzdano_proverene') is not True:
+        raise ValueError('OUTPUT10_REAL_SAVED_SOURCE_NOT_VERIFIED')
+    digest=_n06_sha(text)
+    meta={'verzija':1,'rev':revision,'tekst_sha256':digest,'odobrenje':None,
+      'poruka_klijenta':{'tekst':message,'poreklo':'RUČNO_UNETA','email_potvrdjen':False,'sha256':_n06_sha(message)},
+      'zadatak_advokata':{'tekst':task,'sha256':_n06_sha(task)},
+      'izvori':snapshot,'izvori_sha256':_n06_json_sha(snapshot),'evidencija_izvora':_javni_izvori(sources,text)}
+    return {'n06_rev':revision,'n06_text_sha256':digest,'n06_client_reply':meta,
+      'revision_history':[{'rev':1,'tekst':previous,'sha256':_n06_sha(previous)}] if previous is not None else []}
+
 def main():
     assert os.environ.get('R13_OUTPUT10_ACCEPTANCE')=='1' and os.environ['SUPABASE_URL']=='http://api-gw:8000'
     control=Path('/lab/control');target=control/'output10-private.json';assert not target.exists()
+    from scripts.r13_ci_lab.s13_app import install_network_guard,verify_tokenizer_cache
+    install_network_guard();verify_tokenizer_cache()
     expected=json.loads((ROOT/'tests/fixtures/output10/expected.json').read_text())
     headers={'apikey':os.environ['SUPABASE_SERVICE_KEY'],'Authorization':'Bearer '+os.environ['SUPABASE_SERVICE_KEY'],'Prefer':'return=representation'}
     with httpx.Client(base_url='http://api-gw:8000',headers=headers,trust_env=False,timeout=20) as client:
@@ -83,13 +104,6 @@ def main():
             post('/rest/v1/klijenti',{'id':cid,'user_id':uid,'ime':name,'adresa':'SYNTHETIC '+key+' address'})
             post('/rest/v1/predmet_klijenti',{'predmet_id':mid,'klijent_id':cid,'uloga':'stranka'})
         post('/rest/v1/sef_podesavanja',{'user_id':owner,'api_key':'SYNTHETIC_UNUSED','seller_pib':'123456789','seller_naziv':'SYNTHETIC OFFICE X','seller_adresa':'Test ulica 10','seller_mesto':'SYNTHETIC CITY'})
-        stage('DOCX_HASH_IMPORT')
-        from shared.matter_output_docx import sha
-        for key,uid,text in (('a',owner,expected['text_revision_2']),('b',owner,expected['draft_b_text'])):
-            qd={'n06_rev':2 if key=='a' else 1,'n06_text_sha256':sha(text),'n06_client_reply':{'rev':2 if key=='a' else 1},
-              'revision_history':[{'rev':1,'tekst':expected['text_revision_1'],'sha256':sha(expected['text_revision_1'])}] if key=='a' else []}
-            post('/rest/v1/staging_memory',{'id':expected['draft_'+key],'user_id':uid,'predmet_id':expected['matter_'+key],
-              'kancelarija_id':expected['office_x'],'tip':'odgovor_klijentu','naziv':'SYNTHETIC saved '+key,'tekst':text,'quality_detail':qd,'status':'pending'})
         for n in (1,2):
             post('/rest/v1/billing_entries',{'id':expected['billing']['entry_'+str(n)],'user_id':owner,'predmet_id':expected['matter_a'],
               'opis':'SYNTHETIC approved N5 '+str(n),'iznos_rsd':expected['billing']['entry_'+str(n)+'_rsd'],'datum':expected['billing']['date']})
@@ -130,6 +144,20 @@ def main():
                 row={'id':oid,'predmet_id':expected['matter_a'],'advokat_user_id':owner,'token_hash':'SYNTHETIC_UNUSED_PORTAL',
                   'storage_path':object_key,'fajl_naziv':linked['name'],'fajl_velicina':len(raw),'content_type':'application/pdf'}
             post('/rest/v1/'+table,row)
+        stage('CANONICAL_SAVED_REPLY_SOURCE')
+        from shared.deps import _get_supa
+        from routers.drafting import _n06_izvori_svezi
+        supa=_get_supa()
+        for key,text,revision in (('a',expected['text_revision_2'],2),('b',expected['draft_b_text'],1)):
+            qd=asyncio.run(saved_reply_metadata(supa,owner,expected['matter_'+key],text,revision,
+                expected['text_revision_1'] if key=='a' else None))
+            row={'id':expected['draft_'+key],'user_id':owner,'predmet_id':expected['matter_'+key],
+              'kancelarija_id':expected['office_x'],'tip':'odgovor_klijentu','naziv':'SYNTHETIC saved '+key,
+              'tekst':text,'quality_detail':qd,'status':'pending'}
+            post('/rest/v1/staging_memory',row)
+            stage('CANONICAL_SAVED_REPLY_READBACK')
+            if not asyncio.run(_n06_izvori_svezi(supa,row,qd['n06_client_reply'])):
+                raise ValueError('OUTPUT10_SAVED_SOURCE_NOT_CURRENT')
         rls=[]
         for actor in actors[:2]:
             token=post('/auth/v1/token?grant_type=password',{'email':actor['email'],'password':actor['password']})['access_token']

@@ -119,6 +119,27 @@ def test_complete_audit090_and_billing_prerequisites_are_ordered():
     assert len(full)==1 and index('043_')<index('081_')<full[0][0]
     assert 'audit_immutable' in full[0][2] and 'correlation_id' in full[0][2]
     assert names[-3:]==['migrations/174_matter_invoice_atomic.sql','migrations/175_output10_test_draft_claim.sql','migrations/176_output10_case_relation_closure.sql']
+    pending=next((m,t) for m,t in rows if Path(m['path']).name.startswith('152_'))
+    assert pending[0]['selection'].startswith('complete canonical')
+    assert 'n06_pending_preflight' in pending[1] and 'n06_guard_pending_workpack_row' in pending[1]
+
+@pytest.mark.asyncio
+async def test_seeded_reply_uses_canonical_current_source_without_generation(monkeypatch):
+    from scripts.output10_lab.service_fixture import saved_reply_metadata
+    from routers import multi_agent as source
+    from routers.drafting import _n06_sha,_n06_json_sha
+    calls=[];snapshot={'predmet_id':'SYNTHETIC-MATTER','source_revision':3,'korekcije_pouzdano_proverene':True,'dokumenti':[]}
+    async def context(supa,uid,mid,**kw):
+        calls.append((uid,mid,kw));return 'SYNTHETIC',True,{'_n06_source_snapshot':snapshot}
+    monkeypatch.setattr(source,'_kontekst_predmeta',context)
+    monkeypatch.setattr(source,'_javni_izvori',lambda *a:{'ukljuceni':[]})
+    text='20.000\nAdvokatska napomena ostaje.';old='18.000\nAdvokatska napomena ostaje.'
+    qd=await saved_reply_metadata(object(),'SYNTHETIC-OWNER','SYNTHETIC-MATTER',text,2,old)
+    assert qd['n06_rev']==qd['n06_client_reply']['rev']==2
+    assert qd['n06_text_sha256']==qd['n06_client_reply']['tekst_sha256']==_n06_sha(text)
+    assert qd['n06_client_reply']['izvori']==snapshot and qd['n06_client_reply']['izvori_sha256']==_n06_json_sha(snapshot)
+    assert qd['revision_history']==[{'rev':1,'tekst':old,'sha256':_n06_sha(old)}]
+    assert len(calls)==1 and calls[0][2]=={'zahtev':qd['n06_client_reply']['zadatak_advokata']['tekst'],'procesno':False,'n06_snimak':True,'pomocni_kontekst':False}
 
 @pytest.mark.parametrize('fault',['foreign_project','outside_folder','wrong_cycle'])
 def test_cleanup_refuses_foreign_resource_identity_before_docker(tmp_path,monkeypatch,fault):
