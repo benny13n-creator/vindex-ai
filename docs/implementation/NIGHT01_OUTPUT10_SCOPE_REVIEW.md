@@ -1,6 +1,6 @@
 # #10 — izvršni obuhvat i kvalifikacija
 
-**Aktuelna odluka: GATE1 PASS_LOCAL — 691 provera na čistom 611aff2b/tree86188868 i šest browser scenarija; GATE2 još nije kompletan. Merge/deploy su NO_GO i zbog blokirajućeg Pillow nalaza.**
+**Aktuelna odluka: GATE1 PASS_LOCAL — 691 čistih provera i šest browser scenarija; GATE2 PASS_REAL_SERVICES_DECLARED_SCOPE — dva kompletna stvarna ciklusa. CI 11/12; merge/deploy NO_GO zbog Pillow dependency-scan FAIL. [Završni review](NIGHT01_OUTPUT10_FINAL_REVIEW.md).**
 
 Dokaz: gzipq/f2b5012fa0904c80a414f7539697153b/manifest.json, gzipclean-browser-<mode>/archive-browser.json. Novi header za dužinu dekodiranog ZIP-a čuva obaveznu SHA-256 proveru i radi kroz stvarni GZip middleware. SQL176 ostaje isključivo LAB. Sledeći tekst i broj 649 su istorijski checkpoint reader-a; puna matrica ostaje ista.
 

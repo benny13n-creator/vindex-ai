@@ -1,25 +1,25 @@
 {
   "schema": 1,
-  "decision": "NO_GO_REQUIRED_TWO_REAL_SERVICE_CYCLES_AND_PILLOW_FIX",
+  "decision": "NO_GO_BLOCKING_PILLOW_DEPENDENCY; GATE1_AND_GATE2_PASS_DECLARED_SCOPE",
   "base": "139d5e22003c68c4dc7c7c23b29dc5b20ec605d0",
   "program_head": "611aff2b5fd74ae107639143b203d7d499b6ca23",
   "program_tree": "861888684ac9966d494fc1205d3c1e896a7d7f63",
   "authority": "CONDITIONAL_LOCAL_PUSH_DRAFT_CI_MERGE_ONE_CODE_OFF_DEPLOY_FOR_OUTPUT10; GATES_REQUIRED; NO_NEW_COST_SQL_CONFIG_ACTIVATION_REAL_CASES_OR_SENDS",
   "created_utc": "2026-12-21T23:23:26.474602+00:00",
   "stages": {
-    "word": "PASS_LOCAL_SCOPED",
-    "unsent_eml": "PASS_LOCAL_EML",
+    "word": "PASS_REAL_SERVICES_DECLARED_SCOPE",
+    "unsent_eml": "PASS_TEST_CREATE_READ_ADAPTER_REAL_SERVICE_CHAIN",
     "live_gmail": "LIVE_GMAIL_NOT_RUN",
-    "invoice": "PASS_LOCAL_PG_SCOPED",
-    "case_snapshot_originals": "PASS_LOCAL_73_JSON_95_RECORDS_FOUR_ORIGINALS",
+    "invoice": "PASS_REAL_SERVICES_COMMIT_LOSS_RESTART_PARALLEL_REPLAY",
+    "case_snapshot_originals": "PASS_REAL_SERVICES_FOUR_ORIGINALS; FULL_CATEGORY_ORACLE_SEPARATE_GATE1",
     "whole_case_all_modules": "PASS_LOCAL_691_CLEAN_SOURCE_GZIP_HEADER",
-    "complete_services_chain": "FAIL_PARTIAL_CI13; CURRENT_EXPORTER_TREE_PENDING",
+    "complete_services_chain": "PASS_TWO_FRESH_REAL_SERVICE_CYCLES",
     "lawyer": "LAWYER_ACCEPTANCE_NOT_RUN",
-    "ci": "BLOCKED_PILLOW_DEPENDENCY; NEW_HEAD_REQUIRED",
-    "merge": "NOT_RUN",
-    "deploy": "NOT_RUN",
-    "activation": "OFF",
-    "test_draft": "PASS_LOCAL_TEST_ADAPTER"
+    "ci": "11_OF_12_SUCCESS; DEPENDENCY_SCAN_FAIL",
+    "merge": "NOT_RUN_BLOCKED",
+    "deploy": "NOT_RUN_BLOCKED",
+    "activation": "OFF_NEW_OUTPUT10_MODE",
+    "test_draft": "PASS_TEST_ADAPTER_SAME_DOCX_BYTES"
   },
   "regressions": {
     "status": "PASS_LOCAL",
@@ -110,12 +110,8 @@
   },
   "open": [
     {
-      "id": "real_services",
-      "missing": "Two executed fresh GoTrue/PostgREST/PG17/RLS/Storage/API/V2 cycles on the actual PR merge checkout; launcher implemented, not yet qualified"
-    },
-    {
-      "id": "required_ci",
-      "missing": "11 regular jobs plus output10-real-services on the same integrated checkout; no skipped mandatory job"
+      "id": "blocking_dependency",
+      "missing": "Official patched Pillow13.1.0 not published at final PyPI read; qualify available official fix and required CI on new candidate; no exception"
     },
     {
       "id": "live_gmail",
@@ -139,7 +135,7 @@
     }
   ],
   "future_ci": {
-    "status": "NOT_RUN",
+    "status": "EXECUTED_11_OF_12_SUCCESS_ON_EXACT_MERGE_CHECKOUT",
     "required_regular_jobs": [
       "pytest Python 3.11",
       "pytest Python 3.13",
@@ -160,12 +156,110 @@
     "branch_limits": "Existing B4/obligations/S13 jobs do not admit this branch; V2 NG push-only filter and S17 branch filter are not requirement-10 proof",
     "checkout": "All jobs must attest actual PR merge SHA/tree and base/head parents; missing/skipped/wrong checkout is not PASS",
     "informative_reports": "Read SAST/Semgrep full findings and timeouts; green does not imply zero findings or complete coverage",
-    "extra_job_implementation": "NOT_PREPARED_VERIFIED; existing runner authority must not be bypassed",
-    "future_cost": "UNKNOWN until existing free quota/standard runner/artifact retention is confirmed; do not dispatch"
+    "extra_job_implementation": "EXECUTED_TWO_FRESH_CYCLES_AND_OFF_CLEANUP",
+    "future_cost": "Existing standard public Ubuntu runner and $0 extras limit unchanged; no new target artifact/cache upload",
+    "jobs": [
+      {
+        "id": 157589109105,
+        "name": "pytest (Python 3.11)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075442,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075442/job/157589109105"
+      },
+      {
+        "id": 157589109915,
+        "name": "pytest (Python 3.13)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075442,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075442/job/157589109915"
+      },
+      {
+        "id": 157589197757,
+        "name": "Build production image and boot-check it",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075329,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075329/job/157589197757"
+      },
+      {
+        "id": 157589198212,
+        "name": "Import app + full suite on production Python (3.11)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075329,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075329/job/157589198212"
+      },
+      {
+        "id": 157589198471,
+        "name": "Byte-compile on production Python (3.11)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075329,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075329/job/157589198471"
+      },
+      {
+        "id": 157589109721,
+        "name": "sast-full",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589109721"
+      },
+      {
+        "id": 157589109814,
+        "name": "dependency-scan",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589109814"
+      },
+      {
+        "id": 157589109870,
+        "name": "semgrep-core",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589109870"
+      },
+      {
+        "id": 157589109947,
+        "name": "sast-core",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589109947"
+      },
+      {
+        "id": 157589109997,
+        "name": "secret-scan",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589109997"
+      },
+      {
+        "id": 157589110044,
+        "name": "semgrep-full",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589110044"
+      },
+      {
+        "id": 157589109440,
+        "name": "output10-real-services",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075339,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075339/job/157589109440"
+      }
+    ]
   },
   "operations": {
-    "push": false,
-    "remote_ci": false,
+    "push": true,
+    "remote_ci": true,
     "merge": false,
     "deploy": false,
     "production_sql": false,
@@ -541,7 +635,7 @@
       }
     ]
   },
-  "updated_utc": "2026-12-22T09:22:35.322567+00:00",
+  "updated_utc": "2026-12-22T11:34:38.392140+00:00",
   "sql_additions": [
     {
       "path": "migrations/175_output10_test_draft_claim.sql",
@@ -1227,7 +1321,9 @@
     "native_finance": "executable-readers/final-invoice/f0f2fed71f3a433480bdf6f8922d4609/manifest.json",
     "browser": [
       "positive",
-      "corrupt",
+      "gzip",
+      "bad-hash",
+      "bad-length",
       "truncated",
       "unqualified"
     ],
@@ -1243,15 +1339,17 @@
   "service_ci": {
     "workflow": ".github/workflows/night01-output10.yml",
     "required_on_pr": "11 regular jobs + output10-real-services; same actual PR merge SHA/tree/parents",
-    "two_clean_cycles": "NOT_PASSED; CI13 passed through restart/replay/PDF, then ZIP size contract failed",
+    "two_clean_cycles": "PASS_REAL_SERVICES_DECLARED_SCOPE",
     "auth_transport_storage": "real official GoTrue/PostgREST/Storage in existing owned r13/B4 LAB",
     "named_double": "local draft create/read IPC witness; no real Gmail/send",
     "billing_design": "public repository + standard Ubuntu24 runner; no new artifact/cache upload; existing $0 account limit not changed",
     "activation": "OFF; no production SQL/config/secrets/resources",
-    "last_run": 51038491209,
-    "last_head": "c9a186ba10eda9f760b7bfe538837e6923e29b64",
-    "last_proof": "executable-readers/CI13-TARGET-RED.json",
-    "next": "same existing targeted workflow; two fresh real cycles on corrected integrated checkout"
+    "last_run": 51041075339,
+    "last_head": "b7ff772253c79ec0154f2c73c82111605404b1fc",
+    "last_proof": "executable-readers/CI14-TARGET-PASS.json",
+    "next": "Release remains blocked by Pillow dependency scan; no merge/deploy",
+    "last_merge": "c7e2627df99b8146ae74e3984becea57c2e52d70",
+    "last_tree": "2a0d49ba50018d516578e81d7b07d7c4a35584fc"
   },
   "historical_open_e846": [
     {
@@ -1368,12 +1466,337 @@
     "published_on_last_pypi_read": false,
     "source": "https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9",
     "exception_added": false,
-    "merge_or_deploy_permitted": false
+    "merge_or_deploy_permitted": false,
+    "checked_utc": "2026-12-22T11:12:07Z",
+    "evidence": "executable-readers/pillow-release-final.json"
   },
   "measurement_reds": {
     "first_691": "691 node PASS but source_unchanged=false; NOT QUALIFIED, preserved gzip/111d5b7c28834870a38124029092e082",
     "browser_missing_temp": "EPERM Windows temp; owned TEMP/TMP added",
     "browser_literal_cache": "omitted SystemDrive created literal untracked cache directory in checkout; preserved exact four hashes, removed only verified owned cache; earlier six modes with untracked source NOT QUALIFIED",
     "qualified": "frozen empty source before run; source_unchanged true; six browser modes all empty patch/untracked; child processes and private temps cleaned"
-  }
+  },
+  "historical_topline_b7ff_before_final_ci": {
+    "decision": "NO_GO_REQUIRED_TWO_REAL_SERVICE_CYCLES_AND_PILLOW_FIX",
+    "stages": {
+      "word": "PASS_LOCAL_SCOPED",
+      "unsent_eml": "PASS_LOCAL_EML",
+      "live_gmail": "LIVE_GMAIL_NOT_RUN",
+      "invoice": "PASS_LOCAL_PG_SCOPED",
+      "case_snapshot_originals": "PASS_LOCAL_73_JSON_95_RECORDS_FOUR_ORIGINALS",
+      "whole_case_all_modules": "PASS_LOCAL_691_CLEAN_SOURCE_GZIP_HEADER",
+      "complete_services_chain": "FAIL_PARTIAL_CI13; CURRENT_EXPORTER_TREE_PENDING",
+      "lawyer": "LAWYER_ACCEPTANCE_NOT_RUN",
+      "ci": "BLOCKED_PILLOW_DEPENDENCY; NEW_HEAD_REQUIRED",
+      "merge": "NOT_RUN",
+      "deploy": "NOT_RUN",
+      "activation": "OFF",
+      "test_draft": "PASS_LOCAL_TEST_ADAPTER"
+    },
+    "open": [
+      {
+        "id": "real_services",
+        "missing": "Two executed fresh GoTrue/PostgREST/PG17/RLS/Storage/API/V2 cycles on the actual PR merge checkout; launcher implemented, not yet qualified"
+      },
+      {
+        "id": "required_ci",
+        "missing": "11 regular jobs plus output10-real-services on the same integrated checkout; no skipped mandatory job"
+      },
+      {
+        "id": "live_gmail",
+        "missing": "Approved isolated Gmail draft creation/readback target and scope; local create/read MIME witness is not live Gmail"
+      },
+      {
+        "id": "lawyer",
+        "missing": "Bojan must personally perform the separate synthetic guide and professional acceptance"
+      },
+      {
+        "id": "activation",
+        "missing": "Specific schema/config/processor/operator/recovery approval; CODE_OFF requires none of these changes"
+      },
+      {
+        "id": "legacy_original",
+        "missing": "Nonempty uploaded_documents without an authoritative original reference fails export; no reconstructed original or completeness claim"
+      },
+      {
+        "id": "capacity",
+        "missing": "Real production memory/load/SLA not qualified by bounded local or synthetic service probes"
+      }
+    ],
+    "future_ci": {
+      "status": "NOT_RUN",
+      "required_regular_jobs": [
+        "pytest Python 3.11",
+        "pytest Python 3.13",
+        "Byte-compile production Python",
+        "Import app + full suite production Python",
+        "Build production image and boot-check",
+        "secret-scan",
+        "sast-core",
+        "sast-full",
+        "dependency-scan",
+        "semgrep-core",
+        "semgrep-full"
+      ],
+      "required_extra": [
+        "requirement10 real-services (two fresh owned cycles)",
+        "requirement10 V2/browser/file assertions"
+      ],
+      "branch_limits": "Existing B4/obligations/S13 jobs do not admit this branch; V2 NG push-only filter and S17 branch filter are not requirement-10 proof",
+      "checkout": "All jobs must attest actual PR merge SHA/tree and base/head parents; missing/skipped/wrong checkout is not PASS",
+      "informative_reports": "Read SAST/Semgrep full findings and timeouts; green does not imply zero findings or complete coverage",
+      "extra_job_implementation": "NOT_PREPARED_VERIFIED; existing runner authority must not be bypassed",
+      "future_cost": "UNKNOWN until existing free quota/standard runner/artifact retention is confirmed; do not dispatch"
+    },
+    "operations": {
+      "push": false,
+      "remote_ci": false,
+      "merge": false,
+      "deploy": false,
+      "production_sql": false,
+      "production_config": false,
+      "real_provider_calls": 0,
+      "new_external_spend": 0,
+      "new_cloud_resources": 0
+    },
+    "service_ci": {
+      "workflow": ".github/workflows/night01-output10.yml",
+      "required_on_pr": "11 regular jobs + output10-real-services; same actual PR merge SHA/tree/parents",
+      "two_clean_cycles": "NOT_PASSED; CI13 passed through restart/replay/PDF, then ZIP size contract failed",
+      "auth_transport_storage": "real official GoTrue/PostgREST/Storage in existing owned r13/B4 LAB",
+      "named_double": "local draft create/read IPC witness; no real Gmail/send",
+      "billing_design": "public repository + standard Ubuntu24 runner; no new artifact/cache upload; existing $0 account limit not changed",
+      "activation": "OFF; no production SQL/config/secrets/resources",
+      "last_run": 51038491209,
+      "last_head": "c9a186ba10eda9f760b7bfe538837e6923e29b64",
+      "last_proof": "executable-readers/CI13-TARGET-RED.json",
+      "next": "same existing targeted workflow; two fresh real cycles on corrected integrated checkout"
+    }
+  },
+  "review_head": "b7ff772253c79ec0154f2c73c82111605404b1fc",
+  "review_tree": "2a0d49ba50018d516578e81d7b07d7c4a35584fc",
+  "integrated_checkout": "c7e2627df99b8146ae74e3984becea57c2e52d70",
+  "ci_final": {
+    "source": {
+      "base": "139d5e22003c68c4dc7c7c23b29dc5b20ec605d0",
+      "head": "b7ff772253c79ec0154f2c73c82111605404b1fc",
+      "tree": "2a0d49ba50018d516578e81d7b07d7c4a35584fc",
+      "merge_checkout": "c7e2627df99b8146ae74e3984becea57c2e52d70",
+      "local_program": "611aff2b5fd74ae107639143b203d7d499b6ca23"
+    },
+    "jobs": [
+      {
+        "id": 157589109105,
+        "name": "pytest (Python 3.11)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075442,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075442/job/157589109105"
+      },
+      {
+        "id": 157589109915,
+        "name": "pytest (Python 3.13)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075442,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075442/job/157589109915"
+      },
+      {
+        "id": 157589197757,
+        "name": "Build production image and boot-check it",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075329,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075329/job/157589197757"
+      },
+      {
+        "id": 157589198212,
+        "name": "Import app + full suite on production Python (3.11)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075329,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075329/job/157589198212"
+      },
+      {
+        "id": 157589198471,
+        "name": "Byte-compile on production Python (3.11)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075329,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075329/job/157589198471"
+      },
+      {
+        "id": 157589109721,
+        "name": "sast-full",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589109721"
+      },
+      {
+        "id": 157589109814,
+        "name": "dependency-scan",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589109814"
+      },
+      {
+        "id": 157589109870,
+        "name": "semgrep-core",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589109870"
+      },
+      {
+        "id": 157589109947,
+        "name": "sast-core",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589109947"
+      },
+      {
+        "id": 157589109997,
+        "name": "secret-scan",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589109997"
+      },
+      {
+        "id": 157589110044,
+        "name": "semgrep-full",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589110044"
+      },
+      {
+        "id": 157589109440,
+        "name": "output10-real-services",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075339,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075339/job/157589109440"
+      }
+    ],
+    "regular_success": 10,
+    "regular_failure": 1,
+    "target_success": 1,
+    "runtime": {
+      "passed": 16165,
+      "skipped": 87,
+      "xfailed": 2,
+      "warnings": 213,
+      "subtests": 13,
+      "seconds": 1506.73,
+      "ocr_passed": 67,
+      "output10_executed_lines": 383,
+      "output10_non_pass": [],
+      "skip_reasons": {
+        "tests/test_b1_rok_playwright.py:33: playwright nije instaliran": 1,
+        "tests/test_b2_billing_playwright.py:25: playwright nije instaliran": 1,
+        "tests/test_b4_authority_playwright.py:23: playwright nije instaliran": 1,
+        "tests/test_b4m2_authority_playwright.py:22: playwright nije instaliran": 1,
+        "tests/test_b4m2_live_ui_verification.py:30: playwright nije instaliran": 1,
+        "tests/test_beta_p0_coi_playwright.py:24: playwright nije instaliran": 1,
+        "tests/test_beta_p1_deadline_playwright.py:29: playwright nije instaliran": 1,
+        "tests/test_beta_p1_feedback_playwright.py:33: playwright nije instaliran": 1,
+        "tests/test_beta_p1_portal_playwright.py:20: playwright nije instaliran": 1,
+        "tests/test_deadline_domain_playwright.py:26: playwright nije instaliran": 1,
+        "tests/test_deferred_defects.py:37: playwright nije instaliran": 1,
+        "tests/test_false_success_crossdoc_playwright.py:26: playwright nije instaliran": 1,
+        "tests/test_faza15_interaction_closure.py:30: playwright nije instaliran": 1,
+        "tests/test_faza1_kontrast_playwright.py:27: playwright nije instaliran": 1,
+        "tests/test_faza1_pristupacnost.py:37: playwright nije instaliran": 1,
+        "tests/test_faza21_unresolved_resolution.py:30: playwright nije instaliran": 1,
+        "tests/test_faza2_forensic_cleanup.py:133: playwright nije instaliran": 1,
+        "tests/test_id01_ui_status_playwright.py:36: playwright nije instaliran": 1,
+        "tests/test_n3_auth001_playwright.py:23: playwright nije instaliran": 1,
+        "tests/test_n4_coi001_playwright.py:28: playwright nije instaliran": 1,
+        "tests/test_n5_playwright.py:25: playwright nije instaliran": 1,
+        "tests/test_optimistic_ui_contract_playwright.py:37: playwright nije instaliran": 1,
+        "tests/test_p0_hit_area_invariant.py:39: playwright nije instaliran": 1,
+        "tests/test_p0_keyboard_nav.py:34: playwright nije instaliran": 1,
+        "tests/test_p0_script_executes.py:38: playwright nije instaliran": 1,
+        "tests/test_p0_upload_disclosure.py:46: playwright nije instaliran": 1,
+        "tests/test_p0f001_mobile_collision.py:37: playwright nije instaliran": 1,
+        "tests/test_p14_t2_ccc_playwright.py:21: playwright nije instaliran": 1,
+        "tests/test_ocr001_status_rate_limit.py:255: VINDEX_TEST_REDIS_URL nije postavljen ili Redis nije dostupan": 1,
+        "tests/test_s2_migracija_142_postgres.py:104: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_s2_migracija_142_postgres.py:117: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_s2_migracija_142_postgres.py:192: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_s2_migracija_142_postgres.py:169: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_s2_migracija_142_postgres.py:62: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_s2_migracija_142_postgres.py:180: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_s2_migracija_142_postgres.py:89: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_s2_migracija_142_postgres.py:145: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_s2_migracija_142_postgres.py:81: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_p0d_case_context_integrity.py:330: could not import 'pyflakes.api': No module named 'pyflakes'": 1,
+        "tests/test_apr_integration.py:394: Live external network call — set SKIP_LIVE_APR_TEST=0 to run against the real APR site.": 1,
+        "tests/test_sigma_sprint002_contradiction_identity.py:144: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_sigma_sprint002_contradiction_identity.py:115: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_ns008_t22_scale.py:95: zavisi od parametrizovanog merenja": 1,
+        "tests/test_omega_sprint004_case_to_workspace_flow.py:372: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_omega_sprint004_case_to_workspace_flow.py:194: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_ns3_n01_mreza_kanarinac.py:73: bash/curl nisu dostupni": 1,
+        "tests/test_singlebrain_phase3_fixes.py:370: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_wave9_strategy_context.py:894: could not import 'pyflakes.api': No module named 'pyflakes'": 1,
+        "tests/test_singlebrain_phase4_scale_and_adversarial.py:71: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_ocr001_trka_postgres.py:251: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_ocr001_trka_postgres.py:316: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_ocr001_trka_postgres.py:162: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_ocr001_trka_postgres.py:147: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_ocr001_trka_postgres.py:233: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_ocr001_trka_postgres.py:190: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_ocr001_trka_postgres.py:263: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_ocr001_trka_postgres.py:285: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_ocr001_trka_postgres.py:176: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_ocr001_trka_postgres.py:273: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_ocr001_trka_postgres.py:219: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_a003_contradiction_action_provenance.py:185: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:317: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:129: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:211: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:117: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:155: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:221: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:172: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:234: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:147: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:109: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:197: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:138: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:261: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_b3_ocr_bez_laznog_uspeha.py:88: OCR alat postoji — ovaj slučaj meri ponašanje BEZ njega": 1,
+        "tests/test_b3_ocr_bez_laznog_uspeha.py:73: OCR alat postoji — ovaj slučaj meri ponašanje BEZ njega": 1,
+        "tests/test_beta_hardening_002.py:114: okruženje ne dozvoljava prolaz kroz kapiju bez baze": 1,
+        "tests/test_wave10_test_db_bootstrap.py:184: klaster na 55434 nije podignut (kod 1)": 1,
+        "tests/test_wave10_test_db_bootstrap.py:157: klaster na 55434 nije podignut (kod 1)": 1,
+        "tests/test_wave10_test_db_bootstrap.py:243: klaster na 55434 nije podignut (kod 1)": 1,
+        "tests/test_wave10_test_db_bootstrap.py:215: klaster na 55434 nije podignut (kod 1)": 1
+      }
+    },
+    "source_bookends": "executable-readers/CI14-SOURCE-ATTESTATIONS.json",
+    "report": "NIGHT01_OUTPUT10_FINAL_REVIEW.md"
+  },
+  "real_services_final": {
+    "cycles": [
+      1,
+      2
+    ],
+    "status": "PASS_REAL_SERVICES_DECLARED_SCOPE",
+    "pg": "17.6",
+    "steps_per_cycle": 11,
+    "off": true,
+    "cleanup": true,
+    "private_cycle_directories_removed": true,
+    "fixture_originals": 4,
+    "full_nonempty_category_oracle": "separate GATE1, not all categories populated in service fixture",
+    "double": "local MIME create/read IPC witness; no Gmail/send",
+    "evidence": "executable-readers/CI14-TARGET-PASS.json"
+  },
+  "final_documentation": "Local docs-only checkpoint after tested b7ff head; no new program/tree/CI claim and no extra push"
 }

@@ -3343,3 +3343,18 @@ Novi RED kroz stvarni api.app/GZipMiddleware sa imenovanim Auth/DB/Storage dvojn
 Prvi lokalni browser launcher bez TEMP/TMP nailazi na EPERM za Windows temp. Sledeći filtrirani environment bez SystemDrive pravi doslovni %SystemDrive% cache direktorijum u checkout-u i završni source guard ga ispravno odbija. Četiri tačno identifikovana probe cache fajla su sa hash-evima privatno sačuvana, pa je uklonjen samo taj verifikovani novi direktorijum unutar sopstvenog workspace-a. Šest ranijih browser prolaza sa tim untracked fajlovima nije kvalifikacija čistog kandidata. Konačni launcher prosleđuje samo potrebne sistemske putanje i sopstveni TEMP/TMP; svih šest čistih dokaza je u gzipclean-browser-<mode>, deca i privremeni direktorijumi očišćeni. Nisu brisani korisnički WIP ili stari dokazi.
 
 Ovaj docs/review checkpoint ne menja testirani program. GATE2 još mora proći dva nova stvarna ciklusa. Pillow blokada, LIVE_GMAIL_NOT_RUN i LAWYER_ACCEPTANCE_NOT_RUN ostaju. Nema merge-a, deploy-a, produkcionog SQL-a, konfiguracije, aktivacije ili dodatnog troška.
+
+
+## Završni servisni i CI presek — 22.12.2026.
+
+GATE1 PASS_LOCAL: 691 čistih provera i šest stvarnih Chromium/HTTP scenarija. Početne 62 kategorije ostaju proverljive u scope matrici: 61 reader i fail-closed legacy-original guard, šest parent/entity putanja. SQL176 ostaje samo LAB.
+
+GATE2 PASS_REAL_SERVICES_DECLARED_SCOPE: dva sveža GoTrue/PostgREST/PG 17.6 / RLS/Storage/API/V2 ciklusa prošla su svih 11 koraka i OFF. Nezavisna konekcija vidi invoice commit pre gubitka odgovora; restart samo API-ja i paralelni replay daju isti ID/broj, jednu fakturu i dve stavke. OOXML/MIME/PDF/CSV/ZIP readback-i i četiri originala odgovaraju očekivanju. Sopstveni resursi i oba privatna direktorijuma očišćeni. Lokalni create/read MIME witness nije stvarni Gmail. Puna neprazna 73-kategorijska matrica ostaje zaseban GATE1 dokaz sa imenovanim dvojnicima.
+
+Testirani PR135 head b7ff772253c79ec0154f2c73c82111605404b1fc, merge checkout c7e2627df99b8146ae74e3984becea57c2e52d70, tree 2a0d49ba50018d516578e81d7b07d7c4a35584fc, roditelji 139d5e22 i b7ff7722. Svi 11 redovnih poslova imaju potvrđene source bookend-e pre/posle; ciljani posao potvrđuje isti izvor. Test Suite 3.11/3.13: po 16053 PASS / 189 SKIP / 2 XFAIL. Runtime Parity: 16165 PASS / 87 SKIP / 2 XFAIL, 67 dodatnih OCR PASS; build i compile PASS. Svih 383 output10 izvršenja u punom Runtime logu je PASSED, bez target preskoka. Istorijski preskoci i razlozi ostaju sačuvani, nisu predstavljeni kao ciljani PASS.
+
+Konačno: 10/11 redovnih poslova PASS, dependency-scan FAIL; ciljani posao PASS. Ukupno 11/12, ne 12/12. Pillow 13.0.0 / CVE-2026-137940 je stvarna blokada izdanja. Zvanično navedena ispravka 13.1.0 u proveri PyPI 11:12 UTC nije objavljena. Nema scanner izuzetka, ponavljanja radi slučajnog prolaza ili preuzimanja neslužbenog backport-a. Pregledani Semgrep 60 / Bandit 1977, nula novih HIGH u delti; dva istorijska api.py timeout-a ostaju otvorena granica pokrivenosti, Gitleaks 0 leaks.
+
+MERGE/DEPLOY NOT_RUN, PR135 Draft. Postojeći Render LIVE ostaje 139d5e22; read-only health/version/app 200 potvrđuju baseline, ne novi kandidat. Nema produkcionog SQL/config/aktivacije, stvarnih spisa, Gmail/send/model poziva, novih resursa ili dodatnog troška. LIVE_GMAIL_NOT_RUN i LAWYER_ACCEPTANCE_NOT_RUN ostaju. Sledeći korak je kvalifikacija zvanične dostupne Pillow zakrpe i pogođenih obaveznih provera na novom kandidatu, pre bilo kog merge-a/deploy-a.
+
+Potpuna tabela svih 12 poslova, linkovi, dokazi, komande i granice: [završni review](../implementation/NIGHT01_OUTPUT10_FINAL_REVIEW.md). Ovaj checkpoint menja samo dokumentaciju; ne prenosi CI na novi lokalni dokumentacioni SHA i nije ponovo pushovan radi redundantnog CI-ja.
