@@ -40,10 +40,15 @@ def main():
             ctx.route('**/*',route)
             legacy=os.environ.get('OUTPUT10_LEGACY_SOURCE')
             if legacy:ctx.route('**/src/nacrt-predmeta.js',lambda r:r.fulfill(path=legacy,content_type='text/javascript'))
-            ctx.add_init_script("""if(!sessionStorage.getItem('init')){sessionStorage.setItem('init','1');localStorage.setItem('sb-czsxymueizfqrbbgqqob-auth-token',JSON.stringify({access_token:'SYNTHETIC-OUTPUT10-X',refresh_token:'synthetic',expires_at:2000000000,user:{id:'kA'}}));}""")
+            if os.environ.get('OUTPUT10_MANUAL_ENTRY')!='1':
+                ctx.add_init_script("""if(!sessionStorage.getItem('init')){sessionStorage.setItem('init','1');localStorage.setItem('sb-czsxymueizfqrbbgqqob-auth-token',JSON.stringify({access_token:'SYNTHETIC-OUTPUT10-X',refresh_token:'synthetic',expires_at:2000000000,user:{id:'kA'}}));}""")
             page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
             address=base+'/?rezim=live#/predmeti/'+info['matter']+'/nacrt/'+info['draft']
             try:
+                if os.environ.get('OUTPUT10_MANUAL_ENTRY')=='1':
+                    page.goto(base+'/api/output10-test/enter')
+                    page.get_by_role('button',name='Uđi u sintetički predmet A',exact=True).click()
+                    page.get_by_text('SYNTHETIC OUTPUT A',exact=True).first.wait_for()
                 page.goto(address)
                 page.locator('#nc-output-revision').wait_for(timeout=10000)
                 assert page.locator('#nc-output-revision').input_value()=='2'

@@ -30,7 +30,7 @@ const meta={id:'00000000-0010-4000-8000-000000000901',kind:'docx',revision:2,tex
  sha256:sha(raw),bytes:raw.length,filename:'Nacrt-rev-2.docx',memorandum_sha256:'c'.repeat(64)};
 const handler=async(req,url,res)=>{
  const p=url.pathname;
- if(p==='/__output10'){
+ if(p==='/api/output10-test/enter'){
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer'});
   res.end(`<!doctype html><meta charset="utf-8"><h1>#10 — samo lokalna sintetička proba</h1>
    <p>Auth, HTTP, baza i transport su testni dvojnici. Gmail i produkcija nisu povezani. Ništa se ne šalje.</p>

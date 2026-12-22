@@ -44,9 +44,9 @@ def main():
       stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
     try:
         info=json.loads(child.stdout.readline());base='http://127.0.0.1:'+str(info['port'])
-        with urlopen(base+'/__output10',timeout=10) as r:
+        with urlopen(base+'/api/output10-test/enter',timeout=10) as r:
             assert r.status==200 and b'id="enter"' in r.read()
-        print(base+'/__output10',flush=True)
+        print(base+'/api/output10-test/enter',flush=True)
         print('LOCAL SYNTHETIC DOUBLES ONLY. Stop: Ctrl+C. Restart resets this fixture only.',flush=True)
         if args.smoke:
             with urlopen(base+'/api/output10-test/observation',timeout=10) as r:
