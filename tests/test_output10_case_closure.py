@@ -46,6 +46,14 @@ def test_business_module_records_not_silently_missing(populated):
             records=json.loads(z.read('zapisi/'+table+'.json'))
             assert [x['id'] for x in records]==EXPECTED['expected_records'][table]
 
+
+def test_qualified_subset_is_explicitly_not_a_complete_case_export(populated):
+    c,b,mp=populated
+    response=c.get(P,headers=zaglavlje('A'))
+    assert response.status_code==200
+    assert response.json()['complete'] is False
+    assert response.json()['scope_version']=='qualified_case_snapshot_v1'
+
 def test_manual_upload_original_uses_exact_saved_bytes(populated):
     c,b,mp=populated
     from routers.smart_intake import _encrypt

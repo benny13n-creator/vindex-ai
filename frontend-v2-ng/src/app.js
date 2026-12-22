@@ -638,7 +638,7 @@
       state.textContent = "Potpun izvoz nije dostupan. Originali i pregled spisa moraju biti potvrđeni.";return;
     }
     var snapshot = r.podaci.snapshot;
-    state.textContent = "Originali, sačuvani nacrti i revizije, beleške, hronologija, ročišta, komentari i finansijski zapisi ovog predmeta. Ostali moduli nisu obuhvaćeni. Manifest navodi granice; ništa se ne šalje.";
+    state.textContent = "Ovo nije potvrda izvoza celog spisa svih modula. Provereni obuhvat: originali, sačuvani nacrti i revizije, beleške, hronologija, ročišta, komentari, dokazi, radne stavke i finansijski zapisi ovog predmeta. Manifest navodi granice; ništa se ne šalje.";
     var button = el("button", "text-btn text-btn--line", "Preuzmi spis sa originalima"); button.type = "button";box.append(button);
     button.addEventListener("click", async function () {
       button.disabled = true;state.textContent = "Priprema i provera originala…";

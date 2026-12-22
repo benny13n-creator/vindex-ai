@@ -140,7 +140,8 @@ async def context(supa,uid,mid):
     try:data,fp=await asyncio.to_thread(scan,supa,uid,mid)
     except HTTPException:raise
     except Exception:raise HTTPException(503,'Spis trenutno nije moguće potpuno pročitati.') from None
-    return {'enabled':True,'snapshot':fp,'documents':len(data['tables']['predmet_dokumenti']),
+    return {'enabled':True,'complete':False,'scope_version':'qualified_case_snapshot_v1',
+      'snapshot':fp,'documents':len(data['tables']['predmet_dokumenti']),
       'scope':list(TABLES),'excluded':EXCLUDED,'limits':{'rows_per_category':MAX_ROWS,'file_bytes':MAX_FILE,'total_bytes':MAX_TOTAL}}
 
 def safe_name(name):

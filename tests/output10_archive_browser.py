@@ -25,6 +25,7 @@ def main():
                 page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.on('download',lambda d:downloads.append(d))
                 page.goto(base+'/?rezim=live#/predmeti/'+E['matter_a'])
                 button=page.get_by_role('button',name='Preuzmi spis sa originalima',exact=True);button.wait_for()
+                page.get_by_text('Ovo nije potvrda izvoza celog spisa svih modula.',exact=False).wait_for()
                 if os.environ.get('OUTPUT10_CORRUPT_ARCHIVE')=='1' or os.environ.get('OUTPUT10_TRUNCATE_ARCHIVE')=='1':
                     button.click()
                     expected='Izvoz nije dovršen. Osvežite predmet i proverite dostupnost originala. Nema potvrde potpunog izvoza.' if os.environ.get('OUTPUT10_TRUNCATE_ARCHIVE')=='1' else 'Arhiva nije primljena cela ili integritet nije potvrđen. Fajl nije preuzet.'
