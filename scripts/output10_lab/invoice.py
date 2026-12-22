@@ -33,6 +33,7 @@ SQL=['migrations/008_sef_recurring.sql','migrations/043_security_bulletproof.sql
      'migrations/081_audit_immutable_prev_hash_unique.sql','migrations/104_lambda008_faktura_broj_unique.sql','migrations/114_predmet_tombstone.sql',
      'migrations/174_matter_invoice_atomic.sql']
 EXTRA='migrations/175_output10_test_draft_claim.sql'
+LEGACY_FIELDS='migrations/178_output10_legacy_invoice_fields.sql'
 E=json.loads((ROOT/'tests/fixtures/output10/expected.json').read_text(encoding='utf-8'))
 CLIENT=E['controls']['client_a_id']
 
@@ -51,7 +52,7 @@ def run(output,different_keys=False):
       'boundary':'REAL_PG_RLS; SYNTHETIC_AUTH_AND_NATIVE_SQL_TRANSPORT; NOT_GOTRUE_POSTGREST',
       'started':datetime.now(timezone.utc).isoformat(),'phases':{},'status':'RUNNING',
       'simultaneous_first_keys':'DIFFERENT' if different_keys else 'SAME',
-      'schema':manifest()+[{'path':p,'sha256':hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),'bytes':len((ROOT/p).read_bytes())} for p in SQL+[EXTRA]]}
+      'schema':manifest()+[{'path':p,'sha256':hashlib.sha256((ROOT/p).read_bytes()).hexdigest(),'bytes':len((ROOT/p).read_bytes())} for p in SQL+[EXTRA,LEGACY_FIELDS]]}
     state['source']['working_files']={p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in
       SQL+['routers/billing.py','routers/billing_reports.py','shared/matter_invoice.py','shared/audit_immutable.py',
            'shared/matter_output_docx.py','scripts/output10_lab/app.py','scripts/output10_lab/pg.py',
@@ -89,8 +90,10 @@ def run(output,different_keys=False):
             else:raise AssertionError('MISSING_114_MUST_REFUSE')
             for name in SQL[2:]:conn.execute((ROOT/name).read_text(encoding='utf-8'))
             conn.execute((ROOT/EXTRA).read_text(encoding='utf-8'))
-            legacy_after=conn.execute("SELECT to_jsonb(f)-'output10_key'-'output10_request'-'output10_snapshot' FROM fakture f WHERE id=%s",(E['controls']['legacy_invoice'],)).fetchone()[0]
+            conn.execute((ROOT/LEGACY_FIELDS).read_text(encoding='utf-8'))
+            legacy_after=conn.execute("SELECT to_jsonb(f)-'output10_key'-'output10_request'-'output10_snapshot'-'is_proforma'-'datum_dospeca' FROM fakture f WHERE id=%s",(E['controls']['legacy_invoice'],)).fetchone()[0]
             check(legacy_before==legacy_after,'EXISTING_INVOICE_PRESERVED')
+            check(conn.execute('SELECT is_proforma,datum_dospeca FROM fakture WHERE id=%s',(E['controls']['legacy_invoice'],)).fetchone()==(None,None),'UNKNOWN_LEGACY_FIELDS_NOT_INVENTED')
             state['phases']['legacy_invoice_preserved']='PASS'
             acl=conn.execute("SELECT has_function_privilege('anon','public.matter_invoice_atomic(uuid,jsonb,boolean)','EXECUTE'),has_function_privilege('authenticated','public.matter_invoice_atomic(uuid,jsonb,boolean)','EXECUTE'),has_function_privilege('service_role','public.matter_invoice_atomic(uuid,jsonb,boolean)','EXECUTE')").fetchone()
             check(acl==(False,False,True),'RPC_EFFECTIVE_ACL')
@@ -144,7 +147,8 @@ def run(output,different_keys=False):
         state['phases']['catalog_owner_and_claim_constraint']='PASS_DB_CONSTRAINT_ONLY';save()
         runtime_db={**cluster.db,'user':'s13_lab_runtime','password':password}
         config={'scope':'OUTPUT10_SYNTHETIC_OWNED','runtime_db':runtime_db,'port':free_port(),
-                'users':{'SYNTHETIC-X':E['owner_x'],'SYNTHETIC-Y':E['owner_y'],'SYNTHETIC-READER':E['reader_x']},
+                'users':{'SYNTHETIC-X':E['owner_x'],'SYNTHETIC-Y':E['owner_y'],'SYNTHETIC-READER':E['reader_x'],
+                         'SYNTHETIC-LEGACY':E['controls']['legacy_owner']},
                 'hold_after_commit':True}
         config_path=runtime/'app.json';config_path.write_text(json.dumps(config));config_path.chmod(0o600)
         client=httpx.Client(base_url='http://127.0.0.1:'+str(config['port']),trust_env=False,timeout=15)
@@ -165,6 +169,11 @@ def run(output,different_keys=False):
                 except httpx.HTTPError:pass
                 time.sleep(.05)  # bounded readiness, never retrying a business write
             raise RuntimeError('OUTPUT10_APP_START_TIMEOUT')
+        def select_canary(uid):
+            nonlocal app
+            check(uid in config['users'].values(),'LAB_KNOWN_CANARY_ONLY')
+            check(stop(app),'CANARY_RECONFIGURE_APP_STOPPED');app=None
+            config['canary_uid']=uid;config_path.write_text(json.dumps(config));launch()
         def observed():
             with psycopg.connect(**cluster.db,autocommit=True) as conn:
                 conn.execute('SET default_transaction_read_only=on')
@@ -191,8 +200,11 @@ def run(output,different_keys=False):
         foreign_invoices_before=observed()['foreign_invoices']
         y=copy.deepcopy(body);y.update(predmet_id=E['matter_y'],entry_ids=[E['controls']['entry_y_id']],klijent_naziv=E['controls']['client_y_name'],pdv_stopa=0)
         y['output10']['client_id']=E['controls']['client_y_id']
+        response(client.post('/billing/faktura/pregled',headers={'Authorization':'Bearer SYNTHETIC-Y'},json=y),404,'Y_OUTSIDE_X_CANARY')
+        select_canary(E['owner_y'])
         yp=response(client.post('/billing/faktura/pregled',headers={'Authorization':'Bearer SYNTHETIC-Y'},json=y),200,'Y_POSITIVE_PREVIEW')
         check(Decimal(str(yp['preview']['total_rsd']))==Decimal(E['controls']['entry_y_rsd']) and yp['preview']['issuer']['name']=='SYNTHETIC OFFICE Y','Y_IS_NOT_X')
+        select_canary(E['owner_x'])
         state['phases']['preview_no_approval']='PASS';save()
         phase='NEGATIVE_BEFORE_APPROVAL'
         for label,change in [('wrong_client',{'klijent_naziv':E['client_b']}),('mixed_case',{'predmet_id':E['matter_b']}),
@@ -203,7 +215,9 @@ def run(output,different_keys=False):
         for who in ('SYNTHETIC-Y','SYNTHETIC-READER'):
             response(client.post('/billing/faktura',headers={'Authorization':'Bearer '+who},json=approval),404,who)
         limited=copy.deepcopy(approval);limited['predmet_id']=E['controls']['limited_owned_case']
+        select_canary(E['reader_x'])
         response(client.post('/billing/faktura',headers={'Authorization':'Bearer SYNTHETIC-READER'},json=limited),403,'CASE_ACCESS_IS_NOT_FINANCE_WRITE')
+        select_canary(E['owner_x'])
         check(not observed()['invoices'],'NEGATIVES_NO_INVOICE')
         state['phases']['negative_before_approval']='PASS';save()
         phase='STALE_PREVIEW_AND_TRANSACTION_ROLLBACK'
@@ -318,6 +332,32 @@ def run(output,different_keys=False):
                 except psycopg.errors.RaiseException:pass
                 else:raise AssertionError('ISSUED_SNAPSHOT_AND_ENTRIES_IMMUTABLE')
         state['phases']['readback_pdf_report_rls']='PASS'
+        # A separate ordinary legacy case/actor after the #10 assertions above.
+        # Stop only this app, retain PG, then prove OFF preserves both the issued
+        # #10 snapshot and the normal server writer under SQL174's global guards.
+        phase='SAFE_STOP_AND_LEGACY_WRITER'
+        check(stop(app),'SAFE_STOP_APP_STOPPED');app=None
+        config['outputs_enabled']='0';config['hold_after_commit']=False
+        config_path.write_text(json.dumps(config));launch()
+        denied=client.post('/billing/faktura/pregled',headers=headers,json=body)
+        check(denied.status_code==404,'SAFE_STOP_NEW_APPROVAL_DENIED')
+        with psycopg.connect(**cluster.db,autocommit=True) as conn:
+            saved=conn.execute('SELECT id::text,broj_fakture,iznos_sa_pdv::text FROM fakture WHERE id=%s',(committed['id'],)).fetchone()
+            check(saved==(committed['id'],invoice[1],'2400.90'),'SAFE_STOP_ISSUED_RECORD_PRESERVED')
+            legacy_entry='00000000-0010-4000-8000-000000009703'
+            conn.execute("INSERT INTO billing_entries(id,user_id,predmet_id,opis,iznos_rsd,datum) VALUES(%s,%s,%s,'SYNTHETIC ordinary legacy work',1200.50,'2030-03-10')",
+                         (legacy_entry,E['controls']['legacy_owner'],E['controls']['legacy_case']))
+        state['phases']['safe_stop_preserves_issued_record']='PASS'
+        plain={'predmet_id':E['controls']['legacy_case'],'entry_ids':[legacy_entry],
+            'klijent_naziv':'SYNTHETIC ordinary legacy client','pdv_stopa':0,'datum_dospeca':'2030-04-09'}
+        old=response(client.post('/billing/faktura',headers={'Authorization':'Bearer SYNTHETIC-LEGACY'},json=plain),200,'LEGACY_AFTER_SQL174')
+        legacy_id=old['faktura']['id']
+        with psycopg.connect(**cluster.db,autocommit=True) as conn:
+            actual=conn.execute('SELECT user_id::text,predmet_id::text,iznos_sa_pdv::text,status,output10_key FROM fakture WHERE id=%s',(legacy_id,)).fetchone()
+            check(actual==(E['controls']['legacy_owner'],E['controls']['legacy_case'],'1200.50','nacrt',None),'LEGACY_REAL_PG_INVOICE')
+            linked=conn.execute('SELECT faktura_id::text,obracunato FROM billing_entries WHERE id=%s',(legacy_entry,)).fetchone()
+            check(linked==(legacy_id,True),'LEGACY_REAL_PG_ENTRY_LINK')
+        state['phases']['ordinary_writer_after174_and_off']='PASS'
         state['network_observation']=response(client.get('/__output10/observation',headers=headers),200,'NETWORK')['network']
         check(state['network_observation']['unexpected_outbound_attempts']==0,'NO_EXTERNAL_ATTEMPTS')
         state['status']='PASS_LOCAL_PG_SCOPED'

@@ -2482,6 +2482,33 @@ async def matter_test_draft_status(predmet_id:str,artifact_id:str,user:dict=Depe
     value=await drafts.status(_get_supa(),user['user_id'],predmet_id,artifact_id)
     return JSONResponse(value,headers={'Cache-Control':'no-store'})
 
+
+@router.get('/api/predmeti/{predmet_id}/poruke/eml/{artifact_id}/gmail-nacrt')
+@limiter.limit('20/minute')
+async def matter_gmail_draft_status(predmet_id:str,artifact_id:str,request:Request,user:dict=Depends(get_current_user)):
+    from shared import matter_gmail_drafts as drafts
+    drafts.word.require(user['user_id'])
+    try:value=await drafts.status(_get_supa(),user['user_id'],predmet_id,artifact_id)
+    except HTTPException:raise
+    except Exception:raise HTTPException(503,'Status Gmail pokušaja nije potvrđen; ništa nije poslato.') from None
+    return JSONResponse(value,headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
+
+
+@router.post('/api/predmeti/{predmet_id}/poruke/eml/{artifact_id}/gmail-nacrt')
+@limiter.limit('5/minute')
+async def matter_gmail_draft_prepare(predmet_id:str,artifact_id:str,request:Request,user:dict=Depends(get_current_user)):
+    from shared import matter_gmail_drafts as drafts
+    drafts.word.require(user['user_id'])
+    # The only selected input is the saved, explicitly recipient-confirmed EML.
+    # No destination, token, identity or draft ID can be supplied by the browser.
+    try:confirmation=await request.json()
+    except ValueError:raise HTTPException(422,'Potrebna je potvrda sačuvane poruke.') from None
+    if confirmation!={}:raise HTTPException(422,'Potvrdite tačno sačuvanu poruku bez dodatnih polja.')
+    try:value=await drafts.prepare(_get_supa(),user['user_id'],predmet_id,artifact_id)
+    except HTTPException:raise
+    except Exception:raise HTTPException(503,'Ishod Gmail pokušaja nije potvrđen; ne ponavljajte naslepo.') from None
+    return JSONResponse(value,headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
+
 @router.post('/api/predmeti/{predmet_id}/poruke/eml/{artifact_id}/test-nacrt')
 async def matter_test_draft_create(predmet_id:str,artifact_id:str,user:dict=Depends(get_current_user)):
     from shared import matter_draft_adapter as drafts

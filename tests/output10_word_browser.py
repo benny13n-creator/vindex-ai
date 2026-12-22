@@ -75,7 +75,7 @@ def main():
                     assert str(message['To'])==E['recipient'] and str(message['Subject'])==E['subject']
                     attachments=list(message.iter_attachments());assert len(attachments)==1
                     assert attachments[0].get_payload(decode=True)==expected
-                    page.get_by_text('Preuzeta je neposlata .eml poruka. Gmail nacrt nije kreiran.',exact=True).wait_for()
+                    page.get_by_text('Preuzeta je neposlata .eml poruka. Preuzimanje ne pravi Gmail nacrt.',exact=True).wait_for()
                     if os.environ.get('OUTPUT10_TEST_DRAFT')=='1':
                         confirm=page.get_by_role('button',name='Potvrđujem ovaj testni nacrt',exact=True)
                         confirm.wait_for()
@@ -91,6 +91,33 @@ def main():
                         page.get_by_text(text,exact=False).wait_for()
                         assert confirm.is_disabled()
                         page.screenshot(path=str(OUT/'test-draft-status.png'),full_page=True)
+                    if os.environ.get('OUTPUT10_GMAIL_UI')=='1':
+                        box=page.locator('[id^="nc-output-gmail-"]')
+                        button=box.get_by_role('button')
+                        button.wait_for()
+                        assert E['recipient'] in box.inner_text() and E['subject'] in box.inner_text()
+                        assert box.locator('pre').inner_text()==E['mail_body']
+                        assert hashlib.sha256(expected).hexdigest() in box.inner_text()
+                        with urlopen(base+'/api/output10-test/observation') as response:initial=json.load(response)
+                        assert initial['gmailCreates']==initial['gmailReads']==initial['sends']==0
+                        # Same synchronous click stack; disabled protection must hold.
+                        button.evaluate('(el)=>{el.click();el.click();}')
+                        gmail_unknown=os.environ.get('OUTPUT10_GMAIL_UNKNOWN')=='1'
+                        gmail_pending=os.environ.get('OUTPUT10_GMAIL_PENDING')=='1'
+                        if gmail_unknown:
+                            box.get_by_text('Ishod Gmail pokušaja nije poznat.',exact=False).wait_for()
+                            assert button.is_disabled()
+                        elif gmail_pending:
+                            button=box.get_by_role('button',name='Proveri već napravljeni Gmail nacrt',exact=True)
+                            button.wait_for()
+                            with urlopen(base+'/api/output10-test/observation') as response:pending=json.load(response)
+                            assert pending['gmailCreates']==pending['gmailReads']==1
+                            button.click()
+                            box.get_by_text('Gmail nacrt je sačuvan i ponovo pročitan.',exact=False).wait_for()
+                        else:
+                            box.get_by_text('Gmail nacrt je sačuvan i ponovo pročitan.',exact=False).wait_for()
+                        box.scroll_into_view_if_needed()
+                        page.screenshot(path=str(OUT/'gmail-ui-desktop.png'),full_page=True)
                     page.screenshot(path=str(OUT/'eml-preview.png'),full_page=True)
                 page.screenshot(path=str(OUT/'word-desktop.png'),full_page=True)
                 page.reload();page.locator('#nc-output-revision').wait_for()
@@ -108,12 +135,18 @@ def main():
                   view:document.documentElement.dataset})""")
                 assert geometry['card']['left']>=0 and geometry['card']['right']<=geometry['width']
                 page.screenshot(path=str(OUT/'word-mobile.png'),full_page=True)
+                if os.environ.get('OUTPUT10_GMAIL_UI')=='1':
+                    box=page.locator('[id^="nc-output-gmail-"]');box.scroll_into_view_if_needed()
+                    assert box.get_by_role('button').is_disabled()
+                    assert box.evaluate('(el)=>el.scrollWidth<=el.clientWidth'),'GMAIL_PREVIEW_MOBILE_CONTENT_CLIPPED'
+                    page.screenshot(path=str(OUT/'gmail-ui-mobile.png'),full_page=True)
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                 page.goto(base+'/?rezim=live#/predmeti/'+info['other_matter']+'/nacrt/'+info['other_draft'])
                 page.locator('#nc-output-revision').wait_for()
                 assert page.locator('#nc-tekst').input_value()==E['draft_b_text']
                 assert page.locator('#nc-output-revision').input_value()=='1'
                 assert page.get_by_role('button',name='Potvrđujem ovaj testni nacrt',exact=True).count()==0
+                assert page.locator('[id^="nc-output-gmail-"]').count()==0
                 # Unavailability must not fall through to the autosaving legacy action.
                 req=Request(base+'/api/output10-test/control',data=b'{"failed":true}',headers={'Content-Type':'application/json'})
                 with urlopen(req) as response:assert response.status==200
@@ -128,7 +161,10 @@ def main():
                     assert len(observed['emlPrepares'])==len(observed['emlDownloads'])==1
                 if os.environ.get('OUTPUT10_TEST_DRAFT')=='1':
                     assert observed['testCreates']==1 and observed['testReads']==(0 if unknown else 1) and observed['sends']==0
-                result={'result':'PASS','boundary':'Chromium V2 with local HTTP/Auth/DB doubles',
+                if os.environ.get('OUTPUT10_GMAIL_UI')=='1':
+                    assert observed['gmailCreates']==1 and observed['gmailReads']==(0 if gmail_unknown else 2 if gmail_pending else 1)
+                    assert observed['sends']==0
+                result={'result':'PASS','boundary':'Chromium V2 with local HTTP/Auth/DB doubles; optional Gmail UI protocol DOUBLE, LIVE_GMAIL_NOT_RUN',
                         'source':source,'source_unchanged_during_run':fingerprint()==source,
                         'download_sha256':hashlib.sha256(expected).hexdigest(),'observed':observed,
                         'external_attempts':len(blocked),'page_errors':errors}

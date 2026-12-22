@@ -3,6 +3,7 @@ import pytest
 from tests.output10_harness import flow,E,path
 from tests.ns005_harness import zaglavlje
 from tests.test_output10_invoice import request as invoice_request
+from tests.test_output10_archive import case_files,P
 
 ENV='VINDEX_MATTER_OUTPUTS_TEST_USER_ID'
 
@@ -60,4 +61,22 @@ def test_revoke_canary_access_after_saved_docx_prevents_read(flow):
     r=c.get('/api/predmeti/'+E['matter_a']+'/izlazi/'+saved.json()['id'],headers=zaglavlje('A'))
     assert r.status_code==404
     assert len(b.tabele['audit_immutable'])==before
+
+@pytest.mark.parametrize('kind',[None,False,True])
+def test_archive_explicitly_preserves_legacy_invoice_kind_and_due_date(case_files,kind):
+    import io,json
+    from zipfile import ZipFile
+    c,b,mp=case_files
+    b.rpc_impl['matter_invoice_atomic']=lambda db,params:{'enabled':True}
+    b.tabele['fakture']=[{'id':'00000000-0010-4000-8000-000000009704','user_id':E['owner_x'],
+        'predmet_id':E['matter_a'],'broj_fakture':'SYNTHETIC','status':'nacrt','is_proforma':kind,
+        'datum_dospeca':'2030-04-09','iznos_sa_pdv':'1200.50'}]
+    preview=c.get(P,headers=zaglavlje('A'));assert preview.status_code==200,preview.text
+    result=c.post(P,headers=zaglavlje('A'),json={'snapshot':preview.json()['snapshot']})
+    assert result.status_code==200,result.text
+    with ZipFile(io.BytesIO(result.content)) as archive:
+        saved=json.loads(archive.read('zapisi/fakture.json'))
+    assert len(saved)==1 and saved[0]['id']==b.tabele['fakture'][0]['id']
+    assert saved[0]['is_proforma'] is kind and saved[0]['datum_dospeca']=='2030-04-09'
+    assert saved[0]['iznos_sa_pdv']=='1200.50'
 

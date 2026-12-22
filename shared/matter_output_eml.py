@@ -43,8 +43,8 @@ def render(body,attachment,raw,identity):
 async def put(supa,path,raw):
     await word.put_bytes(supa,path,raw)
 
-def public(meta):
-    return {**word.public(meta),'gmail_draft_created':False,'sent':False,'provider_outcome':'NOT_REQUESTED'}
+def public(meta,uid=None):
+    return {**word.public(meta,uid),'gmail_draft_created':False,'sent':False,'provider_outcome':'NOT_REQUESTED'}
 
 async def prepare(supa,uid,mid,body):
     word.require(uid)
@@ -56,7 +56,7 @@ async def prepare(supa,uid,mid,body):
     found=(await asyncio.to_thread(word.records,supa,uid,mid)).get(aid)
     if found:
         await download(supa,uid,mid,aid)
-        return public(found)
+        return public(found,uid)
     raw=render(body,attachment,docx,aid)
     if len(raw)>4*1024*1024:raise HTTPException(413,'Poruka prelazi dozvoljenu veličinu.')
     # Re-check the attachment after MIME assembly; never regenerate it.
@@ -72,7 +72,7 @@ async def prepare(supa,uid,mid,body):
     saved=(await asyncio.to_thread(word.records,supa,uid,mid)).get(aid)
     if saved!=meta:raise HTTPException(503,'Ishod čuvanja nije potvrđen. Proverite sačuvane poruke pre ponavljanja.')
     await download(supa,uid,mid,aid)
-    return public(saved)
+    return public(saved,uid)
 
 async def download(supa,uid,mid,aid):
     word.require(uid);await asyncio.to_thread(word.matter,supa,uid,mid)

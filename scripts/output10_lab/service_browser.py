@@ -117,12 +117,19 @@ async def run():
             require(str(parsed['To'])==e['recipient'] and str(parsed['Subject'])==e['subject'],'OUTPUT10_MIME_HEADERS')
             require(len(attachments)==1 and attachments[0].get_payload(decode=True)==word,'OUTPUT10_IDENTICAL_ATTACHMENT')
             require(attachments[0].get_content_type()=='application/vnd.openxmlformats-officedocument.wordprocessingml.document','OUTPUT10_ATTACHMENT_MIME')
-            confirm=page.get_by_role('button',name='Potvrđujem ovaj testni nacrt',exact=True)
-            await confirm.click();await page.get_by_text('Testni nacrt je sačuvan i ponovo pročitan.',exact=False).wait_for()
+            confirm=page.get_by_role('button',name='Potvrđujem pravljenje Gmail nacrta',exact=True)
+            await confirm.click();await page.get_by_text('Gmail nacrt je sačuvan i ponovo pročitan.',exact=False).wait_for()
             require(await confirm.is_disabled(),'OUTPUT10_DUPLICATE_DRAFT_BUTTON')
             require((await control('provider'))['counts']=={'creates':1,'reads':1,'sends':0},'OUTPUT10_CREATE_READ_NO_SEND')
             await page.reload();await page.locator('#nc-output-revision').wait_for()
             require((await control('provider'))['counts']['creates']==1,'OUTPUT10_DRAFT_REFRESH_DUPLICATE')
+            saved_context=await (await get('/api/predmeti/'+e['matter_a']+'/nacrti/'+e['draft_a']+'/izvoz',owner)).json()
+            saved_emls=[a for a in saved_context['artifacts'] if a['kind']=='eml']
+            require(len(saved_emls)==1,'OUTPUT10_ONE_SAVED_EML_REQUIRED')
+            gmail_path='/api/predmeti/'+e['matter_a']+'/poruke/eml/'+saved_emls[0]['id']+'/gmail-nacrt'
+            initial_gmail=await (await get(gmail_path,owner)).json()
+            require(initial_gmail.get('state')=='CONFIRMED_GMAIL_DRAFT' and initial_gmail.get('sent') is False,'OUTPUT10_GMAIL_STATUS_NOT_CONFIRMED')
+            proof['gmail_client']='PRODUCTION_TRANSPORT_WITH_LOCAL_GOOGLE_HTTP_DOUBLE'
             await page.screenshot(path=OUT/'draft.png',full_page=True);proof['steps']['draft_adapter']='PASS'
             phase='PREVIEW'
             await open_section('/naplata');await page.get_by_role('heading',name='Pregled i izričito odobrenje fakture',exact=True).wait_for()
@@ -151,6 +158,13 @@ async def run():
             await asyncio.gather(replay(),replay())
             await control('restart-app');await open_section('/naplata');await page.get_by_role('button',name='Preuzmi PDF fakture',exact=True).wait_for()
             after=(await control('snapshot'))['state']
+            gmail_replay=await page.request.post(API_BASE+gmail_path,headers={'Authorization':'Bearer '+owner['access_token']},data={})
+            require(gmail_replay.status==200,'OUTPUT10_GMAIL_REPLAY_AFTER_RESTART_HTTP')
+            replayed_gmail=await gmail_replay.json()
+            require(replayed_gmail.get('draft_id')==initial_gmail['draft_id'] and replayed_gmail.get('state')=='CONFIRMED_GMAIL_DRAFT','OUTPUT10_GMAIL_REPLAY_IDENTITY')
+            require((await control('provider'))['counts']=={'creates':1,'reads':1,'sends':0},'OUTPUT10_GMAIL_RESTART_CREATED_DUPLICATE')
+            require(all(after.get(k)==1 for k in ('gmail_attempts','gmail_created','gmail_verified')),'OUTPUT10_GMAIL_DB_LEDGER_MISMATCH')
+            proof['gmail_replay_after_api_restart']=True
             require(after['id']==committed['id'] and after['number']==committed['number'] and after['invoices']==1 and after['linked_entries']==2 and after['approvals']==1,'OUTPUT10_RESTART_REPLAY_DUPLICATE')
             require(after['drafts']==before['drafts'],'OUTPUT10_SAVED_DRAFT_CHANGED')
             proof['steps']['restart_replay']='PASS';phase='PDF_REPORT'
@@ -194,7 +208,10 @@ async def run():
                 require(json.loads(z.read('zapisi/fakture.json'))==[],'OUTPUT10_OTHER_CASE_INVOICE_LEAK')
                 drafts=json.loads(z.read('zapisi/staging_memory.json'))
                 require(len(drafts)==1 and drafts[0]['id']==e['draft_b'] and drafts[0]['tekst']==e['draft_b_text'],'OUTPUT10_OTHER_CASE_DRAFT_LEAK')
-            foreign=await login(cfg['actors'][1]);denied=await get(a,foreign);require(denied.status==404,'OUTPUT10_FOREIGN_CASE_DENIED')
+            foreign=await login(cfg['actors'][1]);denied=await get(a,foreign)
+            require(denied.status==200 and (await denied.json())=={'enabled':False},'OUTPUT10_NON_CANARY_CONTEXT_NOT_DISABLED')
+            denied=await page.request.post(API_BASE+a,headers={'Authorization':'Bearer '+foreign['access_token']},data={'snapshot':'0'*64})
+            require(denied.status==404,'OUTPUT10_FOREIGN_CASE_DENIED')
             require((await control('snapshot'))['state']['invoices']==1,'OUTPUT10_FOREIGN_BUSINESS_EFFECT');proof['steps']['foreign']='PASS'
             reader=await login(cfg['actors'][2]);denied=await page.request.post(API_BASE+'/billing/faktura',headers={'Authorization':'Bearer '+reader['access_token']},data=body)
             require(denied.status in (403,404),'OUTPUT10_READONLY_APPROVAL_DENIED')
@@ -210,6 +227,12 @@ async def run():
             require((await control('snapshot'))['state']['invoices']==1,'OUTPUT10_OFF_BUSINESS_EFFECT');proof['off']='PASS'
             events=[json.loads(line) for line in (CONTROL/'s13-egress.jsonl').read_text().splitlines()]
             proof['unexpected_outbound']=sum(r['kind']=='DENIED' for r in events)
+            # The admitted network guard permits only owned local services.
+            # Any physical Google attempt would be DENIED and counted here;
+            # this is an observed socket boundary, not a configuration zero.
+            proof['real_google_requests']=proof['unexpected_outbound']
+            proof['google_counter_scope']='PROHIBITED_EXTERNAL_SOCKET_ATTEMPTS; GOOGLE_HTTP_IS_LOCAL_DOUBLE'
+            proof['google_mock_counts']=(await control('provider'))['counts']
             require(proof['unexpected_outbound']==proof['external_browser_requests']==0 and any(r['kind']=='LOCAL_CONNECT' for r in events),'OUTPUT10_NETWORK_PROOF')
             require(not any('send' in path for method,path in requests if method=='POST'),'OUTPUT10_SEND_ROUTE_ATTEMPT')
             proof['steps']['network']='PASS';proof['status']='PASS'

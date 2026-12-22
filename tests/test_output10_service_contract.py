@@ -61,11 +61,22 @@ def test_partial_zip_or_missing_step_cannot_pass_future_service_gate():
     identity={'execution_sha':'a'*40,'tree':'b'*40}
     proof={'source':identity,'status':'PASS','steps':dict.fromkeys(c.STEPS,'PASS'),
       'archive_scope':'qualified_case_snapshot_v1','invoice_id':'SYNTHETIC-ONE','invoice_number':'SYNTHETIC-1',
-      'external_browser_requests':0,'unexpected_outbound':0}
-    observer={'invoices':1,'linked_entries':2,'id':'SYNTHETIC-ONE','number':'SYNTHETIC-1','gross':'2400.90','status':'izdata'}
+      'external_browser_requests':0,'unexpected_outbound':0,'gmail_client':'PRODUCTION_TRANSPORT_WITH_LOCAL_GOOGLE_HTTP_DOUBLE',
+      'gmail_replay_after_api_restart':True,'real_google_requests':0,
+      'google_mock_counts':{'creates':1,'reads':1,'sends':0}}
+    observer={'invoices':1,'linked_entries':2,'id':'SYNTHETIC-ONE','number':'SYNTHETIC-1','gross':'2400.90','status':'izdata',
+      'gmail_attempts':1,'gmail_created':1,'gmail_verified':1}
     with pytest.raises(ValueError,match='PARTIAL_ZIP'):c.verdict(proof,observer,identity)
     proof['archive_scope']='COMPLETE_CASE_VERIFIED';proof['steps']['restart_replay']='NOT_RUN'
     with pytest.raises(ValueError,match='NOT_EXECUTED'):c.verdict(proof,observer,identity)
     # This is only a predicate self-test with synthetic inputs, never acceptance.
     proof['steps']['restart_replay']='PASS'
     assert c.verdict(proof,observer,identity)['status']=='PASS_REAL_SERVICES_DECLARED_SCOPE'
+    old=copy.deepcopy(proof);old['gmail_client']='OLD_TEST_ADAPTER'
+    with pytest.raises(ValueError,match='NEW_GMAIL_CLIENT_NOT_EXECUTED'):c.verdict(old,observer,identity)
+    old=copy.deepcopy(proof);old['gmail_replay_after_api_restart']=False
+    with pytest.raises(ValueError,match='NEW_GMAIL_CLIENT_NOT_EXECUTED'):c.verdict(old,observer,identity)
+    for key in ('gmail_attempts','gmail_created','gmail_verified'):
+        for count in (0,2):
+            changed={**observer,key:count}
+            with pytest.raises(ValueError,match='GMAIL_DURABLE_STATE_MISMATCH'):c.verdict(proof,changed,identity)

@@ -159,8 +159,10 @@ def main():
             if not asyncio.run(_n06_izvori_svezi(supa,row,qd['n06_client_reply'])):
                 raise ValueError('OUTPUT10_SAVED_SOURCE_NOT_CURRENT')
         rls=[]
+        owner_session=None
         for actor in actors[:2]:
             token=post('/auth/v1/token?grant_type=password',{'email':actor['email'],'password':actor['password']})['access_token']
+            if actor['id']==owner:owner_session=token
             for table in ('predmeti','klijent_dokumenti','client_portal_uploads'):
                 key='id' if table=='predmeti' else 'predmet_id'
                 stage('REAL_RLS_'+table.upper())
@@ -171,10 +173,18 @@ def main():
                 expected_id=expected['matter_a'] if table=='predmeti' else linked['portal_id']
                 count=check_rls(table,actor['id']==owner,r.json(),expected_id)
                 rls.append({'table':table,'actor':'owner' if actor['id']==owner else 'foreign','rows':count})
+        stage('GMAIL_CLAIM_SCHEMA_BACKEND')
+        ready=post('/rest/v1/rpc/matter_gmail_draft_ready',{'p_actor':owner,'p_matter':expected['matter_a']})
+        if ready is not True:raise ValueError('OUTPUT10_GMAIL_CLAIM_SCHEMA_NOT_READY')
+        stage('GMAIL_CLAIM_OWNER_DIRECT_DENIED')
+        denied=client.post('/rest/v1/rpc/matter_gmail_draft_ready',json={'p_actor':owner,'p_matter':expected['matter_a']},
+            headers={'Authorization':'Bearer '+owner_session,'apikey':os.environ['SUPABASE_ANON_KEY']})
+        if denied.status_code not in (403,404):raise ValueError('OUTPUT10_GMAIL_DIRECT_RPC_NOT_DENIED')
         stage('PRIVATE_SESSION_SAVE')
         cfg={'actors':actors,'expected':expected,'auth':'REAL_GOTRUE','transport':'REAL_POSTGREST','storage':'REAL_STORAGE','precreated_invoices':0}
         with os.fdopen(os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:json.dump(cfg,f)
-        (control/'output10-fixture-proof.json').write_text(json.dumps({'synthetic':True,'users':3,'invoices':0,'schema_roles':'real existing','stored_originals':4,'rls':rls}))
+        (control/'output10-fixture-proof.json').write_text(json.dumps({'synthetic':True,'users':3,'invoices':0,'schema_roles':'real existing','stored_originals':4,'rls':rls,
+            'gmail_claim_backend_ready':True,'gmail_claim_direct_owner_denied':True,'live_gmail_calls':0}))
 
 if __name__=='__main__':
     try:main()

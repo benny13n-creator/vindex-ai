@@ -87,11 +87,13 @@ def records(supa,uid,mid):
         if meta['id'] in out and out[meta['id']]!=meta:raise HTTPException(503,'Konflikt dokaza izlaza.')
         out[meta['id']]=meta
     return out
-def public(meta):
+def public(meta,uid=None):
     value={k:meta[k] for k in ('id','kind','filename','revision','text_sha256','sha256','bytes','memorandum_sha256')}
     if meta['kind']=='eml':
         from shared.matter_draft_adapter import get_adapter
         value['test_draft_adapter_available']=get_adapter() is not None
+        from shared.matter_gmail_transport import available
+        value['gmail_draft_adapter_available']=available(uid)
     return value
 def stable_docx(raw):
     result=io.BytesIO()
@@ -121,7 +123,7 @@ async def context(supa,uid,mid,sid):
     saved=await asyncio.to_thread(records,supa,uid,mid)
     return {'enabled':True,'current_revision':snap['current_revision'],'revisions':snap['revisions'],
             'memorandum':{'sha256':snap['memo_sha'],'naziv':snap['memo']['naziv']},
-            'artifacts':[public(x) for x in saved.values() if x.get('staging_id')==sid]}
+            'artifacts':[public(x,uid) for x in saved.values() if x.get('staging_id')==sid]}
 async def prepare(supa,uid,mid,sid,selection,render):
     require(uid)
     snap=await asyncio.to_thread(snapshot,supa,uid,mid,sid,selection)
@@ -131,7 +133,7 @@ async def prepare(supa,uid,mid,sid,selection,render):
     found=(await asyncio.to_thread(records,supa,uid,mid)).get(aid)
     if found:
         await download(supa,uid,mid,aid)
-        return public(found)
+        return public(found,uid)
     raw=await asyncio.to_thread(render,snap['selected']['tekst'],snap['draft'].get('naziv') or 'Nacrt',None,False,snap['memo'])
     raw=stable_docx(raw)
     if len(raw)>MAX_BYTES:raise HTTPException(413,'DOCX prelazi dozvoljenu veličinu.')
@@ -149,7 +151,7 @@ async def prepare(supa,uid,mid,sid,selection,render):
     saved=(await asyncio.to_thread(records,supa,uid,mid)).get(aid)
     if saved!=meta:raise HTTPException(503,'Ishod evidencije DOCX-a nije potvrđen. Proverite izlaze.')
     await download(supa,uid,mid,aid)
-    return public(saved)
+    return public(saved,uid)
 async def download(supa,uid,mid,aid):
     require(uid)
     await asyncio.to_thread(matter,supa,uid,mid)

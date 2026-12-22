@@ -56,6 +56,20 @@ def run(output):
             assert not result['missing_required_relations']
             result['canonical_catalog_reader_policy']='PASS_ALL_CORE_MODULE_PARENT_ENTITY_COLUMNS'
             result['catalog_relation_count']=len(inventory)
+            # Proposal query qualification only, on this exact fresh LAB schema.
+            # This neither queries production nor changes its approval status.
+            for name in ('metadata_preflight.sql','postconditions.sql'):
+                text=(ROOT/'docs/implementation/output10-release'/name).read_text(encoding='utf-8')
+                cur=conn.execute(text)
+                sets=[]
+                while True:
+                    if cur.description:sets.append({'columns':[x.name for x in cur.description],'rows':cur.fetchall()})
+                    if not cur.nextset():break
+                (folder/name.replace('.sql','.json')).write_text(json.dumps(sets,indent=2,default=str)+'\n',encoding='utf-8')
+                if name=='postconditions.sql':
+                    checks=[row[-1] for item in sets for row in item['rows']]
+                    assert len(checks)==20 and all(value is True for value in checks),'OUTPUT10_POSTCONDITIONS_FAILED'
+                    result['release_postconditions_20']='PASS_LAB_ONLY'
         result['network']=dict(network);assert network['unexpected_outbound_attempts']==0
         result['status']='PASS_LOCAL_SQL_REHEARSAL_ONLY'
     except BaseException as exc:

@@ -23,6 +23,9 @@ let invoices=[],previews=[],approvals=[],loseInvoice=process.env.OUTPUT10_LOSE_I
 let prepares=[],downloads=[],emlPrepares=[],emlDownloads=[],enabled=true,failed=false;
 const testDraft=process.env.OUTPUT10_TEST_DRAFT==='1';
 let testCreates=0,testReads=0,testState='NOT_REQUESTED';
+// UI protocol double only: these counters never call Google or the live adapter.
+const gmailUi=process.env.OUTPUT10_GMAIL_UI==='1';
+let gmailCreates=0,gmailReads=0,gmailState='NOT_REQUESTED';
 const raw=await readFile(process.env.OUTPUT10_WORD_FILE);
 const eml=process.env.OUTPUT10_EML_FILE?await readFile(process.env.OUTPUT10_EML_FILE):null;
 const archive=process.env.OUTPUT10_ARCHIVE_FILE?await readFile(process.env.OUTPUT10_ARCHIVE_FILE):null;
@@ -43,7 +46,7 @@ const handler=async(req,url,res)=>{
   const b=JSON.parse(await citajTelo(req));enabled=b.enabled??enabled;failed=b.failed??failed;json(res,200,{ok:true});return true;
  }
  if(p==='/api/output10-test/observation'){
-  json(res,200,{prepares,downloads,emlPrepares,emlDownloads,invoices,previews,approvals,archiveRequests,testCreates,testReads,testState,sends:0,drafts_unchanged:JSON.stringify(drafts)===initial,mutations:mutations.length});return true;
+  json(res,200,{prepares,downloads,emlPrepares,emlDownloads,invoices,previews,approvals,archiveRequests,testCreates,testReads,testState,gmailCreates,gmailReads,gmailState,sends:0,drafts_unchanged:JSON.stringify(drafts)===initial,mutations:mutations.length});return true;
  }
  if(p.startsWith('/api/export/predmet/')){
   if(req.headers.authorization!=='Bearer '+token){json(res,401,{});return true;}
@@ -92,7 +95,22 @@ const handler=async(req,url,res)=>{
  if(req.headers.authorization!=='Bearer '+token){json(res,401,{});return true;}
  if(failed){json(res,503,{});return true;}
  const emlId='00000000-0010-4000-8000-000000000902';
- const emlMeta={...meta,id:emlId,kind:'eml',gmail_draft_created:false,sent:false,test_draft_adapter_available:testDraft};
+ const emlMeta={...meta,id:emlId,kind:'eml',gmail_draft_created:false,sent:false,test_draft_adapter_available:testDraft,gmail_draft_adapter_available:gmailUi};
+ if(p==='/api/predmeti/'+E.matter_a+'/poruke/eml/'+emlId+'/gmail-nacrt'&&eml&&gmailUi){
+  if(req.method==='POST'){
+   const b=JSON.parse(await citajTelo(req));if(JSON.stringify(b)!=='{}'){json(res,422,{});return true;}
+   if(gmailState==='NOT_REQUESTED'){
+    gmailCreates++;
+    gmailState=process.env.OUTPUT10_GMAIL_UNKNOWN==='1'?'OUTCOME_UNKNOWN':process.env.OUTPUT10_GMAIL_PENDING==='1'?'READBACK_PENDING':'CONFIRMED_GMAIL_DRAFT';
+    if(gmailState!=='OUTCOME_UNKNOWN')gmailReads++;
+   }else if(gmailState==='READBACK_PENDING'){gmailReads++;gmailState='CONFIRMED_GMAIL_DRAFT';}
+  }
+  json(res,200,{state:gmailState,live_gmail:true,sent:false,automatic_retry_allowed:false,
+   can_verify_existing:gmailState==='READBACK_PENDING',readback_verified:gmailState==='CONFIRMED_GMAIL_DRAFT',
+   draft_id:gmailCreates?'SYNTHETIC-UI-DRAFT':null,
+   preview:{recipient:E.recipient,subject:E.subject,body:E.mail_body,filename:'Nacrt-rev-2.docx',
+    mime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',attachment_sha256:meta.sha256}});return true;
+ }
  if(p==='/api/predmeti/'+E.matter_a+'/poruke/eml/'+emlId+'/test-nacrt'&&eml&&testDraft){
   if(req.method==='POST'&&testState==='NOT_REQUESTED'){
    testCreates++;testState=process.env.OUTPUT10_TEST_DRAFT_UNKNOWN==='1'?'OUTCOME_UNKNOWN':'CONFIRMED_TEST_DRAFT';

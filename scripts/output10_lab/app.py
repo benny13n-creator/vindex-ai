@@ -14,8 +14,10 @@ assert owner['run_id']==config_path.parent.parent.name
 assert owner['kind']=='S13_OWNED_POSTGRES'
 assert Path(owner['home']).resolve()==config_path.parent/'postgres'
 assert config['scope']=='OUTPUT10_SYNTHETIC_OWNED'
-os.environ['PYTHON_DOTENV_DISABLED']='1';os.environ['VINDEX_MATTER_OUTPUTS_ENABLED']='1'
-os.environ['VINDEX_MATTER_OUTPUTS_TEST_USER_ID']=config['users']['SYNTHETIC-X']
+os.environ['PYTHON_DOTENV_DISABLED']='1';os.environ['VINDEX_MATTER_OUTPUTS_ENABLED']=config.get('outputs_enabled','1')
+canary=config.get('canary_uid',config['users']['SYNTHETIC-X'])
+assert canary in config['users'].values(),'OUTPUT10_LAB_CANARY_ACTOR_REFUSED'
+os.environ['VINDEX_MATTER_OUTPUTS_TEST_USER_ID']=canary
 from scripts.output10_lab.network import install
 # Guard before application imports; libpq target is separately ownership-attested.
 counts=install({config['runtime_db']['port']},config_path.parent/'network.json')

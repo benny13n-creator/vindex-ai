@@ -118,7 +118,7 @@ def test_complete_audit090_and_billing_prerequisites_are_ordered():
     full=[(i,m,t) for i,(m,t) in enumerate(rows) if Path(m['path']).name.startswith('090_') and m['selection'].startswith('complete canonical')]
     assert len(full)==1 and index('043_')<index('081_')<full[0][0]
     assert 'audit_immutable' in full[0][2] and 'correlation_id' in full[0][2]
-    assert names[-3:]==['migrations/174_matter_invoice_atomic.sql','migrations/175_output10_test_draft_claim.sql','migrations/176_output10_case_relation_closure.sql']
+    assert names[-5:]==['migrations/174_matter_invoice_atomic.sql','migrations/175_output10_test_draft_claim.sql','migrations/176_output10_case_relation_closure.sql','migrations/177_output10_gmail_draft_claim.sql','migrations/178_output10_legacy_invoice_fields.sql']
     pending=next((m,t) for m,t in rows if Path(m['path']).name.startswith('152_'))
     assert pending[0]['selection'].startswith('complete canonical')
     assert 'n06_pending_preflight' in pending[1] and 'n06_guard_pending_workpack_row' in pending[1]

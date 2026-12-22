@@ -441,7 +441,7 @@
       var previous=$('nc-output-email');if(previous)previous.remove();
       var section=el('section');section.id='nc-output-email';
       section.append(el('h3',null,'Neposlata poruka sa prilogom'),
-        el('p',null,'Lokalni .eml fajl; Gmail nacrt nije kreiran i ništa se ne šalje.'),
+        el('p',null,'Lokalni .eml izvoz sam ne pravi Gmail nacrt i ne šalje poruku.'),
         el('p',null,'Prilog: '+attachment.filename+' · sačuvana revizija '+attachment.revision));
       function field(id,label,multiline){
         var l=el('label','field__label',label),input=el(multiline?'textarea':'input','field__input');
@@ -480,15 +480,48 @@
           else info.textContent='Ishod testnog nacrta nije potvrđen. Osvežite status; ne ponavljajte naslepo.';
         };
       }
+      async function gmailDraft(artifact){
+        if(!artifact.gmail_draft_adapter_available || !current())return;
+        var previous=d.getElementById('nc-output-gmail-'+artifact.id);if(previous)previous.remove();
+        var box=el('section','notice'),info=el('p',null,'Gmail nacrt se pravi samo na odobrenom testnom nalogu. Ništa se ne šalje.');
+        box.style.minWidth='0';box.style.overflowWrap='anywhere';
+        box.id='nc-output-gmail-'+artifact.id;box.append(info);section.append(box);
+        var path='/api/predmeti/'+encodeURIComponent(mid)+'/poruke/eml/'+encodeURIComponent(artifact.id)+'/gmail-nacrt';
+        var read=await api.get(path,{token:sesija.token()});if(!current() || !box.isConnected)return;
+        if(!read.ok || !read.podaci.preview || read.podaci.live_gmail!==true){
+          info.textContent='Gmail prijava ili trajna zaštita nisu potvrđene. Nacrt nije zatražen.';return;
+        }
+        var saved=read.podaci.preview;
+        var preview=el('pre',null,saved.body);preview.style.whiteSpace='pre-wrap';preview.style.overflowWrap='anywhere';
+        box.append(el('p',null,'Primalac: '+saved.recipient),el('p',null,'Naslov: '+saved.subject),preview,
+          el('p',null,'Prilog: '+saved.filename+' · '+saved.attachment_sha256));
+        var confirm=el('button','btn','Potvrđujem pravljenje Gmail nacrta');confirm.type='button';box.append(confirm);
+        function state(value){
+          confirm.textContent=value.can_verify_existing?'Proveri već napravljeni Gmail nacrt':'Potvrđujem pravljenje Gmail nacrta';
+          confirm.disabled=value.state!=='NOT_REQUESTED' && !value.can_verify_existing;
+          info.textContent=value.state==='CONFIRMED_GMAIL_DRAFT'?'Gmail nacrt je sačuvan i ponovo pročitan. Ništa nije poslato.':
+            value.state==='READBACK_PENDING'?'Poznat nacrt čeka proveru. Dugme samo ponovo čita taj nacrt; ne pravi novi.':
+            value.state==='OUTCOME_UNKNOWN'?'Ishod Gmail pokušaja nije poznat. Ne pravite ponovo isti nacrt; potrebna je provera.':
+            'Pregledajte primaoca, tekst i prilog pre pravljenja Gmail nacrta.';
+        }
+        state(read.podaci);
+        confirm.onclick=async function(){
+          if(confirm.disabled || !current() || !box.isConnected)return;confirm.disabled=true;
+          var result=await api.send(path,{metod:'POST',token:sesija.token(),telo:{}});
+          if(!current() || !box.isConnected)return;
+          if(result.ok && result.podaci.live_gmail===true && result.podaci.sent===false)state(result.podaci);
+          else info.textContent='Ishod Gmail pokušaja nije potvrđen. Osvežite status; ne ponavljajte naslepo.';
+        };
+      }
       async function download(id){
         var file=await api.preuzmi('/api/predmeti/'+encodeURIComponent(mid)+'/poruke/eml/'+encodeURIComponent(id),{metod:'GET',token:sesija.token(),tip:'message/rfc822'});
         if(!current())return;
-        if(file.ok){preuzmiBlob(file);status.textContent='Preuzeta je neposlata .eml poruka. Gmail nacrt nije kreiran.';}
+        if(file.ok){preuzmiBlob(file);status.textContent='Preuzeta je neposlata .eml poruka. Preuzimanje ne pravi Gmail nacrt.';}
         else status.textContent='Poruka nije preuzeta. Proverite sačuvane izlaze; ništa nije poslato.';
       }
       (artifacts||[]).filter(function(a){return a.kind==='eml' && a.revision===attachment.revision;}).forEach(function(a){
         var saved=el('button','btn','Preuzmi sačuvanu neposlatu poruku');saved.type='button';saved.onclick=function(){download(a.id);};section.append(saved);
-        testDraft(a);
+        testDraft(a);gmailDraft(a);
       });
       button.onclick=async function(){
         if(button.disabled || !current())return;
@@ -503,6 +536,7 @@
         if(!r.ok){status.textContent='Ishod čuvanja nije potvrđen. Osvežite sačuvane izlaze pre novog pokušaja; ništa nije poslato.';return;}
         await download(r.podaci.id);
         if(current())await testDraft(r.podaci);
+        if(current())await gmailDraft(r.podaci);
         if(current())button.disabled=false;
       };
     }

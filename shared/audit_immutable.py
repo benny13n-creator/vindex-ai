@@ -97,6 +97,9 @@ AUDITABLE_ACTIONS: set[str] = {
     "matter_output_prepared",  # private verified output; never legal approval/delivery
     "matter_test_draft_attempt",  # LAB-only create claim; no Gmail scope grant
     "matter_test_draft_result",
+    "matter_gmail_draft_attempt",  # explicit one-account create claim, never send
+    "matter_gmail_draft_created",  # known provider ID; further attempts read only
+    "matter_gmail_draft_result",   # exact saved MIME/attachment readback verified
     "matter_invoice_approved",  # explicit financial decision; stable invoice resource
     "rociste_predlog_odluka",  # explicit synthetic document/revision decision before canonical insert
     # PR #64 kapija: zahtev brisanja ročišta sa prethodnim stanjem, upisan PRE nepovratnog brisanja (routers/rocista.py);

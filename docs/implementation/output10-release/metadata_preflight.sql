@@ -47,19 +47,21 @@ JOIN pg_namespace n ON n.oid=c.relnamespace
 WHERE n.nspname='public' AND c.relname=ANY(ARRAY['agent_recommendations','ai_corrections','audit_immutable','autonomy_work_items','beni_projection','billing_entries','case_actions','case_intelligence_summaries','client_portal_tokens','client_portal_uploads','commander_analize','confidence_audit_log','counterfactual_log','decision_log','email_log','email_notif_log','email_podsetnik_dogadjaj','events','evidence_grafovi','extracted_entities','fakture','hearing_briefovi','intake_audit_log','intake_documents','intake_field_applications','intake_job_segments','intake_jobs','intake_processing_outcomes','intake_review_queue','kancelarija_clanovi','kancelarije','klijent_dokumenti','klijenti','lessons_learned','memory_entries','memory_graph_edges','notifications','outcome_log','portal_status_log','praceni_predmeti','predictor_analize','predmet_beleske','predmet_contradiction_claims','predmet_contradictions','predmet_delegiranja','predmet_dokazi','predmet_dokumenti','predmet_genome_history','predmet_health_log','predmet_hronologija','predmet_issue_labels','predmet_issues','predmet_istorija','predmet_klijenti','predmet_komentari','predmet_saradnici','predmeti','privremeni_pristup','proactive_alerts','reasoning_confidence','reasoning_edges','reasoning_evidence','reasoning_graph','reasoning_nodes','reasoning_sources','recommendation_log','recurring_templates','rocista','saradnja_audit','sef_log','sef_podesavanja','simulator_partije','staging_memory','style_analize','timer_sessions','twin_simulacije','uploaded_documents','usage_events','user_knowledge','vindex_memory','workflow_instances','workflow_steps','zadaci']::text[])
 ORDER BY c.relname,k.conname;
 
-SELECT c.relname,i.indisvalid,i.indisunique,
+SELECT c.relname,pg_get_userbyid(c.relowner) AS owner,i.indisvalid,i.indisunique,
+ obj_description(c.oid,'pg_class') AS definition_anchor,
  encode(sha256(convert_to(pg_get_indexdef(c.oid),'UTF8')),'hex') AS definition_sha256
 FROM pg_class c JOIN pg_index i ON i.indexrelid=c.oid
 JOIN pg_namespace n ON n.oid=c.relnamespace
 WHERE n.nspname='public' AND c.relname=ANY(ARRAY[
- 'fakture_user_broj_unique','fakture_output10_key','audit_output10_invoice_approval','audit_output10_test_draft_once'])
+ 'fakture_user_broj_unique','fakture_output10_key','audit_output10_invoice_approval','audit_output10_test_draft_once','audit_output10_gmail_draft_once'])
 ORDER BY c.relname;
 
 WITH requested(signature) AS (VALUES
  ('public.matter_invoice_atomic(uuid,jsonb,boolean)'),
  ('public.matter_invoice_snapshot_guard()'),('public.matter_invoice_entry_guard()'),
  ('public.matter_archive_catalog(uuid,uuid)'),('public.output10_audit_metadata(jsonb)'),
- ('public.matter_archive_decisions(uuid,uuid,jsonb)'))
+ ('public.matter_archive_decisions(uuid,uuid,jsonb)'),
+ ('public.matter_gmail_draft_ready(uuid,uuid)'))
 SELECT r.signature,p.oid IS NOT NULL AS present,pg_get_userbyid(p.proowner) AS owner,
  p.prosecdef AS security_definer,p.proconfig,
  md5(p.prosrc) AS source_md5,

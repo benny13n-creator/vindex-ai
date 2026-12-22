@@ -50,4 +50,10 @@ def verdict(proof,observer,identity):
     require(observer.get('id')==proof.get('invoice_id') and observer.get('number')==proof.get('invoice_number'),'OUTPUT10_INVOICE_REPLAY_MISMATCH')
     require(observer.get('gross')=='2400.90' and observer.get('status')=='izdata','OUTPUT10_AMOUNT_OR_STATUS_MISMATCH')
     require(proof.get('external_browser_requests')==0 and proof.get('unexpected_outbound')==0,'OUTPUT10_EGRESS_FAILED')
+    require(proof.get('gmail_client')=='PRODUCTION_TRANSPORT_WITH_LOCAL_GOOGLE_HTTP_DOUBLE'
+        and proof.get('gmail_replay_after_api_restart') is True
+        and proof.get('real_google_requests')==0,'OUTPUT10_NEW_GMAIL_CLIENT_NOT_EXECUTED')
+    require(proof.get('google_mock_counts')=={'creates':1,'reads':1,'sends':0},'OUTPUT10_GMAIL_WITNESS_COUNTS_MISMATCH')
+    require(all(observer.get(k)==1 for k in ('gmail_attempts','gmail_created','gmail_verified')),
+        'OUTPUT10_GMAIL_DURABLE_STATE_MISMATCH')
     return {'status':'PASS_REAL_SERVICES_DECLARED_SCOPE','source':identity,'live_gmail':'NOT_RUN','lawyer':'NOT_RUN','activation':'OFF'}
