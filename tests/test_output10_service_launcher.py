@@ -225,3 +225,17 @@ def test_browser_process_failure_only_reports_public_location_class_and_counts()
     value=services.process_diagnostic(result)
     assert value['exception_class']=='ModuleNotFoundError' and value['locations']==[{'file':'scripts/output10_lab/service_browser.py','line':4}]
     assert secret not in json.dumps(value) and value['exit']==1
+
+def test_fault_kills_only_verified_non_oneoff_api_not_browser():
+    source=Path(services.__file__).read_text(encoding='utf-8')
+    assert "compose(s,'kill','-s','SIGKILL','app')" not in source,'OUTPUT10_SERVICE_WIDE_KILL_CAN_KILL_BROWSER'
+    project='s13accept-1-1-lab-c1'
+    def row(identity,oneoff,owner=project):
+        return {'Id':identity*64,'Config':{'Labels':{'vindex.r13.owner':owner,'com.docker.compose.service':'app','com.docker.compose.oneoff':oneoff}},'NetworkSettings':{'Networks':{project+'_default':{}}}}
+    rows=[row('a','False'),row('b','True')];calls=[]
+    r=SimpleNamespace(verify=lambda s:calls.append('verify'),containers=lambda s:rows,run=lambda args:calls.append(args))
+    services.signal_api(r,{'project':project},'SIGKILL')
+    assert calls==['verify',['docker','kill','--signal','SIGKILL','a'*64]]
+    rows[0]['Config']['Labels']['vindex.r13.owner']='foreign'
+    with pytest.raises(ValueError):services.signal_api(r,{'project':project},'SIGKILL')
+    assert len([x for x in calls if isinstance(x,list)])==1

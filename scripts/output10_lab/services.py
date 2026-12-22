@@ -34,6 +34,20 @@ def process_diagnostic(result):
         'permission_denied':'permission denied' in text.lower(),'missing_file':'no such file' in text.lower(),
         'syntax_error':'SyntaxError' in text,'stderr_sha256':hashlib.sha256(text.encode()).hexdigest()}
 
+def api_container(r,s):
+    r.verify(s)
+    rows=[row for row in r.containers(s) if row['Config']['Labels'].get('com.docker.compose.service')=='app'
+        and row['Config']['Labels'].get('com.docker.compose.oneoff','').lower()!='true']
+    c.require(len(rows)==1,'OUTPUT10_ONE_API_CONTAINER_REQUIRED');row=rows[0]
+    c.require(row['Config']['Labels'].get('vindex.r13.owner')==s['project']
+        and set(row['NetworkSettings']['Networks'])=={s['project']+'_default'}
+        and re.fullmatch('[a-f0-9]{64}',row['Id']) is not None,'OUTPUT10_API_CONTAINER_OWNERSHIP_REQUIRED')
+    return row['Id']
+
+def signal_api(r,s,signal):
+    c.require(signal=='SIGKILL','OUTPUT10_API_SIGNAL_REFUSED')
+    target=api_container(r,s);r.run(['docker','kill','--signal',signal,target]);return target
+
 def configure(r,s):
     from scripts.r13_ci_lab.s13_acceptance import configure as existing
     existing(r,s)
@@ -100,13 +114,18 @@ def controller(r,s,stop,counts):
                         if stop.wait(.02) or time.monotonic()>deadline:raise TimeoutError('OUTPUT10_COMMIT_BARRIER_NOT_REACHED')
                     held=json.loads((folder/'output10-held-first.json').read_text());saved=observe(r,s)
                     c.require(saved['invoices']==1 and saved['id']==held['invoice_id'],'OUTPUT10_INDEPENDENT_COMMIT_NOT_VISIBLE')
-                    reply['committed_before_kill']=saved;r.verify(s);r.compose(s,'kill','-s','SIGKILL','app')
+                    reply['committed_before_kill']=saved
+                    target=api_container(r,s)
+                    r.save('commit-barrier-c'+str(s['cycle'])+'.json',{'confirmed_before_kill':True,
+                        'invoice':{k:saved[k] for k in ('id','number','invoices','linked_entries','gross','status')},
+                        'api_container':target,'oneoff_browser_excluded':True})
+                    signal_api(r,s,'SIGKILL')
                     r.compose(s,'up','-d','--no-deps','--pull','never','app')
                 elif action=='OFF':
                     path_cfg=Path(s['compose']);cfg=json.loads(path_cfg.read_text())
                     cfg['services']['app']['environment']['VINDEX_MATTER_OUTPUTS_ENABLED']='0'
                     path_cfg.write_text(json.dumps(cfg));r.compose(s,'up','-d','--no-deps','--pull','never','app')
-                else:r.verify(s);r.compose(s,'restart','app')
+                else:r.run(['docker','restart',api_container(r,s)])
                 c.require(r.service_ready(s,'app'),'OUTPUT10_RESTART_NOT_READY')
                 after={name:r.service_identity(s,name) for name in before}
                 c.require(before['app']!=after['app'] and all(before[n]==after[n] for n in before if n!='app'),'OUTPUT10_RESTART_SCOPE')
@@ -231,7 +250,7 @@ def main():
         r.save('output10-result.json',{'status':'PASS' if code==0 and cycles==[1,2] else 'NOT_PASSED','source':identity,'cycles':cycles,'exit':code})
         names=['source.json','output10-result.json','output10-cleanup.json','output10-failure.json']
         for index in (1,2):
-            names.extend(f'{stem}-c{index}.json' for stem in ('schema','services','postgres','acceptance','cleanup','target','readiness','browser-process'))
+            names.extend(f'{stem}-c{index}.json' for stem in ('schema','services','postgres','acceptance','cleanup','target','readiness','browser-process','commit-barrier'))
             names.extend(f'cycle-{index}/{name}' for name in ('browser.json','file-inspection.json','fixture.json','fixture-failure.json','word.png','draft.png','invoice.png','archive.png','failure.png'))
         for name in names:
             path=r.RESULTS/name
