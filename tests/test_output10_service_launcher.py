@@ -175,3 +175,12 @@ def test_runtime_uses_same_nonroot_uid_as_private_fixture_and_witness(tmp_path,m
     assert app.get('user')=='1234:1234','OUTPUT10_PRIVATE_IPC_UID_MISMATCH'
     assert app['command']==['python','-m','scripts.output10_lab.service_app']
     assert 'ports' not in app
+
+def test_docker_cleanup_true_cannot_hide_remaining_private_directory(tmp_path,monkeypatch):
+    monkeypatch.setenv('GITHUB_RUN_ID','1');monkeypatch.setenv('GITHUB_RUN_ATTEMPT','1')
+    project='s13accept-1-1-lab-c1';folder=tmp_path/project;folder.mkdir()
+    state={'project':project,'cycle':1,'folder':str(folder),'compose':str(folder/'compose.json')}
+    active=tmp_path/'active.json';active.write_text(json.dumps(state));calls=[]
+    fake=SimpleNamespace(BASE=tmp_path,cleanup=lambda s:True,run=lambda *a,**k:calls.append(a))
+    with pytest.raises(ValueError,match='OUTPUT10_CLEANUP_FAILED'):services.cleanup(fake)
+    assert folder.exists() and active.exists() and calls==[]

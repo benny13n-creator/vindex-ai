@@ -167,7 +167,8 @@ def cycle(r,upstream,identity,index):
             c.require(r.output10_threads_stopped,'OUTPUT10_CONTROLLER_NOT_STOPPED')
         try:copy_evidence(r,s)
         finally:
-            clean=r.cleanup(s);c.require(clean,'OUTPUT10_OWNED_CLEANUP_FAILED')
+            clean=r.cleanup(s)
+            c.require(clean and not Path(s['folder']).exists(),'OUTPUT10_OWNED_CLEANUP_FAILED')
             (r.BASE/'active.json').unlink(missing_ok=True)
 
 def cleanup(r):
@@ -179,12 +180,14 @@ def cleanup(r):
         expected=f"s13accept-{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}-lab-c{cycle_id}"
         c.require(s['project']==expected and Path(s['folder']).resolve()==r.BASE/expected
             and Path(s['compose']).resolve()==r.BASE/expected/'compose.json','OUTPUT10_CLEANUP_OWNERSHIP')
-        c.require(r.cleanup(s),'OUTPUT10_CLEANUP_FAILED');active.unlink()
+        c.require(r.cleanup(s) and not Path(s['folder']).exists(),'OUTPUT10_CLEANUP_FAILED');active.unlink()
     image=r.run(['docker','image','inspect',r.app_tag()],check=False)
     if image.returncode==0:
         c.require(json.loads(image.stdout)[0]['Config']['Labels'].get('vindex.r13.run')==os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT'],'OUTPUT10_IMAGE_OWNERSHIP')
         r.run(['docker','image','rm',r.app_tag()])
-    r.save('output10-cleanup.json',{'ok':True,'scope':'only exact owned c1/c2 containers, networks, volumes and build image'})
+    private_gone=all(not (r.BASE/f"s13accept-{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}-lab-c{index}").exists() for index in (1,2))
+    c.require(private_gone,'OUTPUT10_PRIVATE_DIRECTORY_REMAINS')
+    r.save('output10-cleanup.json',{'ok':True,'private_cycle_directories_removed':True,'scope':'only exact owned c1/c2 containers, networks, volumes, private control and build image'})
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('action',choices=('preflight','run','cleanup','verdict'));p.add_argument('--head',required=True);p.add_argument('--base',required=True);a=p.parse_args()
@@ -193,7 +196,8 @@ def main():
     base=Path(os.environ['RUNNER_TEMP'])/('vindex-output10-'+os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT'])
     if a.action=='verdict':
         data=json.loads((base/'results/output10-result.json').read_text());clean=json.loads((base/'results/output10-cleanup.json').read_text())
-        c.require(data['source']==identity and data['status']=='PASS' and data['cycles']==[1,2] and clean['ok'],'OUTPUT10_TWO_EXECUTED_CYCLES_REQUIRED')
+        c.require(data['source']==identity and data['status']=='PASS' and data['cycles']==[1,2] and clean['ok']
+            and clean.get('private_cycle_directories_removed') is True,'OUTPUT10_TWO_EXECUTED_CYCLES_REQUIRED')
         print('OUTPUT10_TWO_REAL_SERVICE_CYCLES_AND_CLEANUP_PASS');return 0
     if a.action=='run':c.require(not base.exists(),'OUTPUT10_REUSE_REFUSED');base.mkdir()
     else:c.require(base.is_dir(),'OUTPUT10_NO_OWNED_RUN')
