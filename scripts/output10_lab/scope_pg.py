@@ -10,6 +10,7 @@ import os
 from uuid import uuid4
 from pathlib import Path
 import psycopg
+from psycopg.types.json import Jsonb
 from scripts.s13_finance_lab.owned import OwnedPostgres
 from scripts.s13_finance_lab.schema import apply,manifest
 from scripts.s13_finance_lab.runner import clean_env,output_path
@@ -98,6 +99,41 @@ def run(output):
         assert all(r['relation_closure_version']==2 for r in after)
         result['catalog_after_176']=after
         result['checks']['known_parent_and_entity_relations']='PASS'
+        # Real SQL projection of canonical human decisions, including metadata
+        # stored by older callers as a JSONB string. No audit chain claim here.
+        with psycopg.connect(**cluster.db) as conn:
+            for i,(action,resource,metadata) in enumerate((
+                ('rociste_brisanje_zahtev','removed-hearing',{'predmet_id':E['matter_a'],'napomena':'SYNTHETIC kept'}),
+                ('rok_potvrdjen','saved-deadline',json.dumps({'source_binding_v1':{'row':{'predmet_id':E['matter_a']}}})),
+                ('rociste_izmena','foreign-hearing',{'predmet_id':E['matter_b'],'napomena':'SYNTHETIC FOREIGN'}),
+                ('data_export',E['matter_a'],{'predmet_id':E['matter_a']}),
+            )):
+                conn.execute('INSERT INTO audit_immutable(user_id,action,resource_type,resource_id,metadata,prev_hash,entry_hash) VALUES(%s,%s,%s,%s,%s,%s,%s)',
+                    (E['owner_x'],action,'rociste',resource,Jsonb(metadata),str(i).zfill(64),str(i+1).zfill(64)))
+        def decisions(role,actor,refs):
+            with psycopg.connect(**cluster.db) as conn:
+                conn.execute('SET LOCAL ROLE '+role)
+                return conn.execute('SELECT public.matter_archive_decisions(%s,%s,%s)',(actor,E['matter_a'],Jsonb(refs))).fetchone()[0]
+        projection=decisions('service_role',E['owner_x'],{})
+        assert projection['count']==2 and len(projection['rows'])==2
+        assert {r['action'] for r in projection['rows']}=={'rociste_brisanje_zahtev','rok_potvrdjen'}
+        assert all(isinstance(r['metadata'],dict) and 'prev_hash' not in r and 'ip_hash' not in r for r in projection['rows'])
+        assert 'SYNTHETIC FOREIGN' not in json.dumps(projection)
+        result['checks']['case_decision_object_and_string_metadata']='PASS'
+        for role,actor in (('authenticated',E['owner_x']),('service_role',E['owner_y'])):
+            try:decisions(role,actor,{})
+            except psycopg.Error as exc:assert exc.sqlstate=='42501'
+            else:raise AssertionError('OUTPUT10_AUDIT_UNAUTHORIZED_READ')
+            result['checks']['audit_denied_'+role]='PASS'
+        try:decisions('service_role',E['owner_x'],{'arbitrary_private_table':[]})
+        except psycopg.Error as exc:assert exc.sqlstate=='22023'
+        else:raise AssertionError('OUTPUT10_ARBITRARY_AUDIT_SCOPE_ACCEPTED')
+        result['checks']['audit_refs_allowlist']='PASS'
+        with psycopg.connect(**cluster.db) as conn:
+            acls=conn.execute("SELECT p.proname,a.grantee::regrole::text,a.privilege_type,a.is_grantable FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE p.oid IN ('public.output10_audit_metadata(jsonb)'::regprocedure,'public.matter_archive_decisions(uuid,uuid,jsonb)'::regprocedure)").fetchall()
+        assert all(str(row[1]) not in ('-','public','anon','authenticated') and row[2]=='EXECUTE' for row in acls)
+        assert {row[0] for row in acls if row[1]=='service_role'}=={'output10_audit_metadata','matter_archive_decisions'}
+        result['checks']['audit_backend_only_effective_acl']='PASS'
         # Independent new type, outside the frozen matrix, with neither a
         # direct case column nor a known table name. FK closure must reveal it.
         with psycopg.connect(**cluster.db) as conn:

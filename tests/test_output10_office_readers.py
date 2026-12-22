@@ -57,7 +57,7 @@ def test_graph_scope_includes_entity_link_without_direct_case_column(office):
         assert len(rows)==1 and rows[0]['id']==expected['memory_graph_edges']['id']
         assert rows[0]['predmet_id'] is None and rows[0]['from_id']==E['matter_a']
 
-@pytest.mark.parametrize('fault',['office_revoked','foreign_client','foreign_case_endpoint','step_office','correction_office','acl_unavailable'])
+@pytest.mark.parametrize('fault',['office_revoked','foreign_client','foreign_case_endpoint','step_office','correction_office','acl_unavailable','workflow_office','memory_office','edge_office'])
 def test_office_and_endpoint_denial_precedes_body_read(office,fault):
     c,b,mp,expected=office
     if fault=='office_revoked':b.tabele['kancelarije'][0]['admin_uid']=E['owner_y']
@@ -66,6 +66,9 @@ def test_office_and_endpoint_denial_precedes_body_read(office,fault):
         b.tabele['memory_graph_edges'][0].update(to_type='predmet',to_id=E['matter_y'])
     elif fault=='step_office':b.tabele['workflow_steps'][0]['kancelarija_id']=E['office_y']
     elif fault=='correction_office':b.tabele['ai_corrections'][0]['kancelarija_id']=E['office_y']
+    elif fault=='workflow_office':b.tabele['workflow_instances'][0]['kancelarija_id']=E['office_y']
+    elif fault=='memory_office':b.tabele['memory_entries'][0]['kancelarija_id']=E['office_y']
+    elif fault=='edge_office':b.tabele['memory_graph_edges'][0]['kancelarija_id']=E['office_y']
     else:b.greske['klijenti']=RuntimeError('SYNTHETIC ACL UNAVAILABLE')
     original=b.table;body=[]
     def table(name):

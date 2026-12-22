@@ -32,3 +32,7 @@ migrations/173_intake_ocr_source.sql text eol=lf
 tests/fixtures/output10/*.pdf binary
 tests/fixtures/output10/*.png binary
 tests/fixtures/output10/*.json text eol=lf
+# Exact reviewed release proposal bytes across Windows/Ubuntu/operator hosts.
+migrations/174_matter_invoice_atomic.sql text eol=lf
+migrations/175_output10_test_draft_claim.sql text eol=lf
+migrations/176_output10_case_relation_closure.sql text eol=lf

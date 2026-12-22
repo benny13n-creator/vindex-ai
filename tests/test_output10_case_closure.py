@@ -11,7 +11,7 @@ LINKED_LAYOUT=json.loads((ROOT/'linked_originals_expected.json').read_text(encod
 
 def verify_archive(z):
     manifest=json.loads(z.read('manifest.json'))
-    expected={'manifest.json','predmet.json'}|{'zapisi/'+t+'.json' for t in EXPECTED['archive_record_types']+LINKED_LAYOUT['new_categories']}|{
+    expected={'manifest.json','predmet.json','zapisi/intake_jobs.json'}|{'zapisi/'+t+'.json' for t in EXPECTED['archive_record_types']+LINKED_LAYOUT['new_categories']}|{
         'originali/'+d['id']+'--dokaz.pdf' for d in E['originals']+[EXPECTED['manual_original']]}
     assert set(z.namelist())==expected and len(z.namelist())==len(expected)
     assert set(x['path'] for x in manifest['files'])==expected-{'manifest.json'}
@@ -49,12 +49,15 @@ def test_business_module_records_not_silently_missing(populated):
             assert [x['id'] for x in records]==EXPECTED['expected_records'][table]
 
 
-def test_qualified_subset_is_explicitly_not_a_complete_case_export(populated):
+def test_complete_claim_requires_the_current_closed_catalog(populated):
     c,b,mp=populated
     response=c.get(P,headers=zaglavlje('A'))
     assert response.status_code==200
-    assert response.json()['complete'] is False
-    assert response.json()['scope_version']=='qualified_case_snapshot_v1'
+    assert response.json()['complete'] is True
+    assert response.json()['scope_version']=='complete_authorized_case_v2'
+    original=b.rpc_impl['matter_archive_catalog']
+    b.rpc_impl['matter_archive_catalog']=lambda db,p:[{**r,'relation_closure_version':1} for r in original(db,p)]
+    assert c.get(P,headers=zaglavlje('A')).status_code==503
 
 def test_manual_upload_original_uses_exact_saved_bytes(populated):
     c,b,mp=populated

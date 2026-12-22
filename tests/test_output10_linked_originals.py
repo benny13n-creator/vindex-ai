@@ -31,7 +31,8 @@ def linked(case_files):
         b.tabele['predmet_klijenti'].append({'predmet_id':other,'klijent_id':cid_other,'uloga':'stranka'})
         for table in ('klijent_dokumenti','client_portal_uploads'):
             row=copy.deepcopy(b.tabele[table][0]);row['id']=row['id'][:-2]+('91' if label=='B' else '92')
-            row.update(predmet_id=other,napomena='SYNTHETIC FOREIGN CONTENT')
+            row.update(predmet_id=other)
+            if table=='client_portal_uploads':row['napomena']='SYNTHETIC FOREIGN CONTENT'
             raw=(ROOT/'original-1.pdf').read_bytes()+('\n% SYNTHETIC FOREIGN CONTENT '+label+'\n').encode()
             if table=='client_portal_uploads':
                 row['advokat_user_id']=actor;row['fajl_velicina']=len(raw)
@@ -56,7 +57,7 @@ def test_vault_and_portal_originals_exact_bytes_and_identity(linked):
         expected_files={'predmet.json','manifest.json'}|{'zapisi/'+table+'.json' for table in (
           'predmet_dokumenti','staging_memory','predmet_beleske','predmet_hronologija','rocista','predmet_komentari',
           'billing_entries','fakture','predmet_istorija','predmet_dokazi','timer_sessions','case_actions','zadaci',
-          'klijent_dokumenti','client_portal_uploads','predmet_klijenti')}
+          'klijent_dokumenti','client_portal_uploads','predmet_klijenti','intake_jobs')}
         expected_files|={'originali/'+x['id']+'--dokaz.pdf' for x in E['originals']}
         expected_files|={'originali/'+kind+'/'+F[kind+'_id']+'--dokaz.pdf' for kind in ('vault','portal')}
         assert set(z.namelist())==expected_files

@@ -1,0 +1,190 @@
+"""Actual V2 -> real GoTrue/PostgREST/Storage; local draft provider witness only."""
+import asyncio,csv,hashlib,io,json,time
+from pathlib import Path
+from email import policy
+from email.parser import BytesParser
+from urllib.parse import urlsplit
+from uuid import uuid4
+from zipfile import ZipFile
+
+CONTROL=Path('/lab/control');OUT=CONTROL/'output10-evidence';BASE='http://app:8000'
+ROOT=Path(__file__).resolve().parents[2]
+def require(ok,code):
+    if not ok:raise AssertionError(code)
+def sha(raw):return hashlib.sha256(raw).hexdigest()
+
+async def control(action):
+    nonce=uuid4().hex;response=CONTROL/'output10-response.json';response.unlink(missing_ok=True)
+    pending=CONTROL/'output10-request.pending';pending.write_text(json.dumps({'action':action,'nonce':nonce}));pending.replace(CONTROL/'output10-request.json')
+    deadline=time.monotonic()+75
+    while not response.is_file():
+        if time.monotonic()>deadline:raise TimeoutError('OUTPUT10_CONTROL_TIMEOUT')
+        await asyncio.sleep(.05)
+    value=json.loads(response.read_text());require(value.get('ok') and value.get('nonce')==nonce,'OUTPUT10_CONTROLLER_FAILED')
+    return value
+
+async def run():
+    from playwright.async_api import async_playwright
+    cfg=json.loads((CONTROL/'output10-private.json').read_text());e=cfg['expected']
+    identity=json.loads((CONTROL/'output10-source.json').read_text());OUT.mkdir(exist_ok=False)
+    proof={'status':'FAIL','source':identity,'steps':{},'external_browser_requests':0};phase='LOGIN';page=None
+    requests=[];invoice_requests=[]
+    async with async_playwright() as p:
+        browser=await p.chromium.launch(headless=True,args=['--no-sandbox'])
+        context=await browser.new_context(accept_downloads=True,service_workers='block',viewport={'width':1440,'height':1000},reduced_motion='reduce')
+        async def network(route):
+            u=urlsplit(route.request.url)
+            if (u.scheme,u.hostname,u.port) not in (('http','app',8000),('http','api-gw',8000)):
+                proof['external_browser_requests']+=1;await route.abort();return
+            await route.continue_()
+        await context.route('**/*',network);page=await context.new_page()
+        def record(request):
+            path=urlsplit(request.url).path
+            if request.method=='POST' and path=='/billing/faktura':invoice_requests.append(request.post_data_json)
+            # Content-free route counters, never auth headers/session payload.
+            requests.append((request.method,path))
+        page.on('request',record)
+        async def login(actor):
+            await page.goto(BASE+'/__s13/login');await page.locator('#email').fill(actor['email']);await page.locator('#password').fill(actor['password'])
+            async with page.expect_response(lambda r:r.request.method=='POST' and urlsplit(r.url).path=='/auth/v1/token') as token:
+                await page.get_by_role('button',name='Prijavi se preko GoTrue-a',exact=True).click()
+            result=await token.value;require(result.status==200,'OUTPUT10_REAL_LOGIN_FAILED')
+            session=await result.json();require(session['user']['id']==actor['id'],'OUTPUT10_REAL_AUTH_IDENTITY')
+            await page.locator('#status').filter(has_text='GoTrue prijava potvrđena').wait_for()
+            return session
+        async def get(path,session,**kwargs):return await page.request.get(BASE+path,headers={'Authorization':'Bearer '+session['access_token']},**kwargs)
+        async def open_section(suffix):
+            await page.goto(BASE+'/app#/predmeti/'+e['matter_a']+suffix)
+            await page.locator('#predmet-naslov').filter(has_text='SYNTHETIC OUTPUT A').wait_for()
+        async def download(button,name):
+            async with page.expect_download() as event:await button.click()
+            value=await event.value;await value.save_as(OUT/name)
+            return (OUT/name).read_bytes()
+        try:
+            owner=await login(cfg['actors'][0]);proof['steps']['login']='PASS'
+            version=await get('/api/version',owner);version=await version.json()
+            require(version.get('identity_proven') and version.get('commit')==identity['execution_sha'],'OUTPUT10_RUNNING_API_SHA')
+            before=(await control('snapshot'))['state'];require(before['invoices']==before['linked_entries']==0,'OUTPUT10_PRECREATED_INVOICE')
+            phase='WORD'
+            await open_section('/nacrt/'+e['draft_a']);await page.locator('#nc-output-revision').wait_for()
+            require(await page.locator('#nc-output-revision').input_value()=='2','OUTPUT10_SELECTED_REVISION')
+            await page.locator('#nc-tekst').fill(e['text_revision_2']+'\nUNSAVED MUST NOT EXPORT')
+            word=await download(page.get_by_role('button',name='Preuzmi sačuvanu reviziju na memorandumu',exact=True),'word.docx')
+            require(word.startswith(b'PK'),'OUTPUT10_WORD_BYTES')
+            await page.screenshot(path=OUT/'word.png',full_page=True);proof['steps']['word']='PASS'
+            phase='DRAFT_ADAPTER'
+            await page.locator('#nc-output-recipient').fill(e['recipient']);await page.locator('#nc-output-subject').fill(e['subject']);await page.locator('#nc-output-body').fill(e['mail_body'])
+            await page.get_by_role('button',name='Pripremi poruku (.eml)',exact=True).click()
+            await page.get_by_text('Unesite i potvrdite primaoca, naslov i tekst poruke.',exact=True).wait_for()
+            require((await control('provider'))['counts']['creates']==0,'OUTPUT10_UNCONFIRMED_RECIPIENT_CALL')
+            await page.locator('#nc-output-confirm-recipient').check()
+            mail=await download(page.get_by_role('button',name='Pripremi poruku (.eml)',exact=True),'message.eml')
+            parsed=BytesParser(policy=policy.default).parsebytes(mail);attachments=list(parsed.iter_attachments())
+            require(str(parsed['To'])==e['recipient'] and str(parsed['Subject'])==e['subject'],'OUTPUT10_MIME_HEADERS')
+            require(len(attachments)==1 and attachments[0].get_payload(decode=True)==word,'OUTPUT10_IDENTICAL_ATTACHMENT')
+            require(attachments[0].get_content_type()=='application/vnd.openxmlformats-officedocument.wordprocessingml.document','OUTPUT10_ATTACHMENT_MIME')
+            confirm=page.get_by_role('button',name='Potvrđujem ovaj testni nacrt',exact=True)
+            await confirm.click();await page.get_by_text('Testni nacrt je sačuvan i ponovo pročitan.',exact=False).wait_for()
+            require(await confirm.is_disabled(),'OUTPUT10_DUPLICATE_DRAFT_BUTTON')
+            require((await control('provider'))['counts']=={'creates':1,'reads':1,'sends':0},'OUTPUT10_CREATE_READ_NO_SEND')
+            await page.reload();await page.locator('#nc-output-revision').wait_for()
+            require((await control('provider'))['counts']['creates']==1,'OUTPUT10_DRAFT_REFRESH_DUPLICATE')
+            await page.screenshot(path=OUT/'draft.png',full_page=True);proof['steps']['draft_adapter']='PASS'
+            phase='PREVIEW'
+            await open_section('/naplata');await page.get_by_role('heading',name='Pregled i izričito odobrenje fakture',exact=True).wait_for()
+            await page.locator('#np-stavke input[data-stavka]').first.check();await page.locator('#np-stavke input[data-stavka]').nth(1).check()
+            await page.get_by_label('Klijent za izdavanje',exact=True).select_option(e['controls']['client_a_id'])
+            await page.get_by_label('PDV',exact=True).select_option('20')
+            await page.get_by_label('Datum fakture',exact=True).fill(e['billing']['date']);await page.get_by_label('Datum dospeća',exact=True).fill(e['billing']['due'])
+            await page.get_by_label('Potvrđeni osnov i stopa PDV-a',exact=True).fill('SYNTHETIC ONLY; NOT TAX ADVICE')
+            approve=page.get_by_role('button',name='Odobri prikazani obračun i izdaj fakturu',exact=True)
+            require(await approve.is_disabled(),'OUTPUT10_APPROVAL_WITHOUT_PREVIEW')
+            await page.get_by_role('button',name='Pregledaj obračun',exact=True).click()
+            await page.get_by_text('Pregled je spreman. Faktura i broj još ne postoje.',exact=True).wait_for()
+            require((await control('snapshot'))['state']['invoices']==0,'OUTPUT10_PREVIEW_WROTE_INVOICE')
+            require('2.400,90' in await page.locator('#np-output10').inner_text(),'OUTPUT10_INDEPENDENT_TOTAL')
+            proof['steps']['preview_zero']='PASS';phase='COMMITTED_REPLY_LOSS'
+            await control('arm-commit-loss');await approve.click()
+            lost=await control('resolve-held');committed=lost['committed_before_kill']
+            require(committed['invoices']==1 and committed['linked_entries']==2 and committed['gross']=='2400.90','OUTPUT10_COMMIT_BEFORE_ACK')
+            proof['commit_before_kill']=committed;proof['invoice_id']=committed['id'];proof['invoice_number']=committed['number'];proof['steps']['invoice']='PASS'
+            require(len(invoice_requests)==1,'OUTPUT10_FIRST_APPROVAL_COUNT');body=invoice_requests[0]
+            await open_section('/naplata');await page.get_by_role('button',name='Preuzmi PDF fakture',exact=True).wait_for()
+            async def replay():
+                response=await page.request.post(BASE+'/billing/faktura',headers={'Authorization':'Bearer '+owner['access_token']},data=body)
+                require(response.status==200,'OUTPUT10_PARALLEL_REPLAY_HTTP')
+                value=await response.json();require(value['faktura']['id']==committed['id'] and value['faktura']['broj_fakture']==committed['number'],'OUTPUT10_REPLAY_IDENTITY')
+            await asyncio.gather(replay(),replay())
+            await control('restart-app');await open_section('/naplata');await page.get_by_role('button',name='Preuzmi PDF fakture',exact=True).wait_for()
+            after=(await control('snapshot'))['state']
+            require(after['id']==committed['id'] and after['number']==committed['number'] and after['invoices']==1 and after['linked_entries']==2 and after['approvals']==1,'OUTPUT10_RESTART_REPLAY_DUPLICATE')
+            require(after['drafts']==before['drafts'],'OUTPUT10_SAVED_DRAFT_CHANGED')
+            proof['steps']['restart_replay']='PASS';phase='PDF_REPORT'
+            await download(page.get_by_role('button',name='Preuzmi PDF fakture',exact=True),'invoice.pdf')
+            report=await download(page.get_by_role('button',name='Preuzmi izveštaj fakture',exact=True),'invoice.csv')
+            text=report.decode('utf-8-sig')
+            require(all(str(x) in text for x in (e['matter_a'],committed['id'],committed['number'],'2400.90','izdata')),'OUTPUT10_REPORT_DB_IDENTITY')
+            require('placena' not in text.lower(),'OUTPUT10_FALSE_PAID_STATUS')
+            proof['steps']['pdf_report']='PASS';await page.screenshot(path=OUT/'invoice.png',full_page=True)
+            phase='COMPLETE_ZIP';await open_section('')
+            await download(page.get_by_role('button',name='Preuzmi spis sa originalima',exact=True),'case.zip')
+            with ZipFile(OUT/'case.zip') as z:
+                manifest=json.loads(z.read('manifest.json'))
+                require(manifest.get('complete') is True and manifest.get('scope')=='complete_authorized_case_v2','OUTPUT10_PARTIAL_ZIP')
+                linked=json.loads((ROOT/'tests/fixtures/output10/linked_originals_expected.json').read_text())
+                originals=e['originals']+[{'id':linked[k+'_id'],**linked[k]} for k in ('vault','portal')]
+                require({r['id'] for r in manifest['originals']}=={r['id'] for r in originals},'OUTPUT10_ORIGINAL_SET')
+                require(len(z.namelist())==len(set(z.namelist())),'OUTPUT10_ZIP_NAME_COLLISION')
+                for item in originals:
+                    actual=next(r for r in manifest['originals'] if r['id']==item['id'])
+                    require(z.read(actual['path'])==(ROOT/'tests/fixtures/output10'/item['file']).read_bytes() and sha(z.read(actual['path']))==item['sha256'],'OUTPUT10_ORIGINAL_BYTES')
+                require(word in [z.read(n) for n in z.namelist() if n.startswith('izlazi/')],'OUTPUT10_ZIP_WORD_MISSING')
+                require(mail in [z.read(n) for n in z.namelist() if n.startswith('izlazi/')],'OUTPUT10_ZIP_MAIL_MISSING')
+                invoices=json.loads(z.read('zapisi/fakture.json'));require(len(invoices)==1 and invoices[0]['id']==committed['id'],'OUTPUT10_ZIP_INVOICE_IDENTITY')
+                require(all(not n.startswith(('/','\\')) and '..' not in n.split('/') for n in z.namelist()),'OUTPUT10_UNSAFE_ZIP_PATH')
+                require(all(b'SYNTHETIC B ONLY' not in z.read(n) and b'storage_path' not in z.read(n) for n in z.namelist()),'OUTPUT10_PRIVATE_OR_FOREIGN_ZIP_CONTENT')
+                for item in manifest['files']:require(sha(z.read(item['path']))==item['sha256'] and len(z.read(item['path']))==item['bytes'],'OUTPUT10_MANIFEST_MEMBER_HASH')
+            proof['steps']['complete_zip']='PASS';proof['archive_scope']='COMPLETE_CASE_VERIFIED'
+            await page.set_viewport_size({'width':390,'height':844});await page.keyboard.press('Escape');await page.locator('#spis-output10').scroll_into_view_if_needed()
+            require(await page.evaluate('document.documentElement.scrollWidth<=innerWidth'),'OUTPUT10_MOBILE_OVERFLOW')
+            await page.screenshot(path=OUT/'archive.png',full_page=True)
+            phase='ISOLATION'
+            a='/api/export/predmet/'+e['matter_a'];b='/api/export/predmet/'+e['matter_b']
+            other=await get(b,owner);require(other.status==200,'OUTPUT10_OWN_OTHER_CASE_CONTEXT')
+            require(committed['id'] not in json.dumps(await other.json()),'OUTPUT10_OTHER_CASE_INVOICE_CONTEXT')
+            await page.goto(BASE+'/app#/predmeti/'+e['matter_b'])
+            await page.locator('#predmet-naslov').filter(has_text='SYNTHETIC OUTPUT B').wait_for()
+            await download(page.get_by_role('button',name='Preuzmi spis sa originalima',exact=True),'other-case.zip')
+            with ZipFile(OUT/'other-case.zip') as z:
+                require(json.loads(z.read('manifest.json'))['originals']==[],'OUTPUT10_OTHER_CASE_ORIGINAL_LEAK')
+                require(json.loads(z.read('zapisi/fakture.json'))==[],'OUTPUT10_OTHER_CASE_INVOICE_LEAK')
+                drafts=json.loads(z.read('zapisi/staging_memory.json'))
+                require(len(drafts)==1 and drafts[0]['id']==e['draft_b'] and drafts[0]['tekst']==e['draft_b_text'],'OUTPUT10_OTHER_CASE_DRAFT_LEAK')
+            foreign=await login(cfg['actors'][1]);denied=await get(a,foreign);require(denied.status==404,'OUTPUT10_FOREIGN_CASE_DENIED')
+            require((await control('snapshot'))['state']['invoices']==1,'OUTPUT10_FOREIGN_BUSINESS_EFFECT');proof['steps']['foreign']='PASS'
+            reader=await login(cfg['actors'][2]);denied=await page.request.post(BASE+'/billing/faktura',headers={'Authorization':'Bearer '+reader['access_token']},data=body)
+            require(denied.status in (403,404),'OUTPUT10_READONLY_APPROVAL_DENIED')
+            owner=await login(cfg['actors'][0]);await control('finance-readonly')
+            case_read=await get('/api/predmeti/'+e['matter_a'],owner);require(case_read.status==200,'OUTPUT10_CASE_READ_WITHOUT_FINANCE')
+            denied=await page.request.post(BASE+'/billing/faktura',headers={'Authorization':'Bearer '+owner['access_token']},data=body)
+            require(denied.status==403,'OUTPUT10_SAME_CASE_WITHOUT_FINANCE_DENIED')
+            require((await control('snapshot'))['state']['invoices']==1,'OUTPUT10_READONLY_BUSINESS_EFFECT')
+            await control('finance-restore');proof['steps']['readonly']='PASS'
+            phase='OFF';await control('OFF')
+            disabled=await get(a,owner);require(disabled.status==200 and (await disabled.json())=={'enabled':False},'OUTPUT10_OFF_READ')
+            denied=await page.request.post(BASE+'/billing/faktura',headers={'Authorization':'Bearer '+owner['access_token']},data=body);require(denied.status==404,'OUTPUT10_OFF_WRITE')
+            require((await control('snapshot'))['state']['invoices']==1,'OUTPUT10_OFF_BUSINESS_EFFECT');proof['off']='PASS'
+            events=[json.loads(line) for line in (CONTROL/'s13-egress.jsonl').read_text().splitlines()]
+            proof['unexpected_outbound']=sum(r['kind']=='DENIED' for r in events)
+            require(proof['unexpected_outbound']==proof['external_browser_requests']==0 and any(r['kind']=='LOCAL_CONNECT' for r in events),'OUTPUT10_NETWORK_PROOF')
+            require(not any('send' in path for method,path in requests if method=='POST'),'OUTPUT10_SEND_ROUTE_ATTEMPT')
+            proof['steps']['network']='PASS';proof['status']='PASS'
+        except BaseException as exc:
+            proof['failure']={'phase':phase,'class':type(exc).__name__,'assertion':str(exc) if str(exc).startswith('OUTPUT10_') else 'OUTPUT10_BROWSER_STEP_FAILED'}
+            if page:await page.screenshot(path=OUT/'failure.png',full_page=True)
+            raise
+        finally:
+            (OUT/'browser.json').write_text(json.dumps(proof,indent=2)+'\n')
+            await browser.close()
+
+if __name__=='__main__':asyncio.run(run())

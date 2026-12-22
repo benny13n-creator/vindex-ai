@@ -1,0 +1,33 @@
+"""Existing real Auth/PostgREST envelope; only explicit #10 HTTP capabilities."""
+import os,re
+from scripts.r13_ci_lab import s13_app as envelope
+
+def allowed(method,path):
+    if method in ('GET','HEAD'):
+        return path in ('/app','/api/version','/__s13/login','/__s13/config','/manifest.json','/api/predmeti','/api/workspace',
+          '/billing/entries','/billing/tarifa','/billing/timer/aktivan','/billing/faktura') or path.startswith(('/v2/','/static/','/fonts/','/src/'))\
+          or bool(re.fullmatch(r'/api/predmeti/[a-f0-9-]{36}(?:/(?:nacrti/[a-f0-9-]{36}/izvoz|izlazi/[a-f0-9-]{36}|poruke/eml/[a-f0-9-]{36}(?:/test-nacrt)?|dokumenti/[a-f0-9-]{36}/(?:preview|download)))?',path))\
+          or bool(re.fullmatch(r'/api/staging/(?:predmet/)?[a-f0-9-]{36}(?:/revisions(?:/diff)?)?',path))\
+          or bool(re.fullmatch(r'/api/zadaci/predmet/[a-f0-9-]{36}',path))\
+          or path.startswith(('/api/export/predmet/','/billing/predmet/','/billing/report/faktura/'))\
+          or bool(re.fullmatch(r'/billing/faktura/[a-f0-9-]{36}/pdf',path))
+    if method=='POST':
+        return path in ('/billing/faktura','/billing/faktura/pregled')\
+          or bool(re.fullmatch(r'/api/predmeti/[a-f0-9-]{36}/(?:nacrti/[a-f0-9-]{36}/docx-artefakt|poruke/eml(?:/[a-f0-9-]{36}/test-nacrt)?)',path))\
+          or bool(re.fullmatch(r'/api/export/predmet/[a-f0-9-]{36}',path))
+    return False
+
+def make_app():
+    if os.environ.get('R13_OUTPUT10_ACCEPTANCE')!='1':raise ValueError('OUTPUT10_LAB_SCOPE_REQUIRED')
+    envelope.allowed_request=allowed
+    app=envelope.make_app()
+    from shared.matter_draft_adapter import configure_test_adapter
+    from scripts.output10_lab.test_transport import Adapter
+    configure_test_adapter(Adapter(envelope.CONTROL))
+    from scripts.output10_lab.transport_barrier import install
+    install(envelope.CONTROL)
+    return app
+
+if __name__=='__main__':
+    import uvicorn
+    uvicorn.run(make_app(),host='0.0.0.0',port=8000,access_log=False,log_level='critical')

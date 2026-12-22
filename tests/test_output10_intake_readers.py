@@ -40,7 +40,13 @@ def intake(case_files):
         if 'predmet_id' in row:row['predmet_id']=E['matter_b']
         if 'job_id' in row:row['job_id']=foreign
         if table=='extracted_entities':row['document_id']=str(uuid5(UUID(foreign),'intake_documents'))
-        row['synthetic_foreign_marker']='SYNTHETIC FOREIGN CHILD'
+        marker='SYNTHETIC FOREIGN CHILD'
+        field={'intake_documents':'suggested_filename','extracted_entities':'value',
+          'intake_review_queue':'reason','intake_processing_outcomes':'correction_reason',
+          'intake_job_segments':'segmentation_reason'}.get(table)
+        if field:row[field]=marker
+        elif table=='intake_audit_log':row['after']={'synthetic_note':marker}
+        else:row['before_values']={'opis':marker}
         b.tabele[table].append(row)
     install_parent_catalog(b,TABLES)
     return c,b,mp,expected

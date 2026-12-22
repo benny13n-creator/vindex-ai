@@ -10,6 +10,10 @@ E=json.loads((ROOT/'tests/fixtures/output10/expected.json').read_text(encoding='
 
 def main():
     source=fingerprint();out=Path(os.environ['OUTPUT10_EVIDENCE']);out.mkdir(exist_ok=True)
+    with ZipFile(os.environ['OUTPUT10_ARCHIVE_FILE']) as z:
+        scope=json.loads(z.read('manifest.json'))
+        assert scope.get('complete') is True and scope.get('scope')=='complete_authorized_case_v2'
+    os.environ['OUTPUT10_COMPLETE_ARCHIVE']='0' if os.environ.get('OUTPUT10_UNQUALIFIED_CONTEXT')=='1' else '1'
     child=subprocess.Popen(['node','frontend-v2-ng/tests/fixtures/output10-server.mjs'],cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
     try:
         line=child.stdout.readline();assert line,'FIXTURE_READY';info=json.loads(line)
@@ -24,8 +28,17 @@ def main():
                 ctx.add_init_script("""if(!sessionStorage.getItem('init')){sessionStorage.setItem('init','1');localStorage.setItem('sb-czsxymueizfqrbbgqqob-auth-token',JSON.stringify({access_token:'SYNTHETIC-OUTPUT10-X',refresh_token:'synthetic',expires_at:2000000000,user:{id:'kA'}}));}""")
                 page=ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));page.on('download',lambda d:downloads.append(d))
                 page.goto(base+'/?rezim=live#/predmeti/'+E['matter_a'])
+                if os.environ.get('OUTPUT10_UNQUALIFIED_CONTEXT')=='1':
+                    page.get_by_text('Potpun izvoz nije dostupan. Originali i pregled spisa moraju biti potvrđeni.',exact=True).wait_for()
+                    assert page.get_by_role('button',name='Preuzmi spis sa originalima',exact=True).count()==0
+                    assert downloads==[] and external==[] and errors==[]
+                    with urlopen(base+'/api/output10-test/observation') as response:observed=json.load(response)
+                    assert observed['archiveRequests']==0
+                    page.screenshot(path=str(out/'unqualified-context.png'),full_page=True)
+                    (out/'archive-browser.json').write_text(json.dumps({'status':'PASS','source':source,'boundary':'V2_HTTP_AUTH_DB_DOUBLES','unqualified_context':True,'archive_requests':0}))
+                    print('PASS unqualified context: no complete export button or download');return
                 button=page.get_by_role('button',name='Preuzmi spis sa originalima',exact=True);button.wait_for()
-                page.get_by_text('Ovo nije potvrda izvoza celog spisa svih modula.',exact=False).wait_for()
+                page.get_by_text('Proveren je dozvoljeni obuhvat ovog spisa:',exact=False).wait_for()
                 if os.environ.get('OUTPUT10_CORRUPT_ARCHIVE')=='1' or os.environ.get('OUTPUT10_TRUNCATE_ARCHIVE')=='1':
                     button.click()
                     expected='Izvoz nije dovršen. Osvežite predmet i proverite dostupnost originala. Nema potvrde potpunog izvoza.' if os.environ.get('OUTPUT10_TRUNCATE_ARCHIVE')=='1' else 'Arhiva nije primljena cela ili integritet nije potvrđen. Fajl nije preuzet.'

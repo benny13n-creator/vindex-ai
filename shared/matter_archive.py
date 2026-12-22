@@ -60,8 +60,8 @@ def catalog(supa,uid,mid):
             raise HTTPException(503,'Katalog spisa nije čitljiv.')
         name=item['table']
         if name in result or not all(isinstance(c,str) for c in item['columns']):raise HTTPException(503,'Katalog spisa nije jednoznačan.')
-        from shared.matter_archive_readers import INSTALLED
-        if name not in TABLES and name not in INSTALLED and name not in EXCLUDED_MODULES and name!='audit_immutable':
+        from shared.matter_archive_readers import INSTALLED,SOURCE_RELATIONS
+        if name not in TABLES and name not in INSTALLED and name not in SOURCE_RELATIONS and name not in EXCLUDED_MODULES:
             raise HTTPException(409,'Nova ili neklasifikovana kategorija spisa: '+name)
         result[name]=item
     if not {'predmet_dokumenti','staging_memory','billing_entries','fakture'}<=set(result):raise HTTPException(503,'Osnovna šema spisa nije potvrđena.')
@@ -101,9 +101,21 @@ def rows(supa,table,uid,mid,columns):
 def scan(supa,uid,mid):
     out.require();case=out.matter(supa,uid,mid)
     inventory=catalog(supa,uid,mid)
+    if set(case)-set(ROOT_FIELDS)-{'brisanje_zapoceto'}:
+        raise HTTPException(409,'Neklasifikovana polja osnovnog zapisa predmeta.')
+    # Check for finance identities before reading financial bodies. The same
+    # canonical RPC is checked again at delivery if this snapshot has finance.
+    for table in ('billing_entries','fakture'):
+        if table not in inventory:continue
+        refs=rows(supa,table,uid,mid,'id,user_id,predmet_id')
+        if refs:
+            financial_right(supa,uid,mid)
+            break
     data={'predmet':{k:case[k] for k in ROOT_FIELDS if k in case},'tables':{}}
     for table,columns in TABLES.items():
         if table in inventory:
+            from shared.matter_archive_readers import check_columns
+            check_columns(table,inventory[table]['columns'],columns)
             present=set(inventory[table]['columns'])
             columns=','.join(key for key in columns.split(',') if key in present)
             required={'predmet_id','klijent_id'} if table=='predmet_klijenti' else {'id','predmet_id'}
@@ -119,7 +131,8 @@ def scan(supa,uid,mid):
             columns=','.join(key for key in columns.split(',') if key in present)
         data['tables'][table]=rows(supa,table,uid,mid,columns) if table in inventory else []
     from shared import matter_archive_readers as readers
-    data['tables'].update(readers.read(supa,uid,mid,inventory,data['tables']))
+    data['outputs']=sorted(out.records(supa,uid,mid).values(),key=lambda x:x['id'])
+    data['tables'].update(readers.read(supa,uid,mid,inventory,{**data['tables'],'_outputs':data['outputs']}))
     from klijenti.router import _archive_original_rights
     _archive_original_rights(supa,uid,[r for r in data['tables']['klijent_dokumenti'] if not r.get('deleted_at')])
     # Never quietly omit known unqualified business records or another original
@@ -135,15 +148,10 @@ def scan(supa,uid,mid):
         if found.count or found.data:
             raise HTTPException(409,'Spis sadrži još nekvalifikovanu kategoriju: '+table+'. Nema potpunog izvoza.')
     reject_unqualified_parent_content(supa,uid,mid,inventory,MAX_ROWS,qualified=data['tables'])
-    data['module_inventory']=[{'table':name,'installed':name in inventory,'disposition':
+    aliases={'case_parties':'klijenti','case_decision_audit':'audit_immutable'}
+    data['module_inventory']=[{'table':name,'source_relation':aliases.get(name,name),'installed':aliases.get(name,name) in inventory,'disposition':
         'exported' if name in data['tables'] else 'credentials_or_telemetry_excluded' if name in EXCLUDED_MODULES else 'verified_empty_or_blocked_if_present'}
-        for name in sorted(set(TABLES)|set(UNQUALIFIED)|set(PARENT_GUARDS)|set(EXCLUDED_MODULES))]
-    if data['tables']['billing_entries'] or data['tables']['fakture']:
-        # A case read is not an implicit financial permission. Reuse the same
-        # server-side financial authority as the invoice preview.
-        result=supa.rpc('matter_invoice_atomic',{'p_actor':uid,'p_body':{'predmet_id':mid,'mode':'choices'},'p_approve':False}).execute()
-        if not isinstance(result.data,dict) or result.data.get('enabled') is not True:
-            raise HTTPException(403,'Finansijski obuhvat izvoza nije dozvoljen.')
+        for name in sorted(set(data['tables'])|set(TABLES)|set(UNQUALIFIED)|set(PARENT_GUARDS)|set(EXCLUDED_MODULES))]
     for draft in data['tables']['staging_memory']:
         q=draft.get('quality_detail') or {}
         # Canonical saved detail includes legal instructions, continuations,
@@ -163,9 +171,13 @@ def scan(supa,uid,mid):
     for job in data['jobs']:
         if not re.fullmatch(r'[0-9a-f]{64}',str(job.get('content_sha256',''))):
             raise HTTPException(409,'Otisak originala prijema nije potvrđen.')
-    data['outputs']=sorted(out.records(supa,uid,mid).values(),key=lambda x:x['id'])
     if len(encoded(data))>MAX_METADATA:raise HTTPException(413,'Metapodaci spisa prelaze lokalni limit izvoza.')
     return data,out.sha(encoded(data))
+
+def financial_right(supa,uid,mid):
+    result=supa.rpc('matter_invoice_atomic',{'p_actor':uid,'p_body':{'predmet_id':mid,'mode':'choices'},'p_approve':False}).execute()
+    if not isinstance(result.data,dict) or result.data.get('enabled') is not True:
+        raise HTTPException(403,'Finansijski obuhvat izvoza nije dozvoljen.')
 
 async def context(supa,uid,mid):
     out.require()

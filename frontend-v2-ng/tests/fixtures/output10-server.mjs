@@ -48,7 +48,7 @@ const handler=async(req,url,res)=>{
   if(req.headers.authorization!=='Bearer '+token){json(res,401,{});return true;}
   if(!archive||!enabled){json(res,200,{enabled:false});return true;}
   if(p!=='/api/export/predmet/'+E.matter_a){json(res,409,{detail:'SYNTHETIC_UNVERIFIED_ORIGINAL'});return true;}
-  if(req.method==='GET'){json(res,200,{enabled:true,snapshot:sha(archive),documents:2});return true;}
+  if(req.method==='GET'){json(res,200,{enabled:true,complete:process.env.OUTPUT10_COMPLETE_ARCHIVE==='1',scope_version:'complete_authorized_case_v2',snapshot:sha(archive),documents:2});return true;}
   const b=JSON.parse(await citajTelo(req));if(b.snapshot!==sha(archive)){json(res,409,{});return true;}
   archiveRequests++;
   res.writeHead(200,{'Content-Type':'application/zip','Content-Length':archive.length,

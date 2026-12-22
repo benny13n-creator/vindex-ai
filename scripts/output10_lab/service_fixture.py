@@ -1,0 +1,105 @@
+"""Fresh real GoTrue/PostgREST/Storage setup; no precreated invoice or tokens."""
+import base64,json,os,secrets,re
+from pathlib import Path
+from uuid import uuid4
+import httpx
+ROOT=Path(__file__).resolve().parents[2]
+
+def main():
+    assert os.environ.get('R13_OUTPUT10_ACCEPTANCE')=='1' and os.environ['SUPABASE_URL']=='http://api-gw:8000'
+    control=Path('/lab/control');target=control/'output10-private.json';assert not target.exists()
+    expected=json.loads((ROOT/'tests/fixtures/output10/expected.json').read_text())
+    headers={'apikey':os.environ['SUPABASE_SERVICE_KEY'],'Authorization':'Bearer '+os.environ['SUPABASE_SERVICE_KEY'],'Prefer':'return=representation'}
+    with httpx.Client(base_url='http://api-gw:8000',headers=headers,trust_env=False,timeout=20) as client:
+        def post(path,body):
+            r=client.post(path,json=body)
+            if r.status_code not in (200,201):
+                try:code=r.json().get('code')
+                except (ValueError,AttributeError):code=None
+                diagnostic={'phase':path.split('?')[0],'http_status':r.status_code,
+                  'code':code if isinstance(code,str) and re.fullmatch('[A-Z0-9_]{1,32}',code) else None}
+                (control/'output10-fixture-failure.json').write_text(json.dumps(diagnostic))
+                raise ValueError('OUTPUT10_FIXTURE_HTTP_'+str(r.status_code))
+            return r.json()
+        actors=[]
+        for who in ('owner','foreign','reader'):
+            email='output10-'+who+'-'+uuid4().hex+'@example.invalid';password=secrets.token_urlsafe(24)+'Aa1!'
+            user=post('/auth/v1/admin/users',{'email':email,'password':password,'email_confirm':True})
+            post('/rest/v1/profiles',{'id':user['id'],'email':email})
+            post('/rest/v1/user_roles',{'user_id':user['id'],'rola':'advokat'})
+            actors.append({'id':user['id'],'email':email,'password':password})
+        owner,foreign,reader=[x['id'] for x in actors]
+        for key,uid,label in (('matter_a',owner,'A'),('matter_b',owner,'B'),('matter_y',foreign,'Y')):
+            post('/rest/v1/predmeti',{'id':expected[key],'user_id':uid,'naziv':'SYNTHETIC OUTPUT '+label,'tip':'parnicno','opis':'SYNTHETIC '+label+' PRESERVE'})
+        memo={'naziv':'SYNTHETIC OFFICE X','adresa':'Test ulica 10','kontakt':'synthetic-office@example.invalid','podnozje':'SYNTHETIC OFFICE X — samo za pregled',
+          'logo_png_b64':base64.b64encode((ROOT/'tests/fixtures/output10/office-x.png').read_bytes()).decode()}
+        for key,uid,name in (('office_x',owner,'SYNTHETIC OFFICE X'),('office_y',foreign,'SYNTHETIC OFFICE Y')):
+            post('/rest/v1/kancelarije',{'id':expected[key],'admin_uid':uid,'naziv':name,'settings':{'memorandum':{**memo,'naziv':name}}})
+        post('/rest/v1/kancelarija_clanovi',{'kancelarija_id':expected['office_x'],'email':actors[2]['email'],'user_id':reader,'uloga':'citanje','status':'aktivan','invited_by':owner})
+        post('/rest/v1/kancelarija_clanovi',{'kancelarija_id':expected['office_x'],'email':actors[0]['email'],'user_id':owner,'uloga':'citanje','status':'aktivan','invited_by':owner})
+        post('/rest/v1/predmet_delegiranja',{'predmet_id':expected['matter_a'],'od_user_id':owner,'na_user_id':reader,'status':'aktivno'})
+        for key,uid in (('a',owner),('b',owner),('y',foreign)):
+            mid=expected['matter_'+key];cid=expected['controls']['client_'+key+'_id']
+            name=expected['controls']['client_y_name'] if key=='y' else expected['client_'+key]
+            post('/rest/v1/klijenti',{'id':cid,'user_id':uid,'ime':name,'adresa':'SYNTHETIC '+key+' address'})
+            post('/rest/v1/predmet_klijenti',{'predmet_id':mid,'klijent_id':cid,'uloga':'stranka'})
+        post('/rest/v1/sef_podesavanja',{'user_id':owner,'api_key':'SYNTHETIC_UNUSED','seller_pib':'123456789','seller_naziv':'SYNTHETIC OFFICE X','seller_adresa':'Test ulica 10','seller_mesto':'SYNTHETIC CITY'})
+        from shared.matter_output_docx import sha
+        for key,uid,text in (('a',owner,expected['text_revision_2']),('b',owner,expected['draft_b_text'])):
+            qd={'n06_rev':2 if key=='a' else 1,'n06_text_sha256':sha(text),'n06_client_reply':{'rev':2 if key=='a' else 1},
+              'revision_history':[{'rev':1,'tekst':expected['text_revision_1'],'sha256':sha(expected['text_revision_1'])}] if key=='a' else []}
+            post('/rest/v1/staging_memory',{'id':expected['draft_'+key],'user_id':uid,'predmet_id':expected['matter_'+key],
+              'kancelarija_id':expected['office_x'],'tip':'odgovor_klijentu','naziv':'SYNTHETIC saved '+key,'tekst':text,'quality_detail':qd,'status':'pending'})
+        for n in (1,2):
+            post('/rest/v1/billing_entries',{'id':expected['billing']['entry_'+str(n)],'user_id':owner,'predmet_id':expected['matter_a'],
+              'opis':'SYNTHETIC approved N5 '+str(n),'iznos_rsd':expected['billing']['entry_'+str(n)+'_rsd'],'datum':expected['billing']['date']})
+        def bucket(name):
+            r=client.get('/storage/v1/bucket/'+name)
+            if r.status_code==404:post('/storage/v1/bucket',{'id':name,'name':name,'public':False})
+            elif r.status_code!=200 or r.json().get('public') is not False:
+                raise ValueError('OUTPUT10_PRIVATE_OWNED_BUCKET_REQUIRED')
+        def upload(name,path,raw):
+            r=client.post('/storage/v1/object/'+name+'/'+path,content=raw,headers={'Content-Type':'application/octet-stream','x-upsert':'false'})
+            if r.status_code not in (200,201):raise ValueError('OUTPUT10_STORAGE_FIXTURE_FAILED')
+            r=client.get('/storage/v1/object/'+name+'/'+path)
+            if r.status_code!=200 or r.content!=raw:raise ValueError('OUTPUT10_STORAGE_FIXTURE_READBACK_FAILED')
+        bucket('intake-dokumenti');bucket('klijent-dokumenti');bucket('portal-uploads')
+        from routers.smart_intake import _encrypt
+        for item in expected['originals']:
+            raw=(ROOT/'tests/fixtures/output10'/item['file']).read_bytes();path=owner+'/'+item['id']+'/original.enc';encrypted=_encrypt(raw)
+            upload('intake-dokumenti',path,encrypted)
+            post('/rest/v1/intake_jobs',{'id':item['id'],'uploaded_by':owner,'predmet_id':expected['matter_a'],'storage_path':path,
+              'content_sha256':item['sha256'],'original_filename':item['display_name'],'status':'completed'})
+            post('/rest/v1/predmet_dokumenti',{'id':item['id'],'user_id':owner,'predmet_id':expected['matter_a'],'naziv_fajla':item['display_name'],
+              'storage_path':'session/synthetic-'+item['id'],'source_intake_job_id':item['id'],'status':'aktivan','pinecone_namespace':'SYNTHETIC_LOCAL_DISABLED'})
+        linked=json.loads((ROOT/'tests/fixtures/output10/linked_originals_expected.json').read_text())
+        from security.crypto import encrypt_field
+        for kind,table in (('vault','klijent_dokumenti'),('portal','client_portal_uploads')):
+            raw=(ROOT/'tests/fixtures/output10'/linked[kind]['file']).read_bytes()
+            oid=linked[kind+'_id']
+            if kind=='vault':
+                object_key='encrypted_blob_'+oid;upload('klijent-dokumenti',object_key,_encrypt(raw))
+                row={'id':oid,'klijent_id':expected['controls']['client_a_id'],'predmet_id':expected['matter_a'],
+                  'uploaded_by':owner,'storage_key':object_key,'naziv_fajla_encrypted':encrypt_field(linked['name']),
+                  'mime_type':'application/pdf','velicina':len(raw)}
+            else:
+                object_key=owner+'/'+expected['matter_a']+'/synthetic-original.pdf';upload('portal-uploads',object_key,raw)
+                row={'id':oid,'predmet_id':expected['matter_a'],'advokat_user_id':owner,'token_hash':'SYNTHETIC_UNUSED_PORTAL',
+                  'storage_path':object_key,'fajl_naziv':linked['name'],'fajl_velicina':len(raw),'content_type':'application/pdf'}
+            post('/rest/v1/'+table,row)
+        rls=[]
+        for actor in actors[:2]:
+            token=post('/auth/v1/token?grant_type=password',{'email':actor['email'],'password':actor['password']})['access_token']
+            for table in ('predmeti','klijent_dokumenti','client_portal_uploads'):
+                key='id' if table=='predmeti' else 'predmet_id'
+                r=client.get('/rest/v1/'+table,params={'select':'id',key:'eq.'+expected['matter_a']},
+                    headers={'Authorization':'Bearer '+token,'apikey':os.environ['SUPABASE_ANON_KEY']})
+                if r.status_code!=200:raise ValueError('OUTPUT10_REAL_RLS_PROBE_UNAVAILABLE')
+                count=len(r.json());wanted=1 if actor['id']==owner else 0
+                if count!=wanted:raise ValueError('OUTPUT10_REAL_RLS_PROBE_FAILED')
+                rls.append({'table':table,'actor':'owner' if actor['id']==owner else 'foreign','rows':count})
+        cfg={'actors':actors,'expected':expected,'auth':'REAL_GOTRUE','transport':'REAL_POSTGREST','storage':'REAL_STORAGE','precreated_invoices':0}
+        with os.fdopen(os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:json.dump(cfg,f)
+        (control/'output10-fixture-proof.json').write_text(json.dumps({'synthetic':True,'users':3,'invoices':0,'schema_roles':'real existing','stored_originals':4,'rls':rls}))
+
+if __name__=='__main__':main()

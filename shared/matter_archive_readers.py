@@ -11,15 +11,22 @@ from fastapi import HTTPException
 # Fixed public/business columns proposed from the versioned source contracts.
 # No select('*'), runtime information_schema field discovery, or writer.
 COLUMNS = {
+ 'portal_status_log':'id,praceni_predmet_id,user_id,status_tekst,status_datum,created_at',
+ 'predmet_issue_labels':'id,issue_id,label,izvor,created_at',
+ 'predmet_contradictions':'id,issue_id,relation_type,state,state_reason,tezina,created_at,updated_at',
+ 'predmet_contradiction_claims':'id,contradiction_id,dokaz_id,claim_identitet,observed_at,removed_at,removed_reason',
+ 'klijenti':'id,user_id,ime,prezime,firma,email,tip,status',
+ 'sef_log':'id,user_id,faktura_id,sef_id,sef_status,xml_bytes,poslato_at',
+ 'email_log':'id,user_id,faktura_id,poslato_na,status,poslato_at',
  'events':'id,event_type,user_id,predmet_id,payload,created_at,dispatched_at,correlation_id',
  'beni_projection':'id,user_id,predmet_id,task_id,record_type,scope,version,payload,read_version',
  'uploaded_documents':'id,user_id,predmet_id,naziv_fajla,tip_fajla,extracted_text,created_at',
  'vindex_memory':'id,user_id,firma_id,tip,sadrzaj,predmet_tip,ishod,tagovi,predmet_id,created_at',
- 'intake_jobs':'id,source,status,predmet_id,kancelarija_id,uploaded_by,created_at,completed_at,original_filename,content_sha256,storage_path,assimilation_complete',
+ 'intake_jobs':'id,source,status,predmet_id,kancelarija_id,uploaded_by,created_at,completed_at,finalizing_at,original_filename,mime_type,ocr_language,content_sha256,storage_path,assimilation_complete,beni_office_instance_id,admitted_mandate_id,admitted_revision',
  'intake_audit_log':'id,intake_job_id,event_type,actor,before,after,at',
  'recurring_templates':'id,user_id,klijent_id,predmet_id,naziv,ucestalost,iznos_rsd,opis,pdv_procenat,aktivan,sledeci_datum,created_at,updated_at',
  'notifications':'id,user_id,tip,naslov,poruka,predmet_id,prioritet,procitano,created_at',
- 'email_notif_log':'id,user_id,predmet_id,datum_roka,poslato_at',
+ 'email_notif_log':'id,user_id,predmet_id,datum_roka,dana_pre,poslato_at',
  'predmet_health_log':'id,predmet_id,health_score,rizik_label,logged_at',
  'decision_log':'id,user_id,predmet_id,akcija,kontekst,alternative,urgentnost,created_at',
  'proactive_alerts':'id,user_id,predmet_id,tip,naslov,opis,urgentnost,procitana,created_at',
@@ -52,13 +59,13 @@ COLUMNS = {
  'reasoning_evidence':'id,node_id,predmet_id,user_id,dokaz_id,dokument_id,napomena,created_at',
  'reasoning_sources':'id,node_id,predmet_id,user_id,zakon,clan,retrieval_score,created_at',
  'reasoning_confidence':'id,node_id,predmet_id,user_id,evidence_coverage,retrieval_agreement,precedent_support,model_certainty,confidence_total,created_at',
- 'agent_recommendations':'id,user_id,predmet_id,agent_type,naslov,opis,payload,status,created_at,resolved_at',
+ 'agent_recommendations':'id,user_id,predmet_id,agent_type,naslov,opis,payload,status,dedup_key,created_at,resolved_at',
  'praceni_predmeti':'id,user_id,predmet_id,naziv,broj_predmeta,sud_naziv,sud_kod,poslednji_status,poslednji_status_datum,poslednja_provera,aktivan,created_at,current_status,last_successful_check_at',
- 'intake_job_segments':'id,intake_job_id,segment_index,start_page,end_page,segmentation_reason,segmentation_confidence,segmentation_method,boundary_signals,status,document_id,assimilation_status,created_at,updated_at',
+ 'intake_job_segments':'id,intake_job_id,segment_index,start_page,end_page,segmentation_reason,segmentation_confidence,segmentation_method,boundary_signals,status,document_id,assimilation_status,attempts,max_attempts,created_at,updated_at',
  'case_intelligence_summaries':'id,predmet_id,event_id,reason,correlation_id,dokumenata_dodato,novi_dokazi,novi_dogadjaji,kontradikcije_pronadjene,rizici_koji_zahtevaju_paznju,novi_rokovi,dokumenti_niska_sigurnost,genome_verzija_pre,genome_verzija_posle,detalji,created_at',
  'predmet_issues':'id,predmet_id,user_id,label,status,merged_into,close_reason,closed_at,created_at,updated_at,initial_claim_fingerprint',
- 'autonomy_work_items':'id,predmet_id,work_type,status,title,summary,reason,trigger_type,quality_state,source_version,case_action_id,queued_at,ready_at,resolved_at,updated_at,trigger_ref,content_json,source_refs,review_note,safe_error_code',
- 'email_podsetnik_dogadjaj':'id,user_id,predmet_id,tip,dogadjaj_id,datum_dogadjaja,svrha,stanje,prijavljeno_at,rezervisano_at,azurirano_at',
+ 'autonomy_work_items':'id,user_id,predmet_id,kancelarija_id,agent_type,recommendation_id,reviewed_by,work_type,status,title,summary,reason,trigger_type,quality_state,source_version,case_action_id,queued_at,ready_at,resolved_at,updated_at,trigger_ref,content_json,source_refs,review_note,safe_error_code',
+ 'email_podsetnik_dogadjaj':'id,user_id,predmet_id,tip,dogadjaj_id,datum_dogadjaja,svrha,stanje,pokusaja,prijavljeno_at,rezervisano_at,azurirano_at',
  'intake_field_applications':'id,job_id,predmet_id,actor_id,source_hash,confirmed,provenance,before_values,after_values,created_at',
 }
 
@@ -111,13 +118,41 @@ INTAKE_GROUP=frozenset(('intake_jobs','intake_audit_log','intake_documents','ext
  'intake_review_queue','intake_processing_outcomes','intake_job_segments','intake_field_applications'))
 REASONING_GROUP=frozenset(('reasoning_graph','reasoning_nodes','reasoning_edges','reasoning_evidence','reasoning_sources','reasoning_confidence'))
 FINAL_GROUP=frozenset(('recurring_templates','saradnja_audit','autonomy_work_items','events','beni_projection','vindex_memory','uploaded_documents'))
-INSTALLED = OWNER_GROUP | CASE_GROUP | OFFICE_GROUP | INTAKE_GROUP | REASONING_GROUP | FINAL_GROUP
+PARENT_HISTORY_GROUP=frozenset(('portal_status_log','predmet_issue_labels','predmet_contradictions','predmet_contradiction_claims'))
+INSTALLED = OWNER_GROUP | CASE_GROUP | OFFICE_GROUP | INTAKE_GROUP | REASONING_GROUP | FINAL_GROUP | PARENT_HISTORY_GROUP
+SOURCE_RELATIONS=frozenset(('audit_immutable','klijenti','sef_log','email_log'))
+
+# Closed schema policy. These fixed omissions have an operational/credential
+# purpose in the cited canonical tables; they are not a wildcard for new fields.
+# New business/schema fields stop a complete export until separately reviewed.
+OMITTED_COLUMNS={
+ 'predmet_dokumenti':{'pinecone_namespace'},
+ 'staging_memory':{'pinecone_indexed','pinecone_namespace','promocija_token','promocija_preuzeta_at'},
+ 'fakture':{'output10_key','output10_request'},
+ 'client_portal_uploads':{'token_hash'},
+ 'events':{'dispatch_attempts','last_error','claimed_at'},
+ 'intake_jobs':{'idempotency_key','attempts','max_attempts','next_retry_at','last_error','claimed_at',
+   'lease_revision','lease_role','lease_until','finished_lease_revision'},
+ 'reasoning_graph':{'greska'},
+ 'intake_job_segments':{'last_error'},
+ 'email_podsetnik_dogadjaj':{'greska'},
+ 'praceni_predmeti':{'poslednja_greska','last_error'},
+ 'sef_log':{'greska'},'email_log':{'greska'},
+ 'autonomy_work_items':{'dedupe_key','cost_class','budget_key','budget_units','reserved_day','claimed_at','lease_owner',
+   'lease_expires_at','attempt_count','max_attempts'},
+}
+
+def check_columns(table,available,declared):
+    known=set(declared.split(','))|{'created_at','updated_at'}|OMITTED_COLUMNS.get(table,set())
+    if set(available)-known:
+        raise HTTPException(409,'Neklasifikovana polja kategorije spisa: '+table)
 
 
 def bounded(supa,table,inventory,filters,*,limit=200,page=50,columns=None):
     """Exact pagination and scope readback; no unknown count, duplicate or cap."""
-    declared=(columns or COLUMNS[table]).split(',')
+    declared=(columns or COLUMNS[table]+',created_at,updated_at').split(',')
     available=set(inventory[table]['columns'])
+    if table not in SOURCE_RELATIONS:check_columns(table,available,COLUMNS[table])
     required={'id'}|{key.split('->>')[0] for key,value in filters}
     if not required<=available:
         raise HTTPException(503,'Identitet ili pravo kategorije nisu potvrđeni: '+table)
@@ -163,6 +198,111 @@ def read(supa,uid,mid,inventory,base=None):
     result.update(read_intake(supa,uid,mid,inventory))
     result.update(read_reasoning(supa,uid,mid,inventory,base or {}))
     result.update(read_final(supa,uid,mid,inventory,{**(base or {}),**result}))
+    result.update(read_related(supa,uid,mid,inventory,{**(base or {}),**result}))
+    return result
+
+
+TECHNICAL_AUDIT=frozenset(('data_export','data_export_failed','predmet_view','dokument_view','dokument_download',
+ 'login_success','login_failed','logout','password_change','2fa_enable','2fa_disable',
+ 'admin_access','api_key_rotation','user_role_change','firm_settings_change','account_delete','gdpr_erasure'))
+
+def resource_refs(mid,base):
+    mapping={'rok':'predmet_hronologija','hronologija':'predmet_hronologija','rociste':'rocista',
+      'staging':'staging_memory','staging_memory':'staging_memory','nacrt':'staging_memory','draft':'staging_memory',
+      'dokument':'predmet_dokumenti','predmet_dokument':'predmet_dokumenti','intake_job':'intake_jobs',
+      'intake_document':'intake_documents','extracted_entity':'extracted_entities','intake_review':'intake_review_queue',
+      'faktura':'fakture','billing_entry':'billing_entries','zadatak':'zadaci','autonomy_work_item':'autonomy_work_items'}
+    refs={name:sorted({str(r['id']) for r in base.get(table,[])}) for name,table in mapping.items()}
+    refs['predmet']=[mid]
+    refs['obaveza']=sorted(['rok:'+r['id'] for r in base.get('predmet_hronologija',[])]+['rociste:'+r['id'] for r in base.get('rocista',[])])
+    outputs=base.get('_outputs',[])
+    refs['matter_output']=sorted({mid+'/'+str(r['id']) for r in outputs})
+    refs['matter_test_draft']=sorted({value for r in outputs for value in (str(r['id']),mid+'/'+str(r['id']))})
+    return refs
+
+def read_related(supa,uid,mid,inventory,base):
+    result={}
+    if 'portal_status_log' in inventory:
+        if 'praceni_predmeti' not in inventory:raise HTTPException(503,'Roditelj istorije praćenja nije potvrđen.')
+        rows=[]
+        for parent in base.get('praceni_predmeti',[]):
+            refs=bounded(supa,'portal_status_log',inventory,[('praceni_predmet_id',parent['id'])],
+                columns='id,praceni_predmet_id,user_id')
+            if any(str(r.get('user_id'))!=uid for r in refs):
+                raise HTTPException(403,'Istorija praćenja nema istog ovlašćenog vlasnika.')
+            for ref in refs:
+                part=bounded(supa,'portal_status_log',inventory,[('id',ref['id']),('praceni_predmet_id',parent['id']),('user_id',uid)])
+                if len(part)!=1:raise HTTPException(409,'Istorija praćenja je promenjena.')
+                rows.extend(part)
+        result['portal_status_log']=union_rows([rows])
+    issue_children={'predmet_issue_labels','predmet_contradictions','predmet_contradiction_claims'}&set(inventory)
+    if issue_children:
+        if 'predmet_issues' not in inventory:raise HTTPException(503,'Roditeljska šema spornih tačaka nije potvrđena.')
+        issues=base.get('predmet_issues',[]);issue_ids={str(r['id']) for r in issues}
+        if any(r.get('merged_into') and str(r['merged_into']) not in issue_ids for r in issues):
+            raise HTTPException(409,'Istorija spajanja sporne tačke nema dozvoljeno poreklo.')
+        for table in ('predmet_issue_labels','predmet_contradictions'):
+            if table in inventory:
+                result[table]=union_rows(bounded(supa,table,inventory,[('issue_id',parent['id'])]) for parent in issues)
+        if 'predmet_contradiction_claims' in inventory:
+            if 'predmet_contradictions' not in inventory:raise HTTPException(503,'Roditelj članstva tvrdnji nije potvrđen.')
+            evidence={str(r['id']) for r in base.get('predmet_dokazi',[])};records=[]
+            for parent in result.get('predmet_contradictions',[]):
+                refs=bounded(supa,'predmet_contradiction_claims',inventory,[('contradiction_id',parent['id'])],
+                    columns='id,contradiction_id,dokaz_id')
+                if any(str(r.get('dokaz_id')) not in evidence for r in refs):
+                    raise HTTPException(403,'Članstvo tvrdnje upućuje na dokaz izvan dozvoljenog spisa.')
+                for ref in refs:
+                    part=bounded(supa,'predmet_contradiction_claims',inventory,[('id',ref['id']),
+                        ('contradiction_id',parent['id']),('dokaz_id',ref['dokaz_id'])])
+                    if len(part)!=1:raise HTTPException(409,'Članstvo tvrdnje je promenjeno.')
+                    records.extend(part)
+            result['predmet_contradiction_claims']=union_rows([records])
+    if 'klijenti' in inventory:
+        from shared.ownership import zahtevaj
+        records=[]
+        for cid in sorted({str(r['klijent_id']) for r in base.get('predmet_klijenti',[])}):
+            zahtevaj(supa,'klijenti',cid,uid)
+            part=bounded(supa,'klijenti',inventory,[('id',cid),('user_id',uid)])
+            if len(part)!=1:raise HTTPException(409,'Stranka spisa je promenjena tokom pripreme.')
+            records.extend(part)
+        result['case_parties']=records
+    for table in ('sef_log','email_log'):
+        if table not in inventory:continue
+        records=[]
+        for invoice in base.get('fakture',[]):
+            records.extend(bounded(supa,table,inventory,[('user_id',uid),('faktura_id',invoice['id'])]))
+        result[table]=union_rows([records])
+    if 'audit_immutable' in inventory:
+        from shared.audit_immutable import AUDITABLE_ACTIONS
+        refs=resource_refs(mid,base)
+        response=supa.rpc('matter_archive_decisions',{'p_actor':uid,'p_matter':mid,'p_refs':refs}).execute()
+        value=response.data
+        if not isinstance(value,dict) or value.get('projection_version')!=1 or type(value.get('count')) is not int or not isinstance(value.get('rows'),list) or value['count']!=len(value['rows']) or not 0<=value['count']<=200:
+            raise HTTPException(503,'Potpuna istorija poslovnih odluka nije potvrđena.')
+        records=value['rows'];ids=set();seqs=set()
+        fields={'id','seq','user_id','action','resource_type','resource_id','created_at','metadata'}
+        for row in records:
+            if not isinstance(row,dict) or set(row)-fields or str(row.get('user_id'))!=uid or not row.get('id') or row['id'] in ids or type(row.get('seq')) is not int or row['seq'] in seqs:
+                raise HTTPException(503,'Identitet istorije odluka nije potvrđen.')
+            if row.get('action') not in AUDITABLE_ACTIONS or row['action'] in TECHNICAL_AUDIT or not isinstance(row.get('metadata'),dict):
+                raise HTTPException(409,'Neklasifikovana poslovna audit projekcija.')
+            metadata=row['metadata'];bindings=[metadata.get('predmet_id'),metadata.get('matter_id')]
+            for path in (('source_binding_v1','row','predmet_id'),('hearing_source_binding_v1','predmet_id')):
+                item=metadata
+                for key in path:item=item.get(key) if isinstance(item,dict) else None
+                bindings.append(item)
+            if any(str(value)!=mid for value in bindings if value is not None):
+                raise HTTPException(403,'Odluka ima neusaglašeno poreklo predmeta.')
+            rid=str(row.get('resource_id') or '')
+            scoped=((row.get('resource_type')=='predmet' and rid==mid)
+                or rid.startswith((mid+'/',mid+'|'))
+                or rid in refs.get(row.get('resource_type'),[])
+                or mid in [str(value) for value in bindings if value is not None])
+            if not scoped:raise HTTPException(403,'Odluka nema potvrđenu vezu sa spisom.')
+            ids.add(row['id']);seqs.add(row['seq'])
+            row['metadata']=business_change(row['metadata'])
+        result['case_decision_audit']=sorted(records,key=lambda r:r['seq'])
     return result
 
 
@@ -207,8 +347,21 @@ def read_office(supa,uid,mid,inventory):
         result['ai_corrections']=rows
     if not (installed-{'ai_corrections'}):return result
     kid=current_office(supa,uid)
+    # An out-of-office case entity cannot silently become an empty export.
+    # Resolve metadata before reading other graph body/name fields.
+    memory_refs=None
+    if 'memory_entries' in installed:
+        memory_refs=bounded(supa,'memory_entries',inventory,[('entity_type','predmet'),('entity_id',mid)],
+            columns='id,kancelarija_id,entity_type,entity_id')
+        if any(str(r.get('kancelarija_id'))!=kid for r in memory_refs):
+            raise HTTPException(403,'Predmetna memorija nije u dozvoljenoj kancelariji.')
     if 'workflow_instances' in installed:
+        refs=bounded(supa,'workflow_instances',inventory,[('predmet_id',mid)],columns='id,predmet_id,kancelarija_id')
+        if any(str(r.get('kancelarija_id'))!=kid for r in refs):
+            raise HTTPException(403,'Tok predmeta nije u dozvoljenoj kancelariji; izvoz nije potpun.')
         workflows=bounded(supa,'workflow_instances',inventory,[('predmet_id',mid),('kancelarija_id',kid)])
+        if {r['id'] for r in workflows}!={r['id'] for r in refs}:
+            raise HTTPException(409,'Tok predmeta je promenjen tokom pripreme.')
         result['workflow_instances']=workflows
         if 'workflow_steps' in installed:
             steps=[]
@@ -227,12 +380,12 @@ def read_office(supa,uid,mid,inventory):
         raise HTTPException(503,'Roditeljska šema toka nije potvrđena.')
     from shared.memorija_vidljivost import vidljive_veze,vidljive_beleske
     if 'memory_graph_edges' in installed:
-        scopes=([('kancelarija_id',kid),('predmet_id',mid)],
-                [('kancelarija_id',kid),('from_type','predmet'),('from_id',mid)],
-                [('kancelarija_id',kid),('to_type','predmet'),('to_id',mid)])
+        scopes=([('predmet_id',mid)],
+                [('from_type','predmet'),('from_id',mid)],
+                [('to_type','predmet'),('to_id',mid)])
         refs=union_rows(bounded(supa,'memory_graph_edges',inventory,filters,
             columns='id,kancelarija_id,predmet_id,from_type,from_id,to_type,to_id') for filters in scopes)
-        if len(vidljive_veze(supa,uid,refs))!=len(refs):
+        if any(str(r.get('kancelarija_id'))!=kid for r in refs) or len(vidljive_veze(supa,uid,refs))!=len(refs):
             raise HTTPException(403,'Oba kraja predmetne veze nisu dostupna za ovaj izvoz.')
         records=[]
         for ref in refs:
@@ -242,13 +395,13 @@ def read_office(supa,uid,mid,inventory):
             records.extend(part)
         result['memory_graph_edges']=records
     if 'memory_entries' in installed:
-        scopes=[('kancelarija_id',kid),('entity_type','predmet'),('entity_id',mid)]
-        refs=bounded(supa,'memory_entries',inventory,scopes,columns='id,kancelarija_id,entity_type,entity_id')
-        if len(vidljive_beleske(supa,uid,refs))!=len(refs):
+        scopes=[('entity_type','predmet'),('entity_id',mid)]
+        refs=memory_refs
+        if any(str(r.get('kancelarija_id'))!=kid for r in refs) or len(vidljive_beleske(supa,uid,refs))!=len(refs):
             raise HTTPException(403,'Predmetna memorija nije dostupna za ovaj izvoz.')
         records=[]
         for ref in refs:
-            part=bounded(supa,'memory_entries',inventory,[('id',ref['id']),*scopes])
+            part=bounded(supa,'memory_entries',inventory,[('id',ref['id']),('kancelarija_id',kid),*scopes])
             if len(part)!=1:raise HTTPException(409,'Memorija je promenjena tokom pripreme.')
             records.extend(part)
         result['memory_entries']=records
@@ -257,6 +410,9 @@ def read_office(supa,uid,mid,inventory):
 
 def authorize(supa,uid,mid,tables):
     """Current rights at delivery; does not regenerate or mutate case work."""
+    if tables.get('billing_entries') or tables.get('fakture'):
+        from shared.matter_archive import financial_right
+        financial_right(supa,uid,mid)
     office_rows=[r for t in OFFICE_GROUP for r in tables.get(t,[]) if r.get('kancelarija_id')]
     if office_rows:
         kid=current_office(supa,uid)
@@ -279,6 +435,8 @@ def authorize(supa,uid,mid,tables):
         if not expected<={str(r['id']) for r in response.data}:
             raise HTTPException(403,'Pravo na sačuvani modul je promenjeno: '+table)
     from shared.ownership import zahtevaj
+    for party in tables.get('case_parties',[]):
+        zahtevaj(supa,'klijenti',party['id'],uid)
     for template in tables.get('recurring_templates',[]):
         if template.get('klijent_id'):zahtevaj(supa,'klijenti',template['klijent_id'],uid)
     jobs=tables.get('intake_jobs',[])
@@ -359,7 +517,8 @@ def read_final(supa,uid,mid,inventory,base):
         refs=bounded(supa,'autonomy_work_items',inventory,owned,columns='id,user_id,predmet_id')
         records=[]
         for ref in refs:
-            record=asyncio.run(_ucitaj_svoj(supa,uid,str(ref['id']),_DETALJ_KOLONE))
+            extra=','.join(k for k in ('kancelarija_id','agent_type','recommendation_id','reviewed_by') if k in inventory['autonomy_work_items']['columns'])
+            record=asyncio.run(_ucitaj_svoj(supa,uid,str(ref['id']),_DETALJ_KOLONE+(','+extra if extra else '')))
             if str(record.get('id'))!=str(ref['id']) or str(record.get('predmet_id'))!=mid:
                 raise HTTPException(409,'Radni proizvod je promenjen tokom pripreme.')
             validate_payload_scope(record.get('source_refs'),uid,mid)

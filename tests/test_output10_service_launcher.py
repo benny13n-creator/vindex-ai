@@ -1,0 +1,62 @@
+"""No Docker/network execution: authority, canonical bootstrap and IPC negatives."""
+import json
+from pathlib import Path
+from types import SimpleNamespace
+import pytest
+from scripts.output10_lab import services
+from scripts.output10_lab.service_schema import schema
+
+def request(root,nonce,operation,identity=None,raw=None):
+    if raw is not None:(root/(nonce+'.eml')).write_bytes(raw)
+    (root/(nonce+'.request')).write_text(json.dumps({'nonce':nonce,'operation':operation,'id':identity}))
+
+def test_local_witness_preserves_exact_bytes_across_create_and_read(tmp_path):
+    counts={'creates':0,'reads':0,'sends':0};raw=b'SYNTHETIC MIME\r\n\x00exact attachment bytes'
+    request(tmp_path,'1'*32,'create',raw=raw);services.provider_once(tmp_path,counts)
+    result=json.loads((tmp_path/('1'*32+'.response')).read_text());identity=result['id']
+    request(tmp_path,'2'*32,'read',identity);services.provider_once(tmp_path,counts)
+    assert (tmp_path/('2'*32+'.readback')).read_bytes()==raw
+    assert counts=={'creates':1,'reads':1,'sends':0}
+
+@pytest.mark.parametrize('operation',['send','modify','watch','history'])
+def test_witness_cannot_send_or_read_mailbox(tmp_path,operation):
+    counts={'creates':0,'reads':0,'sends':0};request(tmp_path,'3'*32,operation)
+    with pytest.raises(ValueError,match='OUTPUT10_SEND_OR_UNKNOWN_PROVIDER_OPERATION'):services.provider_once(tmp_path,counts)
+    assert counts=={'creates':0,'reads':0,'sends':0}
+
+def test_witness_rejects_path_traversal_before_file_read(tmp_path):
+    counts={'creates':0,'reads':0,'sends':0};request(tmp_path,'4'*32,'read','../private')
+    with pytest.raises(ValueError,match='OUTPUT10_PROVIDER_ID'):services.provider_once(tmp_path,counts)
+
+def test_complete_audit090_and_billing_prerequisites_are_ordered():
+    rows=list(schema());names=[r['path'] for r,_ in rows]
+    def index(prefix):return next(i for i,n in enumerate(names) if Path(n).name.startswith(prefix))
+    assert index('002_')<index('045_') and index('003_')<index('045_')<index('046_')
+    full=[(i,m,t) for i,(m,t) in enumerate(rows) if Path(m['path']).name.startswith('090_') and m['selection'].startswith('complete canonical')]
+    assert len(full)==1 and index('043_')<index('081_')<full[0][0]
+    assert 'audit_immutable' in full[0][2] and 'correlation_id' in full[0][2]
+    assert names[-3:]==['migrations/174_matter_invoice_atomic.sql','migrations/175_output10_test_draft_claim.sql','migrations/176_output10_case_relation_closure.sql']
+
+@pytest.mark.parametrize('fault',['foreign_project','outside_folder','wrong_cycle'])
+def test_cleanup_refuses_foreign_resource_identity_before_docker(tmp_path,monkeypatch,fault):
+    monkeypatch.setenv('GITHUB_RUN_ID','1');monkeypatch.setenv('GITHUB_RUN_ATTEMPT','1')
+    project='s13accept-1-1-lab-c1';state={'project':project,'cycle':1,'folder':str(tmp_path/project),'compose':str(tmp_path/project/'compose.json')}
+    if fault=='foreign_project':state['project']='someone-else'
+    elif fault=='outside_folder':state['folder']=str(tmp_path.parent/'unowned')
+    else:state['cycle']=3
+    (tmp_path/'active.json').write_text(json.dumps(state));calls=[]
+    fake=SimpleNamespace(BASE=tmp_path,cleanup=lambda s:calls.append(s),run=lambda *a,**k:calls.append(a))
+    with pytest.raises(ValueError):services.cleanup(fake)
+    assert calls==[] and (tmp_path/'active.json').exists()
+
+def test_workflow_uses_same_branch_origin_and_real_git_checkout():
+    import yaml
+    root=Path(__file__).resolve().parents[1];data=yaml.safe_load((root/'.github/workflows/night01-output10.yml').read_text())
+    from scripts.output10_lab.service_contract import BRANCH,REPO
+    job=data['jobs']['output10-real-services'];assert BRANCH in job['if'] and REPO in job['if']
+    assert job['runs-on']=='ubuntu-24.04' and data['permissions']=={'contents':'read'}
+    steps=job['steps'];assert steps[0]['with']['fetch-depth']==0 and steps[0]['with']['persist-credentials'] is False
+    runs='\n'.join(s.get('run','') for s in steps)
+    assert 'refs/remotes/pull/' in runs and 'services preflight' in runs and 'services verdict' in runs
+    assert not any('continue-on-error' in s for s in steps)
+    assert not any('upload-artifact' in s.get('uses','') or 'actions/cache' in s.get('uses','') for s in steps)

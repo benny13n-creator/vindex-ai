@@ -8,6 +8,7 @@ from pathlib import Path
 from email import policy
 from email.parser import BytesParser
 from urllib.request import urlopen
+from zipfile import ZipFile
 from scripts.output10_lab.source import ROOT,fingerprint
 
 def inputs(folder,invoice):
@@ -24,6 +25,9 @@ def inputs(folder,invoice):
     require(all(p.is_file() and not p.is_symlink() for p in (word,eml,archive)))
     parts=list(BytesParser(policy=policy.default).parsebytes(eml.read_bytes()).iter_attachments())
     require(len(parts)==1 and parts[0].get_payload(decode=True)==word.read_bytes())
+    with ZipFile(archive) as z:
+        scope=json.loads(z.read('manifest.json'))
+        require(scope.get('complete') is True and scope.get('scope')=='complete_authorized_case_v2')
     # The native evidence used by this UI must describe unchanged financial SQL
     # and handlers. It does not turn the HTTP fixture into a real service proof.
     for name in ('migrations/174_matter_invoice_atomic.sql','routers/billing.py','routers/billing_reports.py','shared/matter_invoice.py'):
@@ -38,7 +42,7 @@ def main():
     names=('PATH','SYSTEMROOT','WINDIR','COMSPEC','PATHEXT','USERPROFILE','APPDATA','LOCALAPPDATA')
     env={k:os.environ[k] for k in names if k in os.environ}
     env.update(OUTPUT10_WORD_FILE=str(word),OUTPUT10_EML_FILE=str(eml),OUTPUT10_ARCHIVE_FILE=str(archive),
-      OUTPUT10_INVOICE_MANIFEST=str(invoice),OUTPUT10_TEST_DRAFT='1')
+      OUTPUT10_INVOICE_MANIFEST=str(invoice),OUTPUT10_TEST_DRAFT='1',OUTPUT10_COMPLETE_ARCHIVE='1')
     source=fingerprint()
     child=subprocess.Popen(['node','frontend-v2-ng/tests/fixtures/output10-server.mjs'],cwd=ROOT,env=env,
       stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)

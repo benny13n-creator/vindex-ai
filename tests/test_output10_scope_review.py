@@ -13,14 +13,25 @@ from tests.ns005_harness import zaglavlje
 def matrix():
     return json.loads(scope.MATRIX.read_text(encoding='utf-8'))
 
+@pytest.mark.parametrize('path',['routers/rok_odluka.py','migrations/119_contradiction_v2.sql','migrations/057_active_orphaned_tables.sql'])
+def test_review_digest_matches_canonical_git_blob_on_windows_and_ubuntu(path):
+    import hashlib,subprocess,os
+    env={k:v for k,v in os.environ.items() if not k.startswith('GIT_CONFIG_')}
+    env.update(GIT_CONFIG_NOSYSTEM='1',GIT_CONFIG_GLOBAL=os.devnull)
+    raw=subprocess.check_output(['git','-c','safe.directory='+str(scope.ROOT),'-C',str(scope.ROOT),'cat-file','blob','HEAD:'+path],env=env)
+    assert scope.digest(path)==hashlib.sha256(raw).hexdigest()
+
 
 def test_all_62_categories_are_classified_without_promoting_qualification():
     result=scope.check()
-    assert result['reviewed']==62 and result['companions']==2
+    assert result['reviewed']==62 and result['companions']==6
     assert result['classifications']=={
         scope.MANDATORY:35,scope.PROJECTION:20,scope.DERIVED:5,
         scope.UNRESOLVED:2}
-    assert result['implemented_categories']==16 and result['not_yet_qualified']==46
+    assert result['historically_exported_categories']==16
+    assert result['implemented_categories']==62 and result['content_readers']==61
+    assert result['required_legacy_original_guard']==1
+    assert result['not_yet_qualified']=='STATIC_REVIEW_CANNOT_ESTABLISH_EXECUTED_QUALIFICATION'
     assert result['gate1']=='NOT_ESTABLISHED_BY_STATIC_REVIEW'
 
 
@@ -85,13 +96,19 @@ def test_removed_memory_table_is_not_silently_treated_as_an_empty_cache(case_fil
     b.tabele['vindex_memory']=[{'id':'00000000-0010-4000-8000-000000006202',
         'predmet_id':E['matter_a'],'user_id':E['owner_x'],'sadrzaj':'SYNTHETIC HISTORICAL CASE TEXT'}]
     response=c.get(P,headers=zaglavlje('A'))
-    assert response.status_code==409 and 'vindex_memory' in response.text
-    assert 'SYNTHETIC HISTORICAL CASE TEXT' not in response.text
+    assert response.status_code==200
+    result=c.post(P,headers=zaglavlje('A'),json={'snapshot':response.json()['snapshot']})
+    assert result.status_code==200,result.text
+    with ZipFile(io.BytesIO(result.content)) as archive:
+        assert json.loads(archive.read('zapisi/vindex_memory.json'))==b.tabele['vindex_memory']
 
 
 def test_link_projection_does_not_automatically_include_new_columns(linked):
     c,b,mp=linked
     b.tabele['predmet_klijenti'][0]['internal_access_decision']='SYNTHETIC PRIVATE LINK COLUMN'
+    context=c.get(P,headers=zaglavlje('A'));assert context.status_code==409,context.text
+    assert 'SYNTHETIC PRIVATE LINK COLUMN' not in context.text
+    del b.tabele['predmet_klijenti'][0]['internal_access_decision']
     context=c.get(P,headers=zaglavlje('A'));assert context.status_code==200,context.text
     response=c.post(P,headers=zaglavlje('A'),json={'snapshot':context.json()['snapshot']})
     assert response.status_code==200,response.text
@@ -99,7 +116,7 @@ def test_link_projection_does_not_automatically_include_new_columns(linked):
         records=json.loads(archive.read('zapisi/predmet_klijenti.json'))
         assert b'SYNTHETIC PRIVATE LINK COLUMN' not in archive.read('zapisi/predmet_klijenti.json')
         assert records==[{'predmet_id':E['matter_a'],'klijent_id':b.tabele['klijenti'][0]['id'],
-                         'uloga':'stranka','napomena':'SYNTHETIC CASE LINK'}]
+                         'uloga':'stranka','uloga_klijenta':None,'kreirano':None,'napomena':'SYNTHETIC CASE LINK'}]
     from shared.matter_archive import TABLES
     assert all('*' not in columns for columns in TABLES.values())
 
@@ -113,10 +130,10 @@ def test_unknown_relevant_category_is_rejected_before_archive(case_files):
     assert 'SYNTHETIC UNCLASSIFIED CONTENT' not in response.text
 
 
-def test_review_does_not_relabel_incomplete_export_as_complete(linked):
+def test_implemented_closed_catalog_is_separate_from_static_review(linked):
     c,b,mp=linked
     response=c.get(P,headers=zaglavlje('A'))
-    assert response.status_code==200 and response.json()['complete'] is False
+    assert response.status_code==200 and response.json()['complete'] is True
     assert scope.check()['gate1']=='NOT_ESTABLISHED_BY_STATIC_REVIEW'
 
 
@@ -146,7 +163,7 @@ def test_nonempty_intake_children_cannot_be_silently_omitted(case_files,table):
     else:install_parent_catalog(b,(table,))
     b.tabele[table]=[row]
     response=c.get(P,headers=zaglavlje('A'))
-    assert response.status_code==409
+    assert response.status_code==409  # undeclared synthetic content column must not be silently dropped
     assert 'SYNTHETIC CHILD CONTENT' not in response.text
     assert not response.content.startswith(b'PK')
 
@@ -159,7 +176,7 @@ def test_children_of_other_case_do_not_block_or_leak_into_this_case(case_files):
         'intake_job_id':job,'suggested_filename':'SYNTHETIC FOREIGN CHILD'}]
     install_parent_catalog(b,('intake_documents',))
     response=c.get(P,headers=zaglavlje('A'))
-    assert response.status_code==200 and response.json()['complete'] is False
+    assert response.status_code==200 and response.json()['complete'] is True
     response=c.post(P,headers=zaglavlje('A'),json={'snapshot':response.json()['snapshot']})
     assert response.status_code==200
     with ZipFile(io.BytesIO(response.content)) as archive:
@@ -196,8 +213,11 @@ def test_entity_scoped_memory_requires_office_and_cannot_be_omitted(case_files):
         'sadrzaj':'SYNTHETIC REQUIRED MEMORY'}]
     install_parent_catalog(b,('memory_entries',))
     response=c.get(P,headers=zaglavlje('A'))
-    assert response.status_code==409 and 'memory_entries' in response.text
-    assert 'SYNTHETIC REQUIRED MEMORY' not in response.text
+    assert response.status_code==200,response.text
+    result=c.post(P,headers=zaglavlje('A'),json={'snapshot':response.json()['snapshot']})
+    assert result.status_code==200,result.text
+    with ZipFile(io.BytesIO(result.content)) as archive:
+        assert json.loads(archive.read('zapisi/memory_entries.json'))==b.tabele['memory_entries']
     b.tabele['kancelarije'][0]['admin_uid']=E['owner_y']
     response=c.get(P,headers=zaglavlje('A'))
     assert response.status_code==503

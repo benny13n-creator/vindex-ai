@@ -124,10 +124,26 @@ REVIEWS = {
 COMPANIONS = {
  'workflow_steps': ('workflow_instances', 'workflow_id -> workflow_instances.id -> predmet_id', 'migrations/047_trust_graph_workflow.sql', 'routers/workflow.py'),
  'memory_entries': ('memory_graph_edges', "entity_type='predmet' and entity_id; client/linked endpoint visibility remains separate", 'migrations/046_firm_memory.sql', 'shared/memorija_vidljivost.py'),
+ 'portal_status_log': ('praceni_predmeti','praceni_predmet_id -> authorized praceni_predmeti; same owner', 'migrations/086_portal_monitoring.sql','routers/portal_monitoring.py'),
+ 'predmet_issue_labels': ('predmet_issues','issue_id -> authorized predmet_issues; preserve label history','migrations/119_contradiction_v2.sql','routers/sporna_tacka.py'),
+ 'predmet_contradictions': ('predmet_issues','issue_id -> authorized predmet_issues; preserve all states','migrations/119_contradiction_v2.sql','routers/sporna_tacka.py'),
+ 'predmet_contradiction_claims': ('predmet_issues','contradiction_id -> authorized contradiction/issue; dokaz_id must belong to authorized case evidence','migrations/119_contradiction_v2.sql','routers/sporna_tacka.py'),
 }
 
 def digest(path):
-    return hashlib.sha256((ROOT/path).read_bytes()).hexdigest()
+    # Review references are tracked Python/SQL text. Git's canonical LF bytes
+    # must identify the same source on autocrlf Windows and Ubuntu checkouts.
+    # This does not normalize originals, export bytes or arbitrary documents.
+    return hashlib.sha256((ROOT/path).read_bytes().replace(b'\r\n',b'\n')).hexdigest()
+
+def implementations():
+    core=ast.parse((ROOT/'shared/matter_archive.py').read_text(encoding='utf-8'))
+    tables=next(ast.literal_eval(n.value) for n in core.body if isinstance(n,ast.Assign)
+        and any(isinstance(t,ast.Name) and t.id=='TABLES' for t in n.targets))
+    extra=ast.parse((ROOT/'shared/matter_archive_readers.py').read_text(encoding='utf-8'))
+    groups=[ast.literal_eval(n.value.args[0]) for n in extra.body if isinstance(n,ast.Assign)
+        and any(isinstance(t,ast.Name) and t.id.endswith('_GROUP') for t in n.targets)]
+    return tables,set().union(*map(set,groups))
 
 def check(matrix=None):
     value = json.loads(MATRIX.read_text(encoding='utf-8')) if matrix is None else matrix
@@ -138,9 +154,7 @@ def check(matrix=None):
         raise ValueError('OUTPUT10_DUPLICATE_SCOPE_ROW')
     if set(rows) != set(CATEGORIES)|TECHNICAL|{'intake_jobs'}:
         raise ValueError('OUTPUT10_UNREVIEWED_SCOPE_ROW')
-    code=ast.parse((ROOT/'shared/matter_archive.py').read_text(encoding='utf-8'))
-    installed=next(ast.literal_eval(n.value) for n in code.body if isinstance(n,ast.Assign)
-        and any(isinstance(t,ast.Name) and t.id=='TABLES' for t in n.targets))
+    installed,extra=implementations()
     if {r['table'] for r in value['rows'] if r['status']=='EXPORTED'} != set(installed):
         raise ValueError('OUTPUT10_DOCUMENT_IS_NOT_AN_IMPLEMENTED_READER')
     if any('*' in columns for columns in installed.values()):
@@ -164,6 +178,13 @@ def check(matrix=None):
             raise ValueError('OUTPUT10_PARENT_SCOPE_DRIFT:'+table)
         if row.get('original_rule') != ORIGINALS.get(table,'No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader'):
             raise ValueError('OUTPUT10_ORIGINAL_RULE_DRIFT:'+table)
+        executable='shared/matter_archive.py' if table in installed else 'shared/matter_archive_readers.py'
+        if table not in installed and table not in extra:
+            raise ValueError('OUTPUT10_EXECUTABLE_READER_MISSING:'+table)
+        if row.get('execution_reader')!=executable or row.get('execution_reader_sha256')!=digest(executable):
+            raise ValueError('OUTPUT10_EXECUTABLE_READER_DRIFT:'+table)
+        if row.get('execution_boundary')!=('REJECT_NONEMPTY_WITHOUT_ORIGINAL' if table=='uploaded_documents' else 'READ_ONLY_CANONICAL_SCOPED_CONTENT'):
+            raise ValueError('OUTPUT10_EXECUTABLE_BOUNDARY_DRIFT:'+table)
     if {r['table'] for r in value.get('companion_paths',[])} != set(COMPANIONS):
         raise ValueError('OUTPUT10_PARENT_OR_ENTITY_SCOPE_MISSING')
     for item in value['companion_paths']:
@@ -173,21 +194,26 @@ def check(matrix=None):
                     'qualification':'NOT_VERIFIED'}:
             raise ValueError('OUTPUT10_COMPANION_DRIFT')
     return {'reviewed':62,'classifications':dict(Counter(r['review_category'] for r in reviewed)),
-            'implemented_categories':sum(r['status']=='EXPORTED' for r in reviewed),
-            'not_yet_qualified':sum(r['status']!='EXPORTED' for r in reviewed),
+            'historically_exported_categories':sum(r['status']=='EXPORTED' for r in reviewed),
+            'implemented_categories':len((set(installed)|extra)&set(CATEGORIES)),
+            'content_readers':61,'required_legacy_original_guard':1,
+            'not_yet_qualified':'STATIC_REVIEW_CANNOT_ESTABLISH_EXECUTED_QUALIFICATION',
             'companions':len(COMPANIONS),'gate1':'NOT_ESTABLISHED_BY_STATIC_REVIEW'}
 
 def upgrade():
     """Explicit local document update; never promotes old proof/status to PASS."""
     value=json.loads(MATRIX.read_text(encoding='utf-8'))
-    value['schema']=2
+    value['schema']=3
+    value['source_digest_contract']='SHA256 canonical Git text bytes (LF); original binary hashes are never normalized'
     value['review_base']='58022cdfe8a2aef3decfeef116fe0440b351c4a1'
     value['classification_is_implementation_or_acceptance']=False
+    installed,extra=implementations()
     value['category_universe']='62 original categories; companion paths are additional obligations, not hidden inside the count'
     for row in value['rows']:
         if row['table'] not in REVIEWS:continue
         category,reason,reader=REVIEWS[row['table']]
         row.update(review_category=category,review_reason=reason,review_reader=reader,
+                   definition_file_sha256=digest(row['definition'].rsplit(':',1)[0]),
                    review_reader_sha256=digest(reader),
                    review_scope_path=PARENTS.get(row['table'],'predmet_id plus the canonical module authority (not case access alone)'),
                    original_rule=ORIGINALS.get(row['table'],'No original blob owned by this table; preserve its source identities/versions and follow the corresponding authorized original reader'),
@@ -195,6 +221,9 @@ def upgrade():
                    else 'FAIL_CLOSED_IF_NONEMPTY_UNRESOLVED' if category==UNRESOLVED
                    else 'RAW_SYSTEM_LEDGER_NOT_AN_APPROVED_USER_PROJECTION',
                    review_proof='STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity')
+        executable='shared/matter_archive.py' if row['table'] in installed else 'shared/matter_archive_readers.py'
+        row.update(execution_reader=executable,execution_reader_sha256=digest(executable),
+            execution_boundary='REJECT_NONEMPTY_WITHOUT_ORIGINAL' if row['table']=='uploaded_documents' else 'READ_ONLY_CANONICAL_SCOPED_CONTENT')
     value['companion_paths']=[{'table':t,'category_parent':p,'scope':s,'definition':d,'reader':r,
         'reader_sha256':digest(r),'definition_sha256':digest(d),'qualification':'NOT_VERIFIED'}
         for t,(p,s,d,r) in COMPANIONS.items()]

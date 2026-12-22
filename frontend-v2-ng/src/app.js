@@ -634,11 +634,11 @@
     var r = await window.VxApi.get(path, {token:window.VxSesija.token(), signal:signal});
     if (signal.aborted || gen !== spisGeneracija || !detaljPodaci || detaljPodaci.predmet.id !== id) return;
     if (r.ok && r.podaci.enabled === false) {box.remove();return;}
-    if (!r.ok || r.podaci.enabled !== true || !/^[0-9a-f]{64}$/.test(r.podaci.snapshot || "")) {
+    if (!r.ok || r.podaci.enabled !== true || r.podaci.complete !== true || r.podaci.scope_version !== "complete_authorized_case_v2" || !/^[0-9a-f]{64}$/.test(r.podaci.snapshot || "")) {
       state.textContent = "Potpun izvoz nije dostupan. Originali i pregled spisa moraju biti potvrđeni.";return;
     }
     var snapshot = r.podaci.snapshot;
-    state.textContent = "Ovo nije potvrda izvoza celog spisa svih modula. Provereni obuhvat: originali, sačuvani nacrti i revizije, beleške, hronologija, ročišta, komentari, dokazi, radne stavke i finansijski zapisi ovog predmeta. Manifest navodi granice; ništa se ne šalje.";
+    state.textContent = "Proveren je dozvoljeni obuhvat ovog spisa: originali, sačuvani rezultati i verzije, odluke i povezana istorija. Manifest navodi sadržaj i zaštićene kategorije izvan obuhvata. Nedostajući obavezni original zaustavlja izvoz. Ništa se ne šalje.";
     var button = el("button", "text-btn text-btn--line", "Preuzmi spis sa originalima"); button.type = "button";box.append(button);
     button.addEventListener("click", async function () {
       button.disabled = true;state.textContent = "Priprema i provera originala…";
