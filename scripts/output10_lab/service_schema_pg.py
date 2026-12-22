@@ -1,5 +1,5 @@
 """Owned PG17 schema rehearsal only; explicitly NOT real-service acceptance."""
-import argparse,json,os
+import argparse,json,os,re
 from uuid import uuid4
 from pathlib import Path
 import psycopg
@@ -24,6 +24,12 @@ def run(output):
         with psycopg.connect(**cluster.db,autocommit=True) as conn:
             result['postgres']=conn.execute('SHOW server_version').fetchone()[0]
             assert result['postgres'].split('.')[0]=='17'
+            # Native infrastructure stand-in: the owned launcher initializes
+            # s13_lab_bootstrap, whereas canonical152 requires postgres-owned
+            # Supabase objects. Create that role only in this new cluster and
+            # create all rehearsal objects under it; never relax152 preflight.
+            conn.execute('CREATE ROLE postgres NOLOGIN SUPERUSER; SET ROLE postgres;')
+            result['infrastructure_owner']='postgres NOLOGIN; native metadata stand-in only; disposable owned cluster'
             conn.execute((ROOT/'scripts/s13_finance_lab/bootstrap.sql').read_text(encoding='utf-8'))
             conn.execute('CREATE SCHEMA storage; CREATE TABLE storage.buckets(id text PRIMARY KEY,name text NOT NULL,public boolean NOT NULL);')
             for meta,text in schema():
@@ -54,6 +60,12 @@ def run(output):
         result['status']='PASS_LOCAL_SQL_REHEARSAL_ONLY'
     except BaseException as exc:
         result['failure']={'class':type(exc).__name__,'sqlstate':getattr(exc,'sqlstate',None)}
+        if re.fullmatch('[A-Z0-9_]+',str(exc)):result['failure']['code']=str(exc)
+        if cluster.failure:
+            detail=cluster.failure.get('diagnostic','').lower()
+            result['failure']['native_tool']={'name':cluster.failure['tool'],'exit':cluster.failure['exit_code'],
+                'reason':'ACCESS_DENIED' if 'permission denied' in detail or 'access is denied' in detail else
+                  'PORT_BIND' if 'could not bind' in detail else 'NATIVE_START_FAILURE'}
         if isinstance(exc,psycopg.Error):result['failure']['message']=str(exc.diag.message_primary)[:240]
         elif isinstance(exc,ValueError) and str(exc).replace('_','').isalnum():result['failure']['code']=str(exc)
     finally:
