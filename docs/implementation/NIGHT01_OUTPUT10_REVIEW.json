@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "decision": "NO_GO_UNTIL_TWO_REAL_SERVICE_CYCLES_AND_REQUIRED_CI",
+  "decision": "NO_GO_REQUIRED_TWO_REAL_SERVICE_CYCLES_AND_PILLOW_FIX",
   "base": "139d5e22003c68c4dc7c7c23b29dc5b20ec605d0",
-  "program_head": "ff7636a7f3d056b3022c7bb0ef5b271778dbf6ee",
-  "program_tree": "5f42b35a76156658261b63043050b300d8909ba9",
+  "program_head": "611aff2b5fd74ae107639143b203d7d499b6ca23",
+  "program_tree": "861888684ac9966d494fc1205d3c1e896a7d7f63",
   "authority": "CONDITIONAL_LOCAL_PUSH_DRAFT_CI_MERGE_ONE_CODE_OFF_DEPLOY_FOR_OUTPUT10; GATES_REQUIRED; NO_NEW_COST_SQL_CONFIG_ACTIVATION_REAL_CASES_OR_SENDS",
   "created_utc": "2026-12-21T23:23:26.474602+00:00",
   "stages": {
@@ -11,11 +11,11 @@
     "unsent_eml": "PASS_LOCAL_EML",
     "live_gmail": "LIVE_GMAIL_NOT_RUN",
     "invoice": "PASS_LOCAL_PG_SCOPED",
-    "case_snapshot_originals": "PASS_LOCAL_73_RECORD_FILES_95_RECORDS_FOUR_ORIGINALS",
-    "whole_case_all_modules": "PASS_LOCAL_SYNTHETIC_MANIFEST_WITH_MANDATORY_LEGACY_ORIGINAL_REJECTION",
-    "complete_services_chain": "NOT_RUN_TARGETED_UBUNTU_CI_NEXT",
+    "case_snapshot_originals": "PASS_LOCAL_73_JSON_95_RECORDS_FOUR_ORIGINALS",
+    "whole_case_all_modules": "PASS_LOCAL_691_CLEAN_SOURCE_GZIP_HEADER",
+    "complete_services_chain": "FAIL_PARTIAL_CI13; CURRENT_EXPORTER_TREE_PENDING",
     "lawyer": "LAWYER_ACCEPTANCE_NOT_RUN",
-    "ci": "NOT_RUN",
+    "ci": "BLOCKED_PILLOW_DEPENDENCY; NEW_HEAD_REQUIRED",
     "merge": "NOT_RUN",
     "deploy": "NOT_RUN",
     "activation": "OFF",
@@ -23,17 +23,18 @@
   },
   "regressions": {
     "status": "PASS_LOCAL",
-    "executed": 649,
+    "executed": 691,
     "source": {
-      "head": "ff7636a7f3d056b3022c7bb0ef5b271778dbf6ee",
-      "tree": "5f42b35a76156658261b63043050b300d8909ba9",
+      "head": "611aff2b5fd74ae107639143b203d7d499b6ca23",
+      "tree": "861888684ac9966d494fc1205d3c1e896a7d7f63",
       "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "untracked_sha256": {}
     },
     "source_unchanged": true,
-    "evidence": "executable-readers/final-regression/ef146244b81442e081f2d5c68b29396d/manifest.json",
     "skip_xfail": 0,
-    "warnings": 25
+    "warnings": 25,
+    "evidence": "gzipq/f2b5012fa0904c80a414f7539697153b/manifest.json",
+    "network_unexpected": 0
   },
   "native_pg": {
     "evidence": "final-release-20261222/final-invoice/0616318943e4421fabfede568f8142d7/manifest.json",
@@ -1242,11 +1243,15 @@
   "service_ci": {
     "workflow": ".github/workflows/night01-output10.yml",
     "required_on_pr": "11 regular jobs + output10-real-services; same actual PR merge SHA/tree/parents",
-    "two_clean_cycles": "NOT_RUN; no claim from launcher/unit tests",
+    "two_clean_cycles": "NOT_PASSED; CI13 passed through restart/replay/PDF, then ZIP size contract failed",
     "auth_transport_storage": "real official GoTrue/PostgREST/Storage in existing owned r13/B4 LAB",
     "named_double": "local draft create/read IPC witness; no real Gmail/send",
     "billing_design": "public repository + standard Ubuntu24 runner; no new artifact/cache upload; existing $0 account limit not changed",
-    "activation": "OFF; no production SQL/config/secrets/resources"
+    "activation": "OFF; no production SQL/config/secrets/resources",
+    "last_run": 51038491209,
+    "last_head": "c9a186ba10eda9f760b7bfe538837e6923e29b64",
+    "last_proof": "executable-readers/CI13-TARGET-RED.json",
+    "next": "same existing targeted workflow; two fresh real cycles on corrected integrated checkout"
   },
   "historical_open_e846": [
     {
@@ -1305,5 +1310,70 @@
     "dependency": "FAIL_PILLOW_13_0_0_CVE_2026_137940_NO_RELEASED_PATCH",
     "release": "NO_GO",
     "scan_report_fix": "Only move generated reports outside attested checkout; no ignored source changes or scanner exceptions"
+  },
+  "historical_regressions": [
+    {
+      "status": "PASS_LOCAL",
+      "executed": 649,
+      "source": {
+        "head": "ff7636a7f3d056b3022c7bb0ef5b271778dbf6ee",
+        "tree": "5f42b35a76156658261b63043050b300d8909ba9",
+        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "untracked_sha256": {}
+      },
+      "source_unchanged": true,
+      "evidence": "executable-readers/final-regression/ef146244b81442e081f2d5c68b29396d/manifest.json",
+      "skip_xfail": 0,
+      "warnings": 25
+    }
+  ],
+  "browser_current": {
+    "source": {
+      "head": "611aff2b5fd74ae107639143b203d7d499b6ca23",
+      "tree": "861888684ac9966d494fc1205d3c1e896a7d7f63",
+      "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "untracked_sha256": {}
+    },
+    "modes": [
+      "positive",
+      "gzip",
+      "bad-hash",
+      "bad-length",
+      "truncated",
+      "unqualified"
+    ],
+    "status": "PASS_LOCAL_SIX_MODES",
+    "evidence": "gzipclean-browser-<mode>/archive-browser.json",
+    "source_clean_and_unchanged": true,
+    "external_requests": 0,
+    "screenshots_reviewed": [
+      "gzip/archive-desktop.png",
+      "gzip/archive-mobile.png",
+      "bad-length/archive-desktop.png"
+    ],
+    "boundary": "REAL_CHROMIUM_AND_HTTP; NAMED_AUTH_DB_STORAGE_DOUBLES; NOT_REAL_SERVICES"
+  },
+  "gzip_contract": {
+    "raw_size_header": "X-Vindex-Archive-Bytes",
+    "sha256_required": true,
+    "reason": "Fetch decodes HTTP content-coding; wire Content-Length may be absent/different",
+    "red": "executable-readers/78-gzip-integrity-RED.log",
+    "green": "executable-readers/79-gzip-integrity-GREEN.log",
+    "service_worker": "v192"
+  },
+  "release_blocker": {
+    "id": "PILLOW_13_0_0_CVE_2026_137940",
+    "status": "BLOCKED_DEPENDENCY_SCAN",
+    "patched_version": "13.1.0",
+    "published_on_last_pypi_read": false,
+    "source": "https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9",
+    "exception_added": false,
+    "merge_or_deploy_permitted": false
+  },
+  "measurement_reds": {
+    "first_691": "691 node PASS but source_unchanged=false; NOT QUALIFIED, preserved gzip/111d5b7c28834870a38124029092e082",
+    "browser_missing_temp": "EPERM Windows temp; owned TEMP/TMP added",
+    "browser_literal_cache": "omitted SystemDrive created literal untracked cache directory in checkout; preserved exact four hashes, removed only verified owned cache; earlier six modes with untracked source NOT QUALIFIED",
+    "qualified": "frozen empty source before run; source_unchanged true; six browser modes all empty patch/untracked; child processes and private temps cleaned"
   }
 }

@@ -1,6 +1,8 @@
 # #10 — izvršni obuhvat i kvalifikacija
 
-**Aktuelna odluka: GATE1 PASS_LOCAL u deklarisanom sintetičkom obuhvatu; GATE2/CI još NOT_RUN. Nema uslova za merge/deploy pre njihovog PASS-a.**
+**Aktuelna odluka: GATE1 PASS_LOCAL — 691 provera na čistom 611aff2b/tree86188868 i šest browser scenarija; GATE2 još nije kompletan. Merge/deploy su NO_GO i zbog blokirajućeg Pillow nalaza.**
+
+Dokaz: gzipq/f2b5012fa0904c80a414f7539697153b/manifest.json, gzipclean-browser-<mode>/archive-browser.json. Novi header za dužinu dekodiranog ZIP-a čuva obaveznu SHA-256 proveru i radi kroz stvarni GZip middleware. SQL176 ostaje isključivo LAB. Sledeći tekst i broj 649 su istorijski checkpoint reader-a; puna matrica ostaje ista.
 
 Program `ff7636a7f3d056b3022c7bb0ef5b271778dbf6ee`, tree `5f42b35a76156658261b63043050b300d8909ba9`, osnovica `139d5e22003c68c4dc7c7c23b29dc5b20ec605d0`.
 
