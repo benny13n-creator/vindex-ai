@@ -129,7 +129,11 @@ def test_size_limits_and_temp_cleanup(case_files):
 
 def test_foreign_and_off_no_db(case_files):
     c,b,mp=case_files
+    # Admit B to the private feature first, so this remains an actual foreign
+    # case denial rather than merely the non-canary disabled context.
+    mp.setenv('VINDEX_MATTER_OUTPUTS_TEST_USER_ID',E['owner_y'])
     assert c.get(P,headers=zaglavlje('B')).status_code==404
+    mp.setenv('VINDEX_MATTER_OUTPUTS_TEST_USER_ID',E['owner_x'])
     mp.setenv('VINDEX_MATTER_OUTPUTS_ENABLED','0');before=len(b.dnevnik)
     assert c.get(P,headers=zaglavlje('A')).json()=={'enabled':False}
     assert c.post(P,headers=zaglavlje('A'),json={'snapshot':'a'*64}).status_code==404

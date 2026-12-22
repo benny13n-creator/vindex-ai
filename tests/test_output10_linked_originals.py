@@ -126,6 +126,9 @@ def test_revocation_during_stream_stops_remaining_chunks(linked,kind):
 @pytest.mark.parametrize('case,actor,label',[('matter_b','A','B'),('matter_y','B','C')])
 def test_control_case_has_own_originals_and_no_a_content(linked,case,actor,label):
     c,b,mp=linked;path='/api/export/predmet/'+E[case]
+    # Separate admitted synthetic actor, preserving the positive Y export and
+    # the existing reader's case isolation independently of the canary gate.
+    mp.setenv('VINDEX_MATTER_OUTPUTS_TEST_USER_ID',E['owner_x'] if actor=='A' else E['owner_y'])
     context=c.get(path,headers=zaglavlje(actor));assert context.status_code==200,context.text
     response=c.post(path,headers=zaglavlje(actor),json={'snapshot':context.json()['snapshot']})
     assert response.status_code==200,response.text
@@ -134,6 +137,7 @@ def test_control_case_has_own_originals_and_no_a_content(linked,case,actor,label
         for record in manifest['originals']:
             assert ('SYNTHETIC FOREIGN CONTENT '+label).encode() in z.read(record['path'])
             assert record['id'] not in (F['vault_id'],F['portal_id'])
+    mp.setenv('VINDEX_MATTER_OUTPUTS_TEST_USER_ID',E['owner_y'])
     assert c.get(P,headers=zaglavlje('B')).status_code==404
 
 
