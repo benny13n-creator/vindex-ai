@@ -1290,5 +1290,20 @@
         "42-ci-bridge-utf8.log"
       ]
     }
+  },
+  "remote_first_attempt": {
+    "pr": 135,
+    "head": "cd65205552486b747db9b6769754413cafcc0b96",
+    "merge": "1c3267160cbc4551d535af6e77910ba6eded5a3e",
+    "tree": "5990858b7159e838da838692ac5a922cccb90724",
+    "target_run": 51023346697,
+    "status": "FAIL_FIXTURE_BEFORE_BROWSER",
+    "cleanup": true,
+    "pg_version": "17.6",
+    "diagnostic_gap": "no code for non-POST fixture exception; safe per-stage diagnostic added",
+    "security_run": 51023346048,
+    "dependency": "FAIL_PILLOW_13_0_0_CVE_2026_137940_NO_RELEASED_PATCH",
+    "release": "NO_GO",
+    "scan_report_fix": "Only move generated reports outside attested checkout; no ignored source changes or scanner exceptions"
   }
 }

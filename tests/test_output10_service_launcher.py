@@ -23,6 +23,39 @@ def test_regular_job_output10_origin_mismatch_is_not_optional(checkout):
     path=root.parent/'event.json';path.write_text(json.dumps(event));env['GITHUB_EVENT_PATH']=str(path)
     with pytest.raises(ValueError):s12_s13_ci.identity(root,env,optional=True)
 
+@pytest.mark.parametrize('job_id,tool',[('sast-full','bandit'),('semgrep-full','semgrep')])
+def test_scanner_reports_remain_outside_attested_source_tree(job_id,tool):
+    import yaml
+    root=Path(__file__).resolve().parents[1]
+    job=yaml.safe_load((root/'.github/workflows/security.yml').read_text(encoding='utf-8'))['jobs'][job_id]
+    report=tool+'-full-report.json'
+    scan=next(s for s in job['steps'] if tool+' ' in s.get('run',''))
+    assert '$RUNNER_TEMP/'+report in scan['run']
+    upload=next(s for s in job['steps'] if 'upload-artifact@' in s.get('uses',''))
+    assert upload['with']['path']=='${{ runner.temp }}/'+report
+    assert upload['with']['name']==tool+'-full-report'
+
+def test_fixture_failure_diagnostic_does_not_copy_exception_or_response(tmp_path):
+    from scripts.output10_lab import service_fixture as f
+    f.stage('PRIVATE_BUCKET_LOOKUP',400)
+    f.failed(tmp_path,ValueError('SYNTHETIC_SECRET_RESPONSE_MUST_NOT_BE_REPORTED'))
+    value=json.loads((tmp_path/'output10-fixture-failure.json').read_text())
+    assert value=={'phase':'PRIVATE_BUCKET_LOOKUP','http_status':400,'code':'FIXTURE_VALUEERROR'}
+    assert 'SECRET_RESPONSE' not in json.dumps(value)
+    f.failed(tmp_path,RuntimeError('SECOND_FAILURE'))
+    assert json.loads((tmp_path/'output10-fixture-failure.json').read_text())==value
+
+def test_gitleaks_report_is_preserved_without_weakening_source_or_scan():
+    import yaml
+    root=Path(__file__).resolve().parents[1]
+    steps=yaml.safe_load((root/'.github/workflows/security.yml').read_text(encoding='utf-8'))['jobs']['secret-scan']['steps']
+    scan=next(i for i,s in enumerate(steps) if 'gitleaks-action@' in s.get('uses',''))
+    move=next(i for i,s in enumerate(steps) if 'mv -- results.sarif' in s.get('run',''))
+    after=next(i for i,s in enumerate(steps) if '--phase after' in s.get('run',''))
+    assert scan<move<after and 'always()' in steps[move]['if']
+    assert 'test ! -L results.sarif' in steps[move]['run'] and '$RUNNER_TEMP/gitleaks-results.sarif' in steps[move]['run']
+    assert 'continue-on-error' not in steps[scan] and 'GITLEAKS_CONFIG' in steps[scan]['env']
+
 def request(root,nonce,operation,identity=None,raw=None):
     if raw is not None:(root/(nonce+'.eml')).write_bytes(raw)
     (root/(nonce+'.request')).write_text(json.dumps({'nonce':nonce,'operation':operation,'id':identity}))
