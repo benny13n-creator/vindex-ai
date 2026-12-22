@@ -15,7 +15,7 @@ def validate(value):
         memo=Memorandum.model_validate(value).model_dump()
         raw=base64.b64decode(memo['logo_png_b64'],validate=True)
         if len(raw)>262144:raise ValueError('logo size')
-        with Image.open(io.BytesIO(raw)) as image:
+        with Image.open(io.BytesIO(raw),formats=('PNG',)) as image:
             if image.format!='PNG' or max(image.size)>1024 or min(image.size)<1:raise ValueError('logo type/size')
             image.verify()
         return memo,raw

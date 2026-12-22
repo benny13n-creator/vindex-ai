@@ -3369,3 +3369,14 @@ GATE_A_UPSTREAM=BLOCKED_UPSTREAM_FIXED_RELEASE_UNAVAILABLE: deset javnih metadat
 Postojeći validator izuzetaka exit 0, python-jose odobrenje važi do 2027-01-09 bez produženja. Agregat „3 ignored in 1 package“ iz stvarnog audit loga nije pojedinačna alias mapa; ta granica ostaje otvorena. Nijedan novi izuzetak, pin/scanner/workflow/installer/SQL/config nije menjan. Detaljan [izveštaj](../implementation/NIGHT01_OUTPUT10_SECURITY_RECOVERY.md) i sestrinski output10-evidence/security-recovery-20261222 čuvaju dokaze i komande.
 
 Odluka NO_GO. Sledeći potez je provera zvanično objavljenog stabilnog fixed paketa u novom evidence prolazu. Bez push-a, udaljenog CI-ja, merge-a, deploy-a, aktivacije, produkcionih poziva ili dodatnog troška.
+
+
+## #10 — lokalna Pillow/OCR izloženost 22.12.2026.
+
+Osnovica 0726fae7 / tree 8513d990, čista pre rada. Jedini programski fix je PNG-only izbor dekodera u shared/office_memorandum.py. Novi test dokazuje RED 4 FAIL / 8 PASS na starom reader-u, zatim isti slučajevi 12 PASS. Ovo zatvara pre-decode granicu logotipa, ne CVE-2026-137940. Pillow pin i skeneri ostaju isti.
+
+Završni pogođeni skup: 131 PASS, 0 SKIP/XFAIL; dodatni postojeći lokalni HTTP/worker scenario sa stvarnim Tesseract-om 1 PASS. Auth/DB/Storage/entity transporti su imenovani dvojnici. Poseban native korpus: 13 ulaznih proba, dva konkurentna poziva, 11 stvarnih OCR poziva, nula ImageMath poziva, očuvani originali, max jedan aktivni OCR; mali Windows vrh oko 159 MiB nije Linux/512 MiB kvalifikacija. Dva direktna native matematička kontrolna procesa padaju sa 0xC0000095, bez timeout-a; ne dokazuju dostupnost preko aplikacije.
+
+AST 444 aplikaciona fajla i pregled stvarnih zavisnosti nisu našli ImageMath sink van samog PIL/ImageMath.py u deklarisanom skupu; to nije NOT_AFFECTED. Prvi dva import ERROR i native-controller timeout su sačuvani. TLS koristi postojeći certifi guard bez bypass-a; import ključ je očigledan synthetic-only uz outbound deny. PIPE kontrola deterministički pokazuje zastoj kontrolera koji čeka child pre čitanja; file-output i isti untraced native scenariji završavaju bez promene OCR timeout-a. Svi sopstveni procesi su završeni; prvi synthetic fixture zadržan kao RED dokaz.
+
+[Izveštaj i matrica](../implementation/NIGHT01_OUTPUT10_PILLOW_EXPOSURE.md); dokazi u sestrinskom output10-evidence/pillow-exposure-20261222. LOCAL_HARDENING_PASS samo u navedenom obimu, RELEASE_NO_GO ostaje. Nema push-a, udaljenog CI-ja, merge-a, deploy-a, produkcije, SQL-a, aktivacije ili dodatnog troška.
