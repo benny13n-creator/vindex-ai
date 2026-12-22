@@ -1,5 +1,5 @@
 """Actual V2 -> real GoTrue/PostgREST/Storage; local draft provider witness only."""
-import asyncio,csv,hashlib,io,json,re,time
+import asyncio,csv,hashlib,io,ipaddress,json,re,socket,time
 from pathlib import Path
 from email import policy
 from email.parser import BytesParser
@@ -7,8 +7,17 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 from zipfile import ZipFile
 
-CONTROL=Path('/lab/control');OUT=CONTROL/'output10-evidence';BASE='http://app:8000'
+CONTROL=Path('/lab/control');OUT=CONTROL/'output10-evidence';BASE='http://app.localhost:8000'
 ROOT=Path(__file__).resolve().parents[2]
+
+def launch_args(address):
+    # Chromium considers *.localhost trustworthy. Resolve only the existing
+    # owned app service, then map this exact browser alias to that private IP.
+    # Real HTTP/Auth/API remain intact; no injected crypto or TLS bypass.
+    ip=ipaddress.ip_address(address)
+    if ip.version!=4 or not any(ip in ipaddress.ip_network(n) for n in ('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16')):
+        raise ValueError('OUTPUT10_OWNED_PRIVATE_APP_ADDRESS_REQUIRED')
+    return ['--no-sandbox','--host-resolver-rules=MAP app.localhost '+str(ip)]
 def require(ok,code):
     if not ok:raise AssertionError(code)
 def sha(raw):return hashlib.sha256(raw).hexdigest()
@@ -30,11 +39,11 @@ async def run():
     proof={'status':'FAIL','source':identity,'steps':{},'external_browser_requests':0};phase='LOGIN';page=None
     requests=[];invoice_requests=[];replies=[];js_errors=[]
     async with async_playwright() as p:
-        browser=await p.chromium.launch(headless=True,args=['--no-sandbox'])
+        browser=await p.chromium.launch(headless=True,args=launch_args(socket.gethostbyname('app')))
         context=await browser.new_context(accept_downloads=True,service_workers='block',viewport={'width':1440,'height':1000},reduced_motion='reduce')
         async def network(route):
             u=urlsplit(route.request.url)
-            if (u.scheme,u.hostname,u.port) not in (('http','app',8000),('http','api-gw',8000)):
+            if (u.scheme,u.hostname,u.port) not in (('http','app.localhost',8000),('http','api-gw',8000)):
                 proof['external_browser_requests']+=1;await route.abort();return
             await route.continue_()
         await context.route('**/*',network);page=await context.new_page()
@@ -55,7 +64,9 @@ async def run():
                 {'kind':'UNDEFINED_NAME','name':missing[1]} if missing else {'kind':'OTHER_JS_ERROR'})
         page.on('pageerror',js_error)
         async def login(actor):
-            await page.goto(BASE+'/__s13/login');await page.locator('#email').fill(actor['email']);await page.locator('#password').fill(actor['password'])
+            await page.goto(BASE+'/__s13/login')
+            require(await page.evaluate("isSecureContext && typeof crypto.randomUUID==='function'"),'OUTPUT10_BROWSER_SECURE_CONTEXT_REQUIRED')
+            await page.locator('#email').fill(actor['email']);await page.locator('#password').fill(actor['password'])
             async with page.expect_response(lambda r:r.request.method=='POST' and urlsplit(r.url).path=='/auth/v1/token') as token:
                 await page.get_by_role('button',name='Prijavi se preko GoTrue-a',exact=True).click()
             result=await token.value;require(result.status==200,'OUTPUT10_REAL_LOGIN_FAILED')

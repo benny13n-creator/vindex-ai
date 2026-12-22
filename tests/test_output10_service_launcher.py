@@ -184,3 +184,19 @@ def test_docker_cleanup_true_cannot_hide_remaining_private_directory(tmp_path,mo
     fake=SimpleNamespace(BASE=tmp_path,cleanup=lambda s:True,run=lambda *a,**k:calls.append(a))
     with pytest.raises(ValueError,match='OUTPUT10_CLEANUP_FAILED'):services.cleanup(fake)
     assert folder.exists() and active.exists() and calls==[]
+
+def test_browser_uses_secure_localhost_alias_without_crypto_or_tls_bypass():
+    from scripts.output10_lab import service_browser as browser
+    assert browser.BASE=='http://app.localhost:8000','OUTPUT10_BROWSER_INSECURE_CONTEXT'
+    args=browser.launch_args('172.18.0.4')
+    assert '--host-resolver-rules=MAP app.localhost 172.18.0.4' in args
+    assert not any('ignore-certificate' in a or 'disable-web-security' in a or 'unsafely' in a for a in args)
+    with pytest.raises(ValueError):browser.launch_args('8.8.8.8')
+
+def test_full_tariff_schema_is_present_before_browser_reads():
+    rows=list(schema());names=[Path(m['path']).name for m,_ in rows]
+    tariffs=[(m,t) for m,t in rows if Path(m['path']).name.startswith('006_')]
+    assert len(tariffs)==1,'OUTPUT10_CANONICAL_TARIFF_SCHEMA_MISSING'
+    assert tariffs[0][0]['selection'].startswith('complete canonical')
+    assert 'CREATE TABLE IF NOT EXISTS tarifne_stavke_custom' in tariffs[0][1]
+    assert names.index('003_billing.sql')<names.index('006_tarife.sql')
