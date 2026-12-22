@@ -7,10 +7,11 @@ from tests.test_output10_archive import case_files,P
 from tests.output10_harness import E,ROOT,flow,sha
 from tests.ns005_harness import zaglavlje
 EXPECTED=json.loads((ROOT/'closure_expected.json').read_text(encoding='utf-8'))
+LINKED_LAYOUT=json.loads((ROOT/'linked_originals_expected.json').read_text(encoding='utf-8'))
 
 def verify_archive(z):
     manifest=json.loads(z.read('manifest.json'))
-    expected={'manifest.json','predmet.json'}|{'zapisi/'+t+'.json' for t in EXPECTED['archive_record_types']}|{
+    expected={'manifest.json','predmet.json'}|{'zapisi/'+t+'.json' for t in EXPECTED['archive_record_types']+LINKED_LAYOUT['new_categories']}|{
         'originali/'+d['id']+'--dokaz.pdf' for d in E['originals']+[EXPECTED['manual_original']]}
     assert set(z.namelist())==expected and len(z.namelist())==len(expected)
     assert set(x['path'] for x in manifest['files'])==expected-{'manifest.json'}
@@ -19,6 +20,7 @@ def verify_archive(z):
     for table,count in EXPECTED['record_counts'].items():
         rows=json.loads(z.read('zapisi/'+table+'.json'));assert len(rows)==count
         if table in EXPECTED['expected_records']:assert sorted(x['id'] for x in rows)==sorted(EXPECTED['expected_records'][table])
+    for table in LINKED_LAYOUT['new_categories']:assert json.loads(z.read('zapisi/'+table+'.json'))==[]
     whole=b'\n'.join(z.read(n) for n in z.namelist())
     assert all(x.encode() not in whole for x in EXPECTED['forbidden'])
     assert all(x.encode() in whole for x in EXPECTED['must_preserve'])

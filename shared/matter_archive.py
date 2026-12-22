@@ -34,6 +34,8 @@ TABLES={
  'timer_sessions':'id,predmet_id,user_id,opis,start_at,stop_at,trajanje_s,aktivan,created_at',
  'case_actions':'id,predmet_id,tip,razlog,dokaz,prioritet,rok,status,kreirao,correlation_id,confidence,izvor_dokumenti,dedupe_key,event_id,created_at,updated_at,closed_at',
  'zadaci':'id,predmet_id,kancelarija_id,kreirao_uid,dodeljen_uid,naziv,opis,prioritet,status,rok_datum,zavrseno_u,komentar,created_at,updated_at',
+ 'klijent_dokumenti':'id,klijent_id,predmet_id,uploaded_by,storage_key,naziv_fajla_encrypted,mime_type,velicina,tip_dokumenta,uploaded_at,deleted_at',
+ 'client_portal_uploads':'id,predmet_id,advokat_user_id,fajl_naziv,fajl_velicina,content_type,storage_path,napomena,pregledano,uploaded_at',
 }
 EXCLUDED=[
  {'category':'other_cases_and_offices','reason':'outside_selected_case'},
@@ -70,10 +72,12 @@ def rows(supa,table,uid,mid,columns):
     result=[];total=None
     for offset in range(0,MAX_ROWS,PAGE):
         q=supa.table(table).select(columns,count='exact').eq('predmet_id',mid)
+        if table=='klijent_dokumenti':q=q.is_('deleted_at','null')
         # These two canonical readers authorize the owner of the case and read
         # its rows; neither table has a user_id column (099 and 045 respectively).
-        scoped=table not in ('case_actions','zadaci')
-        if scoped:q=q.eq('user_id',uid)
+        owner={'client_portal_uploads':'advokat_user_id'}.get(table,'user_id')
+        scoped=table not in ('case_actions','zadaci','klijent_dokumenti')
+        if scoped:q=q.eq(owner,uid)
         r=q.order('id').range(offset,offset+PAGE-1).execute()
         if not isinstance(r.data,list) or type(r.count) is not int or not 0<=r.count<=MAX_ROWS:
             raise HTTPException(503,'Potpun skup spisa nije potvrđen. Izvoz nije napravljen.')
@@ -81,7 +85,7 @@ def rows(supa,table,uid,mid,columns):
         expected=min(PAGE,max(0,total-offset))
         if r.count!=total or len(r.data)!=expected:
             raise HTTPException(503,'Stranice spisa su nepotpune ili promenjene.')
-        if any((scoped and str(x.get('user_id'))!=uid) or str(x.get('predmet_id'))!=mid for x in r.data):
+        if any((scoped and str(x.get(owner))!=uid) or str(x.get('predmet_id'))!=mid for x in r.data):
             raise HTTPException(503,'Pripadnost spisa nije potvrđena.')
         result.extend(copy.deepcopy(r.data))
         if len(result)==total:return result
@@ -92,10 +96,12 @@ def scan(supa,uid,mid):
     inventory=catalog(supa,uid,mid)
     data={'predmet':{k:case.get(k) for k in ('id','naziv','broj_predmeta','sud_naziv','status','opis','created_at','updated_at')},'tables':{}}
     for table,columns in TABLES.items():data['tables'][table]=rows(supa,table,uid,mid,columns) if table in inventory else []
+    from klijenti.router import _archive_original_rights
+    _archive_original_rights(supa,uid,[r for r in data['tables']['klijent_dokumenti'] if not r.get('deleted_at')])
     # Never quietly omit known unqualified business records or another original
     # store. Missing schema/denied reads are not evidence of an empty category.
     for table,binding in UNQUALIFIED.items():
-        if table not in inventory:continue
+        if table not in inventory or table in TABLES:continue
         owner=binding['owner']
         query=supa.table(table).select('id',count='exact').eq(binding['scope'],mid)
         if owner:query=query.eq(owner,uid)
@@ -141,7 +147,7 @@ async def context(supa,uid,mid):
     except HTTPException:raise
     except Exception:raise HTTPException(503,'Spis trenutno nije moguće potpuno pročitati.') from None
     return {'enabled':True,'complete':False,'scope_version':'qualified_case_snapshot_v1',
-      'snapshot':fp,'documents':len(data['tables']['predmet_dokumenti']),
+      'snapshot':fp,'documents':sum(len(data['tables'][t]) for t in ('predmet_dokumenti','klijent_dokumenti','client_portal_uploads')),
       'scope':list(TABLES),'excluded':EXCLUDED,'limits':{'rows_per_category':MAX_ROWS,'file_bytes':MAX_FILE,'total_bytes':MAX_TOTAL}}
 
 def safe_name(name):
@@ -161,7 +167,7 @@ def public_metadata(value):
     for key,item in value.items():
         normalized=str(key).lower().replace('-','_')
         if normalized in ('authorization','password','api_key','apikey','secret','token','prompt','system_prompt',
-          'access_token','refresh_token','id_token','storage_path','storage_key','storage_url','signed_url')\
+          'access_token','refresh_token','id_token','token_hash','storage_path','storage_key','storage_url','signed_url','naziv_fajla_encrypted')\
           or normalized.endswith(('_secret','_token','_api_key','_storage_path','_storage_url','_system_prompt')):continue
         clean[key]=public_metadata(item)
     return clean
@@ -190,6 +196,17 @@ async def build(supa,uid,mid,selection):
                 originals.append({**item,'id':doc['id'],'source_id':doc.get('source_intake_job_id') or doc['id'],
                   'source_kind':'intake' if doc.get('source_intake_job_id') else 'manual_saved_upload','source_version_sha256':sha})
                 if not doc.get('source_intake_job_id'):manual_hashes.append((str(doc['id']),sha))
+            linked=[]
+            from klijenti.router import _case_archive_original as vault_original
+            from routers.client_portal import _case_archive_original as portal_original
+            for kind,table,reader in (('vault','klijent_dokumenti',vault_original),('portal','client_portal_uploads',portal_original)):
+                for record in data['tables'][table]:
+                    if kind=='vault' and record.get('deleted_at'):continue
+                    _,raw,name=await reader(supa,uid,mid,str(record['id']),max_bytes=MAX_FILE)
+                    checksum=out.sha(raw)
+                    item=add('originali/'+kind+'/'+str(record['id'])+'--'+safe_name(name),raw)
+                    originals.append({**item,'id':record['id'],'source_id':record['id'],'source_kind':kind,'source_version_sha256':checksum})
+                    linked.append((reader,str(record['id']),checksum))
             add('predmet.json',encoded(data['predmet']))
             for table,records in data['tables'].items():
                 records=public_metadata(copy.deepcopy(records))
@@ -215,6 +232,9 @@ async def build(supa,uid,mid,selection):
             for did,checksum in manual_hashes:
                 _,_,fresh=await _case_document_original_bytes(mid,did,uid,supa,max_bytes=MAX_FILE)
                 if fresh!=checksum:raise HTTPException(409,'Original je promenjen tokom pripreme.')
+            for reader,did,checksum in linked:
+                _,raw,_=await reader(supa,uid,mid,did,max_bytes=MAX_FILE)
+                if out.sha(raw)!=checksum:raise HTTPException(409,'Povezani original je promenjen tokom pripreme.')
             after,after_fp=await asyncio.to_thread(scan,supa,uid,mid)
             if after_fp!=fp:raise HTTPException(409,'Spis ili pravo su promenjeni tokom pripreme. Arhiva nije predata.')
             add('manifest.json',encoded({'schema':1,'scope':'qualified_case_snapshot_v1','matter_id':mid,'snapshot':fp,
@@ -236,6 +256,12 @@ async def build(supa,uid,mid,selection):
             try:
                 while True:
                     out.require();await asyncio.to_thread(out.matter,supa,uid,mid)
+                    if data['tables']['klijent_dokumenti']:
+                        from klijenti.router import _archive_original_rights
+                        await asyncio.to_thread(_archive_original_rights,supa,uid,[r for r in data['tables']['klijent_dokumenti'] if not r.get('deleted_at')])
+                    if data['tables']['client_portal_uploads']:
+                        from routers.client_portal import _archive_original_rights
+                        await asyncio.to_thread(_archive_original_rights,supa,uid,mid,[r['id'] for r in data['tables']['client_portal_uploads']])
                     chunk=f.read(65536)
                     if not chunk:break
                     yield chunk

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_base": "d527f762910a0e2cbcb10a2d0bedfcf1217c466f",
+  "source_base": "3b831c49e0e4c5ba3ac286c9e0d9ef9414370662",
   "complete_claim": "BLOCKED until every relevant unresolved category is qualified or explicitly excluded",
   "original_paths": [
     {
@@ -15,13 +15,13 @@
     },
     {
       "kind": "client vault",
-      "source": "klijenti/router.py:download_klijent_dokument",
-      "status": "BLOCKED: independent download_document + client rights and watermark contract; raw archive path not qualified"
+      "source": "klijenti/router.py:_case_archive_original / _stored_klijent_original",
+      "status": "LOCAL_SCOPED: canonical role + client ownership + current document + strict audit; raw original preserves bytes. Existing interactive watermark unchanged. Real PG policy checked with Auth/query transport doubles; full services NOT_RUN"
     },
     {
       "kind": "client portal",
-      "source": "routers/client_portal.py / migrations/013_client_portal_uploads.sql",
-      "status": "BLOCKED: separate plaintext original store and owner/readback contract not qualified"
+      "source": "routers/client_portal.py:_case_archive_original / migrations/013_client_portal_uploads.sql",
+      "status": "LOCAL_SCOPED: case/advokat guard + private bounded Storage read + owner/case prefix + size + final readback. Real PG RLS checked with Auth/query transport doubles; full services NOT_RUN"
     },
     {
       "kind": "uploaded_documents without original",
@@ -332,11 +332,11 @@
       "format": null,
       "reason": "module reader/field policy and original/version linkage require explicit qualification",
       "callers": [
-        "klijenti/router.py:1205",
-        "klijenti/router.py:1500",
-        "klijenti/router.py:1548",
-        "klijenti/router.py:474",
-        "klijenti/router.py:734",
+        "klijenti/router.py:1246",
+        "klijenti/router.py:1541",
+        "klijenti/router.py:1589",
+        "klijenti/router.py:477",
+        "klijenti/router.py:737",
         "routers/analytics.py:218",
         "routers/billing.py:1219",
         "routers/billing.py:195",
@@ -366,15 +366,17 @@
       "scope_field": "predmet_id",
       "owner": "uploaded_by",
       "authority": "owner-scoped source reader; case guard is not permission to export private module data",
-      "status": "UNRESOLVED_BLOCKS_COMPLETE_CLAIM",
-      "format": null,
-      "reason": "module reader/field policy and original/version linkage require explicit qualification",
+      "status": "EXPORTED",
+      "format": "JSON",
+      "reason": "existing authenticated case output",
       "callers": [
-        "klijenti/router.py:1025",
-        "klijenti/router.py:935",
-        "klijenti/router.py:990"
+        "klijenti/router.py:1028",
+        "klijenti/router.py:1103",
+        "klijenti/router.py:1112",
+        "klijenti/router.py:938",
+        "klijenti/router.py:993"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py"
     },
     {
       "table": "fakture",
@@ -665,8 +667,8 @@
         "routers/client_portal.py:370",
         "routers/client_portal.py:410",
         "routers/client_portal.py:584",
-        "routers/client_portal.py:886",
-        "routers/client_portal.py:905"
+        "routers/client_portal.py:917",
+        "routers/client_portal.py:936"
       ],
       "proof": "static source evidence only; NOT VERIFIED"
     },
@@ -697,17 +699,19 @@
       "scope_field": "predmet_id",
       "owner": "advokat_user_id",
       "authority": "owner-scoped source reader; case guard is not permission to export private module data",
-      "status": "UNRESOLVED_BLOCKS_COMPLETE_CLAIM",
-      "format": null,
-      "reason": "module reader/field policy and original/version linkage require explicit qualification",
+      "status": "EXPORTED",
+      "format": "JSON",
+      "reason": "existing authenticated case output",
       "callers": [
         "routers/client_portal.py:655",
-        "routers/client_portal.py:727",
-        "routers/client_portal.py:784",
-        "routers/client_portal.py:808",
-        "routers/client_portal.py:831"
+        "routers/client_portal.py:704",
+        "routers/client_portal.py:718",
+        "routers/client_portal.py:758",
+        "routers/client_portal.py:815",
+        "routers/client_portal.py:839",
+        "routers/client_portal.py:862"
       ],
-      "proof": "static source evidence only; NOT VERIFIED"
+      "proof": "tests/test_output10_case_closure.py + tests/test_output10_archive.py"
     },
     {
       "table": "predmet_dokazi",
@@ -1361,7 +1365,7 @@
         "shared/intake_queue.py:145",
         "shared/intake_queue.py:189",
         "shared/mailbox_ingress.py:211",
-        "shared/matter_archive.py:110",
+        "shared/matter_archive.py:134",
         "shared/predmet_deletion.py:283",
         "shared/preparation_rules.py:184"
       ],

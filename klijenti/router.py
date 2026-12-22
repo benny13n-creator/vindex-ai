@@ -49,7 +49,7 @@ logger = logging.getLogger("vindex.klijenti")
 router = APIRouter(tags=["klijenti"])
 
 
-def _get_role(user_id: str, email: str) -> Role:
+def _get_role(user_id: str, email: str, supa=None) -> Role:
     # Lambda Certification 003 (2026-08-06) -- ranije je i "nema role reda"
     # (legitiman default za novog korisnika -> DEFAULT_ROLE/ADVOKAT, namerno)
     # I "greška pri čitanju user_roles" (mrežni problem, RLS, connection pool)
@@ -64,7 +64,7 @@ def _get_role(user_id: str, email: str) -> Role:
     if _is_founder(email):
         return Role.PARTNER
     try:
-        supa = _get_supa()
+        supa = supa if supa is not None else _get_supa()
         res = supa.table("user_roles").select("rola").eq("user_id", user_id).execute()
         if res.data:
             return ROLE_STR.get(res.data[0].get("rola", ""), DEFAULT_ROLE)
@@ -92,15 +92,18 @@ async def _verify_owns_klijent(supa, klijent_id: str, user_id: str) -> bool:
     Ovo sprečava horizontal access (user A čita podatke user B).
     Uvek pozivati pre pristupa resursima vezanim za klijenta.
     """
+    return await asyncio.to_thread(_verify_owns_klijent_sync,supa,klijent_id,user_id)
+
+
+def _verify_owns_klijent_sync(supa,klijent_id,user_id):
+    """Same ownership predicate for async routes and bounded archive readback."""
     try:
-        res = await asyncio.to_thread(
-            lambda: supa.table("klijenti")
+        res = (supa.table("klijenti")
                         .select("id")
                         .eq("id", klijent_id)
                         .eq("user_id", user_id)
                         .single()
-                        .execute()
-        )
+                        .execute())
         return bool(res.data)
     except Exception:
         return False
@@ -1043,24 +1046,7 @@ async def download_klijent_dokument(
         ip_adresa=ip,
     )
 
-    # Preuzmi enkriptovani blob
-    try:
-        import base64
-        bucket = supa.storage.from_("klijent-dokumenti")
-        raw_encrypted = await asyncio.to_thread(
-            lambda: bucket.download(meta["storage_key"])
-        )
-        # Dekriptuj
-        from security.crypto import _get_field_key
-        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-        key = _get_field_key()
-        blob_raw = base64.urlsafe_b64decode(raw_encrypted + b"==")
-        nonce, ct = blob_raw[:12], blob_raw[12:]
-        aesgcm = AESGCM(key)
-        file_bytes = aesgcm.decrypt(nonce, ct, None)
-    except Exception as e:
-        logger.error("[TREZOR] Download/decrypt greška za doc_id=%s: %s", doc_id, e)
-        raise HTTPException(status_code=500, detail="Greška pri preuzimanju dokumenta.")
+    file_bytes = await _stored_klijent_original(supa,meta)
 
     mime = meta.get("mime_type", "application/octet-stream")
     naziv_raw = await asyncio.to_thread(decrypt_field, meta.get("naziv_fajla_encrypted", ""))
@@ -1085,6 +1071,63 @@ async def download_klijent_dokument(
             "X-Vindex-Watermarked": "1",
         },
     )
+
+
+async def _stored_klijent_original(supa,meta,*,max_bytes=None):
+    """Existing vault storage/crypto format; watermark remains a presentation step."""
+    try:
+        import base64
+        from security.crypto import _get_field_key
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        bucket=supa.storage.from_('klijent-dokumenti')
+        if max_bytes is None:raw=await asyncio.to_thread(bucket.download,meta['storage_key'])
+        else:
+            from shared.intake_storage_bounded import download
+            raw=await asyncio.to_thread(download,bucket,meta['storage_key'],max_bytes)
+        decoded=base64.urlsafe_b64decode(raw+b'==')
+        result=AESGCM(_get_field_key()).decrypt(decoded[:12],decoded[12:],None)
+        if max_bytes is not None and (not result or len(result)>max_bytes or
+          meta.get('velicina') is not None and len(result)!=meta['velicina']):raise ValueError('VAULT_ORIGINAL_SIZE')
+        return result
+    except Exception:
+        raise HTTPException(503 if max_bytes is not None else 500,'Greška pri preuzimanju dokumenta.') from None
+
+
+def _archive_original_rights(supa,uid,rows):
+    """Reuse current module role and client ownership; case alone is insufficient."""
+    if rows and not can_perform(_get_role(uid,'',supa),'download_document'):
+        raise HTTPException(403,'Nedovoljno prava za preuzimanje dokumenata.')
+    for cid in {r['klijent_id'] for r in rows}:
+        if not _verify_owns_klijent_sync(supa,cid,uid):raise HTTPException(404,'Klijent nije pronađen.')
+    for row in rows:
+        response=(supa.table('klijent_dokumenti').select('id').eq('id',row['id'])
+          .eq('klijent_id',row['klijent_id']).eq('predmet_id',row['predmet_id']).is_('deleted_at','null').maybe_single().execute())
+        if not response or not response.data:raise HTTPException(404,'Dokument nije pronađen.')
+
+
+async def _case_archive_original(supa,uid,mid,did,*,max_bytes):
+    async def current():
+        from shared.matter_output_docx import matter
+        await asyncio.to_thread(matter,supa,uid,mid)
+        result=await asyncio.to_thread(lambda:supa.table('klijent_dokumenti').select('*')
+          .eq('id',did).eq('predmet_id',mid).is_('deleted_at','null').maybe_single().execute())
+        if not result or not isinstance(result.data,dict):raise HTTPException(404,'Dokument nije pronađen.')
+        await asyncio.to_thread(_archive_original_rights,supa,uid,[result.data])
+        return result.data
+    meta=await current()
+    if not re.fullmatch(r'encrypted_blob_[a-fA-F0-9-]{32,36}',str(meta.get('storage_key',''))):
+        raise HTTPException(409,'Poreklo originala Trezora nije potvrđeno.')
+    from klijenti.audit import log_event_strict
+    role=await asyncio.to_thread(_get_role,uid,'',supa)
+    if not can_perform(role,'download_document'):raise HTTPException(403,'Nedovoljno prava za preuzimanje dokumenata.')
+    await log_event_strict(supa=supa,user_id=uid,user_email='',user_role=ROLE_NAMES[role],
+      akcija=Akcija.DOWNLOAD,entitet_tip='dokument',entitet_id=did,
+      detalji={'purpose':'case_archive_original','predmet_id':mid})
+    raw=await _stored_klijent_original(supa,meta,max_bytes=max_bytes)
+    if await current()!=meta:raise HTTPException(409,'Dokument ili pravo su promenjeni tokom čitanja.')
+    name=await asyncio.to_thread(decrypt_field,meta.get('naziv_fajla_encrypted',''))
+    if not name:raise HTTPException(409,'Naziv originala nije potvrđen.')
+    return meta,raw,name
 
 
 def _add_pdf_watermark(pdf_bytes: bytes, user_email: str) -> bytes:

@@ -18,6 +18,8 @@ TESTS=(
  'tests/test_output10_archive.py','tests/test_output10_bounded_storage.py',
  'tests/test_output10_case_closure.py','tests/test_output10_draft_adapter.py',
  'tests/test_output10_service_contract.py',
+ 'tests/test_output10_linked_originals.py','tests/test_lambda003_klijenti_role_fail_closed.py',
+ 'tests/test_client_portal.py','tests/test_v36e_client_portal_zero_row_guard.py','tests/test_v36f_audit_client_portal_upload.py',
  'tests/test_ns005_t8_nacrti.py','tests/test_ns005_t10_naplata.py','tests/test_n5_naplata.py',
  'tests/test_n5_false_success.py','tests/test_billing_reports.py','tests/test_lambda008_certification.py',
  'tests/test_s13_lab_bootstrap.py','tests/test_intake_original_file_storage.py',
