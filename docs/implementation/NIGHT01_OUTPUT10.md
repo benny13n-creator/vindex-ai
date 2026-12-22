@@ -1,5 +1,7 @@
 # Bojan #10 — lokalni ugovor i review paket
 
+Lokalna security provera 22.12.2026. u 18:24 UTC: [GATE A BLOCKED — zvanični fixed paket nije objavljen](NIGHT01_OUTPUT10_SECURITY_RECOVERY.md). Pin, program i skeneri nisu menjani; nema novog runtime/CI PASS-a.
+
 Aktuelni izvršeni ishod: GATE1 i GATE2 PASS u deklarisanom obimu; izdanje NO_GO zbog Pillow dependency-scan FAIL. [Završni review](NIGHT01_OUTPUT10_FINAL_REVIEW.md) je važeći presek. Sledeći početni inventar i ranije zabrane objave su istorijski; kasnije uslovno ovlašćenje je iskorišćeno za PR135/CI, bez merge-a/deploy-a.
 
 Osnovica i Render LIVE su ponovo očitani read-only: `139d5e22003c68c4dc7c7c23b29dc5b20ec605d0`,

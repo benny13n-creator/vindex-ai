@@ -3358,3 +3358,14 @@ Konačno: 10/11 redovnih poslova PASS, dependency-scan FAIL; ciljani posao PASS.
 MERGE/DEPLOY NOT_RUN, PR135 Draft. Postojeći Render LIVE ostaje 139d5e22; read-only health/version/app 200 potvrđuju baseline, ne novi kandidat. Nema produkcionog SQL/config/aktivacije, stvarnih spisa, Gmail/send/model poziva, novih resursa ili dodatnog troška. LIVE_GMAIL_NOT_RUN i LAWYER_ACCEPTANCE_NOT_RUN ostaju. Sledeći korak je kvalifikacija zvanične dostupne Pillow zakrpe i pogođenih obaveznih provera na novom kandidatu, pre bilo kog merge-a/deploy-a.
 
 Potpuna tabela svih 12 poslova, linkovi, dokazi, komande i granice: [završni review](../implementation/NIGHT01_OUTPUT10_FINAL_REVIEW.md). Ovaj checkpoint menja samo dokumentaciju; ne prenosi CI na novi lokalni dokumentacioni SHA i nije ponovo pushovan radi redundantnog CI-ja.
+
+
+## #10 — lokalna security provera 22.12.2026. u 18:24 UTC
+
+Kandidat pre ove evidencije: 647040b471e40ca5301810421a27ad10e7f5bbba / tree 2a9a1461dc360dce670b131912d31180b81fb39a; PR135 b7ff7722, base 139d5e22, merge c7e2627d / tree 2a0d49ba nepromenjeni. Git ls-remote/API i preuzeti tačan merge objekat potvrđuju oba roditelja. Samo dokumentacione razlike, Pillow 13.0.0 i requirements blob nepromenjeni.
+
+GATE_A_UPSTREAM=BLOCKED_UPSTREAM_FIXED_RELEASE_UNAVAILABLE: deset javnih metadata odgovora sa UTC/statusom/SHA-256; PyPI latest 13.0.0, 13.1.0 JSON 404, release/tag404, notes unreleased, upstream patch postoji ali nije wheel. B/C/D i nova GATE1/GATE2/F kvalifikacija NOT_RUN. Istorijskih 691 / šest browser / 12 PG / 12 finansijskih / dva servisna ciklusa i 11/12 CI ostaju na svojim izvorima. Četrnaest SKIPPED nije PASS.
+
+Postojeći validator izuzetaka exit 0, python-jose odobrenje važi do 2027-01-09 bez produženja. Agregat „3 ignored in 1 package“ iz stvarnog audit loga nije pojedinačna alias mapa; ta granica ostaje otvorena. Nijedan novi izuzetak, pin/scanner/workflow/installer/SQL/config nije menjan. Detaljan [izveštaj](../implementation/NIGHT01_OUTPUT10_SECURITY_RECOVERY.md) i sestrinski output10-evidence/security-recovery-20261222 čuvaju dokaze i komande.
+
+Odluka NO_GO. Sledeći potez je provera zvanično objavljenog stabilnog fixed paketa u novom evidence prolazu. Bez push-a, udaljenog CI-ja, merge-a, deploy-a, aktivacije, produkcionih poziva ili dodatnog troška.
