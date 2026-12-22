@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "decision": "NO_GO_GATE1_STILL_FAILS",
+  "decision": "NO_GO_UNTIL_TWO_REAL_SERVICE_CYCLES_AND_REQUIRED_CI",
   "base": "139d5e22003c68c4dc7c7c23b29dc5b20ec605d0",
-  "program_head": "e380d56e37564abf79f97d6aa180d3e510331d4c",
-  "program_tree": "9f05b33331f17086ec32bf826bf70938ee2c14f7",
+  "program_head": "ff7636a7f3d056b3022c7bb0ef5b271778dbf6ee",
+  "program_tree": "5f42b35a76156658261b63043050b300d8909ba9",
   "authority": "CONDITIONAL_LOCAL_PUSH_DRAFT_CI_MERGE_ONE_CODE_OFF_DEPLOY_FOR_OUTPUT10; GATES_REQUIRED; NO_NEW_COST_SQL_CONFIG_ACTIVATION_REAL_CASES_OR_SENDS",
   "created_utc": "2026-12-21T23:23:26.474602+00:00",
   "stages": {
@@ -11,9 +11,9 @@
     "unsent_eml": "PASS_LOCAL_EML",
     "live_gmail": "LIVE_GMAIL_NOT_RUN",
     "invoice": "PASS_LOCAL_PG_SCOPED",
-    "case_snapshot_originals": "PASS_LOCAL_SCOPED_16_CATEGORIES",
-    "whole_case_all_modules": "FAIL_GATE1",
-    "complete_services_chain": "NOT_RUN_DEPENDS_ON_GATE1",
+    "case_snapshot_originals": "PASS_LOCAL_73_RECORD_FILES_95_RECORDS_FOUR_ORIGINALS",
+    "whole_case_all_modules": "PASS_LOCAL_SYNTHETIC_MANIFEST_WITH_MANDATORY_LEGACY_ORIGINAL_REJECTION",
+    "complete_services_chain": "NOT_RUN_TARGETED_UBUNTU_CI_NEXT",
     "lawyer": "LAWYER_ACCEPTANCE_NOT_RUN",
     "ci": "NOT_RUN",
     "merge": "NOT_RUN",
@@ -22,28 +22,18 @@
     "test_draft": "PASS_LOCAL_TEST_ADAPTER"
   },
   "regressions": {
-    "passed": 516,
-    "skipped": 0,
-    "xfail": 0,
-    "warnings": 25,
-    "evidence": "scope62-corrective/final-regression/5472eb3c51964ec7bec37cfa5357ce37/manifest.json",
+    "status": "PASS_LOCAL",
+    "executed": 649,
     "source": {
-      "head": "e380d56e37564abf79f97d6aa180d3e510331d4c",
-      "tree": "9f05b33331f17086ec32bf826bf70938ee2c14f7",
+      "head": "ff7636a7f3d056b3022c7bb0ef5b271778dbf6ee",
+      "tree": "5f42b35a76156658261b63043050b300d8909ba9",
       "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "untracked_sha256": {}
     },
-    "boundary": "ASGI/renderers/AES real; Auth/DB/Storage/analytics transports explicitly doubled; NOT_REAL_SERVICES",
-    "network": {
-      "blocked_canary_attempts": 2,
-      "unexpected_outbound_attempts": 0,
-      "allowed_socketpair_connections": 535,
-      "forwarded_tcp_attempts": 535,
-      "loopback_tcp_forwarded": 535,
-      "immediate_successful_loopback_tcp": 0,
-      "external_connections_permitted": 0
-    },
-    "transfer": "Original 427 nodes plus 89 new checks executed; separate mandatory whole-case node FAIL is not counted as a passing component"
+    "source_unchanged": true,
+    "evidence": "executable-readers/final-regression/ef146244b81442e081f2d5c68b29396d/manifest.json",
+    "skip_xfail": 0,
+    "warnings": 25
   },
   "native_pg": {
     "evidence": "final-release-20261222/final-invoice/0616318943e4421fabfede568f8142d7/manifest.json",
@@ -119,28 +109,32 @@
   },
   "open": [
     {
-      "id": "live_gmail",
-      "missing": "approved test account/scope/consent, drafts-only transport and real provider readback; EML is not Gmail"
-    },
-    {
       "id": "real_services",
-      "missing": "Full requirement-10 launcher/two cycles not qualified; conditional remote authority is now present, prerequisite GATE1 still fails"
+      "missing": "Two executed fresh GoTrue/PostgREST/PG17/RLS/Storage/API/V2 cycles on the actual PR merge checkout; launcher implemented, not yet qualified"
     },
     {
-      "id": "full_case",
-      "missing": "16 locally covered categories; 46 unqualified definitions and linked-source/read-authority contracts remain; whole-case acceptance FAIL"
+      "id": "required_ci",
+      "missing": "11 regular jobs plus output10-real-services on the same integrated checkout; no skipped mandatory job"
     },
     {
-      "id": "authorization",
-      "missing": "real GoTrue/PostgREST roles and delegated case-A financial-denial proof; native reader uses a separate owned read-only matter"
+      "id": "live_gmail",
+      "missing": "Approved isolated Gmail draft creation/readback target and scope; local create/read MIME witness is not live Gmail"
+    },
+    {
+      "id": "lawyer",
+      "missing": "Bojan must personally perform the separate synthetic guide and professional acceptance"
     },
     {
       "id": "activation",
-      "missing": "specific SQL/config/operator/rollback approval; memorandum setup and issuer/tax/legal acceptance"
+      "missing": "Specific schema/config/processor/operator/recovery approval; CODE_OFF requires none of these changes"
+    },
+    {
+      "id": "legacy_original",
+      "missing": "Nonempty uploaded_documents without an authoritative original reference fails export; no reconstructed original or completeness claim"
     },
     {
       "id": "capacity",
-      "missing": "real service memory/size-limit/load qualification; limits are proposals, not production SLA"
+      "missing": "Real production memory/load/SLA not qualified by bounded local or synthetic service probes"
     }
   ],
   "future_ci": {
@@ -546,7 +540,7 @@
       }
     ]
   },
-  "updated_utc": "2026-12-22T07:15:13.322756+00:00",
+  "updated_utc": "2026-12-22T09:22:35.322567+00:00",
   "sql_additions": [
     {
       "path": "migrations/175_output10_test_draft_claim.sql",
@@ -1165,6 +1159,136 @@
     "human_and_live_provider": {
       "gmail": "LIVE_GMAIL_NOT_RUN",
       "bojan": "LAWYER_ACCEPTANCE_NOT_RUN"
+    }
+  },
+  "historical_topline_e846": {
+    "decision": "NO_GO_GATE1_STILL_FAILS",
+    "program_head": "e380d56e37564abf79f97d6aa180d3e510331d4c",
+    "program_tree": "9f05b33331f17086ec32bf826bf70938ee2c14f7",
+    "stages": {
+      "word": "PASS_LOCAL_SCOPED",
+      "unsent_eml": "PASS_LOCAL_EML",
+      "live_gmail": "LIVE_GMAIL_NOT_RUN",
+      "invoice": "PASS_LOCAL_PG_SCOPED",
+      "case_snapshot_originals": "PASS_LOCAL_SCOPED_16_CATEGORIES",
+      "whole_case_all_modules": "FAIL_GATE1",
+      "complete_services_chain": "NOT_RUN_DEPENDS_ON_GATE1",
+      "lawyer": "LAWYER_ACCEPTANCE_NOT_RUN",
+      "ci": "NOT_RUN",
+      "merge": "NOT_RUN",
+      "deploy": "NOT_RUN",
+      "activation": "OFF",
+      "test_draft": "PASS_LOCAL_TEST_ADAPTER"
+    },
+    "regressions": {
+      "passed": 516,
+      "skipped": 0,
+      "xfail": 0,
+      "warnings": 25,
+      "evidence": "scope62-corrective/final-regression/5472eb3c51964ec7bec37cfa5357ce37/manifest.json",
+      "source": {
+        "head": "e380d56e37564abf79f97d6aa180d3e510331d4c",
+        "tree": "9f05b33331f17086ec32bf826bf70938ee2c14f7",
+        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "untracked_sha256": {}
+      },
+      "boundary": "ASGI/renderers/AES real; Auth/DB/Storage/analytics transports explicitly doubled; NOT_REAL_SERVICES",
+      "network": {
+        "blocked_canary_attempts": 2,
+        "unexpected_outbound_attempts": 0,
+        "allowed_socketpair_connections": 535,
+        "forwarded_tcp_attempts": 535,
+        "loopback_tcp_forwarded": 535,
+        "immediate_successful_loopback_tcp": 0,
+        "external_connections_permitted": 0
+      },
+      "transfer": "Original 427 nodes plus 89 new checks executed; separate mandatory whole-case node FAIL is not counted as a passing component"
+    }
+  },
+  "executable_readers": {
+    "original_categories": 62,
+    "content_readers": 61,
+    "legacy_original_guard": 1,
+    "parent_entity_paths": 6,
+    "projected_companions": [
+      "intake_jobs",
+      "case_parties",
+      "case_decision_audit",
+      "sef_log",
+      "email_log"
+    ],
+    "independent_manifest": "tests/fixtures/output10/whole_inventory_expected.json",
+    "gate": "tests/output10_whole_case_acceptance.py",
+    "boundary": "ASGI/ZIP/original byte proof; named Auth/RPC/DB/Storage doubles; not real-service acceptance",
+    "legacy_original": "Nonempty uploaded_documents rejects complete export; text/name cannot identify original bytes; no migration/backfill/guessing",
+    "native_catalog": "executable-readers/final-176/88b90f125b3f4cca8ba47bf4d18f0bee/manifest.json",
+    "native_canonical_schema": "executable-readers/final-schema/88a6934b4ce0411ba926e390639cea98/manifest.json",
+    "native_finance": "executable-readers/final-invoice/f0f2fed71f3a433480bdf6f8922d4609/manifest.json",
+    "browser": [
+      "positive",
+      "corrupt",
+      "truncated",
+      "unqualified"
+    ],
+    "cleanup": "owned native clusters removed; owned API stopped; browser fixture children stopped",
+    "sql176": {
+      "path": "migrations/176_output10_case_relation_closure.sql",
+      "git_blob_bytes": 7532,
+      "sha256": "e7fdd5fb693e459bc0d0837ef21730925ce3dac864df1484525789312d31e74b",
+      "production_applied": false
+    }
+  },
+  "service_command": "python -m scripts.output10_lab.services run --head <confirmed-head> --base <confirmed-base>",
+  "service_ci": {
+    "workflow": ".github/workflows/night01-output10.yml",
+    "required_on_pr": "11 regular jobs + output10-real-services; same actual PR merge SHA/tree/parents",
+    "two_clean_cycles": "NOT_RUN; no claim from launcher/unit tests",
+    "auth_transport_storage": "real official GoTrue/PostgREST/Storage in existing owned r13/B4 LAB",
+    "named_double": "local draft create/read IPC witness; no real Gmail/send",
+    "billing_design": "public repository + standard Ubuntu24 runner; no new artifact/cache upload; existing $0 account limit not changed",
+    "activation": "OFF; no production SQL/config/secrets/resources"
+  },
+  "historical_open_e846": [
+    {
+      "id": "live_gmail",
+      "missing": "approved test account/scope/consent, drafts-only transport and real provider readback; EML is not Gmail"
+    },
+    {
+      "id": "real_services",
+      "missing": "Full requirement-10 launcher/two cycles not qualified; conditional remote authority is now present, prerequisite GATE1 still fails"
+    },
+    {
+      "id": "full_case",
+      "missing": "16 locally covered categories; 46 unqualified definitions and linked-source/read-authority contracts remain; whole-case acceptance FAIL"
+    },
+    {
+      "id": "authorization",
+      "missing": "real GoTrue/PostgREST roles and delegated case-A financial-denial proof; native reader uses a separate owned read-only matter"
+    },
+    {
+      "id": "activation",
+      "missing": "specific SQL/config/operator/rollback approval; memorandum setup and issuer/tax/legal acceptance"
+    },
+    {
+      "id": "capacity",
+      "missing": "real service memory/size-limit/load qualification; limits are proposals, not production SLA"
+    }
+  ],
+  "ci_identity_bridge": {
+    "scope": "Existing optional receipt hook delegates only this exact review branch to the strict output10 source contract; old S12/S13 contract unchanged",
+    "initial_red": "executable-readers/36-ci-bridge-RED.log",
+    "runtime_change": false,
+    "local_test_status": "137 PASS; Python3.11.15; seed20261222; 0 SKIP/XFAIL; 18 existing warnings; exit0",
+    "limits": "No inferred PASS from event merge_commit_sha; actual HEAD/tree/ref/exact parents/origin/clean source required",
+    "green": "executable-readers/42-ci-bridge-utf8.log",
+    "invocation_diagnostics": {
+      "git": "20 old identity positives failed before Git lookup: inherited incomplete GIT_CONFIG_* classified by safe stderr hash; isolated process configuration restores lookup without repository changes",
+      "encoding": "2 old workflow readers require UTF-8 on Windows; same test selection/seed with Python -X utf8 passes",
+      "preserved": [
+        "40-git-process-cause.log",
+        "41-ci-bridge-isolated.log",
+        "42-ci-bridge-utf8.log"
+      ]
     }
   }
 }

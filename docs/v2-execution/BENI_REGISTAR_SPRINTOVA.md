@@ -3260,3 +3260,14 @@ Auth/DB/Storage imenovani dvojnici. RED 06-final-projections.log čuva nedostaju
 šemu prazne fixture tabele; popravljen je fixture manifest 057, ne zaštita reader-a.
 Izvorni 23 FAIL i provere ostaju. GATE1 objedinjeni oracle, pune regresije i dva
 stvarna servisna ciklusa tek slede; nema prisvojenog GATE2 ili produkcionog PASS-a.
+
+
+## Izvršni nastavak svih grupa — ff7636a7
+
+Program `ff7636a7f3d056b3022c7bb0ef5b271778dbf6ee` / tree `5f42b35a76156658261b63043050b300d8909ba9`: 62 početne kategorije, šest parent/entity putanja i osnovne party/decision/invoice-log projekcije povezane su sa postojećim exporter-om. Zajednički nezavisan manifest: 73 JSON kategorije, 95 identiteta i četiri originala; namerno izostavljanje ili jednako brojna zamena pada. Neprazna legacy tabela bez originala dobija LEGACY_ORIGINAL_UNAVAILABLE; nema rekonstrukcije ili tihog izostavljanja. Puni trenutni pregled je NIGHT01_OUTPUT10_SCOPE_REVIEW.md.
+
+649 komponentnih/GATE1 provera PASS na čistom programu, bez SKIP/XFAIL, 25 postojećih upozorenja. SQL176 12 PG17/catalog/ACL PASS, puni kanonski bootstrap/kolone PASS i 12 finansijskih faza PASS uz imenovane Auth/transport/Storage metadata dvojnike. Četiri Chromium scenarija (ispravan ZIP, pogrešan hash, prekinut download, nepotvrđen obuhvat) PASS; desktop/mobile snimci pregledani. Sve komande, source fingerprints i stari RED ostaju u executable-readers evidence-u.
+
+Implementirani su jednokomandni r13/B4 servisni launcher i jedan ciljani workflow za dva čista ciklusa. Puni audit090 ide posle043/081, a stvarni PG17/REST preflight pre fixture-a. GoTrue i PostgREST se ne menjaju dvojnicima. Lokalni create/read MIME witness je jedini provajderski dvojnik; nema send ugovora. GATE2/udaljeni CI još NOT_RUN, pa merge/deploy još nisu dozvoljeni tehničkim rezultatom. Ranije uslovno ovlašćenje za besplatni CI/izdanje važi tek posle stvarnih zelenih kapija.
+
+CI dopuna: postojećih 11 redovnih poslova sada primenjuje isti strogi #10 Git/origin/merge-ref/parent/tree ugovor umesto NOT_APPLICABLE. Dve nove regresije prvo RED, zatim ceo pogođeni CI skup 137 PASS, 0 SKIP/XFAIL, Python3.11.15/seed20261222/exit0. Sačuvani su konkretni dijagnostički padovi nepotpune procesne Git konfiguracije i Windows cp1252 čitanja; procesna izolacija i -X utf8 daju GREEN bez promene starih očekivanja. Runtime, SQL i servisni launcher ostaju jednaki testiranom ff7636a7. Novi udaljeni CI i oba servisna ciklusa i dalje NOT_RUN u ovom checkpoint-u.

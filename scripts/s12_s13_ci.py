@@ -28,6 +28,14 @@ def identity(root=ROOT,environ=None,optional=False):
     if optional and env.get('GITHUB_EVENT_NAME')!='pull_request':return None
     event=_event(env)
     head_ref=_field(event,'pull_request','head','ref')
+    if optional:
+        # The existing eleven regular jobs call this stdlib-only receipt hook.
+        # #10 uses its own exact source contract; it must not silently receive
+        # NOT_APPLICABLE merely because its branch is different from S12/S13.
+        from scripts.output10_lab.service_contract import BRANCH as output_branch,source as output_source
+        if head_ref==output_branch or env.get('GITHUB_HEAD_REF')==output_branch:
+            return output_source(root,env,event,_field(event,'pull_request','head','sha'),
+                _field(event,'pull_request','base','sha'))
     if optional and head_ref!=BRANCH and env.get('GITHUB_HEAD_REF')!=BRANCH:
         return None
     if (env.get('GITHUB_ACTIONS')!='true' or env.get('GITHUB_EVENT_NAME')!='pull_request'

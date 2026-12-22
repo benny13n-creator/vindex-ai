@@ -5,6 +5,23 @@ from types import SimpleNamespace
 import pytest
 from scripts.output10_lab import services
 from scripts.output10_lab.service_schema import schema
+from tests.test_output10_service_contract import checkout
+
+def test_regular_jobs_attest_the_same_output10_merge_not_an_optional_skip(checkout):
+    from scripts import s12_s13_ci
+    root,env,event,head,base,git=checkout
+    path=root.parent/'event.json';path.write_text(json.dumps(event));env['GITHUB_EVENT_PATH']=str(path)
+    source=s12_s13_ci.identity(root,env,optional=True)
+    assert source is not None,'OUTPUT10_REGULAR_JOB_IDENTITY_WAS_SKIPPED'
+    assert source['execution_sha']==env['GITHUB_SHA'] and source['tree']==git('rev-parse','HEAD^{tree}')
+    assert source['head_sha']==head and source['base_sha']==base
+
+def test_regular_job_output10_origin_mismatch_is_not_optional(checkout):
+    from scripts import s12_s13_ci
+    root,env,event,head,base,git=checkout
+    event['pull_request']['head']['repo']={'full_name':'unapproved/fork'}
+    path=root.parent/'event.json';path.write_text(json.dumps(event));env['GITHUB_EVENT_PATH']=str(path)
+    with pytest.raises(ValueError):s12_s13_ci.identity(root,env,optional=True)
 
 def request(root,nonce,operation,identity=None,raw=None):
     if raw is not None:(root/(nonce+'.eml')).write_bytes(raw)
