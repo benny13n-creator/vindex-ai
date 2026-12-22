@@ -218,3 +218,10 @@ def test_early_browser_failure_preserves_safe_code_without_secret(tmp_path,monke
     assert path.read_bytes()==before
     path.unlink();browser.early_failure(RuntimeError('SYNTHETIC_SECRET_MUST_NOT_PRINT'))
     assert 'SECRET' not in path.read_text() and json.loads(path.read_text())['failure']['assertion']=='OUTPUT10_BROWSER_INITIALIZATION_FAILED'
+
+def test_browser_process_failure_only_reports_public_location_class_and_counts():
+    secret='SYNTHETIC_SECRET_NEVER_LOG'
+    result=SimpleNamespace(returncode=1,stdout=secret,stderr='  File "/app/scripts/output10_lab/service_browser.py", line 4, in <module>\nModuleNotFoundError: '+secret)
+    value=services.process_diagnostic(result)
+    assert value['exception_class']=='ModuleNotFoundError' and value['locations']==[{'file':'scripts/output10_lab/service_browser.py','line':4}]
+    assert secret not in json.dumps(value) and value['exit']==1

@@ -25,6 +25,15 @@ def observe(r,s):
     r.verify(s)
     return json.loads(r.compose(s,'exec','-T','db','psql','-U','postgres','-d','postgres','-qAt','-v','ON_ERROR_STOP=1',data=OBSERVE,timeout=25).stdout.strip())
 
+def process_diagnostic(result):
+    text=result.stderr or '';classes=re.findall(r'^([A-Za-z_][A-Za-z0-9_]*(?:Error|Exception)):',text,re.M)
+    locations=re.findall(r'File "[^"\n]*/(scripts/output10_lab/[A-Za-z0-9_]+\.py)", line ([0-9]+)',text)
+    return {'exit':result.returncode,'stderr_bytes':len(text.encode()),'stdout_bytes':len((result.stdout or '').encode()),
+        'exception_class':classes[-1] if classes else None,
+        'locations':[{'file':file,'line':int(line)} for file,line in locations],
+        'permission_denied':'permission denied' in text.lower(),'missing_file':'no such file' in text.lower(),
+        'syntax_error':'SyntaxError' in text,'stderr_sha256':hashlib.sha256(text.encode()).hexdigest()}
+
 def configure(r,s):
     from scripts.r13_ci_lab.s13_acceptance import configure as existing
     existing(r,s)
@@ -151,6 +160,7 @@ def cycle(r,upstream,identity,index):
         r.output10_threads_stopped=False;thread.start()
         result=r.compose(s,'run','--rm','--no-deps','--user',user,'-e','PLAYWRIGHT_BROWSERS_PATH=/opt/s13-browser-binaries',
             'app','/opt/s13-browser/bin/python','-m','scripts.output10_lab.service_browser',check=False,timeout=420)
+        r.save('browser-process-c'+str(index)+'.json',process_diagnostic(result))
         c.require(result.returncode==0,'OUTPUT10_BROWSER_ACCEPTANCE_FAILED')
         inspected=r.compose(s,'run','--rm','--no-deps','app','python','-m','scripts.output10_lab.service_files',check=False,timeout=40)
         c.require(inspected.returncode==0,'OUTPUT10_INDEPENDENT_FILE_INSPECTION_FAILED')
@@ -221,7 +231,7 @@ def main():
         r.save('output10-result.json',{'status':'PASS' if code==0 and cycles==[1,2] else 'NOT_PASSED','source':identity,'cycles':cycles,'exit':code})
         names=['source.json','output10-result.json','output10-cleanup.json','output10-failure.json']
         for index in (1,2):
-            names.extend(f'{stem}-c{index}.json' for stem in ('schema','services','postgres','acceptance','cleanup','target','readiness'))
+            names.extend(f'{stem}-c{index}.json' for stem in ('schema','services','postgres','acceptance','cleanup','target','readiness','browser-process'))
             names.extend(f'cycle-{index}/{name}' for name in ('browser.json','file-inspection.json','fixture.json','fixture-failure.json','word.png','draft.png','invoice.png','archive.png','failure.png'))
         for name in names:
             path=r.RESULTS/name

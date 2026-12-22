@@ -3314,3 +3314,6 @@ Kanonski SQL006/152/174/175/176 bootstrap i reader kolone prošli su na čistom 
 
 
 Deveti servisni pokušaj (run 51033691115 / job 157563932676, head 1163abdf / merge 1ea06d5a / tree 7a8d9eee) ostaje FAIL. Fixture/šema jesu izvršeni i cleanup je PASS, ali browser.json nije nastao, pa prethodna pretpostavka o mestu narednog pada nije potvrđena. Dodat je uzak sadržajno prazan early-failure zapis pre unutrašnjeg browser try/finally; čuva samo fazu, klasu i tačan dozvoljeni OUTPUT10 kod, ne tekst izuzetka, URL ili konfiguraciju. Postojeći FAIL zapis se ne prepisuje. Lokalno 44 launcher/source kontrole PASS, uključujući zaštitu tajne i očuvanje prvog dokaza. Novi CI je potreban za tačan uzrok; nema GATE2 PASS tvrdnje.
+
+
+Deseti servisni pokušaj (run 51034728820 / job 157567500614, head 7f69413b) ponovo nema browser.json uprkos early handler-u. Uzrok nije proglašen poznatim. Dodat je isključivo subprocess-boundary dokaz: exit code, dužina/hash izlaza, klasa Python greške i javne scripts/output10_lab lokacije/linije; bez proizvoljnog stderr/stdout-a, URL-a ili konfiguracije. Negativna kontrola sa sintetičkom tajnom potvrđuje da se ona ne iznosi. 45 launcher/source kontrola PASS. Čišćenje desetog pokušaja PASS; GATE2 i dalje nije kvalifikovan. Ovo je odobrena uska dijagnostika, ne izmena poslovnog toka.
