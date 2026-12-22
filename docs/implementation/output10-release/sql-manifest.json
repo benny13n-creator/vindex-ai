@@ -1,0 +1,89 @@
+{
+  "packet": "OUTPUT10-ACTIVATION-REVIEW-20261222",
+  "status": "REVIEW_ONLY_NO_GO",
+  "source_head": "52fe43f994b38312e333d44bb2b3cd22a29f6de6",
+  "source_tree": "542dc49ee62cbecef06294a9683ddb7a09e6d558",
+  "raw_bytes_source": "git show exact source_head:path, not PowerShell text output",
+  "production_applied": "UNKNOWN_NOT_QUERIED",
+  "migration_execution_approved": false,
+  "migrations": [
+    {
+      "order": 174,
+      "path": "migrations/174_matter_invoice_atomic.sql",
+      "bytes": 14258,
+      "sha256": "0ea273d504b0f52c17e116b57bb7133f4cda617fd9ab9dc05ad8557e0fd277ed",
+      "git_blob": "3d242912cf4a0650b1eee83811737545bd40d9fe",
+      "transaction": "single BEGIN/COMMIT",
+      "lock_timeout_seconds": 5,
+      "statement_timeout_seconds": 60,
+      "function_prosrc_md5": {
+        "matter_invoice_atomic": "d2c03edc7028b15b7459732aa8d398f7",
+        "matter_invoice_snapshot_guard": "35cc98c4a86e9af8e40afd027d4461ed",
+        "matter_invoice_entry_guard": "88d0da4aaa085e02d4c025298e49bf92"
+      }
+    },
+    {
+      "order": 175,
+      "path": "migrations/175_output10_test_draft_claim.sql",
+      "bytes": 1733,
+      "sha256": "0269f4d1789e84c508a7c39219b07b113875bc3e0af8596408208b8a66c62ea7",
+      "git_blob": "b89378c01dbf1a42f75319c029eaa654d90d2e7f",
+      "transaction": "single BEGIN/COMMIT",
+      "lock_timeout_seconds": 5,
+      "statement_timeout_seconds": 60,
+      "function_prosrc_md5": {
+        "matter_archive_catalog": "ad8fdab18c806dcd642bf4ca50955439"
+      }
+    },
+    {
+      "order": 176,
+      "path": "migrations/176_output10_case_relation_closure.sql",
+      "bytes": 7532,
+      "sha256": "e7fdd5fb693e459bc0d0837ef21730925ce3dac864df1484525789312d31e74b",
+      "git_blob": "a052445f67b91f8fc66e30405c0583dd7c085d63",
+      "transaction": "single BEGIN/COMMIT",
+      "lock_timeout_seconds": 5,
+      "statement_timeout_seconds": 60,
+      "function_prosrc_md5": {
+        "matter_archive_catalog": "aabaa29c3f2cdee839f9946135acd571",
+        "output10_audit_metadata": "e8bf0056af16011ee8593785740561c5",
+        "matter_archive_decisions": "03fdbbfe38cb0a83c30b6493565201b4"
+      }
+    }
+  ],
+  "known_prefix_function_sources": [
+    {
+      "after": 174,
+      "function_prosrc_md5": {
+        "matter_invoice_atomic": "d2c03edc7028b15b7459732aa8d398f7",
+        "matter_invoice_snapshot_guard": "35cc98c4a86e9af8e40afd027d4461ed",
+        "matter_invoice_entry_guard": "88d0da4aaa085e02d4c025298e49bf92"
+      },
+      "scope": "source-body identity only; owner/config/effective ACL/index/constraint/trigger and schema checks also mandatory"
+    },
+    {
+      "after": 175,
+      "function_prosrc_md5": {
+        "matter_invoice_atomic": "d2c03edc7028b15b7459732aa8d398f7",
+        "matter_invoice_snapshot_guard": "35cc98c4a86e9af8e40afd027d4461ed",
+        "matter_invoice_entry_guard": "88d0da4aaa085e02d4c025298e49bf92",
+        "matter_archive_catalog": "ad8fdab18c806dcd642bf4ca50955439"
+      },
+      "scope": "source-body identity only; owner/config/effective ACL/index/constraint/trigger and schema checks also mandatory"
+    },
+    {
+      "after": 176,
+      "function_prosrc_md5": {
+        "matter_invoice_atomic": "d2c03edc7028b15b7459732aa8d398f7",
+        "matter_invoice_snapshot_guard": "35cc98c4a86e9af8e40afd027d4461ed",
+        "matter_invoice_entry_guard": "88d0da4aaa085e02d4c025298e49bf92",
+        "matter_archive_catalog": "aabaa29c3f2cdee839f9946135acd571",
+        "output10_audit_metadata": "e8bf0056af16011ee8593785740561c5",
+        "matter_archive_decisions": "03fdbbfe38cb0a83c30b6493565201b4"
+      },
+      "scope": "source-body identity only; owner/config/effective ACL/index/constraint/trigger and schema checks also mandatory"
+    }
+  ],
+  "unexpected_existing_or_partial_object": "STOP; no blind rerun, DROP, down migration, repair or db push",
+  "qualification": "existing LAB only; no claim of production catalog compatibility"
+}

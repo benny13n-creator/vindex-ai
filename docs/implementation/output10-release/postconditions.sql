@@ -1,0 +1,59 @@
+-- REVIEW ONLY. Metadata postconditions; ALL rows must be ok=true.
+-- Does not prove business behavior, Storage, quota, backup or runtime binding.
+BEGIN TRANSACTION READ ONLY;
+SET LOCAL lock_timeout='5s';
+SET LOCAL statement_timeout='60s';
+WITH checks(name,ok) AS (
+ SELECT 'output10_columns_3',count(*)=3 FROM pg_attribute
+ WHERE attrelid=to_regclass('public.fakture') AND attname IN
+ ('output10_key','output10_request','output10_snapshot') AND NOT attisdropped
+ UNION ALL SELECT 'invoice_check_constraint',EXISTS(SELECT FROM pg_constraint
+ WHERE conrelid=to_regclass('public.fakture') AND conname='fakture_output10_complete' AND convalidated)
+ UNION ALL SELECT 'new_unique_indexes_3',count(*)=3 FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid
+ JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public'
+ AND c.relname IN ('fakture_output10_key','audit_output10_invoice_approval','audit_output10_test_draft_once')
+ AND i.indisvalid AND i.indisunique
+ UNION ALL SELECT 'invoice_triggers_2',count(*)=2 FROM pg_trigger
+ WHERE (tgrelid=to_regclass('public.fakture') AND tgname='matter_invoice_snapshot_guard'
+ OR tgrelid=to_regclass('public.billing_entries') AND tgname='matter_invoice_entry_guard')
+ AND NOT tgisinternal AND tgenabled IN ('O','A')
+ UNION ALL SELECT 'six_functions_invoker',count(*)=6 AND bool_and(NOT p.prosecdef)
+ FROM pg_proc p WHERE p.oid=ANY(ARRAY[
+ to_regprocedure('public.matter_invoice_atomic(uuid,jsonb,boolean)'),
+ to_regprocedure('public.matter_invoice_snapshot_guard()'),
+ to_regprocedure('public.matter_invoice_entry_guard()'),
+ to_regprocedure('public.matter_archive_catalog(uuid,uuid)'),
+ to_regprocedure('public.output10_audit_metadata(jsonb)'),
+ to_regprocedure('public.matter_archive_decisions(uuid,uuid,jsonb)')])
+ UNION ALL SELECT 'catalog_closure_v2',EXISTS(SELECT FROM pg_proc
+ WHERE oid=to_regprocedure('public.matter_archive_catalog(uuid,uuid)')
+ AND prosrc LIKE '%relation_closure_version%' AND prosrc LIKE '%RECURSIVE%')
+)
+SELECT name,coalesce(ok,false) AS ok FROM checks ORDER BY name;
+-- Only the four backend RPCs; trigger functions have separate catalog review.
+WITH requested(signature) AS (VALUES
+ ('public.matter_invoice_atomic(uuid,jsonb,boolean)'),
+ ('public.matter_archive_catalog(uuid,uuid)'),('public.output10_audit_metadata(jsonb)'),
+ ('public.matter_archive_decisions(uuid,uuid,jsonb)'))
+SELECT r.signature,p.oid IS NOT NULL AND EXISTS(SELECT FROM pg_roles WHERE rolname='service_role')
+ AND EXISTS(SELECT FROM aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+  WHERE a.grantee=(SELECT oid FROM pg_roles WHERE rolname='service_role') AND a.privilege_type='EXECUTE')
+ AND EXISTS(SELECT FROM aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+  WHERE a.grantee=p.proowner AND a.privilege_type='EXECUTE')
+ AND NOT EXISTS(SELECT FROM aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+  WHERE a.grantee NOT IN(p.proowner,(SELECT oid FROM pg_roles WHERE rolname='service_role'))
+   OR a.grantor<>p.proowner OR a.privilege_type<>'EXECUTE' OR a.is_grantable) AS ok
+FROM requested r LEFT JOIN pg_proc p ON p.oid=to_regprocedure(r.signature) ORDER BY r.signature;
+-- Exact function bodies from the approved raw Git blobs, final prefix 176.
+-- Not a substitute for comparing owner/config/ACL/constraints/indexes/triggers.
+WITH expected(signature,source_md5) AS (VALUES
+ ('public.matter_invoice_atomic(uuid,jsonb,boolean)','d2c03edc7028b15b7459732aa8d398f7'),
+ ('public.matter_invoice_snapshot_guard()','35cc98c4a86e9af8e40afd027d4461ed'),
+ ('public.matter_invoice_entry_guard()','88d0da4aaa085e02d4c025298e49bf92'),
+ ('public.matter_archive_catalog(uuid,uuid)','aabaa29c3f2cdee839f9946135acd571'),
+ ('public.output10_audit_metadata(jsonb)','e8bf0056af16011ee8593785740561c5'),
+ ('public.matter_archive_decisions(uuid,uuid,jsonb)','03fdbbfe38cb0a83c30b6493565201b4'))
+SELECT e.signature,p.oid IS NOT NULL AND md5(p.prosrc)=e.source_md5 AS ok
+FROM expected e LEFT JOIN pg_proc p ON p.oid=to_regprocedure(e.signature)
+ORDER BY e.signature;
+COMMIT;

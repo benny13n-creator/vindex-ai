@@ -3380,3 +3380,14 @@ Završni pogođeni skup: 131 PASS, 0 SKIP/XFAIL; dodatni postojeći lokalni HTTP
 AST 444 aplikaciona fajla i pregled stvarnih zavisnosti nisu našli ImageMath sink van samog PIL/ImageMath.py u deklarisanom skupu; to nije NOT_AFFECTED. Prvi dva import ERROR i native-controller timeout su sačuvani. TLS koristi postojeći certifi guard bez bypass-a; import ključ je očigledan synthetic-only uz outbound deny. PIPE kontrola deterministički pokazuje zastoj kontrolera koji čeka child pre čitanja; file-output i isti untraced native scenariji završavaju bez promene OCR timeout-a. Svi sopstveni procesi su završeni; prvi synthetic fixture zadržan kao RED dokaz.
 
 [Izveštaj i matrica](../implementation/NIGHT01_OUTPUT10_PILLOW_EXPOSURE.md); dokazi u sestrinskom output10-evidence/pillow-exposure-20261222. LOCAL_HARDENING_PASS samo u navedenom obimu, RELEASE_NO_GO ostaje. Nema push-a, udaljenog CI-ja, merge-a, deploy-a, produkcije, SQL-a, aktivacije ili dodatnog troška.
+
+
+## #10 — objedinjeni paket za odobrenje, 22.12.2026.
+
+Ulazni program 52fe43f994b38312e333d44bb2b3cd22a29f6de6 / tree 542dc49ee62cbecef06294a9683ddb7a09e6d558. PR135 ostaje Draft na b7ff7722, main i postojeći Render LIVE na 139d5e22. Ova etapa menja samo dokumentacioni paket; ne menja aplikaciju, pinove, migracije, workflow-e ili produkciju. Prethodni GATE1/GATE2 i 11/12 CI ostaju istorijski na svojim izvorima.
+
+[Jedan release paket](../implementation/NIGHT01_OUTPUT10_RELEASE_PACKAGE.md) sadrži blokade, tačan raw Git manifest SQL174–176, read-only metadata preflight/postconditions, konfiguracionu deltu, globalni opseg aktivacije, redosled, smoke i podatke-čuvajući safe-stop. Dodatno je dokazano iz koda da pravi Gmail writer nije implementiran (samo EML i LAB adapter), a SQL174 trigger-i utiču na obične finansijske upise i dok je novi UI OFF. Nema tvrdnje da jedan flag daje founder-only canary ili četiri stvarna izlaza.
+
+Lokalno: oba predložena metadata SQL-a izvršena na novom sopstvenom PG17.9, sintaksa PASS i 16/16 očekivano negativnih postuslova na praznoj šemi; cleanup PASS. To nije produkcioni preflight, migracioni PASS ili ponovno izvođenje S13. Prvi sandbox start FAIL i ranija 10-check verzija sačuvani su odvojeno; konačni upiti/hashes/izlaz su u output10-evidence/release-package-20261222. Tri postojeća raw Git SQL hash-a i šest prosrc MD5 potvrđeni; nijedna migracija nije menjana ili primenjena.
+
+NO_GO za produkcionu promenu/aktivaciju. Pillow/audit, pravi Gmail i scope enforcement, runtime→DB binding/šema, postojeći backup/Storage/rollback, quota/Google zero-cost i konačni kvalifikovani kandidat ostaju konkretne kapije iz paketa. Privatni jedini PRODUCTION-APPROVAL-PACKAGE.json čuva cilj i otvorene potvrde, bez kredencijala. NOT_MERGED / NOT_DEPLOYED / NO_ACTIVATION / NO_NEW_COST. Nema produkcionih DB upita, push-a, udaljenog CI-ja, novih resursa, stvarnih spisa ili poruka.
