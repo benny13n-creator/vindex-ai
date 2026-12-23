@@ -35,8 +35,8 @@ def run(output):
       'cases':[],'boundary':'REAL_OWNED_PG17_RPC_AND_INDEPENDENT_PDF; NO_GOTRUE_POSTGREST_BROWSER_ACCEPTANCE',
       'discount':spec['discount'],'cost':spec['cost'],'policy_changed':False}
     try:
-        os.environ.clear();os.environ.update(clean_env())
         result['isolation']=cluster.start()
+        os.environ.clear();os.environ.update(clean_env())
         from scripts.output10_lab.network import install
         network=install({cluster.port},folder/'network.json')
         from routers.billing import _generate_pdf,FakturaReq
@@ -106,6 +106,10 @@ def run(output):
         result['status']='PASS_MEASUREMENT_POLICY_REVIEW_REQUIRED'
     except BaseException as exc:
         result['failure']={'class':type(exc).__name__,'code':str(exc) if str(exc).replace('_','').isalnum() else 'ROUNDING_EXECUTION_FAILED','sqlstate':getattr(exc,'sqlstate',None)}
+        if cluster.failure:
+            text=cluster.failure['diagnostic']
+            result['native_failure']={'tool':cluster.failure['tool'],'exit':cluster.failure['exit_code'],
+              'diagnostic_sha256':hashlib.sha256(text.encode()).hexdigest(),'diagnostic_bytes':len(text.encode())}
     finally:
         result['cleanup']=cluster.cleanup();os.environ.clear();os.environ.update(env)
         result['source_unchanged']=fingerprint()==source
