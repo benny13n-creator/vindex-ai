@@ -1,4 +1,16 @@
-# #10 — jedini aktuelni review paket, revizija 6
+# #10 — jedini aktuelni review paket, revizija 7
+
+**GO_ZA_ODOBRENJE_JEDNOG_NOVOG_CI / NO_GO_RELEASE.** [Jedinstven izveštaj](NIGHT01_OUTPUT10_CI_RECOVERY.md)
+čuva svih 12 CI ishoda za 10494951 (9 SUCCESS / 3 FAIL) i lokalnu korekciju
+na d9084778822d13c4af973a042115b341927bc33f / dea69c308b97dde31421aeaa917ef75645a09d8b.
+Po 980 PASS na 3.11/3.13, browser RED/GREEN i 40 native finansijskih kontrola
+ne predstavljaju nove GoTrue/PostgREST cikluse niti CI. Novi kandidat nije pushovan.
+Pillow, lokalni 3.11 bootstrap audit, ROUNDING_POLICY_PENDING, pravi Gmail,
+stručni prihvat i produkcioni rollout ostaju otvoreni. Bez merge-a/deploy-a/aktivacije.
+
+## Istorijska revizija 6 — prethodno odobreni CI paket
+
+Tekst ispod opisuje tadašnje stanje, pre izvršenog CI kruga i ove korekcije.
 
 **GO_ZA_CI za pripremljenu servisnu kvalifikaciju; NO_GO za izdanje i aktivaciju.** Udaljeni korak nije odobren ovom lokalnom etapom i nije izvršen. [Tačna predaja za jedno odobrenje](NIGHT01_OUTPUT10_SERVICE_GATE.md) sadrži uslove, mapu svih 12 poslova i činjenicu da standardni push ne pokreće samo service job.
 

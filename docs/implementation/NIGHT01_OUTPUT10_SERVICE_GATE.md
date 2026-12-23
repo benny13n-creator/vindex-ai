@@ -1,3 +1,5 @@
+> Ovaj paket je istorijska revizija 6, iskorišćena za odobreni 10494951. Aktuelni [CI oporavak](NIGHT01_OUTPUT10_CI_RECOVERY.md) ima 9/12 SUCCESS na tom izvoru i zaseban lokalni korektivni kandidat. Njegovi novi servisni ciklusi i CI nisu izvršeni.
+
 # #10 — final service gate / paket za jedno odobrenje CI-ja
 
 **GO_ZA_CI za novu servisnu kvalifikaciju; NO_GO za izdanje i aktivaciju.** To nije CI_PASS, stvarni servisni PASS ili prihvat računovodstvene politike. Push i udaljeni CI u ovoj etapi nisu odobreni niti izvršeni.

@@ -1,4 +1,4 @@
-> Aktuelno: [service gate paket / revizija 6](NIGHT01_OUTPUT10_SERVICE_GATE.md), GO_ZA_CI za jedno posebno odobrenje, NO_GO_RELEASE. Novi LAB baseline patch i dokaz su odvojeni od očuvanih prethodnih rezultata; dva stvarna ciklusa i dalje NOT_RUN. Sledeći tekst je istorija prethodne etape.
+> Aktuelno: [CI oporavak / revizija 7](NIGHT01_OUTPUT10_CI_RECOVERY.md). Odobreni 10494951 ima 9/12 SUCCESS; novi lokalni program d9084778 ima zasebne dokaze i nije pushovan. Puni novi servisni ciklusi i CI NOT_RUN; NO_GO_RELEASE. Prethodna evidencija ispod je istorijska.
 
 # #10 — izvršni obuhvat i kvalifikacija
 

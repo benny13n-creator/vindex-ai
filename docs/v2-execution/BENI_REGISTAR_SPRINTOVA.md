@@ -3520,3 +3520,46 @@ Na b93d2f83 izvršeni relevantni čvorovi: 87 PASS Python 3.11.15/exit 0 i 87 PA
 Render metapodaci read-only potvrđuju vindex-ai u prethodno potvrđenom workspace-u, main, auto-deploy OFF i previews OFF. Repo je public; ciljani posao nema nov artifact/cache upload. Pregledane sve 19 stranica / 1860 artifact metapodataka, 63.137.646 aktivnih bajtova; to nije billing naloga. Nema promene kvote/budžeta i pre budućeg push-a mora ostati nulti trošak.
 
 ROUNDING_POLICY_PENDING, PILLOW_SECURITY_BLOCKED, REAL_GMAIL_NOT_RUN, LAWYER_ACCEPTANCE_NOT_RUN i uparen production schema/code rollout ostaju odvojene kapije. CODE_OFF bez 179 ostavlja ordinary/recurring 503. **NO_GO_RELEASE / NOT_PUSHED / REMOTE_CI_NOT_RUN / NOT_MERGED / NOT_DEPLOYED / NO_ACTIVATION / NO_NEW_COST.** Nema produkcionog SQL-a, stvarnih spisa, grantova, slanja ili novog sprinta. Jedini privatni paket revizije 6 čuva hash/istoriju revizije 5.
+
+## #10 — odobreni CI i tri lokalne korekcije, 23.12.2026.
+
+[Jedinstven izveštaj i mapa svih 12 poslova](../implementation/NIGHT01_OUTPUT10_CI_RECOVERY.md)
+su aktuelni; prethodni redovi ostaju istorija svojih tačnih izvora.
+
+Odobreni 1049495146b5131b12cf7f273ff640508f225f83 je pushovan jednom.
+PR #135 je Draft; main 139d5e22003c68c4dc7c7c23b29dc5b20ec605d0 nije promenjen.
+Stvarni integrisani checkout 6d11063201ec92e5da4556af228d335458ca01ee / tree
+8a67bda2d2386290923c8e46d84f803e27a1341d ima oba očekivana roditelja.
+Svi relevantni poslovi izvršeni: 9 SUCCESS / 3 FAIL, ne 12/12 PASS.
+Standardni 3.11/3.13 imaju po 16.236 PASS / 189 SKIP / 2 XFAIL.
+Production full: 16.347 PASS / 1 FAIL / 87 SKIP / 2 XFAIL, Bojan N1–N7 StopIteration.
+Servisni c1 FAIL na čekanju prikačivanja; c2 NOT_RUN; cleanup c1 i privatnih
+resursa PASS. Dependency FAIL je sada i pypdf CVE-2026-150312 uz postojeći Pillow.
+
+Novi lokalni programski checkpoint d9084778822d13c4af973a042115b341927bc33f /
+dea69c308b97dde31421aeaa917ef75645a09d8b polazi od tačnog odobrenog kandidata.
+Ispravlja potvrdu HTTP/UI barijera u servisnom postupku i stabilnost kataloga
+finansijskog dvojnika; pypdf je 7.2.0. Produkcioni finansijski writer, SQL,
+frontend/cache, workflow-i, prava, skener i postojeći izuzeci nisu promenjeni.
+Ranija hipoteza o unapred vezanom job-u je odbačena na osnovu enqueue ugovora;
+ne koristi se kao dokaz istorijskog CI uzroka.
+
+Sekvencijalno na tom čistom programu: 980/980 na 3.11.15 i 980/980 na 3.13.12,
+0 SKIP/XFAIL, potvrđen isti izvor, 0 neočekivanih spoljnih poziva. Browser barijere
+imaju dva EXPECTED_RED i dva GREEN; kanonski review ima četiri PASS.
+Native finansije: 40/40, isti sačuvani ID/broj kroz replay/restart, stvarni
+PG17/RLS/API/V2, imenovani Auth/SQL transport dvojnici; API/PG cleanup PASS.
+Main/kandidat upoređeni su pod istim uslovima za konkretan fixture-view kvar.
+Stvarni puni OCR/Bojan test i dva GoTrue/PostgREST servisna ciklusa nisu ovim dokazani.
+
+Novi audit svih instaliranih paketa ne prijavljuje pypdf; exit ostaje 1 zbog
+Pillow-a, a lokalni 3.11 bootstrap ima i setuptools nalaz. Nema novog ignore-a.
+Full Security izveštaji pregledani: Semgrep 60 sa dva postojeća timeout-a;
+Bandit 2.069, semantička delta 95 LOW dodatih / 3 uklonjena, bez novih HIGH/MEDIUM.
+
+GO_ZA_ODOBRENJE_JEDNOG_NOVOG_CI, **NO_GO_RELEASE**. Novi lokalni kandidat nije
+pushovan; prethodno odobrenje odnosilo se na 10494951. Paket revizije 7 čuva
+istorijsku reviziju 6 i tačne receipt-e. ROUNDING_POLICY_PENDING, pravi Gmail,
+stručni prihvat, Pillow i produkcioni schema/code rollout ostaju otvoreni.
+Bez novog push-a/CI-ja, merge-a, deploy-a, produkcionog SQL-a, aktivacije,
+stvarnog slanja ili dodatnog troška tokom korekcije.
