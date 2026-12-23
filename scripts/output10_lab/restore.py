@@ -62,10 +62,13 @@ def run(output):
         def postconditions(db):
             with psycopg.connect(**db) as c:
                 cur=c.execute((ROOT/'docs/implementation/output10-release/postconditions.sql').read_text(encoding='utf-8'))
-                checks=[]
+                checks=[];observations=[]
                 while True:
-                    if cur.description:checks.extend(row[-1] for row in cur.fetchall())
+                    if cur.description:
+                        rows=cur.fetchall();checks.extend(row[-1] for row in rows)
+                        observations.extend({'name':row[0],'ok':row[-1]} for row in rows)
                     if not cur.nextset():break
+            result.setdefault('postcondition_observations',[]).append(observations)
             need(len(checks)==33 and all(x is True for x in checks),'RESTORE_33_POSTCONDITIONS_FAILED')
             return len(checks)
         result['postconditions_before']=postconditions(cluster.db)

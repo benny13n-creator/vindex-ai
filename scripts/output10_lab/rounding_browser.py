@@ -20,7 +20,11 @@ def run(manifest,output):
               'klijent_naziv':'SYNTHETIC '+case['case']+' '+kind,'iznos_bez_pdv':float(row['amounts'][0]),
               'pdv_iznos':float(row['amounts'][1]),'iznos_sa_pdv':float(row['amounts'][2]),'status':'nacrt',
               'is_proforma':False,'datum_dospeca':'2030-04-09'})
-    child=subprocess.Popen(['node','frontend-v2-ng/tests/fixtures/output10-server.mjs'],cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    # Existing general fixture requires a Word buffer even for a read-only
+    # billing list. This inert buffer is never downloaded or called a DOCX.
+    placeholder=target/'unused-server-buffer.fixture';placeholder.write_bytes(b'UNUSED READ_ONLY BILLING FIXTURE')
+    env={k:v for k,v in os.environ.items() if not k.startswith('OUTPUT10_')};env['OUTPUT10_WORD_FILE']=str(placeholder)
+    child=subprocess.Popen(['node','frontend-v2-ng/tests/fixtures/output10-server.mjs'],cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
     result={'status':'FAIL','source':source,'pg_manifest':str(Path(manifest).resolve()),'boundary':'REAL_V2_CHROMIUM_WITH_AUTH_HTTP_DB_DOUBLES; DISPLAY_USES_PREVIOUS_REAL_PG_READBACK; NOT_REAL_SERVICE_ACCEPTANCE'}
     outside=[];writes=[]
     try:
@@ -56,6 +60,7 @@ def run(manifest,output):
         try:child.wait(timeout=8)
         except subprocess.TimeoutExpired:child.kill();child.wait(timeout=5)
         result['server_stopped']=child.poll() is not None;result['source_unchanged']=source==fingerprint()
+        placeholder.unlink(missing_ok=True)
         if not result['source_unchanged']:result['status']='FAIL'
         (target/'manifest.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
     print(json.dumps({'status':result['status'],'manifest':str(target/'manifest.json'),'failure':result.get('failure')}))
