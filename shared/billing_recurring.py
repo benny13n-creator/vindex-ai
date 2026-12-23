@@ -38,7 +38,7 @@ async def run(supa,uid,template,name,request):
     if value is None and not recovered:
         # Preserve the existing known-empty write contract, distinct from an
         # unconfirmed transport outcome after the one permitted readback.
-        raise HTTPException(500,'Faktura nije upisana.')
+        raise HTTPException(500,'Potvrda finansijskog zapisa nije dostupna. Proverite postojecu fakturu.')
     if (not isinstance(f,dict) or f.get('user_id')!=uid or f.get('billing_request')!=intent
         or f.get('billing_request_key')!=key or not isinstance(f.get('id'),str) or not isinstance(f.get('broj_fakture'),str)
         or f.get('recurring_template_id')!=template['id'] or not isinstance(f.get('billing_snapshot'),dict)
