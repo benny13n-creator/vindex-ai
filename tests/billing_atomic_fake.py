@@ -46,7 +46,11 @@ def atomic(db,p):
           'billing_request_key':key,'billing_request':copy.deepcopy(body),'billing_snapshot':snap,'created_at':snap['created_at']}
         tables.setdefault('fakture',[]).append(invoice)
         for row in rows:row.update(faktura_id=invoice['id'],obracunato=True)
-        db.tabele=tables
+        # Publish the validated transaction at the existing fixture's commit
+        # boundary. Other normal-route fixtures retain this table catalog;
+        # replacing the catalog made their subsequent reads silently stale.
+        # No mutation occurs before all validation and failure hooks complete.
+        db.tabele.update(tables)
         return {'faktura':copy.deepcopy(invoice),'stavke':len(rows),'replay':False}
 
 def convert(db,p):
