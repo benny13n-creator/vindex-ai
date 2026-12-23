@@ -32,7 +32,7 @@ def validate(proof,observer):
     decisions=observer.get('field_decisions',[])
     need(len(decisions)==1 and decisions[0].get('job')==inputs[0]['job'] and decisions[0].get('actor')==owner
          and decisions[0].get('matter')==matter and observer.get('case_fields')==spec['fields'],'FIELDS_OR_DECISION')
-    need(p.get('duplicate_same_job') is True and p.get('invalid_no_job') is True,'NEGATIVE_INPUT_NOT_EXECUTED')
+    need(p.get('duplicate_same_job') is True and p.get('invalid_no_job') is True and p.get('foreign_denied') is True,'NEGATIVE_INPUT_NOT_EXECUTED')
     drafts=observer.get('a_drafts',[]);need(len(drafts)==1,'DRAFT_COUNT')
     d=drafts[0];need(d.get('id')==p.get('draft_id') and d.get('revision')==p.get('revision')==2
        and d.get('text')==expected['text_revision_2'],'DRAFT_REVISION')

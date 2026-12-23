@@ -3,7 +3,7 @@
 python -m scripts.output10_lab.rounding --output <new-owned-output>
 No existing DB adoption, production credentials, network provider or SQL rollout.
 """
-import argparse,hashlib,json,os,secrets,subprocess
+import argparse,hashlib,json,os,secrets,subprocess,sys
 from decimal import Decimal
 from pathlib import Path
 from uuid import uuid4
@@ -32,6 +32,7 @@ def run(output):
     oracle=ROOT/'tests/fixtures/output10/rounding_expected.json'
     spec=json.loads(oracle.read_text(encoding='utf-8'))
     result={'status':'FAIL','source':source,'oracle_sha256':hashlib.sha256(oracle.read_bytes()).hexdigest(),
+      'python':sys.version.split()[0],
       'cases':[],'boundary':'REAL_OWNED_PG17_RPC_AND_INDEPENDENT_PDF; NO_GOTRUE_POSTGREST_BROWSER_ACCEPTANCE',
       'discount':spec['discount'],'cost':spec['cost'],'policy_changed':False}
     try:
@@ -43,6 +44,8 @@ def run(output):
         from routers.recurring import _build_faktura_row
         import pymupdf
         with psycopg.connect(**cluster.db,autocommit=True) as c:
+            result['postgres']=c.execute('SHOW server_version').fetchone()[0]
+            equal(result['postgres'].split('.')[0],'17','ROUNDING_PG17_REQUIRED')
             apply(c,secrets.token_urlsafe(24))
             for name in SQL:c.execute((ROOT/'migrations'/name).read_text(encoding='utf-8'))
             c.execute('INSERT INTO auth.users(id,email) VALUES(%s,%s)',(U,'rounding@example.invalid'))

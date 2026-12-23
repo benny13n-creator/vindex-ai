@@ -4,6 +4,8 @@ No Auth/DB/Storage substitute and no prepared A result. Only the three named
 model/vector boundaries below are local doubles; OCR runs the actual extractor.
 """
 import asyncio,hashlib,json,os,time
+from email import policy
+from email.parser import BytesParser
 from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import urlsplit
@@ -12,6 +14,21 @@ ROOT=Path(__file__).resolve().parents[2]
 
 def need(ok,code):
     if not ok:raise AssertionError(code)
+
+def receipt_fields(payload,content_type):
+    need(payload and content_type,'OUTPUT10_PHYSICAL_RECEIPT_BODY_REQUIRED')
+    message=BytesParser(policy=policy.default).parsebytes(('Content-Type: '+content_type+'\r\nMIME-Version: 1.0\r\n\r\n').encode()+payload)
+    fields={}
+    for part in message.iter_parts():
+        name=part.get_param('name',header='content-disposition')
+        if name in ('receipt_ids','ocr_language','check_original_duplicates','confirm_duplicate_originals'):
+            need(name not in fields,'OUTPUT10_AMBIGUOUS_RECEIPT_FIELD')
+            fields[name]=part.get_payload(decode=True).decode('utf-8')
+    from uuid import UUID
+    try:valid=str(UUID(fields.get('receipt_ids','')))==fields.get('receipt_ids')
+    except ValueError:valid=False
+    need(valid and fields.get('ocr_language')=='eng','OUTPUT10_RECEIPT_IDENTITY_REQUIRED')
+    return fields
 
 def install(app,control):
     need(os.environ.get('R13_OUTPUT10_ACCEPTANCE')=='1' and os.environ.get('SUPABASE_URL')=='http://api-gw:8000','OUTPUT10_INGRESS_LAB_REQUIRED')
@@ -71,8 +88,8 @@ async def run(page,owner,e,cfg,control,base,api_base,out):
         r=await future.value;need(r.status==202,'OUTPUT10_SCAN_UPLOAD_HTTP')
         result=(await r.json())['rezultati'];need(len(result)==1 and result[0].get('ok') is True,'OUTPUT10_SCAN_NOT_ACCEPTED')
         job=result[0]['job_id']
-        submissions[job]={'body':r.request.post_data_buffer,'content_type':await r.request.header_value('content-type')}
-        need(submissions[job]['body'] and submissions[job]['content_type'],'OUTPUT10_PHYSICAL_RECEIPT_BODY_REQUIRED')
+        payload=r.request.post_data_buffer;content_type=await r.request.header_value('content-type')
+        submissions[job]=receipt_fields(payload,content_type)
         return job
     async def terminal(job):
         end=time.monotonic()+140
@@ -113,8 +130,10 @@ async def run(page,owner,e,cfg,control,base,api_base,out):
     # A new UI upload with a fresh receipt identity is a different legitimate
     # delivery, even when its bytes happen to be identical.
     first=proof['inputs'][0]['job'];submission=submissions[first]
-    replay=await page.request.post(api_base+'/api/smart-intake/documents',
-      headers={**headers,'Content-Type':submission['content_type']},data=submission['body'])
+    original=spec['inputs'][0];raw=(ROOT/original['path']).read_bytes()
+    need(hashlib.sha256(raw).hexdigest()==original['sha256'],'OUTPUT10_REPLAY_SOURCE_CHANGED')
+    replay=await page.request.post(api_base+'/api/smart-intake/documents',headers=headers,
+      multipart={**submission,'files':{'name':original['display_name'],'mimeType':'application/pdf','buffer':raw}})
     need(replay.status==202 and (await replay.json())['rezultati'][0].get('job_id')==first,'OUTPUT10_DUPLICATE_INPUT_NEW_JOB')
     proof['duplicate_same_job']=True
     before=(await control('snapshot'))['state']

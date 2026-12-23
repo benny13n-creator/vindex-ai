@@ -32,7 +32,7 @@ def ingress_fixture(p,o):
     before={k:[] for k in ('intake_jobs','intake_documents','a_drafts')}
     owner=e['owner_x'];p.update(owner=owner);p['steps']['scan_to_saved_draft']='PASS'
     inputs=[{**x,'job':'job-'+str(n),'document':'doc-'+str(n)} for n,x in enumerate(spec['inputs'])]
-    p['ingress']={'before':copy.deepcopy(before),'inputs':inputs,'duplicate_same_job':True,'invalid_no_job':True,
+    p['ingress']={'before':copy.deepcopy(before),'inputs':inputs,'duplicate_same_job':True,'invalid_no_job':True,'foreign_denied':True,
       'draft_id':'new-draft','revision':2,'model':spec['model']}
     o.update(ingress_before=before,
       intake_jobs=[{'id':x['job'],'owner':owner,'matter':e['matter_a'],'hash':x['sha256'],'status':'completed','linked':True} for x in inputs],
@@ -47,7 +47,7 @@ def test_fresh_chain_correlates_independent_inputs_db_and_browser():
     assert c.verdict(p,o,i)['ingress']['status']=='PASS_REAL_INGRESS_DECLARED_DOUBLES'
 
 @pytest.mark.parametrize('fault',['preseed','hash','missing_job','extra_job','wrong_matter','wrong_owner','no_ocr','no_worker',
- 'two_models','missing_source','different_draft','wrong_revision','fields','duplicate_input','negative_not_run','missing_step'])
+ 'two_models','missing_source','different_draft','wrong_revision','fields','duplicate_input','negative_not_run','foreign_not_run','missing_step'])
 def test_bad_or_missing_link_never_qualifies(fault):
     p,o,i=valid();ingress_fixture(p,o)
     if fault=='preseed':o['ingress_before']['intake_jobs']=[{'id':'precreated'}]
@@ -65,6 +65,7 @@ def test_bad_or_missing_link_never_qualifies(fault):
     elif fault=='fields':o['case_fields']={**o['case_fields'],'vrednost_spora':'20000.00'}
     elif fault=='duplicate_input':p['ingress']['inputs'][1]['job']=p['ingress']['inputs'][0]['job']
     elif fault=='negative_not_run':p['ingress']['invalid_no_job']=False
+    elif fault=='foreign_not_run':p['ingress']['foreign_denied']=False
     elif fault=='missing_step':p['steps']['scan_to_saved_draft']='NOT_RUN'
     with pytest.raises(ValueError):c.verdict(p,o,i)
 
@@ -99,3 +100,21 @@ def test_ingress_envelope_does_not_admit_sending_or_arbitrary_writes():
         assert allowed('POST',path) is False
     assert allowed('POST','/api/agents/run')
     assert allowed('POST','/api/smart-intake/documents')
+
+@pytest.mark.parametrize('fault',[None,'missing','duplicate','not_uuid','language'])
+def test_receipt_replay_preserves_original_identity_without_chromium_file_body(fault):
+    from scripts.output10_lab.service_ingress import receipt_fields
+    key='00000000-0010-4000-8000-000000000101'
+    items=[('receipt_ids',key),('ocr_language','eng'),('check_original_duplicates','true')]
+    if fault=='missing':items=items[1:]
+    elif fault=='duplicate':items.append(('receipt_ids',key))
+    elif fault=='not_uuid':items[0]=('receipt_ids','not-a-uuid')
+    elif fault=='language':items[1]=('ocr_language','unconfirmed')
+    body=b''
+    for name,value in items:
+        body+=('--boundary\r\nContent-Disposition: form-data; name="'+name+'"\r\n\r\n'+value+'\r\n').encode()
+    body+=b'--boundary--\r\n'
+    if fault:
+        with pytest.raises(AssertionError):receipt_fields(body,'multipart/form-data; boundary=boundary')
+    else:
+        assert receipt_fields(body,'multipart/form-data; boundary=boundary')==dict(items)

@@ -217,6 +217,11 @@ async def run():
             require(denied.status==200 and (await denied.json())=={'enabled':False},'OUTPUT10_NON_CANARY_CONTEXT_NOT_DISABLED')
             denied=await page.request.post(API_BASE+a,headers={'Authorization':'Bearer '+foreign['access_token']},data={'snapshot':'0'*64})
             require(denied.status==404,'OUTPUT10_FOREIGN_CASE_DENIED')
+            for item in proof['ingress']['inputs']:
+                for suffix in ('','/original'):
+                    denied=await get('/api/smart-intake/jobs/'+item['job']+suffix,foreign)
+                    require(denied.status==404,'OUTPUT10_FOREIGN_INGRESS_DENIED')
+            proof['ingress']['foreign_denied']=True
             require((await control('snapshot'))['state']['invoices']==1,'OUTPUT10_FOREIGN_BUSINESS_EFFECT');proof['steps']['foreign']='PASS'
             reader=await login(cfg['actors'][2]);denied=await page.request.post(API_BASE+'/billing/faktura',headers={'Authorization':'Bearer '+reader['access_token']},data=body)
             require(denied.status in (403,404),'OUTPUT10_READONLY_APPROVAL_DENIED')

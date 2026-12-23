@@ -4,7 +4,7 @@ Restores to a second NEW database in that same disposable cluster. It does not
 prove host disaster recovery or production backup availability. No target/DSN
 argument exists and no pre-existing DB can be adopted.
 """
-import argparse,hashlib,json,os,secrets,subprocess,traceback
+import argparse,hashlib,json,os,secrets,subprocess,traceback,sys
 from pathlib import Path
 from uuid import uuid4
 import psycopg
@@ -26,13 +26,15 @@ def run(output):
     if (ROOT/'.env').exists():raise ValueError('RESTORE_PRIVATE_ENV_REFUSED')
     folder=output_path(output)/uuid4().hex;folder.mkdir(parents=True);runtime=folder/'runtime';runtime.mkdir()
     cluster=OwnedPostgres(runtime,pronadji_pg_bin(),folder.name);source=fingerprint();old=dict(os.environ)
-    result={'status':'FAIL','source':source,'scope':'REAL_NEW_OWNED_PG17_BACKUP_RESTORE_NEW_DATABASE_SAME_CLUSTER; NOT_HOST_DISASTER_RECOVERY_OR_PRODUCTION_APPROVAL'}
+    result={'status':'FAIL','source':source,'python':sys.version.split()[0],'scope':'REAL_NEW_OWNED_PG17_BACKUP_RESTORE_NEW_DATABASE_SAME_CLUSTER; NOT_HOST_DISASTER_RECOVERY_OR_PRODUCTION_APPROVAL'}
     backup=runtime/'synthetic.dump'
     try:
         result['isolation']=cluster.start();prepared=clean_env();os.environ.clear();os.environ.update(prepared)
         from scripts.output10_lab.network import install
         network=install({cluster.port},folder/'network.json')
         with psycopg.connect(**cluster.db,autocommit=True) as c:
+            result['postgres']=c.execute('SHOW server_version').fetchone()[0]
+            if result['postgres'].split('.')[0]!='17':raise ValueError('RESTORE_PG17_REQUIRED')
             # Exactly the existing service_schema_pg native rehearsal setup;
             # these are named infrastructure stand-ins, not real Auth/Storage.
             c.execute('CREATE ROLE postgres NOLOGIN SUPERUSER; SET ROLE postgres;')
