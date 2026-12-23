@@ -66,4 +66,7 @@ def verdict(proof,observer,identity):
       and isinstance(proof.get('recurring_id'),str) and isinstance(proof.get('recurring_number'),str)
       and observer.get('recurring_date')=='2030-02-28' and observer.get('recurring_audits')==1
       and recurring['number']!=ordinary['number'],'OUTPUT10_RECURRING_ATOMIC_NOT_EXECUTED')
-    return {'status':'PASS_REAL_SERVICES_DECLARED_SCOPE','source':identity,'live_gmail':'NOT_RUN','lawyer':'NOT_RUN','activation':'OFF'}
+    from scripts.output10_lab.service_ingress_contract import validate
+    ingress=validate(proof,observer)
+    require(proof.get('steps',{}).get('scan_to_saved_draft')=='PASS','OUTPUT10_SCAN_STEP_NOT_EXECUTED')
+    return {'status':'PASS_REAL_SERVICES_DECLARED_SCOPE','source':identity,'ingress':ingress,'live_gmail':'NOT_RUN','lawyer':'NOT_RUN','activation':'OFF'}
