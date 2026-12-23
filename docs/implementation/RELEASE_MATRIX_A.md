@@ -67,3 +67,10 @@ commitovi menjaju samo dokumentaciju. Lokalni CI-equivalence/Semgrep/Security
 izveštaji starog merge-a nisu preimenovani u nove. Odobrenje za10494951 je
 iskorišćeno i ne prenosi se. Novi review identitet i svaki manifest hash su u
 night-02/FINAL.json; puna tri-paketa predaja je VINDEX_NIGHT_WAR_ROOM_02_REPORT.md.
+
+Poslednji review cele PR delte prema main-u našao je četiri nasleđena blank-EOF
+nalaza (tri stara MD i test_output10_canary.py). Uklonjen je samo završni prazni red;
+Python AST i svi preostali bajtovi su identični. A-EOF-REVIEW.json čuva heševe;
+15/15 pogođenih canary testova ponovo prolazi na oba Pythona na6d7bf438. Zato
+posle8e1 postoji i taj EOF-only test diff, ne samo docs-only. Nema ponavljanja celog
+983 skupa za identičan izvršni test sadržaj. git diff --check prema main-u sada0.

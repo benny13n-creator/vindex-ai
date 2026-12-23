@@ -26,6 +26,11 @@ proveru jednakosti relevantnog sadržaja. Python profili su 3.11.15 i 3.13.12,
 ne produkcioni Linux3.11.18. B/C koriste postojeći lokalni dependency profil sa
 pypdf7.2.0 umesto main pina6.21.4; njihove uske provere nisu full-runtime dokaz.
 
+Izuzetak od docs-only posle A execution programa: završni prazni red u jednom
+starom canary testu, uz tri MD EOF ispravke. A-EOF-REVIEW.json potvrđuje identične
+sve ostale bajtove i AST; 15/15 pogođenih testova ponovo je izvršeno po Pythonu
+na6d7bf438. Nema promene aplikacionog ponašanja; FINAL.json to navodi eksplicitno.
+
 ## Svih 14 zadataka
 
 | ID | Rezultat | Izvršenje i dokaz, u night-02/evidence ako nije drugačije navedeno |
