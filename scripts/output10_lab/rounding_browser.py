@@ -25,7 +25,7 @@ def run(manifest,output):
     placeholder=target/'unused-server-buffer.fixture';placeholder.write_bytes(b'UNUSED READ_ONLY BILLING FIXTURE')
     env={k:v for k,v in os.environ.items() if not k.startswith('OUTPUT10_')};env['OUTPUT10_WORD_FILE']=str(placeholder)
     child=subprocess.Popen(['node','frontend-v2-ng/tests/fixtures/output10-server.mjs'],cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
-    result={'status':'FAIL','source':source,'pg_manifest':str(Path(manifest).resolve()),'boundary':'REAL_V2_CHROMIUM_WITH_AUTH_HTTP_DB_DOUBLES; DISPLAY_USES_PREVIOUS_REAL_PG_READBACK; NOT_REAL_SERVICE_ACCEPTANCE'}
+    result={'status':'FAIL','source':source,'pg_manifest':str(Path(manifest).resolve()),'boundary':'REAL_V2_INVOICE_LIST_ONLY_WITH_AUTH_HTTP_DB_DOUBLES; LIST_USES_PREVIOUS_REAL_PG_READBACK; OTHER_FIXTURE_PANELS_NOT_READBACK_QUALIFIED; NOT_REAL_SERVICE_ACCEPTANCE'}
     outside=[];writes=[]
     try:
         info=json.loads(child.stdout.readline());base='http://127.0.0.1:'+str(info['port'])
@@ -50,7 +50,10 @@ def run(manifest,output):
                     assert item.count()==1 and value in item.locator('.review__meta').inner_text(),'ROUNDING_V2_AMOUNT_MISMATCH'
                 page.reload();page.locator('#np-fakture .review').first.wait_for()
                 assert page.locator('#np-fakture .review').count()==24
+                page.locator('#np-fakture .review').first.scroll_into_view_if_needed()
                 page.screenshot(path=str(target/'rounding-v2.png'),full_page=True)
+                page.locator('#np-fakture .review').filter(has_text='SYNTHETIC half_015 ordinary').screenshot(path=str(target/'ordinary-half.png'))
+                page.locator('#np-fakture .review').filter(has_text='SYNTHETIC half_015 recurring').screenshot(path=str(target/'recurring-half.png'))
                 assert not outside and not writes
                 result.update(status='PASS_V2_DISPLAY_SCOPED',displayed_ids=[r['id'] for r in rows],rows=24,refresh=True,external_requests=0,business_writes=0)
             finally:browser.close()
