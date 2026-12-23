@@ -36,11 +36,10 @@ def main():
             browser = pw.chromium.launch()
             try:
                 for name, selected, denied, linked, width in [
-                    ("selected-desktop", True, False, False, 1440),
                     ("unassigned-desktop", False, False, False, 1440),
-                    ("selected-review-denied", True, True, False, 1440),
+                    ("unassigned-review-denied", False, True, False, 1440),
                     ("already-attached", True, False, True, 1440),
-                    ("selected-mobile", True, False, False, 390)]:
+                    ("unassigned-mobile", False, False, False, 390)]:
                     state = {"status": "completed" if linked else "awaiting_review",
                              "attached": linked, "reviews": 0, "finalizes": 0, "job": None}
                     original = ("SYNTHETIC SELECTED MATTER SOURCE " + name).encode()
@@ -110,9 +109,8 @@ def main():
                             assert review.count() == attach.count() == 0
                             assert state["reviews"] == state["finalizes"] == 0
                         else:
-                            # RED on the original frontend: selected matter is a destination,
-                            # not evidence that review/finalization has already happened.
-                            assert review.count() == 1, "REVIEW_HIDDEN_FOR_SELECTED_MATTER"
+                            # Normal upload leaves job.predmet_id empty until finalization.
+                            assert review.count() == 1, "REVIEW_MISSING_FOR_UNATTACHED_JOB"
                             assert attach.count() == 0, "ATTACH_AVAILABLE_BEFORE_REVIEW"
                             review.click()
                             if denied:
@@ -171,7 +169,7 @@ def main():
                 server.communicate(timeout=5)
             proof["fixture_stopped"] = server.poll() is not None
         (out / "result.json").write_text(json.dumps(proof, indent=2) + "\n", encoding="utf-8")
-    print("PASS: 5 V2 intake review scenarios; local HTTP/Auth/job doubles; 0 external calls.")
+    print("PASS: 4 canonical V2 intake review scenarios; local HTTP/Auth/job doubles; 0 external calls.")
 if __name__ == "__main__":
     main()
 

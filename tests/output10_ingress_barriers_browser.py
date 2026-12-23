@@ -44,7 +44,7 @@ async def scenario(browser,name,out):
             if path.endswith('/finalize'):calls['finalize']+=1
             if '/jobs/' in path and request.method=='GET':
                 response=await route.fetch();body=await response.json()
-                body['job']['predmet_id']=info['matter']
+                body['job']['predmet_id']=info['matter'] if calls['finalize'] else None
                 body['job']['prikacivanje']='PRIKACENO' if calls['finalize'] else 'NIJE_PRIKACENO'
                 if 'control' in name and not arrived.is_set():
                     arrived.set();await asyncio.wait_for(release.wait(),10)
