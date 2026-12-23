@@ -1,0 +1,7 @@
+{
+  "scope": "Frozen from successful canonical pre-backup postconditions and the retained real restore RED; no baseline derived from an unknown index",
+  "migration177_sha256": "a709f141bae4d3f3f93a2b6e7350072ed19b71fc342f77c9ee17ed80efd3e31b",
+  "canonical_definition": "CREATE UNIQUE INDEX audit_output10_gmail_draft_once ON public.audit_immutable USING btree (user_id, action, resource_id) WHERE (((resource_type)::text = 'matter_gmail_draft'::text) AND ((action)::text = ANY ((ARRAY['matter_gmail_draft_attempt'::character varying, 'matter_gmail_draft_created'::character varying, 'matter_gmail_draft_result'::character varying])::text[])))",
+  "restored_cast_variant": "CREATE UNIQUE INDEX audit_output10_gmail_draft_once ON public.audit_immutable USING btree (user_id, action, resource_id) WHERE (((resource_type)::text = 'matter_gmail_draft'::text) AND ((action)::text = ANY (ARRAY[('matter_gmail_draft_attempt'::character varying)::text, ('matter_gmail_draft_created'::character varying)::text, ('matter_gmail_draft_result'::character varying)::text])))",
+  "original_comment": "output10-gmail-v1:13bf91541f006efeff79c4b9af24b7c7ed9dbde0221ead76d5ef212ce4656bf7"
+}

@@ -85,6 +85,30 @@ def run(output):
         db={**cluster.db,'dbname':name}
         with psycopg.connect(**db) as c:after=c.execute(SNAPSHOT).fetchone()[0]
         need(after==before,'RESTORE_DATA_CATALOG_ACL_RLS_DIFFERENCE')
+        # A logical restore can rewrite the predicate's varchar[] -> text[]
+        # cast spelling. Retain that RED, refuse any unknown form, then
+        # restore ONLY the exact reviewed canonical index in this new DB.
+        from scripts.output10_lab.restore_anchor import recover
+        old_anchor=result['gmail_anchor_observations'][0]
+        original={'definition':old_anchor['index_definition'],'comment':old_anchor['comment']}
+        with psycopg.connect(**db) as c:
+            # Actual negative control: unknown restored predicate must remain
+            # unchanged when recovery refuses it; rollback restores the probe.
+            c.execute('SET LOCAL ROLE postgres')
+            c.execute('DROP INDEX public.audit_output10_gmail_draft_once')
+            c.execute("CREATE UNIQUE INDEX audit_output10_gmail_draft_once ON public.audit_immutable(user_id,action,resource_id) WHERE action='SYNTHETIC_UNKNOWN'")
+            from psycopg import sql
+            c.execute(sql.SQL('COMMENT ON INDEX public.audit_output10_gmail_draft_once IS {}').format(sql.Literal(original['comment'])))
+            c.execute('RESET ROLE')
+            before_unknown=c.execute("SELECT pg_get_indexdef('public.audit_output10_gmail_draft_once'::regclass)").fetchone()[0]
+            try:recover(c,original,name,cluster.home/'data')
+            except ValueError as exc:
+                need(str(exc)=='RESTORE_ANCHOR_UNKNOWN_INDEX_REFUSED','RESTORE_WRONG_NEGATIVE_REASON')
+            else:raise AssertionError('RESTORE_UNKNOWN_INDEX_ACCEPTED')
+            need(c.execute("SELECT pg_get_indexdef('public.audit_output10_gmail_draft_once'::regclass)").fetchone()[0]==before_unknown,'RESTORE_UNKNOWN_INDEX_MODIFIED')
+            c.rollback()
+        result['unknown_index_refused_before_recovery_ddl']=True
+        with psycopg.connect(**db) as c:result['known_index_recovery']=recover(c,original,name,cluster.home/'data')
         result['postconditions_after']=postconditions(db)
         rls=[]
         for actor,wanted in ((U,1),('00000000-0010-4000-8000-000000000013',0)):
