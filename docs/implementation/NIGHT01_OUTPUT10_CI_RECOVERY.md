@@ -4,8 +4,8 @@
 PR #135 ostaje Draft na odobrenom 10494951. Nema merge-a, deploy-a,
 produkcijskog SQL-a, aktivacije, pravog Gmail povezivanja/slanja ili novog troška.
 
-Testirani programski checkpoint: **d9084778822d13c4af973a042115b341927bc33f**,
-tree **dea69c308b97dde31421aeaa917ef75645a09d8b**. Naknadna evidencija je docs-only;
+Testirani programski checkpoint: **13dea7e02b9f0cf44f500c7bd1b30c9dcc1baaf0**,
+tree **913af6cd23fc5f17f0f7bab8ca9c98e7086ff23c**. Naknadna evidencija je docs-only;
 završni review SHA/tree i jednakost programskih fajlova čuvaju se u
 CORRECTION-INDEX.json i jedinom PRODUCTION-APPROVAL-PACKAGE.json, revizija 7.
 Main ostaje **139d5e22003c68c4dc7c7c23b29dc5b20ec605d0**.
@@ -153,7 +153,13 @@ Raniji nalaz za stari pip iz bootstrap-a takođe je sačuvan; samo owned venv pi
 poravnat je sa CI bootstrap-om. Aplikacioni installer i zavisnosti osim pypdf-a
 ostali su isti. Ovo nije produkcioni Docker audit niti Security PASS.
 
-## Izvršene lokalne kapije na istom programskom checkpoint-u
+## Izvršene lokalne kapije i njihovi izvori
+
+Po 980 testova i oba browser paketa ponovo su izvršeni na čistom 13dea7e0.
+Native 40/40 je izvršen na d9084778: svi njegovi izvršni moduli, SQL, frontend
+i zavisnosti su byte-identični na 13dea7e0. Razlika su samo završni prazni redovi
+tri nove testne datoteke (AST jednakost sačuvana) i dokumentacija. Taj native dokaz
+prenosi se samo za neizmenjenu finansijsku putanju, bez ponovnog pokretanja LAB-a.
 
 | Kapija | Rezultat | Granica |
 | --- | --- | --- |
@@ -161,7 +167,7 @@ ostali su isti. Ovo nije produkcioni Docker audit niti Security PASS.
 | Isti check, Python 3.13.12 | 980 PASS; 0 SKIP/XFAIL/FAIL; source unchanged | Ista granica; nije production parity |
 | Browser barijere | 2 EXPECTED_RED + 2 GREEN; izvor neizmenjen | Stvarni V2/Chromium, lokalni HTTP/Auth/DB/OCR dvojnici |
 | Kanonski browser review | 4 PASS; izvor neizmenjen | Desktop/mobile; 0 spoljnih poziva |
-| Native finansije | 40/40 PASS i cleanup | Pravi PG17/RLS/API/V2; Auth i SQL transport dvojnici |
+| Native finansije | 40/40 PASS i cleanup na d9084778; isti izvršni moduli | Pravi PG17/RLS/API/V2; Auth i SQL transport dvojnici |
 | Pravi lokalni OCR / ceo Bojanov OCR čvor | BLOCKED; raniji 10 SKIP nije prihvat | Windows nema kvalifikovan Tesseract |
 | Dva kompletna nova servisna ciklusa | NOT_RUN | Potreban postojeći Ubuntu Actions LAB |
 | Novi CI | NOT_RUN | Odobrenje za novi tačan SHA nije dato |

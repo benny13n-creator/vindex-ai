@@ -1,4 +1,4 @@
-> Aktuelno: [CI oporavak / revizija 7](NIGHT01_OUTPUT10_CI_RECOVERY.md). Odobreni 10494951 ima 9/12 SUCCESS; novi lokalni program d9084778 ima zasebne dokaze i nije pushovan. Puni novi servisni ciklusi i CI NOT_RUN; NO_GO_RELEASE. Prethodna evidencija ispod je istorijska.
+> Aktuelno: [CI oporavak / revizija 7](NIGHT01_OUTPUT10_CI_RECOVERY.md). Odobreni 10494951 ima 9/12 SUCCESS; novi lokalni program 13dea7e0 ima zasebne dokaze i nije pushovan. Puni novi servisni ciklusi i CI NOT_RUN; NO_GO_RELEASE. Prethodna evidencija ispod je istorijska.
 
 # #10 — izvršni obuhvat i kvalifikacija
 

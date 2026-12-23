@@ -2,7 +2,7 @@
 
 **GO_ZA_ODOBRENJE_JEDNOG_NOVOG_CI / NO_GO_RELEASE.** [Jedinstven izveštaj](NIGHT01_OUTPUT10_CI_RECOVERY.md)
 čuva svih 12 CI ishoda za 10494951 (9 SUCCESS / 3 FAIL) i lokalnu korekciju
-na d9084778822d13c4af973a042115b341927bc33f / dea69c308b97dde31421aeaa917ef75645a09d8b.
+na 13dea7e02b9f0cf44f500c7bd1b30c9dcc1baaf0 / 913af6cd23fc5f17f0f7bab8ca9c98e7086ff23c.
 Po 980 PASS na 3.11/3.13, browser RED/GREEN i 40 native finansijskih kontrola
 ne predstavljaju nove GoTrue/PostgREST cikluse niti CI. Novi kandidat nije pushovan.
 Pillow, lokalni 3.11 bootstrap audit, ROUNDING_POLICY_PENDING, pravi Gmail,

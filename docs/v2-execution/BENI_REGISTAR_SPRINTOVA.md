@@ -3563,3 +3563,10 @@ istorijsku reviziju 6 i tačne receipt-e. ROUNDING_POLICY_PENDING, pravi Gmail,
 stručni prihvat, Pillow i produkcioni schema/code rollout ostaju otvoreni.
 Bez novog push-a/CI-ja, merge-a, deploy-a, produkcionog SQL-a, aktivacije,
 stvarnog slanja ili dodatnog troška tokom korekcije.
+
+Završni programski checkpoint posle normalizacije završnih praznih redova novih
+testova je 13dea7e02b9f0cf44f500c7bd1b30c9dcc1baaf0 / tree
+913af6cd23fc5f17f0f7bab8ca9c98e7086ff23c. Po 980 PASS na oba Pythona i oba browser
+paketa ponovo su potvrđeni na njemu. Native putanja je byte-identična d9084778;
+40/40 i cleanup se prenose samo u tom neizmenjenom obimu. Naknadni review commit
+menja samo Markdown; tačan HEAD/tree nalazi se u paketu revizije 7.
