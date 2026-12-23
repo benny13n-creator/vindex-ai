@@ -101,10 +101,14 @@ BEGIN
  yr:=extract(year FROM current_date)::text;
  -- Preserve the regular YYYY/NNNN series; PRF takes the next unused PRF
  -- suffix at or above the regular series. Numeric order fixes MAX-text traps.
- SELECT coalesce(max(regexp_replace(broj_fakture,'^(PRF-)?[0-9]{4}/','')::integer),0)+1 INTO n
-  FROM public.fakture WHERE user_id=p_actor AND
-   (broj_fakture ~ ('^'||yr||'/[0-9]{1,9}$') OR
-    (p_body->>'is_proforma')::boolean AND broj_fakture ~ ('^PRF-'||yr||'/[0-9]{1,9}$'));
+ -- Conversion changes the header number, not the immutable original number;
+ -- that issued PRF number remains reserved and must never be recycled.
+ SELECT coalesce(max(regexp_replace(issued.number,'^(PRF-)?[0-9]{4}/','')::integer),0)+1 INTO n
+  FROM public.fakture f CROSS JOIN LATERAL
+   (VALUES(f.broj_fakture),(f.billing_snapshot->>'initial_number')) issued(number)
+  WHERE f.user_id=p_actor AND
+   (issued.number ~ ('^'||yr||'/[0-9]{1,9}$') OR
+    (p_body->>'is_proforma')::boolean AND issued.number ~ ('^PRF-'||yr||'/[0-9]{1,9}$'));
  IF n>999999999 THEN RAISE EXCEPTION 'BILLING_ATOMIC_NUMBER_EXHAUSTED' USING ERRCODE='22003'; END IF;
  number:=CASE WHEN (p_body->>'is_proforma')::boolean THEN 'PRF-' ELSE '' END||yr||'/'||lpad(n::text,greatest(4,length(n::text)),'0');
  snapshot:=jsonb_build_object('schema',1,'matter_id',mid,'office_id',office,'entries',items,

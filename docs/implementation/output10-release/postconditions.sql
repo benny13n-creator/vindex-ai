@@ -82,7 +82,7 @@ WITH expected(signature,source_md5) AS (VALUES
  ('public.output10_audit_metadata(jsonb)','e8bf0056af16011ee8593785740561c5'),
  ('public.matter_archive_decisions(uuid,uuid,jsonb)','03fdbbfe38cb0a83c30b6493565201b4'),
  ('public.matter_gmail_draft_ready(uuid,uuid)','87dc7ebe6a225d59528b6ff303a6d0e0'),
- ('public.billing_invoice_atomic(uuid,uuid,jsonb,boolean)','b9fc90c8d66031174a542f359dcf742e'),
+ ('public.billing_invoice_atomic(uuid,uuid,jsonb,boolean)','fd9c801b51e75ea4f719a17b93e6f791'),
  ('public.billing_invoice_convert(uuid,uuid)','ebc11f7220e85bf18390b1a69fc90289'),
  ('public.billing_recurring_atomic(uuid,uuid,jsonb,boolean)','f989f9b581bb072829afd329bdd3e514'),
  ('public.billing_atomic_guard()','c1ece9aa9b08d03be30b3376a8344a44'))

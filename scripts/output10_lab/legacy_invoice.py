@@ -168,6 +168,15 @@ def run(output,browser_python=None):
             converted=c.execute('SELECT billing_invoice_convert(%s,%s)',(U,prof['faktura']['id'])).fetchone()[0]
         need(converted['faktura_id']==prof['faktura']['id'] and not converted['novi_broj'].startswith('PRF-'),'CONVERT_ID')
         checks['proforma_conversion_same_id_shared_number_lock']='PASS'
+        # A converted document still reserves its original PRF number. The
+        # current header alone no longer contains the highest PRF suffix.
+        next_ids=seed('proforma-after-conversion',['100.00'])
+        next_prof=rpc(next_ids,data=body(next_ids,is_proforma=True,pdv_stopa='0'))
+        state['proforma_number_history']={'issued_before_conversion':numbers,
+          'converted_id':converted['faktura_id'],'converted_number':converted['novi_broj'],
+          'next_id':next_prof['faktura']['id'],'next_number':next_prof['faktura']['broj_fakture']}
+        need(next_prof['faktura']['broj_fakture'] not in numbers,'PROFORMA_HISTORICAL_NUMBER_REUSED')
+        checks['converted_proforma_original_number_remains_reserved']='PASS'
         phase='MIXED_OUTPUT10'
         cid=E['controls']['client_a_id'];office=E['office_x']
         with psycopg.connect(**cluster.db,autocommit=True) as c:
