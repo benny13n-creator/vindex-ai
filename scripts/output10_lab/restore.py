@@ -59,6 +59,16 @@ def run(output):
             p=subprocess.run([str(cluster.bin/_exe(name)),*args],env=env,capture_output=True,timeout=60)
             result.setdefault('tools',[]).append({'name':name,'exit':p.returncode,'stdout_bytes':len(p.stdout),'stderr_bytes':len(p.stderr)})
             need(p.returncode==0,'RESTORE_'+name.upper()+'_FAILED')
+        def postconditions(db):
+            with psycopg.connect(**db) as c:
+                cur=c.execute((ROOT/'docs/implementation/output10-release/postconditions.sql').read_text(encoding='utf-8'))
+                checks=[]
+                while True:
+                    if cur.description:checks.extend(row[-1] for row in cur.fetchall())
+                    if not cur.nextset():break
+            need(len(checks)==33 and all(x is True for x in checks),'RESTORE_33_POSTCONDITIONS_FAILED')
+            return len(checks)
+        result['postconditions_before']=postconditions(cluster.db)
         tool('pg_dump',['-d','postgres','--format=custom','--file',str(backup)])
         backup.chmod(0o600);result['backup']={'bytes':backup.stat().st_size,'sha256':hashlib.sha256(backup.read_bytes()).hexdigest(),'exported':False}
         name='restore_'+folder.name
@@ -69,6 +79,15 @@ def run(output):
         db={**cluster.db,'dbname':name}
         with psycopg.connect(**db) as c:after=c.execute(SNAPSHOT).fetchone()[0]
         need(after==before,'RESTORE_DATA_CATALOG_ACL_RLS_DIFFERENCE')
+        result['postconditions_after']=postconditions(db)
+        rls=[]
+        for actor,wanted in ((U,1),('00000000-0010-4000-8000-000000000013',0)):
+            with psycopg.connect(**db) as c:
+                c.execute('SET LOCAL ROLE authenticated')
+                c.execute("SELECT set_config('request.jwt.claims',%s,true)",(json.dumps({'role':'authenticated','sub':actor}),))
+                count=c.execute('SELECT count(*) FROM fakture WHERE id=%s',(first['faktura']['id'],)).fetchone()[0]
+                need(count==wanted,'RESTORE_RLS_DIFFERENCE');rls.append({'role':'authenticated','actor':'owner' if actor==U else 'foreign','rows':count})
+        result['restored_rls']=rls
         with psycopg.connect(**db) as c:
             c.execute('SET LOCAL ROLE service_role')
             replay=c.execute('SELECT billing_invoice_atomic(%s,%s,%s,false)',(U,key,Jsonb(body))).fetchone()[0]
