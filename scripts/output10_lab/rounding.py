@@ -14,7 +14,7 @@ from scripts.s13_finance_lab.schema import apply
 from scripts.s13_finance_lab.runner import output_path,clean_env
 from scripts.test_db import pronadji_pg_bin
 from scripts.output10_lab.source import ROOT,fingerprint
-from scripts.output10_lab.legacy_invoice import SQL,U,M
+from scripts.output10_lab.legacy_invoice import SQL,U,M,V
 
 MONEY=('iznos_bez_pdv','pdv_iznos','iznos_sa_pdv')
 
@@ -46,7 +46,7 @@ def run(output):
         with psycopg.connect(**cluster.db,autocommit=True) as c:
             result['postgres']=c.execute('SHOW server_version').fetchone()[0]
             equal(result['postgres'].split('.')[0],'17','ROUNDING_PG17_REQUIRED')
-            apply(c,secrets.token_urlsafe(24))
+            password=secrets.token_urlsafe(24);apply(c,password)
             for name in SQL:c.execute((ROOT/'migrations'/name).read_text(encoding='utf-8'))
             c.execute('INSERT INTO auth.users(id,email) VALUES(%s,%s)',(U,'rounding@example.invalid'))
             c.execute("INSERT INTO predmeti(id,user_id,naziv,tip) VALUES(%s,%s,'SYNTHETIC ROUNDING','parnicno')",(M,U))
@@ -104,6 +104,8 @@ def run(output):
             record['old_ordinary_equal']=record['old_float']==record['ordinary']['amounts']
             result['cases'].append(record)
         result['unsupported_invoice_fields']=[x for x in ('popust','discount','troskovi') if x not in FakturaReq.model_fields]
+        from scripts.output10_lab.rounding_reports import verify
+        result['reports']=verify({**cluster.db,'user':'s13_lab_runtime','password':password},U,V,folder)
         result['policy_review_required']=[r['case'] for r in result['cases'] if not r['cross_writer_equal'] or not r['old_ordinary_equal']]
         result['network']=network;assert not network['unexpected_outbound_attempts']
         result['status']='PASS_MEASUREMENT_POLICY_REVIEW_REQUIRED'
