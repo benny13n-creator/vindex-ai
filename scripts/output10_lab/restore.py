@@ -61,6 +61,9 @@ def run(output):
             need(p.returncode==0,'RESTORE_'+name.upper()+'_FAILED')
         def postconditions(db):
             with psycopg.connect(**db) as c:
+                anchor=c.execute("SELECT current_setting('search_path'),pg_get_indexdef('public.audit_output10_gmail_draft_once'::regclass),obj_description('public.audit_output10_gmail_draft_once'::regclass,'pg_class')").fetchone()
+                result.setdefault('gmail_anchor_observations',[]).append({'search_path':anchor[0],'index_definition':anchor[1],'comment':anchor[2],
+                    'computed':'output10-gmail-v1:'+hashlib.sha256(anchor[1].encode()).hexdigest()})
                 cur=c.execute((ROOT/'docs/implementation/output10-release/postconditions.sql').read_text(encoding='utf-8'))
                 checks=[];observations=[]
                 while True:
