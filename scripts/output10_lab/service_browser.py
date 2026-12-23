@@ -90,10 +90,14 @@ async def run():
             value=await event.value;await value.save_as(OUT/name)
             return (OUT/name).read_bytes()
         try:
-            owner=await login(cfg['actors'][0]);proof['steps']['login']='PASS'
+            owner=await login(cfg['actors'][0]);proof['owner']=owner['user']['id'];proof['steps']['login']='PASS'
             version=await get('/api/version',owner);version=await version.json()
             require(version.get('identity_proven') and version.get('commit')==identity['execution_sha'],'OUTPUT10_RUNNING_API_SHA')
             before=(await control('snapshot'))['state'];require(before['invoices']==before['linked_entries']==0,'OUTPUT10_PRECREATED_INVOICE')
+            phase='REAL_SCAN_TO_SAVED_DRAFT'
+            from scripts.output10_lab.service_ingress import run as ingress
+            proof['ingress']=await ingress(page,owner,e,cfg,control,BASE,API_BASE,OUT)
+            proof['steps']['scan_to_saved_draft']='PASS'
             phase='WORD_CONTEXT'
             word_context=await get('/api/predmeti/'+e['matter_a']+'/nacrti/'+e['draft_a']+'/izvoz',owner)
             require(word_context.status==200,'OUTPUT10_WORD_CONTEXT_HTTP_'+str(word_context.status))
@@ -185,7 +189,8 @@ async def run():
                 require(len(z.namelist())==len(set(z.namelist())),'OUTPUT10_ZIP_NAME_COLLISION')
                 for item in originals:
                     actual=next(r for r in manifest['originals'] if r['id']==item['id'])
-                    require(z.read(actual['path'])==(ROOT/'tests/fixtures/output10'/item['file']).read_bytes() and sha(z.read(actual['path']))==item['sha256'],'OUTPUT10_ORIGINAL_BYTES')
+                    source=ROOT/item['source_file'] if 'source_file' in item else ROOT/'tests/fixtures/output10'/item['file']
+                    require(z.read(actual['path'])==source.read_bytes() and sha(z.read(actual['path']))==item['sha256'],'OUTPUT10_ORIGINAL_BYTES')
                 require(word in [z.read(n) for n in z.namelist() if n.startswith('izlazi/')],'OUTPUT10_ZIP_WORD_MISSING')
                 require(mail in [z.read(n) for n in z.namelist() if n.startswith('izlazi/')],'OUTPUT10_ZIP_MAIL_MISSING')
                 invoices=json.loads(z.read('zapisi/fakture.json'));require(len(invoices)==1 and invoices[0]['id']==committed['id'],'OUTPUT10_ZIP_INVOICE_IDENTITY')

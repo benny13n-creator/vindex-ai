@@ -127,13 +127,10 @@ def main():
         bucket('intake-dokumenti');bucket('klijent-dokumenti');bucket('portal-uploads')
         stage('CANONICAL_ENCRYPT_IMPORT')
         from routers.smart_intake import _encrypt
-        for item in expected['originals']:
-            raw=(ROOT/'tests/fixtures/output10'/item['file']).read_bytes();path=owner+'/'+item['id']+'/original.enc';encrypted=_encrypt(raw)
-            upload('intake-dokumenti',path,encrypted)
-            post('/rest/v1/intake_jobs',{'id':item['id'],'uploaded_by':owner,'predmet_id':expected['matter_a'],'storage_path':path,
-              'content_sha256':item['sha256'],'original_filename':item['display_name'],'status':'completed'})
-            post('/rest/v1/predmet_dokumenti',{'id':item['id'],'user_id':owner,'predmet_id':expected['matter_a'],'naziv_fajla':item['display_name'],
-              'storage_path':'session/synthetic-'+item['id'],'source_intake_job_id':item['id'],'status':'aktivan','pinecone_namespace':'SYNTHETIC_LOCAL_DISABLED'})
+        # A's intake jobs/documents and draft are deliberately absent. The
+        # browser must create them through the real upload/worker/finalizer
+        # and canonical drafting writer. Vault/portal below are named source
+        # preconditions, never claimed as output of that upload.
         linked=json.loads((ROOT/'tests/fixtures/output10/linked_originals_expected.json').read_text())
         stage('CANONICAL_VAULT_IMPORT')
         from security.crypto import encrypt_field
@@ -154,7 +151,7 @@ def main():
         from shared.deps import _get_supa
         from routers.drafting import _n06_izvori_svezi
         supa=_get_supa()
-        for key,text,revision in (('a',expected['text_revision_2'],2),('b',expected['draft_b_text'],1)):
+        for key,text,revision in (('b',expected['draft_b_text'],1),):
             qd=asyncio.run(saved_reply_metadata(supa,owner,expected['matter_'+key],text,revision,
                 expected['text_revision_1'] if key=='a' else None))
             row={'id':expected['draft_'+key],'user_id':owner,'predmet_id':expected['matter_'+key],
@@ -187,9 +184,10 @@ def main():
             headers={'Authorization':'Bearer '+owner_session,'apikey':os.environ['SUPABASE_ANON_KEY']})
         if denied.status_code not in (403,404):raise ValueError('OUTPUT10_GMAIL_DIRECT_RPC_NOT_DENIED')
         stage('PRIVATE_SESSION_SAVE')
-        cfg={'actors':actors,'expected':expected,'auth':'REAL_GOTRUE','transport':'REAL_POSTGREST','storage':'REAL_STORAGE','precreated_invoices':0}
+        cfg={'actors':actors,'expected':expected,'auth':'REAL_GOTRUE','transport':'REAL_POSTGREST','storage':'REAL_STORAGE','precreated_invoices':0,
+          'ingress_expected':json.loads((ROOT/'tests/fixtures/output10/scan_service_expected.json').read_text())}
         with os.fdopen(os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as f:json.dump(cfg,f)
-        (control/'output10-fixture-proof.json').write_text(json.dumps({'synthetic':True,'users':3,'invoices':0,'schema_roles':'real existing','stored_originals':4,'rls':rls,
+        (control/'output10-fixture-proof.json').write_text(json.dumps({'synthetic':True,'users':3,'invoices':0,'schema_roles':'real existing','stored_originals':2,'precreated_intake_jobs':0,'precreated_intake_documents':0,'precreated_draft_a':0,'control_draft_b_preseeded':True,'rls':rls,
             'gmail_claim_backend_ready':True,'gmail_claim_direct_owner_denied':True,'live_gmail_calls':0}))
 
 if __name__=='__main__':

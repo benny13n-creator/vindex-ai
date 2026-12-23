@@ -77,6 +77,8 @@ def test_partial_zip_or_missing_step_cannot_pass_future_service_gate():
     proof.update(recurring_id='SYNTHETIC-RECURRING',recurring_number='SYNTHETIC-3')
     observer.update(recurring={'count':1,'id':'SYNTHETIC-RECURRING','number':'SYNTHETIC-3','gross':'0.16','status':'nacrt'},
       recurring_date='2030-02-28',recurring_audits=1)
+    from test_output10_scan_chain import ingress_fixture
+    ingress_fixture(proof,observer)
     assert c.verdict(proof,observer,identity)['status']=='PASS_REAL_SERVICES_DECLARED_SCOPE'
     for key,value in (('ordinary_links',1),('ordinary_audits',0),('broken_billing_links',1)):
         with pytest.raises(ValueError,match='ORDINARY_ATOMIC_NOT_EXECUTED'):c.verdict(proof,{**observer,key:value},identity)

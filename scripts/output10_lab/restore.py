@@ -1,0 +1,93 @@
+"""Synthetic backup/restore rehearsal on one newly owned PG17 cluster.
+
+Restores to a second NEW database in that same disposable cluster. It does not
+prove host disaster recovery or production backup availability. No target/DSN
+argument exists and no pre-existing DB can be adopted.
+"""
+import argparse,hashlib,json,os,secrets,subprocess
+from pathlib import Path
+from uuid import uuid4
+import psycopg
+from psycopg.types.json import Jsonb
+from scripts.s13_finance_lab.owned import OwnedPostgres
+from scripts.s13_finance_lab.runner import output_path,clean_env
+from scripts.test_db import pronadji_pg_bin,_exe
+from scripts.output10_lab.source import ROOT,fingerprint
+from scripts.output10_lab.legacy_invoice import U,M
+from scripts.output10_lab.service_schema import schema
+
+SNAPSHOT="""SELECT jsonb_build_object(
+ 'invoices',(SELECT coalesce(jsonb_agg(to_jsonb(f) ORDER BY id),'[]') FROM fakture f),
+ 'entries',(SELECT coalesce(jsonb_agg(to_jsonb(e) ORDER BY id),'[]') FROM billing_entries e),
+ 'functions',(SELECT jsonb_agg(jsonb_build_object('name',proname,'source_md5',md5(prosrc),'owner',pg_get_userbyid(proowner),'acl',proacl::text) ORDER BY proname) FROM pg_proc WHERE proname IN ('billing_invoice_atomic','billing_invoice_convert','billing_recurring_atomic','billing_atomic_guard','matter_invoice_atomic')),
+ 'rls',(SELECT jsonb_agg(jsonb_build_object('table',relname,'enabled',relrowsecurity) ORDER BY relname) FROM pg_class WHERE oid IN('public.fakture'::regclass,'public.billing_entries'::regclass)))"""
+
+def run(output):
+    if (ROOT/'.env').exists():raise ValueError('RESTORE_PRIVATE_ENV_REFUSED')
+    folder=output_path(output)/uuid4().hex;folder.mkdir(parents=True);runtime=folder/'runtime';runtime.mkdir()
+    cluster=OwnedPostgres(runtime,pronadji_pg_bin(),folder.name);source=fingerprint();old=dict(os.environ)
+    result={'status':'FAIL','source':source,'scope':'REAL_NEW_OWNED_PG17_BACKUP_RESTORE_NEW_DATABASE_SAME_CLUSTER; NOT_HOST_DISASTER_RECOVERY_OR_PRODUCTION_APPROVAL'}
+    backup=runtime/'synthetic.dump'
+    try:
+        result['isolation']=cluster.start();os.environ.clear();os.environ.update(clean_env())
+        from scripts.output10_lab.network import install
+        network=install({cluster.port},folder/'network.json')
+        with psycopg.connect(**cluster.db,autocommit=True) as c:
+            # Exactly the existing service_schema_pg native rehearsal setup;
+            # these are named infrastructure stand-ins, not real Auth/Storage.
+            c.execute('CREATE ROLE postgres NOLOGIN SUPERUSER; SET ROLE postgres;')
+            c.execute((ROOT/'scripts/s13_finance_lab/bootstrap.sql').read_text(encoding='utf-8'))
+            c.execute('CREATE SCHEMA storage; CREATE TABLE storage.buckets(id text PRIMARY KEY,name text NOT NULL,public boolean NOT NULL);')
+            result['schema']=[]
+            for meta,text in schema():c.execute(text);result['schema'].append(meta)
+            c.execute('INSERT INTO auth.users(id,email) VALUES(%s,%s)',(U,'restore@example.invalid'))
+            c.execute("INSERT INTO predmeti(id,user_id,naziv,tip) VALUES(%s,%s,'SYNTHETIC RESTORE','parnicno')",(M,U))
+            eid=str(uuid4());c.execute("INSERT INTO billing_entries(id,user_id,predmet_id,opis,iznos_rsd) VALUES(%s,%s,%s,'SYNTHETIC approved work',10.05)",(eid,U,M))
+        body={'predmet_id':M,'entry_ids':[eid],'klijent_naziv':'SYNTHETIC RESTORE','klijent_adresa':None,'klijent_pib':None,
+              'pdv_stopa':'10','napomena':None,'is_proforma':False,'datum_dospeca':'2030-04-09'}
+        key=str(uuid4())
+        with psycopg.connect(**cluster.db) as c:
+            c.execute('SET LOCAL ROLE service_role')
+            first=c.execute('SELECT billing_invoice_atomic(%s,%s,%s,false)',(U,key,Jsonb(body))).fetchone()[0]
+        with psycopg.connect(**cluster.db) as c:before=c.execute(SNAPSHOT).fetchone()[0]
+        need=lambda ok,code:None if ok else (_ for _ in ()).throw(AssertionError(code))
+        need(len(before['invoices'])==1 and before['entries'][0]['faktura_id']==first['faktura']['id'],'RESTORE_SOURCE_NOT_COMMITTED')
+        env={k:v for k,v in os.environ.items() if not k.startswith('PG')}
+        env.update(PGHOST='127.0.0.1',PGPORT=str(cluster.port),PGUSER=cluster.db['user'],PGPASSWORD=cluster.password)
+        def tool(name,args):
+            cluster.check_owner()
+            p=subprocess.run([str(cluster.bin/_exe(name)),*args],env=env,capture_output=True,timeout=60)
+            result.setdefault('tools',[]).append({'name':name,'exit':p.returncode,'stdout_bytes':len(p.stdout),'stderr_bytes':len(p.stderr)})
+            need(p.returncode==0,'RESTORE_'+name.upper()+'_FAILED')
+        tool('pg_dump',['-d','postgres','--format=custom','--file',str(backup)])
+        backup.chmod(0o600);result['backup']={'bytes':backup.stat().st_size,'sha256':hashlib.sha256(backup.read_bytes()).hexdigest(),'exported':False}
+        name='restore_'+folder.name
+        with psycopg.connect(**cluster.db,autocommit=True) as c:
+            need(c.execute('SELECT count(*) FROM pg_database WHERE datname=%s',(name,)).fetchone()[0]==0,'RESTORE_DATABASE_ALREADY_EXISTS')
+            c.execute('CREATE DATABASE '+name) # fixed prefix plus generated hex, never input
+        tool('pg_restore',['-d',name,'--single-transaction','--exit-on-error',str(backup)])
+        db={**cluster.db,'dbname':name}
+        with psycopg.connect(**db) as c:after=c.execute(SNAPSHOT).fetchone()[0]
+        need(after==before,'RESTORE_DATA_CATALOG_ACL_RLS_DIFFERENCE')
+        with psycopg.connect(**db) as c:
+            c.execute('SET LOCAL ROLE service_role')
+            replay=c.execute('SELECT billing_invoice_atomic(%s,%s,%s,false)',(U,key,Jsonb(body))).fetchone()[0]
+        need(replay['replay'] is True and replay['faktura']['id']==first['faktura']['id'] and replay['faktura']['broj_fakture']==first['faktura']['broj_fakture'],'RESTORE_REPLAY_DUPLICATE')
+        result.update(status='PASS_SYNTHETIC_DATABASE_RESTORE',invoice={'id':first['faktura']['id'],'number':first['faktura']['broj_fakture'],
+          'amounts':[str(first['faktura'][k]) for k in ('iznos_bez_pdv','pdv_iznos','iznos_sa_pdv')]},
+          same_data_functions_acl_rls=True,same_id_number_after_restore_replay=True,
+          audit_boundary='Immutable financial snapshot/outbox preserved; hash-chain publication may still be pending, not invented as completed')
+        result['network']=network;need(network['unexpected_outbound_attempts']==0,'RESTORE_EGRESS')
+    except BaseException as exc:
+        result['failure']={'class':type(exc).__name__,'code':str(exc) if str(exc).replace('_','').isalnum() else 'RESTORE_EXECUTION_FAILED','sqlstate':getattr(exc,'sqlstate',None)}
+    finally:
+        backup.unlink(missing_ok=True);result['private_backup_removed']=not backup.exists()
+        result['cleanup']=cluster.cleanup();os.environ.clear();os.environ.update(old)
+        result['source_unchanged']=source==fingerprint()
+        if not result['source_unchanged']:result['status']='FAIL'
+        (folder/'manifest.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
+    print(json.dumps({'status':result['status'],'failure':result.get('failure'),'manifest':str(folder/'manifest.json')}))
+    return 0 if result['status'].startswith('PASS_') else 1
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--output',required=True);raise SystemExit(run(p.parse_args().output))
