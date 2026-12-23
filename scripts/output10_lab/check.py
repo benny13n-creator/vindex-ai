@@ -43,6 +43,8 @@ TESTS=(
  'tests/test_ns3_export_audit_fail_closed.py','tests/test_ns2b_export_audit_ordering.py',
  'tests/test_night01_obligations.py','tests/test_night01_confirmed_fields.py',
  'tests/test_wave11_release_identity.py',
+ 'tests/test_output10_pypdf_cmap_limits.py','tests/test_output10_bojan_fixture_contract.py',
+ 'tests/test_extractor_pdf_empty.py','tests/test_extractor_ocr.py','tests/test_ns3_n06_pdf_neispravan.py',
 )
 
 def main():
