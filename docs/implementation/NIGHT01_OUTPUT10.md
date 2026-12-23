@@ -1,4 +1,4 @@
-> Aktuelno23.12.2026: [jedini paket revizije4](NIGHT01_OUTPUT10_RELEASE_PACKAGE.md), program10ca003d / tree26f6f0ee. Recurring i očuvanje PRF brojeva imaju scoped lokalni PG PASS; puna kvalifikacija je izričito razdvojena od stvarnih servisa/security/produkcije. Sav raniji tekst ispod je istorija svog izvora, ne tekući release PASS.
+> Aktuelno 23.12.2026: [jedini paket revizije 5](NIGHT01_OUTPUT10_RELEASE_PACKAGE.md), novi program ec1eae9c/tree1096c9b0. [Integracioni dokaz](NIGHT01_OUTPUT10_INTEGRATION_QUALIFICATION.md) razdvaja novo rounding/report/restore merenje od pripremljenih, neizvršenih real-service ciklusa. Izdanje ostaje NO_GO; sav stariji tekst ispod je istorijski zapis svog izvora.
 
 # Bojan #10 — lokalni ugovor i review paket
 

@@ -1,4 +1,34 @@
-# #10 — jedini aktuelni review paket, revizija 4
+# #10 — jedini aktuelni review paket, revizija 5
+
+**NO_GO za izdanje i aktivaciju.** Ova revizija objedinjava završnu lokalnu integracionu kvalifikaciju od 23.12.2026. Ne odobrava produkcione promene, push ili CI. Detaljna QA tabela, izvori, komande, rounding matrica, Gmail preduslovi, restore i budući CI su u [izvršenom integracionom izveštaju](NIGHT01_OUTPUT10_INTEGRATION_QUALIFICATION.md).
+
+Program **ec1eae9cc92cc1602b8ecb168a0407fa0afb6168**, tree **1096c9b05b8d38c485a515504f94d2511c5bb5fd**, polazi od čistog abc40cf5 i ranije testiranog programa 10ca003d. Read-only main ostaje **139d5e22003c68c4dc7c7c23b29dc5b20ec605d0**; PR #135 je i dalje Draft na starom b7ff7722/c7e2627d. Novi rad nije pushovan. Kasniji dokumentacioni SHA/tree nalaze se u jedinom privatnom PRODUCTION-APPROVAL-PACKAGE.json i integration-qualification-20261223/FINAL.json.
+
+| Kapija | Tekuće stanje |
+|---|---|
+| Prethodna finansijska logika / puni suite | Dokazi očuvani: 16.007 PASS / 371 postojeći SKIP / 2 XFAIL, 912 pogođenih, 40 native kontrola i 14 faza na 10ca. Aplikacija, raw SQL, frontend, zavisnosti i security kontrole nisu menjani ovom etapom; stari execution SHA nije preimenovan. |
+| Novo zaokruživanje/report/V2 lista | PASS merenja: 8 slučajeva / 24 fakture, ista baza/PDF/izveštaj i lista. **BLOCKED za odluku o half-cent politici**: ordinary/proforma 0,17 naspram recurring 0,16 pri osnovi 0,15/10%; nema prećutne poreske promene. |
+| Novi servisni ugovori | 87 PASS na 3.11.15 i 87 PASS na 3.13.12; izvor 2871870e, dokazani isti relevantni ulazi. To nije Runtime Parity. |
+| Novi sken→nacrt→četiri izlaza | Implementiran i pripremljen za postojeći Ubuntu workflow; **dva realna ciklusa NOT_RUN**. A posao/dokument/nacrt više se ne seed-uju. Stvarni OCR/worker i SQL ingress receipts su obavezni; model/Google su imenovani lokalni dvojnici. |
+| Restore | PASS_NATIVE ograničen: 33/33 pre/posle, isti ID/broj/replay/RLS i odbijanje nepoznatog indeksa. Nova baza u istom sopstvenom klasteru, ne produkcioni ili host disaster recovery prihvat. Sačuvan prethodni 32/33 RED. |
+| Word / potpuni ZIP | Raniji scoped PASS_LOCAL i exact oracle očuvani na istim aplikacionim ulazima; novi povezani stvarni servisni izlazi NOT_RUN. |
+| Gmail | Testni issuer 17 PASS_LOCAL očuvan. **LIVE_GMAIL_NOT_RUN**, stvarni grant/nalog/klijent/consent/readback nisu odobreni ili izvršeni. Compose scope nije no-send pravo; no-send je kontrola #10 adaptera. |
+| Security | **BLOCKED_UPSTREAM_FIXED_RELEASE_UNAVAILABLE**; dokumentacija 13.1.0 još unreleased. Pin/skener/izuzeci nepromenjeni; novi instalirani audit i Runtime Parity NOT_RUN. |
+| SQL/CODE_OFF | 174–179 samo predlog / LAB. Bez 179 ordinary/recurring pisanje bezbedno staje 503 čak i uz OFF. Potreban uparen schema/code rollout, operator/target/backup/restore i istorijski pregled. |
+| CI / produkcija / stručni prihvat | NOT_RUN; nema novog GO_ZA_RELEASE ili punog #10 prihvata. |
+| Cleanup / trošak | Sopstveni native resursi i browser ugašeni/uklonjeni, privatni dump obrisan; istorijski logovi ostaju. Stvarni dodatni trošak 0. |
+
+Privatni dokazi: integration-qualification-20261223/{FINAL.json,SOURCE-EQUALITY.json,REMOTE.json}, novi native rounding/report i browser manifesti na ec1eae9c; restore/unit izvor 2871870e sa jednakim izvršnim ulazima. Prethodni finance-integration-20261223/FINAL-LOCAL-INDEX.json i ceo stari RED niz ostaju netaknuti.
+
+Za budući remote korak potreban je poseban nalog. Pripremljeni standardni Ubuntu posao čuva isti repo/branch/merge-ref/SHA/tree/parents guard, 45 min i contents:read, cleanup/verdict posle pada, bez novog artifact/cache upload-a. Public repo / standard runner imaju besplatnu putanju; quota/billing svih ostalih poslova nisu ponovo kvalifikovani. Ne pokretati unapred neprolaznu punu seriju dok Pillow nije rešen. Stvarnih 12 poslova i dva nova servisna ciklusa moraju biti vezani za isti potvrđeni integrisani checkout.
+
+**NOT_PUSHED / REMOTE_CI_NOT_RUN / NOT_MERGED / NOT_DEPLOYED / NO_ACTIVATION / NO_NEW_COST.** Nema produkcionih poziva, SQL-a, konfiguracije, stvarnih spisa, OAuth povezivanja, slanja ili plaćenog modela. Jedan privatni paket je ažuriran uz očuvanu reviziju 4 i hash; nema paralelnih aktuelnih predloga.
+
+---
+
+# Istorijska revizija 4 — očuvana evidencija, nije tekuća kvalifikacija
+
+Sledeći celokupan tekst zadržava tadašnje identitete i ograničenja. Njegov tadašnji opis preseed servisnog gap-a je izvor RED-a koji sada ima implementiranu pripremu, ali novi stvarni servisni dokaz i dalje nije izvršen.
 
 **NO_GO za izdanje i aktivaciju.** Recurring nekompatibilnost je lokalno sanirana; novi stvarni servisni prihvat, bezbednosna zavisnost i produkciona kvalifikacija ostaju zasebne otvorene kapije. Ovo nije odobrenje za SQL, push, CI, merge ili deploy.
 

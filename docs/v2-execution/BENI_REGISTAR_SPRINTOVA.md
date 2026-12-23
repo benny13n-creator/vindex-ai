@@ -3480,3 +3480,27 @@ Lokalna regresiona kapija je PASS. Nova kompletna CI serija i izdanje ostaju NO_
 REAL_SERVICES 2/2 NOT_RUN (standardni Ubuntu/GoTrue/PostgREST/Storage nije potvrđen lokalno); REAL_GMAIL BLOCKED (nema odobrenog stvarnog granta); PILLOW BLOCKED_UPSTREAM_FIXED_RELEASE_UNAVAILABLE; Runtime Parity/remote CI NOT_RUN; LAWYER_ACCEPTANCE NOT_RUN. Nema push-a, produkcionih poziva/SQL-a, merge-a, deploy-a, aktivacije, spoljnog slanja ili dodatnog troška. Nije otvoren sledeći sprint.
 
 Precizna servisna granica: postojeći service_fixture unapred upisuje completed intake_jobs/dokumente/staging_memory, pa pripremljeni uži ciklus ne dokazuje svež sken → potvrdu/radnika/finalizaciju → četiri izlaza u istom predmetu. Taj povezani prihvat ostaje BLOCKED/NOT_RUN; REAL-SERVICE-SCOPE-GAP.json navodi tačne izvore. CI-MAP-FINAL.json navodi 12 postojećih poslova i zasebne boundary/native komande koje običan pytest sam ne kolektuje. Strogi output10 identity guard već postoji i nije ponovo implementiran; udaljeno izvršenje nije obavljeno. Nijedan uži budući PASS sam ne zatvara ove nedostajuće granice.
+
+
+## #10 — završna lokalna integraciona kvalifikacija, 23.12.2026.
+
+Ulazni čisti docs HEAD abc40cf578607a9bb75de237163a8148d4426451 i testirani program 10ca003d ostaju očuvani. Novi program **ec1eae9cc92cc1602b8ecb168a0407fa0afb6168**, tree **1096c9b05b8d38c485a515504f94d2511c5bb5fd**; read-only GitHub main ostaje 139d5e22003c68c4dc7c7c23b29dc5b20ec605d0. PR #135 ostaje Draft na starom b7ff7722/c7e2627d, bez novih udaljenih radnji.
+
+[Jedini paket revizije 5](../implementation/NIGHT01_OUTPUT10_RELEASE_PACKAGE.md) i [integracioni izveštaj](../implementation/NIGHT01_OUTPUT10_INTEGRATION_QUALIFICATION.md) sadrže tekuće statuse. Ranijih 16.007 PASS / 371 SKIP / 2 XFAIL, 912 pogođenih, 40 native kontrola / 14 faza / 33 postuslova / 11 browser regresija nisu preimenovani u novi puni prolaz. SOURCE-EQUALITY.json dokazuje isti poslovni kod, zavisnosti, frontend, raw SQL i security ulaze. Promenjeni LAB ugovori imaju zaseban dokaz.
+
+| Radnja / komanda | Opaženi ishod | Izvor i granica |
+|---|---|---|
+| Stari service verdict + novi preseed-negativni oracle | RED, sačuvan SCAN-ORACLE-RED.log | Stari preseed-only rezultat prihvaćen bez ingress dokaza; nova provera sada odbija. |
+| pytest četiri named LAB modula | 87 PASS na Python 3.11.15 i 87 PASS na 3.13.12, exit 0, bez SKIP/XFAIL | 2871870e/tree98f9a19d, jednaki relevantni blobovi do završnog programa; metapodaci/mock probe nisu realni servisi. |
+| output10_lab.rounding | PASS merenja, 8 slučajeva / 24 invoice ID-ja | ec1eae9c, stvarni sopstveni PG17.9/RPC/PDF; postojeći report HTTP sa sintetičkim Auth/native SQL adapterom i pravim authenticated RLS. CSV 24 stavke/16 ordinary+converted faktura; client report uključuje svih 24, 367.576,41 RSD. Tuđ reader prazan, bez promena stanja. |
+| output10_lab.rounding_browser | PASS_LOCAL liste/refresh-a, 24 ista PG ID-ja/iznosa | ec1eae9c, stvarni V2/Chromium uz Auth/HTTP/DB dvojnike. Samo invoice lista; drugi fixture paneli nisu time potvrđeni. |
+| Računovodstvena politika | BLOCKED za stručni prihvat | 0.15/10% ordinary+proforma 0.17, recurring 0.16; 0.45 i zbir 0.05+0.10 takođe imaju izričite razlike. Nije menjana tarifa/PDV/popust radi testa. |
+| output10_lab.restore, logičko vraćanje | RED 32/33, zatim PASS 33/33 uz ograničen oporavak poznatog indeksa | 2871870e, isti invoice ID/broj/replay, funkcije/ACL/RLS; nepoznat predikat odbijen pre recovery DDL-a. Nova baza u istom sopstvenom klasteru, ne produkcioni/host restore prihvat. |
+| Svež scan→worker/OCR→potvrda→nacrt→četiri izlaza | Implementiran launcher; ciklusi 1/2 NOT_RUN | A job/document/draft nisu unapred upisani. Stvarni OCR/worker receipts, input hashes/IDs i odvojene sveže cluster identitete mora proveriti postojeći Ubuntu servisni posao. |
+| Gmail testni issuer / stvarni Gmail | Očuvan 17 PASS_LOCAL / NOT_RUN | Isti postojeći issuer/protokol; nema stvarnog odobrenog granta/consent-a/readback-a. Model i Google u pripremljenoj servisnoj probi su imenovani dvojnici. |
+| Pillow/Security/Runtime Parity/CI | BLOCKED / NOT_RUN | 13.1.0 dokumentacija i dalje unreleased; pin/skener/izuzeci nepromenjeni. Nema novog instaliranog audit ili production parity PASS-a. |
+| CODE_OFF / šema 174–179 | BLOCKED za finance write bez 179 | Nedostajuća šema daje 503 i uz OFF. Predlog uparenog drain/preflight/schema/code rollout-a i safe-stop ostaje neprimenjen. |
+
+Privatni koren integration-qualification-20261223 čuva FINAL.json, SOURCE-EQUALITY.json, REMOTE.json, svaki RED, nove report/UI manifeste i restore dokaz. Prethodni FINAL-LOCAL-INDEX.json i stari nalazi ostaju netaknuti. Novi native klasteri su ugašeni/uklonjeni, dump obrisan, browser server ugašen; WIP/logovi su sačuvani. Process-local Python guard nije globalni egress dokaz.
+
+Sledeći dozvoljivi tehnički korak uz posebno odobrenje je novi ciljani Ubuntu service posao na potvrđenom integrisanom checkout-u, uz proveru nultog troška. Ne pokretati punu seriju samo da se ponovi poznati Pillow FAIL. Nema GO_ZA_RELEASE, punog #10 ili stručnog prihvata. **NOT_PUSHED / REMOTE_CI_NOT_RUN / NOT_MERGED / NOT_DEPLOYED / NO_ACTIVATION / NO_NEW_COST.** Nema produkcionih poziva/SQL-a, stvarnih spisa, OAuth povezivanja, slanja ili plaćenog modela. Nije započet novi sprint.

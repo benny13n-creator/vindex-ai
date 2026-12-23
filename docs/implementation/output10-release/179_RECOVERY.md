@@ -1,5 +1,7 @@
 # SQL 179 — ograničen postupak i oporavak (predlog, nije primenjeno)
 
+Aktuelna lokalna dopuna 23.12.2026: [integracioni restore dokaz](../NIGHT01_OUTPUT10_INTEGRATION_QUALIFICATION.md) obuhvata novostvorenu sintetičku bazu,33 postuslova pre/posle, isti invoice replay i authenticated RLS. PostgreSQL logički restore menja deparse zapisa poznatog gmail claim indeksa; zaseban ograničen LAB recovery ponovo gradi isključivo tačan kanonski indeks177 i čuva originalni komentar. Nepoznat predikat je odbijen pre recovery DDL-a. Ovo ne odobrava automatsku obnovu produkcionog kataloga, vraćanje hosta/Storage-a ili skidanje guard-a. Raw174–179 i njihova istorija nisu menjani. Raniji tekst ispod ostaje safe-stop ugovor; novi dokaz nije produkcioni restore GO.
+
 Ovo nije produkciono odobrenje. SQL 174–179 se izvršava samo u sopstvenom LAB-u.
 179 zavisi od tačne funkcije 174, njenog vlasnika/search_path/efektivnog ACL-a,
 numeracionog unique indeksa 104, audit 043/081 i ordinary kolona 178. Predecessor
