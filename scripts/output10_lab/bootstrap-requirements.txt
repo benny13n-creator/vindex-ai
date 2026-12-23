@@ -1,0 +1,3 @@
+# Disposable LAB only. PyPI stable wheel, >=3.10, unyanked; 2026-12-23.
+# GHSA-xmj3-9gf7-h52w first_patched_version 84.1.0. Not an audit exception.
+setuptools==84.1.0 --hash=sha256:5231689c6ac8156cd155cfb98c3fd6fb252c3e7e9bd3d78b64d3c55f132624c9
