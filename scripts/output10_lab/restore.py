@@ -4,7 +4,7 @@ Restores to a second NEW database in that same disposable cluster. It does not
 prove host disaster recovery or production backup availability. No target/DSN
 argument exists and no pre-existing DB can be adopted.
 """
-import argparse,hashlib,json,os,secrets,subprocess
+import argparse,hashlib,json,os,secrets,subprocess,traceback
 from pathlib import Path
 from uuid import uuid4
 import psycopg
@@ -29,7 +29,7 @@ def run(output):
     result={'status':'FAIL','source':source,'scope':'REAL_NEW_OWNED_PG17_BACKUP_RESTORE_NEW_DATABASE_SAME_CLUSTER; NOT_HOST_DISASTER_RECOVERY_OR_PRODUCTION_APPROVAL'}
     backup=runtime/'synthetic.dump'
     try:
-        result['isolation']=cluster.start();os.environ.clear();os.environ.update(clean_env())
+        result['isolation']=cluster.start();prepared=clean_env();os.environ.clear();os.environ.update(prepared)
         from scripts.output10_lab.network import install
         network=install({cluster.port},folder/'network.json')
         with psycopg.connect(**cluster.db,autocommit=True) as c:
@@ -80,6 +80,8 @@ def run(output):
         result['network']=network;need(network['unexpected_outbound_attempts']==0,'RESTORE_EGRESS')
     except BaseException as exc:
         result['failure']={'class':type(exc).__name__,'code':str(exc) if str(exc).replace('_','').isalnum() else 'RESTORE_EXECUTION_FAILED','sqlstate':getattr(exc,'sqlstate',None)}
+        result['failure']['locations']=[{'file':Path(x.filename).name,'line':x.lineno} for x in traceback.extract_tb(exc.__traceback__)]
+        if isinstance(exc,FileNotFoundError):result['failure']['missing_basename']=Path(exc.filename).name if exc.filename else None
     finally:
         backup.unlink(missing_ok=True);result['private_backup_removed']=not backup.exists()
         result['cleanup']=cluster.cleanup();os.environ.clear();os.environ.update(old)

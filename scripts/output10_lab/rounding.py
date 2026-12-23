@@ -36,7 +36,7 @@ def run(output):
       'discount':spec['discount'],'cost':spec['cost'],'policy_changed':False}
     try:
         result['isolation']=cluster.start()
-        os.environ.clear();os.environ.update(clean_env())
+        prepared=clean_env();os.environ.clear();os.environ.update(prepared)
         from scripts.output10_lab.network import install
         network=install({cluster.port},folder/'network.json')
         from routers.billing import _generate_pdf,FakturaReq
