@@ -1,4 +1,32 @@
-# #10 — jedini aktuelni review paket, revizija 5
+# #10 — jedini aktuelni review paket, revizija 6
+
+**GO_ZA_CI za pripremljenu servisnu kvalifikaciju; NO_GO za izdanje i aktivaciju.** Udaljeni korak nije odobren ovom lokalnom etapom i nije izvršen. [Tačna predaja za jedno odobrenje](NIGHT01_OUTPUT10_SERVICE_GATE.md) sadrži uslove, mapu svih 12 poslova i činjenicu da standardni push ne pokreće samo service job.
+
+Ulazni čisti HEAD 0e72f594/tree a8f4d9ce je potvrđen. Main i postojeći Draft PR #135 nisu promenjeni. Nova minimalna korekcija je isključivo u LAB proveri: posle stvarnog ingress-a sačuvati A/B draft baseline, pa porediti isti skup posle restarta/replay-a; SQL observer ima ORDER BY id. Početni synthetic guard RED 3 FAIL/4 PASS je sačuvan. Novi named test je eksplicitno uključen u lokalni GATE1 launcher. Nema nove finansijske sanacije ili promene poslovnog koda.
+
+Ciljani dokaz na čistom **b93d2f8310c4370765856818e024167c38ce2e2c**, tree **56e30bdb38b7f548803c8db84b09edf3c5016c86**: 87 PASS na Python 3.11.15 i 87 PASS na 3.13.12, exit 0, bez SKIP/XFAIL. Konačni predajni HEAD/tree i jednakost svih izvršnih ulaza osim dodavanja imena testa u listu nalaze se u privatnom final-service-gate-20261223/CI_HANDOFF.json. To nije novi puni suite ili pravi servisni PASS.
+
+| Kapija | Tekući ishod |
+|---|---|
+| Finansije, ZIP, stari full suite i restore | Prethodni dokazi očuvani na istim poslovnim ulazima, bez nepotrebnog ponavljanja. |
+| Zaokruživanje | **ROUNDING_POLICY_PENDING**; [tačan float/numeric mehanizam i predlog jedne funkcije](NIGHT01_OUTPUT10_ROUNDING_PROPOSAL.md). Politika i stare fakture nepromenjene. |
+| Novi service guard / launcher | 87 PASS po interpreteru; prethodni baseline RED sačuvan. Metapodaci i AST trace nisu zamena za servis. |
+| Stvarni ciklusi 1/2 | **NOT_RUN**; Docker read-only probe 8 s timeout, kvalifikovan lokalni Ubuntu/merge izvor nije dostupan. Spreman postojeći active Ubuntu workflow; bez novih resursa. |
+| Auto-deploy / preview | Read-only Render potvrđuje oba OFF, branch main; bez promene konfiguracije ili smoke-a. |
+| Trošak | Lokalno 0; standardni public Ubuntu posao bez novih artifact/cache upload-a. Artifact pregled ovog repoa 63.137.646B nije billing naloga. Pre odobrenog push-a potvrditi nepromenjene zero-cost uslove; bez povećanja budžeta. |
+| CI / Security | **NOT_RUN / PILLOW_SECURITY_BLOCKED**. Jedan standardni PR krug znači 12 poslova; dependency FAIL nije zaobiđen i blokira izdanje. |
+| Gmail / stručni prihvat |Stvarni grant i readback **NOT_RUN**; računovodstvena politika i Bojanov prihvat su zasebne potvrde. |
+| Produkciona šema / izdanje |174–179 samo LAB/predlog. CODE_OFF bez 179 ne omogućava ordinary/recurring write. **NO_GO_RELEASE**. |
+
+Jedini privatni PRODUCTION-APPROVAL-PACKAGE.json ažurira se na reviziju 6 uz istorijsku reviziju 5/hash. Novi dokazi i metadata su u final-service-gate-20261223; prethodni integration-qualification-20261223 i finance-integration-20261223 ostaju netaknuti.
+
+**NOT_PUSHED / REMOTE_CI_NOT_RUN / NOT_MERGED / NOT_DEPLOYED / NO_ACTIVATION / NO_NEW_COST.** Nema produkcionih podataka/SQL-a, stvarnog OAuth povezivanja/slanja ili promene politike.
+
+---
+
+# Istorijska revizija 5 — očuvana evidencija prethodne etape
+
+Celokupan tekst ispod zadržava tadašnje source identitete i ograničenja. Današnji paket je revizija6 iznad; raniji NO_GO za izdanje ostaje, ali postoji novi scoped GO_ZA_CI paket.
 
 **NO_GO za izdanje i aktivaciju.** Ova revizija objedinjava završnu lokalnu integracionu kvalifikaciju od 23.12.2026. Ne odobrava produkcione promene, push ili CI. Detaljna QA tabela, izvori, komande, rounding matrica, Gmail preduslovi, restore i budući CI su u [izvršenom integracionom izveštaju](NIGHT01_OUTPUT10_INTEGRATION_QUALIFICATION.md).
 

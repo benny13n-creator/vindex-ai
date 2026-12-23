@@ -25,6 +25,7 @@ TESTS=(
  'tests/test_v36b_recurring_zero_row_guard.py','tests/test_v36c_audit_recurring_template.py',
  'tests/test_blackswan_mission001.py','tests/test_v37_audit_faktura_create.py','tests/test_phoenix_mission_011_billing_reference_integrity.py',
  'tests/test_output10_service_contract.py','tests/test_output10_scan_chain.py',
+ 'tests/test_output10_service_draft_baseline.py',
  'tests/test_output10_linked_originals.py','tests/test_lambda003_klijenti_role_fail_closed.py',
  'tests/test_output10_scope_review.py',
  'tests/test_output10_module_readers.py','tests/test_output10_office_readers.py',

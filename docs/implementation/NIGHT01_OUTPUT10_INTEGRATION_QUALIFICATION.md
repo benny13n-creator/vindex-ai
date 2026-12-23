@@ -1,3 +1,5 @@
+> Aktuelno: [service gate paket / revizija 6](NIGHT01_OUTPUT10_SERVICE_GATE.md), GO_ZA_CI za jedno posebno odobrenje, NO_GO_RELEASE. Novi LAB baseline patch i dokaz su odvojeni od očuvanih prethodnih rezultata; dva stvarna ciklusa i dalje NOT_RUN. Sledeći tekst je istorija prethodne etape.
+
 # #10 — završna integraciona kvalifikacija, 23.12.2026.
 
 **NO_GO za izdanje i aktivaciju.** Lokalno izvršiva dopuna je završena. Postojeći poslovni kod nije ponovo saniran niti mu je promenjeno računovodstveno pravilo. Pripremljen je novi scan-to-output servisni tok, ali dva stvarna Ubuntu ciklusa nisu izvršena. Ovo je dokazni prilog [jedinom release paketu, revizija 5](NIGHT01_OUTPUT10_RELEASE_PACKAGE.md).

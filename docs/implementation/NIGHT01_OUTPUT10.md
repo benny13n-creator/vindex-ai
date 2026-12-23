@@ -1,4 +1,4 @@
-> Aktuelno 23.12.2026: [jedini paket revizije 5](NIGHT01_OUTPUT10_RELEASE_PACKAGE.md), novi program ec1eae9c/tree1096c9b0. [Integracioni dokaz](NIGHT01_OUTPUT10_INTEGRATION_QUALIFICATION.md) razdvaja novo rounding/report/restore merenje od pripremljenih, neizvršenih real-service ciklusa. Izdanje ostaje NO_GO; sav stariji tekst ispod je istorijski zapis svog izvora.
+> Aktuelno: [service gate paket / revizija 6](NIGHT01_OUTPUT10_SERVICE_GATE.md), GO_ZA_CI za jedno posebno odobrenje, NO_GO_RELEASE. Novi LAB baseline patch i dokaz su odvojeni od očuvanih prethodnih rezultata; dva stvarna ciklusa i dalje NOT_RUN. Sledeći tekst je istorija prethodne etape.
 
 # Bojan #10 — lokalni ugovor i review paket
 
