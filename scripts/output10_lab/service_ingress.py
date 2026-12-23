@@ -15,6 +15,44 @@ ROOT=Path(__file__).resolve().parents[2]
 def need(ok,code):
     if not ok:raise AssertionError(code)
 
+# Deliberately positive markers: "nije potvrđeno" is not confirmation.
+CONFIRMED_FIELD = """([key,value]) => {
+    const row=document.querySelector('.intake__value[data-polje="'+key+'"]');
+    return !!row && row.querySelector('input')?.value===value
+      && Array.from(row.querySelectorAll('.intake__flag')).some(flag =>
+        ['· potvrđeno','· ispravljeno / potvrđeno'].includes(flag.textContent.trim()));
+}"""
+
+async def confirm_field(page,key,value):
+    field=page.locator('.intake__value[data-polje='+key+']')
+    await field.locator('input').wait_for()
+    await field.locator('input').fill(value)
+    async with page.expect_response(lambda r:r.request.method=='POST'
+      and urlsplit(r.url).path.startswith('/api/smart-intake/entities/')
+      and urlsplit(r.url).path.endswith('/correct')) as pending:
+        await field.get_by_role('button',name='Ispravi / potvrdi polje',exact=True).click()
+    response=await pending.value
+    need(response.status==200,'OUTPUT10_FIELD_CONFIRMATION_HTTP')
+    saved=await response.json()
+    need(saved.get('corrected_value')==value,'OUTPUT10_FIELD_CONFIRMATION_VALUE')
+    await page.wait_for_function(CONFIRMED_FIELD,arg=[key,value])
+    return saved
+
+async def review_then_attach(page,status):
+    need(status in ('awaiting_review','completed'),'OUTPUT10_INTAKE_NOT_REVIEWABLE')
+    if status=='awaiting_review':
+        # The authoritative terminal state can precede the UI's polling read.
+        # Wait for the actual control, never decide from one instantaneous count.
+        review=page.get_by_role('button',name='Potvrđujem pregled',exact=True)
+        await review.wait_for()
+        async with page.expect_response(lambda r:r.request.method=='POST'
+          and urlsplit(r.url).path.endswith('/review/resolve')) as pending:
+            await review.click()
+        response=await pending.value
+        need(response.status==200 and (await response.json()).get('ok') is True,
+             'OUTPUT10_REVIEW_NOT_CONFIRMED')
+    await page.get_by_role('button',name='Prikači ovom predmetu',exact=True).click()
+
 def receipt_fields(payload,content_type):
     need(payload and content_type,'OUTPUT10_PHYSICAL_RECEIPT_BODY_REQUIRED')
     message=BytesParser(policy=policy.default).parsebytes(('Content-Type: '+content_type+'\r\nMIME-Version: 1.0\r\n\r\n').encode()+payload)
@@ -70,6 +108,14 @@ def install(app,control):
 
 async def run(page,owner,e,cfg,control,base,api_base,out):
     spec=cfg['ingress_expected'];proof={'before':(await control('snapshot'))['state'],'inputs':[]}
+    def progress(state,confirmed=None):
+        # Explicit synthetic diagnostic projection, never a session/header dump.
+        job=state['job']
+        proof['last_job']={k:job.get(k) for k in ('id','status','predmet_id','prikacivanje')}
+        proof['last_entities']=[{k:x.get(k) for k in ('entity_id','entity_type','value','corrected','review_state')}
+                                for x in state.get('entiteti',[])]
+        if confirmed:proof.setdefault('confirmed_fields',[]).append(confirmed)
+        (Path(out)/'ingress-progress.json').write_text(json.dumps(proof,indent=2)+'\n')
     need(proof['before']['intake_jobs']==[] and proof['before']['intake_documents']==[] and proof['before']['a_drafts']==[],
          'OUTPUT10_PRECREATED_INGRESS_OR_DRAFT')
     headers={'Authorization':'Bearer '+owner['access_token']}
@@ -100,17 +146,22 @@ async def run(page,owner,e,cfg,control,base,api_base,out):
         raise AssertionError('OUTPUT10_REAL_INTAKE_WORKER_TIMEOUT')
     for item in spec['inputs']:
         job=await upload(item);state=await terminal(job)
+        progress(state)
         need(state['job']['status']!='failed' and state.get('dokument'),'OUTPUT10_SCAN_WORKER_FAILED')
         if item['key']=='scan':
             document=state['dokument'];need(document['ocr_koriscen'] is True and document['poreklo']['ocr_language']=='eng','OUTPUT10_REAL_SCAN_OCR_REQUIRED')
             values={'case_number':'P 123/26','plaintiff':'Ana Test','defendant':'Bora Test','court':'Osnovni sud u Beogradu','amount':'18.000,50 dinara'}
             for key,value in values.items():
-                field=page.locator('.intake__value[data-polje='+key+']');await field.locator('input').wait_for()
-                await field.locator('input').fill(value);await field.get_by_role('button',name='Ispravi / potvrdi polje',exact=True).click()
-                await page.wait_for_function("([k,v])=>{const e=document.querySelector(`[data-polje=\"${k}\"]`);return e&&e.textContent.includes(v)&&e.textContent.includes('potvrđeno');}",arg=[key,value])
-        resolve=page.get_by_role('button',name='Potvrđujem pregled',exact=True)
-        if await resolve.count():await resolve.click()
-        await page.get_by_role('button',name='Prikači ovom predmetu',exact=True).click()
+                saved=await confirm_field(page,key,value)
+                current=await get('/api/smart-intake/jobs/'+job)
+                matches=[x for x in current['entiteti'] if x.get('entity_id')==saved.get('entity_id')]
+                need(len(matches)==1 and matches[0].get('value')==value
+                  and matches[0].get('corrected') is True
+                  and matches[0].get('review_state') in ('CORRECTED','CONFIRMED'),
+                  'OUTPUT10_FIELD_CONFIRMATION_NOT_PERSISTED')
+                progress(current,{'field':key,'entity_id':saved.get('entity_id'),'value':value})
+        await review_then_attach(page,state['job']['status'])
+        progress(await get('/api/smart-intake/jobs/'+job))
         if item['key']=='scan':
             await page.get_by_role('button',name='Pregledaj upis potvrđenih polja',exact=True).click()
             for label in ('Broj predmeta','Tužilac','Tuženi','Sud / organ','Vrednost spora'):

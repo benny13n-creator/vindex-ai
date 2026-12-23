@@ -154,7 +154,7 @@ def controller(r,s,stop,counts):
 def copy_evidence(r,s):
     root=Path(s['folder'])/'control';dest=r.RESULTS/('cycle-'+str(s['cycle']));dest.mkdir(exist_ok=True)
     # Explicit synthetic files only. Private session/config/MIME IPC never logs.
-    for name in ('browser.json','network.json','file-inspection.json','word.png','draft.png','invoice.png','archive.png','ingress.png','failure.png'):
+    for name in ('browser.json','network.json','file-inspection.json','ingress-progress.json','word.png','draft.png','invoice.png','archive.png','ingress.png','failure.png'):
         source=root/'output10-evidence'/name
         if source.is_file():
             c.require(not source.is_symlink() and source.stat().st_size<5000000,'OUTPUT10_EVIDENCE_REFUSED')
