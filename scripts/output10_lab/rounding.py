@@ -90,7 +90,7 @@ def run(output):
                       'pdf_sha256':pdf_check(converted,entries)}
             tid=str(uuid4())
             with psycopg.connect(**cluster.db,autocommit=True) as c:
-                c.execute("INSERT INTO recurring_templates(id,user_id,klijent_id,predmet_id,naziv,ucestalost,iznos_rsd,pdv_procenat,sledeci_datum) VALUES(%s,%s,%s,%s,'SYNTHETIC','mesecno',%s,%s,'2030-01-31')",(tid,U,cid,M,Decimal(case['numeric'][0]),Decimal(case['rate'])))
+                c.execute("INSERT INTO recurring_templates(id,user_id,klijent_id,predmet_id,naziv,ucestalost,iznos_rsd,pdv_procenat,opis,sledeci_datum) VALUES(%s,%s,%s,%s,'SYNTHETIC','mesecno',%s,%s,'SYNTHETIC quoted work','2030-01-31')",(tid,U,cid,M,Decimal(case['numeric'][0]),Decimal(case['rate'])))
                 tpl=c.execute('SELECT to_jsonb(t) FROM recurring_templates t WHERE id=%s',(tid,)).fetchone()[0]
             quote=_build_faktura_row(tpl,U,'SERVER_ASSIGNED','SYNTHETIC ROUNDING')
             rbody={'intent':{'template_id':tid,'period':'2030-01-31','revision':None},'source':tpl,'quote':quote}
