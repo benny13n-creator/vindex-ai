@@ -18,7 +18,7 @@ SELECT json_build_object('invoices',(SELECT count(*) FROM fakture WHERE output10
  'gmail_attempts',(SELECT count(*) FROM audit_immutable WHERE action='matter_gmail_draft_attempt'),
  'gmail_created',(SELECT count(*) FROM audit_immutable WHERE action='matter_gmail_draft_created'),
  'gmail_verified',(SELECT count(*) FROM audit_immutable WHERE action='matter_gmail_draft_result'),
- 'drafts',(SELECT json_agg(json_build_object('id',id,'text',tekst,'revision',quality_detail->>'n06_rev')) FROM staging_memory),
+ 'drafts',(SELECT json_agg(json_build_object('id',id,'text',tekst,'revision',quality_detail->>'n06_rev') ORDER BY id) FROM staging_memory),
  'ordinary',(SELECT json_build_object('count',count(*),'id',min(id::text),'number',min(broj_fakture),
  'gross',min(iznos_sa_pdv)::text,'status',min(status)) FROM fakture WHERE billing_request_key IS NOT NULL AND recurring_template_id IS NULL),
  'ordinary_links',(SELECT count(*) FROM billing_entries e JOIN fakture f ON f.id=e.faktura_id WHERE f.billing_request_key IS NOT NULL AND f.recurring_template_id IS NULL),

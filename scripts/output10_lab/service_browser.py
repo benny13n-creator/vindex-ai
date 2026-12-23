@@ -98,6 +98,9 @@ async def run():
             from scripts.output10_lab.service_ingress import run as ingress
             proof['ingress']=await ingress(page,owner,e,cfg,control,BASE,API_BASE,OUT)
             proof['steps']['scan_to_saved_draft']='PASS'
+            # Ingress has just created A/rev2. Compare subsequent read/export/
+            # replay with this committed state, never the empty pre-ingress A.
+            draft_baseline=(await control('snapshot'))['state']
             phase='WORD_CONTEXT'
             word_context=await get('/api/predmeti/'+e['matter_a']+'/nacrti/'+e['draft_a']+'/izvoz',owner)
             require(word_context.status==200,'OUTPUT10_WORD_CONTEXT_HTTP_'+str(word_context.status))
@@ -170,7 +173,7 @@ async def run():
             require(all(after.get(k)==1 for k in ('gmail_attempts','gmail_created','gmail_verified')),'OUTPUT10_GMAIL_DB_LEDGER_MISMATCH')
             proof['gmail_replay_after_api_restart']=True
             require(after['id']==committed['id'] and after['number']==committed['number'] and after['invoices']==1 and after['linked_entries']==2 and after['approvals']==1,'OUTPUT10_RESTART_REPLAY_DUPLICATE')
-            require(after['drafts']==before['drafts'],'OUTPUT10_SAVED_DRAFT_CHANGED')
+            require(after['drafts']==draft_baseline['drafts'],'OUTPUT10_SAVED_DRAFT_CHANGED')
             proof['steps']['restart_replay']='PASS';phase='PDF_REPORT'
             await download(page.get_by_role('button',name='Preuzmi PDF fakture',exact=True),'invoice.pdf')
             report=await download(page.get_by_role('button',name='Preuzmi izveštaj fakture',exact=True),'invoice.csv')
