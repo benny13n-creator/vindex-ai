@@ -32,3 +32,32 @@ suite taj čvor ranije preskače zbog odsutnog OCR-a.
 
 Bez push-a, CI-ja, merge-a, deploy-a ili aktivacije. Sledeće A2: aktuelni advisory
 inventar i lokalni bootstrap; prethodni audit nije dokaz novih advisory-ja.
+
+## A2–A7 — završna lokalna predaja
+
+| Kapija | Stanje / dokaz |
+| --- | --- |
+|A2 bootstrap|PASS_LOCAL; hash-pin84.1.0 u disposable3.11/3.13; po3 nove guard provere. NIGHT02_DEPENDENCIES.md.|
+|Security release|BLOCKED: Pillow fix neobjavljen; pypdfCVE-2026-156183 obuhvata poslednji7.4.2. Audit oba profila exit1.|
+|A3 review|PASS_LOCAL prenesen samo po dokazanoj byte-jednakosti; stvarni povezani novi tok NOT_RUN. NIGHT02_A3_REVIEW.md.|
+|A4 finansije|Prethodni native40/40 očuvan; novi readonly10slučajeva po Pythonu; ROUNDING_POLICY_PENDING. NIGHT02_A4_FINANCE.md.|
+|A5 četiri izlaza|983/983 po interpreteru na8e1fc500,0skip/xfail, source unchanged, external0. Nije stvarni povezani servisni PASS.|
+|A6 servisi/CI|NOT_RUN/0od2; novi Docker probe nije potvrdio daemon; NIGHT02_A6_SERVICES_CI.md i mapa12poslova.|
+|Gmail/Bojan|REAL_GMAIL_NOT_RUN / LAWYER_ACCEPTANCE_NOT_RUN; odvojeni vodič/rubrika, bez kontakta i OAuth-a.|
+|A7 schema/rollout|Prethodni33/33pre/posle restore dokaz sačuvan; relevantan restore kod/rawSQL i runbook byte-identični a78. Bez ponavljanja neizmenjene probe.|
+
+Postojeći rollout: output10-release/sql-manifest.json, metadata_preflight.sql,
+postconditions.sql i179_RECOVERY.md. Canonical service_schema traži audit090 posle043;
+176/179 samo LAB, preflight mora odbiti neočekivan ACL/katalog/nekonzistentne veze.
+Target/owner/operator/backup/restore i računovodstvena odluka ostaju zaseban prihvat.
+CODE_OFF ne rešava ordinary/recurring: bez179 upis staje503. Stari binarni kod
+posle179 nije bezbedan rollback za izdavanje; safe-stop, očuvanje zapisa i kompatibilan
+forward fix, nikad automatski DELETE ili vraćanje broja. Nema produkcionog SQL-a.
+
+**NO_GO** za traženje pune12-job release kvalifikacije dok nema bezbednih zavisnosti.
+Tehnički launcher spreman je za zasebno odobren ciljani servisni dokaz, ne za izdanje.
+Objedinjeno buduće odobrenje mora imenovati konačni SHA/tree paketaA, nepromenjeni
+main139d, postojeću PR135granu, zero-cost/RenderOFF preflight i tačno dogovorene
+poslove. Ovde nema takvog odobrenja; NOT_PUSHED/REMOTE_CI_NOT_RUN/NOT_MERGED/
+NOT_DEPLOYED/NO_ACTIVATION/NO_NEW_COST. PaketB iC počinju nezavisno od potvrđenog
+main-a, bez ovog blokiranog aplikacionog kandidata.
