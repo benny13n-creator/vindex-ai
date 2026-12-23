@@ -1,174 +1,178 @@
-# #10 — jedini aktuelni paket za pregled, revizija 3
+# #10 — jedini aktuelni review paket, revizija 4
 
-**NO_GO. Nije završen finansijski prihvat niti je odobreno izdanje.**
-Običan invoice/proforma upis i njegov oporavak su popravljeni i lokalno dokazani.
-Završni pregled je potvrdio dodatnu nekompatibilnost kanonskog recurring writer-a
-sa predlogom 179. Puni lokalni prolaz takođe ima nerazjašnjene FAIL/ERROR rezultate.
-Pillow, novi stvarni servisni prihvat i lična Gmail saglasnost ostaju otvoreni.
-Revizija 2 i njen RED ostaju u Git istoriji i privatnom istorijskom otisku; nisu
-paralelni aktuelni predlog.
+**NO_GO za izdanje i aktivaciju.** Recurring nekompatibilnost je lokalno sanirana; novi stvarni servisni prihvat, bezbednosna zavisnost i produkciona kvalifikacija ostaju zasebne otvorene kapije. Ovo nije odobrenje za SQL, push, CI, merge ili deploy.
 
-## Identitet i granica
+## Identitet i očuvana istorija
 
-- Ulazni docs HEAD: 3eb5ec53422af40628ddacd31099509fbba7b7a4,
-  tree 1789399390fcf093d1a59a6e21ca5af2eb415641; ranije testirani program e0d630c9
-  razlikuje se samo u šest dokumenata.
-- Novi zamrznuti program: `ac57d81d3d1b942b7ad31b4a303066979eb02a35`, tree `7992a8e0bf8a94581e4c6ab36d91ea386c14ef1c`. Svi izvršeni konačni lokalni
-  programski dokazi ispod označavaju taj čist izvor; ova naknadna evidencija je
-  docs-only i ne predstavlja novi CI dokaz.
-- Main/base 139d5e22003c68c4dc7c7c23b29dc5b20ec605d0, potvrđen read-only.
-  [PR #135](https://github.com/benny13n-creator/vindex-ai/pull/135) je i dalje Draft:
-  head b7ff772253c79ec0154f2c73c82111605404b1fc, merge
-  c7e2627df99b8146ae74e3984becea57c2e52d70. Poslednje PR čitanje22:58:30 UTC.
-  Novi program nije pushovan. Stari integrisani CI nije dokaz ovog kandidata.
-- Postojeći Render target i ranije live139d5e22 ostaju samo prethodno očitani
-  metadata identiteti. Nema novih produkcionih poziva ili potvrde aktivacije.
+- Ulazni dokumentacioni HEAD `e18bd48e00fbffcb5929d9d2ecc34022587ab9cf`, tree `54cff12f1329dde3be2073053ec8f0876927624a`; prethodno testirani program `ac57d81d3d1b942b7ad31b4a303066979eb02a35`, tree `7992a8e0bf8a94581e4c6ab36d91ea386c14ef1c`.
+- Novi zamrznuti program `10ca003d78a6da6d4b5a74e594e8f76a0c85d538`, tree `26f6f0ee2a75ac086e5c290982194f8e10737593`. Konačni lokalni dokaz označava taj program ili izričito dokazuje jednakost konkretnih izvršnih ulaza. Kasniji dokumentacioni commit nije novi izvršni dokaz.
+- Read-only main/base `139d5e22003c68c4dc7c7c23b29dc5b20ec605d0`, tree `11aa3142891ff95bb90ba85a3b22ccc2cf0717d3`. [PR #135](https://github.com/benny13n-creator/vindex-ai/pull/135) ostaje Draft, udaljeni head `b7ff772253c79ec0154f2c73c82111605404b1fc`, merge `c7e2627df99b8146ae74e3984becea57c2e52d70`. Novi program nije pushovan i nema integrisanog GitHub checkout-a za njega.
+- Prethodnih 835 PASS, 29 PG/API/V2 kontrola, 14 finansijskih faza i 11 browser regresija, kao i prvobitnih 248 FAIL / 260 ERROR, ostaju sačuvani pod svojim izvorima. Ne sabiraju se u novi PASS.
+- Render/Supabase cilj i live 139d iz prethodnog paketa nisu ponovo proveravani. Nema produkcionih poziva ili promene konfiguracije.
 
-## Kapije iz naloga
+## Finansijski uzrok i sanacija
 
-| Kapija | Status | Stvarni dokaz i ograničenje |
+Stari stvarni HTTP/PG dokaz je ostao vidljiv: legitimni recurring bez radnih stavki pre 179 daje 201 i pomera datum, a posle 179 direktni INSERT dobija 500 / SQLSTATE P0001 / `BILLING_ATOMIC_WRITER_REQUIRED`, bez fakture i pomeranja datuma. To nije dokaz oštećenja produkcionih podataka. Preflight je takođe pogrešno poistovećivao svaki entryless istorijski red sa korupcijom.
+
+`billing_recurring_atomic` sada u jednoj transakciji zaključava vlasnika i tačan šablon, proverava aktuelni izvor, klijenta, predmet i kancelariju kada je kanonski poznata, bira broj, upisuje fakturu sa eksplicitnim entryless snapshot-om i pomera raspored. Nema izmišljenih billing_entries niti izmene guard-a da propusti stari writer. Ordinary, konverzija, recurring i #10 koriste isti actor advisory lock. Sačuvani snapshot je trajni outbox za postojeći idempotentni audit writer.
+
+Identitet događaja je vlasnik + stabilni šablon + dospeli period; snapshot čuva odgovarajuće poreklo. Isti ključ/ista namera vraća isti ID i broj, drugi ključ za isti period je konflikt. Promena izvora/revizije, rasporeda ili deaktivacija zaustavlja novi upis. Nakon nepoznatog odgovora dozvoljeno je jedno ciljano čitanje, ne novi slepi write ili DELETE. Stariji klijent bez ključa/perioda ima jednu stabilnu početnu nameru i izričit409 pri replay-u; ne sme tiho proizvesti sledeći period.
+
+Postojeći Python recurring kalkulator ostaje isti: 0,15 RSD ×10% daje 0,01 poreza, ukupno 0,16. Obična SQL 174 numerička matematika u istom rubnom primeru daje 0,02; ta ranije otvorena poslovna razlika nije skriveno promenjena ili odobrena. Za nevezani legacy šablon ostaje owner namespace; bez autoritativne veze ne tvrdi se dokazana više-kancelarijska atribucija.
+
+V2 čuva pending intent pre HTTP-a i zadržava ga posle izgubljene potvrde i refresh-a, čak i kada server već prikazuje naredni datum. Tek potvrđen uspeh ili izričito odbijanje zastarelog izvora razrešava tu nameru. Poseban naredni klik predstavlja novu nameru.
+
+Dodatna PG negativna proba otkrila je i ponovnu upotrebu poslednjeg PRF broja posle konverzije: PRF-2026/0006 → konverzija u 2026/0005 → sledeća PRF-2026/0006. Assertion `PROFORMA_HISTORICAL_NUMBER_REUSED` stvarno je pao na staroj SQL funkciji, uz samo novi testni probe (program 272a i sačuvan dirty patch hash 9683b83d...). Dokaz `pnr/33154924c2d940d3ad3c574b445bf6bf/manifest.json` čuva identitete i cleanup. Minimalna ispravka čita i nepromenljivi `billing_snapshot.initial_number` pri izboru narednog PRF broja. Isti oracle i svih 39 PG kontrola potom prolaze u `png/eb7312e856394421920b7ca7bbab6a30/manifest.json`; novi V2-inclusive prolaz ima 40 kontrola. Ne rekonstruisati stare izgubljene PRF brojeve bez autoritativne istorije; to ostaje produkcioni pregled, bez automatskog backfill-a.
+
+## Izvršene kapije
+
+Privatni dokazni koren: `output10-evidence/finance-integration-20261223`, pored repozitorijuma.
+
+| Kapija | Rezultat | Dokaz i granica |
 |---|---|---|
-|0 — identitet / RED | PASS | Tačni Git izvori main 139d i3eb: četiri granice kroz stvarni HTTP/PG. INSERT bez veza, UPDATE commit/izgubljen odgovor/DELETE, nestanak procesa i preklapajući skupovi. Auth/SQL transport su imenovani dvojnici; nije dokaz da su produkcioni podaci oštećeni. |
-|1 — ordinary transakcija | PASS_LOCAL u ograničenom obimu | Jedan RPC/PG COMMIT, sve stavke ili nijedna, zajednički #10 actor lock i numeracija, trajni ključ/snapshot, bez kompenzacionog DELETE-a. Šira finansijska kompatibilnost je FAIL zbog recurring putanje. |
-|2 — negativni slučajevi | PASS_LOCAL u ograničenom obimu | 29 PG/API/V2 kontrola: rollback posle zaglavlja i tokom link-a, nezavisno vidljiv COMMIT pre gubitka odgovora, prekid i nov proces, isti ID/broj, paralelni isti/drugi ključevi/preklapanje, nevažeći skupovi, stvarni authenticated RLS i audit1. Dodatnih14 postojećih #10 PG/API/PDF/CSV faza prolazi. Nije GoTrue/PostgREST prihvat. |
-|3 — Gmail | PASS_LOCAL / GMAIL_REAL_ACCEPTANCE BLOCKED |17 provera testnog issuera: state/PKCE/sesija/aktor, expiry/revocation, trajni claim/UNKNOWN i restart, stvarni consumer prihvata namenski omotač. Stvarni create/read adapter ostaje ograničen. Google HTTP je dvojnik; nije pokrenut OAuth niti Google poziv. |
-|4 — Pillow | BLOCKED | Zvanični metadata22:37 UTC: PyPI/release13.0.0;13.1.0 JSON/tag/release404, dokumentacija unreleased. Pin, audit scope, izuzeci i skeneri nepromenjeni. |
-|5 — integracija | FAIL / NOT_RUN |835 ciljanih lokalnih provera PASS,0 SKIP/XFAIL,25 upozorenja,0 neočekivanih izlaznih pokušaja;11 browser regresija PASS. Puni repozitorijum: 15241 PASS,248 FAIL,260 ERROR,615 SKIP,2 XFAIL, exit1. Grupe nisu proglašene okruženjem bez baseline dokaza. Dva nova stvarna servisna ciklusa i Runtime Parity NOT_RUN. |
-|6 — paket | PASS kao review dokument / RELEASE NO_GO | Jedan raw SQL manifest174–179, preflight/postconditions, safe-stop i kontrolisana Gmail procedura. Nije dozvola za SQL, push, CI, merge, deploy ili aktivaciju. |
+| GATE1 / relevantne regresije | **912 PASS, 0 SKIP/XFAIL** | `gate1-final2/c233a579c0df476fa167e5020b0161d7/manifest.json`, program 10ca; nepromenjen exact ZIP oracle 73 JSON kategorije/95 identiteta/četiri originala i sve relevantne parent/entity putanje. Nova recurring provenijencija proverena kroz isti exporter. |
+| Finansijska atomarnost i recurring | **40 kontrola PASS, REAL_PG/API/V2 scoped** | `pnb/b8c0bbad4bbe4234ab660984778f830d/manifest.json`, program 10ca. Prvi period, replay, dva PG konkurenta, commit pre gubitka odgovora, prekid pre commit/rollback, restart, naredni periodi, promena rasporeda, deaktivacija, tuđ korisnik/RLS, PDF/lista i reaper bez brisanja. Stvarni PG 17.9 i API; Auth/native SQL transport su imenovani dvojnici. |
+| Postojeći #10 finansijski tok | **14 faza PASS_LOCAL** | `finance-final3/7920c05b0c7945f59a4ad7131366ca07/manifest.json`; sveže izvršeno na čistom programu10ca. PG/RLS/PDF/CSV uz Auth/SQL dvojnike, nije servisni prihvat. |
+| Kanonska šema / metadata / ACL | **33 PASS_NATIVE** | `schema-final3/0d1a12d5cde24cea8086f092e5385096/manifest.json`; sveže izvršeno na čistom programu10ca. Raw SQL 174–178 nepromenjeni; 179 je neprimenjen predlog. |
+| Recurring browser intent | **2 PASS_LOCAL** | `final-recurring-browser/browser.json`; desktop/mobile stvarni Chromium i postojeća JS funkcija, sa session/HTTP dvojnicima. Tri izvršna bloba jednaka do 10ca. Nije pun V2/GoTrue prihvat niti ljudski vizuelni pregled. |
+| Postojeće browser regresije | **11 PASS_LOCAL** | `browser-final-10ca/manifest.json`: 3 Gmail, 6 ZIP i 2 invoice scenarija na novim DOCX/EML/ZIP/finansijskim artefaktima; svaki child test beleži10ca. Stvarni Chromium, imenovani Auth/DB/Storage/Gmail HTTP dvojnici. |
+| Gmail issuer/protokol | **17 PASS_LOCAL** u GATE1 | PKCE/state/session/aktor/istek/opoziv/trajni claim/UNKNOWN/restart; Google HTTP dvojnik. Nikakav stvarni OAuth/Google/send poziv. |
+| Puni main / kandidat | Main: 15491 PASS / 0 FAIL / 0 ERROR / 371 SKIP / 2 XFAIL, exit 0; kandidat: 16007 PASS / 0 FAIL / 0 ERROR / 371 SKIP / 2 XFAIL, exit 0 | `v3-main-full` i `v3-candidate-full`, isti Python 3.11.15/paketi/seed 1354654572/harness/sitecustomize, zasebni novi kanonski test klasteri; `FULL-FINAL-PAIRED-COMPARISON.json` i svih 508 ranijih node-ova u `OLD-508-FINAL-PAIRED-OUTCOMES.json`. Nema neproverene klasifikacije uzroka samo na osnovu zbirnog broja. |
+| Dva nova stvarna servisna ciklusa | **NOT_RUN** | Postojeći launcher sada zahteva i recurring OFF create/restart/paralelni replay/tuđ pristup/readback u oba ciklusa. Standardni Ubuntu/GoTrue/PostgREST/PG/RLS/Storage uslov nije lokalno potvrđen; Windows admission izričito odbija. Docker CLI postoji, kvalifikovan daemon/Ubuntu runtime nije potvrđen. Udaljeni CI nije odobren. |
+| Security / runtime parity | **BLOCKED / NOT_RUN** | Bandit 1.9.4 core HIGH/HIGH exit 0 u postojećem workflow scope-u. Nije zero-findings tvrdnja za full skenere. Native Semgrep 1.171 ne odgovara CI verziji i prekida pri CA-store učitavanju; nema novog Semgrep PASS-a. Production Docker/Python 3.13 parity i instalirani-runtime dependency audit nisu izvršeni. |
 
-## Četiri izlaza istog predmeta
+Završni native V2 scenario prolazi kroz postojeći ekran, lokalni proxy/API i stvarni PG: refresh, restart API-ja bez reseta, isti invoice ID/ključ/iznos i jedan audit. To je jedan scenario sa desktop/mobile viewport-om, ne dva nezavisna servisna ciklusa. Native mobile snimak hvata otvoren/tranzicioni sidebar i **nije vizuelni mobile prihvat**. Odvojeni mock-transport invoice-mobile snimak je pregledan i pokazuje vidljive kontrole; nije fizički telefon ili stručni prihvat. `VISUAL-OBSERVATIONS.json` čuva razliku.
 
-| Izlaz | Lokalna granica |
+### Precizna dodatna granica servisnog launchera
+
+`service_fixture.py` unapred upisuje completed intake_jobs, dokumente i staging_memory nakon upload-a poznatih originala. Pripremljeni #10 ciklus zato počinje sa sačuvanom revizijom 2; nije dokaz svežeg skena → radnika → potvrde/finalizacije → četiri izlaza u istom predmetu. `REAL-SERVICE-SCOPE-GAP.json` vezuje nalaz za redove 129/133/163 i browser početak. Ni budući PASS tog užeg ciklusa ne sme sam zatvoriti novu punu scan-to-output kapiju. Istorijski B4 i lokalne intake-original regresije ostaju odvojeni dokazi. Za punu kapiju potrebno je povezati i izvršiti postojeći stvarni ulaz na istom izolovanom Ubuntu ciklusu; lokalna admissija taj runtime trenutno odbija. Browser u servisnoj probi namerno blokira service_workers, pa nije kvalifikacija prelaza sa starog SW keša.
+
+## Četiri izlaza i spoljne granice
+
+| Izlaz | Stanje |
 |---|---|
-| Word na memorandumu | PASS_LOCAL: sačuvana revizija 2, napomena i DOCX/MIME bajtovi; browser i nezavisan OOXML oracle. Nema novog ljudskog vizuelnog/stručnog prihvata. |
-| Gmail nacrt | PASS_LOCAL za adapter/protokol; pravi Gmail BLOCKED. EML je zasebno označen lokalni izlaz. Compose na Google nivou dopušta slanje; Vindex adapter ga ne izlaže. |
-| Obračun/faktura | Ordinary i #10 ograničeni PG tokovi PASS_LOCAL; kompletan finansijski release FAIL_RECURRING_COMPATIBILITY. |
-| Ceo spis | PASS_LOCAL: nepromenjen nezavisan oracle73 JSON kategorije/95 identiteta/četiri originala, svi reader-i i parent/entity putanje; gzip/hash/dužina/skraćen/pravo/snapshot negativne kontrole. Ne predstavlja novi real-services PASS. |
+| Word na memorandumu | PASS_LOCAL u postojećem GATE1; izabrana sačuvana revizija, napomena i OOXML/MIME bajtovi. Nema novog stručnog/vizuelnog prihvata. |
+| Gmail draft | PASS_LOCAL za create/read adapter i testni issuer; **GMAIL_REAL_ACCEPTANCE BLOCKED / LIVE_GMAIL_NOT_RUN** bez odobrenog izolovanog naloga, tačnog OAuth klijenta/hosta i stvarnog granta. Compose dopušta slanje na Google nivou; Vindex izlaže samo dozvoljeni create/read ugovor. |
+| Obračun i faktura | PASS_LOCAL / REAL_PG scoped za ordinary, profakturu, #10 i recurring. Audit može biti pending dok postojeći writer ne rekoncilira trajni snapshot; nije lažno predstavljen kao isti atomski hash-chain upis. Pravo stvarnog izdavanja/naplate nije aktivirano. |
+| Ceo spis | PASS_LOCAL exact oracle; recurring poreklo dodato dozvoljenoj finansijskoj projekciji. Novi real-services PASS nije izveden iz unit testa. |
 
-## Novi blokator koji unit testovi nisu uhvatili
+**Pillow ostaje `BLOCKED_UPSTREAM_FIXED_RELEASE_UNAVAILABLE`.** Nova provera 23.12.2026 u 08:34:34 UTC (`upstream-final/GATE_A.json`): PyPI 13.0.0 poslednji stabilan; 13.1.0 release/tag/JSON 404, bez fixed wheel-ova. [Vendor advisory](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9) navodi fix 13.1.0; [dokumentacija](https://pillow.readthedocs.io/en/latest/releasenotes/13.1.0.html) je sada stvarno HTTP 200 i i dalje označava unreleased. Raniji 06:57 collector neuspeh docs request-a ostaje u svom artefaktu, nije prepisan novim prolazom. Pin, audit scope, postojeći izuzeci i skeneri nisu menjani. Nema downgrade-a, forka ili lažnog audit prolaza. Postojeći python-jose izuzetak validator prihvata samo do 2027-01-09; nema produženja.
 
-`routers/recurring.py:397–399` koristi `_build_faktura_row` i direktan INSERT,
-zatim poseban UPDATE datuma. U postojećem ugovoru ta faktura legitimno nema
-billing_entries. Stvarni izolovani HTTP/PG:
+## Predloženi SQL rollout i povratak
 
-- pre 179: HTTP 201, jedna faktura,0 povezanih stavki, sledeći datum2030-02-28;
--179 preflight čuva taj zapis i odbija neobjašnjenu istoriju; to nije dokaz korupcije;
-- u drugom čistom klasteru sa 179: HTTP 500/BILLING_ATOMIC_WRITER_REQUIRED,
- 0 faktura i nepromenjen datum2030-01-31.
+[Raw Git manifest](output10-release/sql-manifest.json), [metadata preflight](output10-release/metadata_preflight.sql), [33 postuslova](output10-release/postconditions.sql) i [safe-stop/recovery](output10-release/179_RECOVERY.md) su predlog za pregled, ne izvršenje. Sva174–179 primena u ovoj etapi bila je samo u novim sopstvenim sintetičkim klasterima. 179 dodaje nullable recurring_template_id/recurring_period, unique owner/template/period, potpun typed snapshot i backend-only INVOKER RPC; ne backfill-uje ili briše istoriju.
 
-Njegovih30 unit testova prolazi uz DB dvojnike. To nije prihvat novog guard-a.
-Ne sme se izmišljati billing entry, otvarati izuzetak u guard-u ili zaključiti
-poreklo stare fakture iz tekstualne napomene. Potreban je uzak kanonski recurring
-ugovor: transakcija fakture+šablona/datum, trajna identifikacija namere/ciklusa,
-ista numeraciona zaštita, eksplicitno poreklo i bezbedan odgovor starom klijentu
-pri neizvesnom retry-u. Istorijski entryless zapisi zahtevaju pregled pre DDL-a;
-ovaj nalog ne ovlašćuje čitanje ili automatsku ispravku stvarnih finansijskih redova.
+Pre budućeg SQL GO moraju biti potvrđeni cilj/runtime→DB binding, šema i zauzeti brojevi, operator, backup/restore, postojeći nekonzistentni finansijski redovi i pravni postupak zadržavanja. Legitimna entryless istorija se čuva; njen dokaz porekla nije izmišljen. Nepoznat/neočekivan objekat ili ACL znači STOP pre novog DDL-a.
 
-## SQL, konfiguracija i povratak
+**CODE_OFF nije kompatibilnost sa starom šemom za finansijsko pisanje.** Bez 179 novi ordinary i recurring writer bezbedno staju. Budući rollout zahteva drain svih starih finansijskih writer-a, kvalifikovanu šemu i tačan kompatibilni program, bez automatske startup migracije. Stari proces ne sme nastaviti izdavanje posle 179. Precommit neuspeh ostavlja staro stanje; nepoznat odgovor prvo zahteva catalog readback. Poslecommit oporavak je safe-stop/forward fix uz očuvanje faktura, stavki i snapshot-a. Nema down/drop guard-a, kompenzacionog DELETE-a, ponovnog korišćenja broja ili automatske popravke stvarnih podataka. Rollback aplikacije na starog writer-a dozvoljen je samo uz zaustavljeno izdavanje.
 
-[Raw Git manifest](output10-release/sql-manifest.json) čuva nepromenjene hash-eve174–178
-i zasebnu novu179. [Metadata preflight](output10-release/metadata_preflight.sql)
-i [30 postuslova](output10-release/postconditions.sql) kvalifikovani su u svežem
-PG 17.9 metadata LAB-u; nema produkcione primene. SQL 179 ostaje **neodobren i
-globalno nekvalifikovan** zbog gore opisanog writer-a i istorijskog porekla.
-
-**CODE_OFF više ne znači ordinary pisanje bez nove šeme.** Bez179 običan writer
-fail-closed vraća503; ne koristi nebezbedni stari put. Novi režimi ostaju OFF.
-Nema produkcionog config/secret/plan predloga za automatsku primenu.
-[179 safe-stop/recovery](output10-release/179_RECOVERY.md) zahteva drain starih
-writer-a i očuvanje faktura/veza/snapshot-a. Nema down migracije, destruktivnog
-rollback-a, reaper brisanja, ponovnog korišćenja broja ili povratka starom writer-u
-za nastavak izdavanja. Stvarni DB binding/restore/operator/Storage ostaju UNKNOWN.
-
-Rubni obračun je izričito otvoren:0,15 RSD × 10% daje0,02 u postojećem NUMERIC/round
-ugovoru SQL 174, naspram starog float 0,01. Potreban je poslovni pregled; nijedna
-nova poreska tvrdnja nije prihvaćena. [Jednokratni Gmail postupak](output10-release/GMAIL_CONTROLLED_TEST.md)
-navodi tačan potreban host/lični consent/privatne reference i0 slanja. Produkcioni
-onboarding i koegzistencija sa starim readonly grantom nisu kvalifikovani.
-
-## Dokazi, komande i pregled
-
-Privatni dokazi su u sestrinskom `output10-evidence/finance-gmail-final-20261222`.
-Stari RED i neuspešni bootstrap/browser/schema pokušaji nisu obrisani. Native
-blokovi koriste stvarni PG17/RLS/API, uz **sintetički Auth i native SQL transport**.
-Browser matrica koristi eksplicitne Auth/HTTP/DB/Storage/Gmail dvojnike.
+## Ponovljive komande i budući CI
 
 ```text
-python -m scripts.output10_lab.check --output <owned-output> --tokenizer-cache <existing-cache>
-python -m scripts.output10_lab.legacy_invoice --output <owned-output> --browser-python <existing-playwright-python>
-python -m scripts.output10_lab.invoice --output <owned-output>
-python -m scripts.output10_lab.service_schema_pg --output <owned-output>
+python -m scripts.output10_lab.check --output <new-owned-output> --tokenizer-cache <existing-cache>
+python -m scripts.output10_lab.legacy_invoice --output <new-owned-output>
+python -m scripts.output10_lab.recurring_browser --output <new-owned-output>
+python -m scripts.output10_lab.invoice --output <new-owned-output>
+python -m scripts.output10_lab.service_schema_pg --output <new-owned-output>
 python -m scripts.output10_lab.services run --head <approved-head> --base <confirmed-base>
 ```
 
-Poslednja komanda je **NOT_RUN**, samo za već odobren standardni Ubuntu Actions
-LAB: zadržani repo/branch/merge-ref/parent/tree guard-i, dva odvojena ciklusa i
-cleanup. Novi required korak `ordinary_off_atomic` ne dopušta prenos starog PASS-a.
-Na Windowsu Docker/admisija tog runner-a nisu dostupni; nema novog okruženja.
-Puni lokalni dijagnostički prolaz pokrenut je jednom preko postojećeg offline
-wrapper-a; nije CI i nema uzročnog zaključka o svim FAIL/ERROR grupama.
+Poslednja komanda je pripremljena, **NOT_RUN**, i prihvata samo postojeći odobreni standardni Ubuntu Actions LAB sa stvarnim PR merge ref-om. Repo/grana/poreklo/head/base/roditelji/stvarni SHA/tree guard-i nisu menjani. Event merge_commit_sha hint nije dokaz. Dva nova čista ciklusa i cleanup moraju stvarno proći. Za lokalnu punu dijagnostiku sačuvani su `qualification_v2.py`, interpreter/package manifesti, komande i svaka JUnit/nodes/failures evidencija; to nije CI niti produkcioni egress dokaz.
 
-Bandit 1.9.4 core po postojećem workflow scope-u HIGH/HIGH: exit0. Fokusirani
-full sken pet fajlova, uključujući novi issuer: exit1 zbog istog LOW/MEDIUM B105
-na javnom fiksnom TOKEN_URL-u,0 HIGH/MEDIUM nalaza i0 grešaka. Nema izuzetka ili
-slabljenja pravila. Semgrep api.py timeout-i su istorijska otvorena granica;
-blob api.py i requirements ostaje jednak prethodnom programu. Nema novog
-Dependency Audit PASS-a; Pillow blokada nije sanirana.
+Na ovom Windows računaru finansijska PG/API/V2 komanda je proverena sa postojećim Python 3.11.15, PG 17.9, Node-om, instaliranim Chromium helper-om i unapred dostupnim javnim tokenizer cache-om. Nema `.env` u checkout-u, novog paketa ili usvajanja baze. Nova UUID podputanja i baza nastaju u svakom pozivu; cleanup uklanja samo resurse tog poziva. Process-local TEMP/TMP izbegavaju prethodni neuspešan bootstrap i vraćaju se posle komande:
 
-Pregled je interni agentski, bez izmišljenog ljudskog ili nezavisnog security
-prihvata. Pre bilo kog budućeg izdanja potrebno je stvarno izvršenih12 poslova
-na jednom potvrđenom GitHub merge checkout-u: pytest3.11/3.13; production
-build/import/boot/OCR; production full; byte compile; sast-core/full;
-semgrep-core/full; secret; dependency; output10-real-services. SKIPPED nije PASS.
+```powershell
+Set-Location 'C:/Users/Benny/.codex/visualizations/2026/12/05/01a2450f-30b6-7152-baa2-d30098692158/night-01-scan-intake/output10-repository'
+$financeTempBefore = $env:TEMP
+$financeTmpBefore = $env:TMP
+try {
+    $env:TEMP = 'C:/Users/Benny/.codex/visualizations/2026/12/05/01a2450f-30b6-7152-baa2-d30098692158'
+    $env:TMP = $env:TEMP
+    & 'C:/Users/Benny/miniconda3/envs/vindex_py311/python.exe' -X utf8 -m scripts.output10_lab.legacy_invoice --output '../output10-evidence/finance-integration-20261223/rpt' --browser-python 'C:/Users/Benny/miniconda3/python.exe'
+} finally {
+    $env:TEMP = $financeTempBefore
+    $env:TMP = $financeTmpBefore
+}
+```
 
-Lokalni dodatni trošak0; novih cloud resursa0; pravih mailova/model/naplatnih
-poziva0. Buduća kvota/trošak nisu izmišljeni kao potvrđeni. **NOT_PUSHED,
-REMOTE_CI_NOT_RUN, NOT_MERGED, NOT_DEPLOYED, NO_ACTIVATION.**
-Pravi Gmail i LAWYER_ACCEPTANCE ostaju odvojeni BLOCKED/NOT_RUN. #10 nije zatvoren.
+Kratko ime `rpt` je namerno zbog Windows native putanja; svaki poziv i dalje koristi novu UUID podputanju, bez reseta ranije evidencije. Ovo ponavlja ograničenu sintetičku finansijsku probu, ne pravi Gmail/GoTrue/PostgREST prihvat. Za završni puni uporedni skup stvarno je korišćen kasniji `qualification_v3.py`, sa sopstvenim runtime/package/command/source/cleanup manifestima; V2 rezultati ostaju istorijski.
 
-## Mapa programske delte prema ulazu3eb5ec53
+Na jednom budućem stvarnom integrisanom checkout-u moraju proći **12** primenljivih poslova:
+
+| Workflow | Stvarno obavezni poslovi |
+|---|---|
+| Test Suite | Python 3.11 i Python 3.13 |
+| Production Runtime Parity | Production Docker build/import/boot/OCR; production Python 3.11 full suite; production byte-compile |
+| Security | secret-scan, sast-core, sast-full, semgrep-core, semgrep-full, dependency-scan |
+| Night01 output10 | output10-real-services, oba nova ciklusa i cleanup, uključujući ordinary/recurring OFF |
+
+Informativni Security report-i i timeout-i moraju biti pregledani; starih 1977 Bandit / 60 Semgrep i dva api.py timeout-a nisu predstavljeni kao zatvoreni. SUCCESS nije 0 nalaza. SKIPPED, drugi SHA ili stari PR #135 nije dokaz novog kandidata. Nema prenosa 14/14 iz starog S12/S13 workflow-a sa drugim branch filterom.
+
+`CI-MAP-FINAL.json` precizira i ograničenje sadašnje kolekcije: običan `pytest tests/` ne otkriva `output10_invoice_boundary_probe.py` i `output10_whole_case_acceptance.py`, a native 40/finance 14/schema 33 su zasebne komande. Nijedan postojeći workflow ih izričito ne poziva preko `output10_lab.check`/native launchera. Njihovi lokalni rezultati zato nisu izmišljeni kao CI čvorovi; buduća kvalifikacija mora izričito obezbediti te komande na istom checkout-u. Pročitani `s12_s13_ci.py` redovi31–38 već delegiraju baš output10 granu na strogi `service_contract.source`, a record_identity čuva before/after i odbija drift. To je postojeći ispravan guard, ne nova implementacija. Stvarni receipt svakog budućeg posla i dalje mora biti pregledan. Ova etapa ne menja workflow ili scanner radi zelenog rezultata.
+
+## Odluka i cleanup
+
+Lokalna regresiona kapija je PASS. Nova kompletna CI serija i izdanje ostaju NO_GO: nepromenjeni dependency-scan je i dalje blokiran neobjavljenim Pillow fix-om, a dva nova stvarna servisna ciklusa/Runtime Parity nisu izvršeni. CI paket je pripremljen; ne pokretati još jedan unapred neuspešan puni krug. Nema GO_ZA_RELEASE ili aktivacije.
+
+Sopstveni native PG/API/browser resursi su očišćeni; oba završna puna prolaza imaju izričit PASS cleanup samo svojih novokreiranih klastera i kratkih TEMP namespace-ova. LF worktree-ovi, disposable qualification venv i svi RED/GREEN artefakti su namerno sačuvani kao ponovljiv WIP, nisu novi aktivni servis. Istorijski nepotpuni pokušaj ima odvojen cleanup dokaz; nije označen PASS.
+
+Jedini privatni `PRODUCTION-APPROVAL-PACKAGE.json` ažurira se uz hash prethodne revizije; nema paralelnih aktuelnih predloga. S12 ograničeni PASS_LOCAL i S13 raniji PostgreSQL/RLS LAB zadržavaju svoje prvobitne granice. **LAWYER_ACCEPTANCE_NOT_RUN**, nema punog #10 prihvata.
+
+**LOCAL_ONLY / REMOTE_CI_NOT_RUN / NOT_PUSHED / NOT_MERGED / NOT_DEPLOYED / NO_ACTIVATION / NO_NEW_COST.** Nula produkcionih upita/SQL-a/promena, stvarnih spisa, Google slanja, modelskih ili naplativih poziva. Nije započet sledeći sprint.
+
+
+Pojedinacno poredenje: od ranijih 508 FAIL/ERROR zapisa sada 507 ima PASS na main-u i kandidatu; jedan postojeci glasovni test ima isti SKIP na obe osnovice (`test_beta_hardening_002.py::test_bypass7_kapija_postavlja_i_korelacioni_kontekst`, nedostaje dozvoljeni DB prolaz), pa nije zatvoren kao PASS. Nema novih SKIP/XFAIL niti stvarno izgubljenog testa. Osam raw node ID-jeva sadrzi runtime nasumicne bajtove ili vreme; `FULL-INVENTORY-REVIEW.json` cuva oba ID-ja, identican testni Git blob, stabilni slucaj i oba PASS ishoda. Preostalih 516 novih kandidatovih cvorova svi imaju PASS. Upozorenja su sacuvana: main 203, kandidat 208; korutinska i dependency upozorenja nisu preimenovana u zero-findings ili popravljena bez dokaza.
+
+
+## Grupisanje sačuvanih248 FAIL / 260 ERROR
+
+Svaki originalni node, poruka i redigovani trag su u `OLD-508-INVENTORY.json`; poređenje je u `OLD-508-FINAL-PAIRED-OUTCOMES.json`, a uzročna sigurnost u `OLD-508-CAUSE-GROUPS.json`. Generički exit 1 ili prazan child stdout nisu retroaktivno proglašeni okruženjem. Konačni tekući ishodi su odvojeni od tih nedostajućih istorijskih dijagnostika.
+
+| Grupa opaženog pada | Zapisa | Granica uzročnog dokaza |
+|---|---:|---|
+| GIT_SUBPROCESS_NONZERO_RETAINED_TRACE_ONLY | 114 | Group by observed subprocess failure, not blanket root-cause attribution |
+| OFFLINE_BOUNDARY_EXCEPTION_OBSERVED | 112 | Guard exception is directly observed; original target may be absent from retained trace |
+| WINDOWS_CA_STORE_EXCEPTION_OBSERVED | 88 | Observed exception site, controlled local context fix |
+| INITDB_NONZERO_NATIVE_STDERR_NOT_RETAINED | 65 | Historical root cause unresolved from generic exit 1 |
+| FIXTURE_CURL_PATH_ADMISSION | 42 | Controlled reproduction and tool selection proof |
+| OTHER_RETAINED_ASSERTION_OR_CHILD_TRACE | 29 | No blanket causal attribution |
+| CHILD_NO_READY_STDOUT_HISTORY_INCOMPLETE | 22 | Historical child symptom retained; root cause not fully reconstructible |
+| HTTP_ERROR_LEAF_REQUIRES_INNER_DIAGNOSTIC | 16 | Historical outer HTTP symptom, not a proven product defect |
+| HISTORICAL_GIT_SOURCE_UNAVAILABLE | 14 | Missing immutable object availability independently proved |
+| BROWSER_HELPER_IMPORT_UNAVAILABLE | 6 | Explicit import failure and supported existing interpreter configuration |
+
+
+## Mapa ove programske delte (e18bd48e →10ca003d)
+
+28 fajlova; kompletan pregledani patch je `SOURCE-FINAL.diff`, SHA-256 `c44139f46e6f11fd4280d660c7cfd832a15cb831aa3b485ef12f2ad0665e1d2b`. Kasniji dokumentacioni commit ima odvojeni HEAD/tree i dokaz jednakosti svih ostalih Git blobova.
 
 | Fajl | Razlog |
 |---|---|
-| `.gitattributes` | Raw SQL177–179 LF isti na Windows/Ubuntu/operator hostu; ne menja stare SQL blobove. |
-| `docs/implementation/NIGHT01_OUTPUT10_CASE_MATRIX.json` | Review/proposal/metadata manifest; nije produkciona odluka ili izvršenje. |
-| `docs/implementation/NIGHT01_OUTPUT10_FINANCE_RECOVERY.md` | Review/proposal/metadata manifest; nije produkciona odluka ili izvršenje. |
-| `docs/implementation/output10-release/179_RECOVERY.md` | Review/proposal/metadata manifest; nije produkciona odluka ili izvršenje. |
-| `docs/implementation/output10-release/GMAIL_CONTROLLED_TEST.md` | Review/proposal/metadata manifest; nije produkciona odluka ili izvršenje. |
-| `docs/implementation/output10-release/metadata_preflight.sql` | Review/proposal/metadata manifest; nije produkciona odluka ili izvršenje. |
-| `docs/implementation/output10-release/postconditions.sql` | Review/proposal/metadata manifest; nije produkciona odluka ili izvršenje. |
-| `frontend-v2-ng/src/naplata-predmeta.js` | Trajni UUID i otisak namere, current-user/case kontrola i istinit replay/audit status. |
-| `frontend-v2-ng/tests/fixtures/output10-server.mjs` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
-| `migrations/179_billing_atomic_recovery.sql` | Nova neprimenjena179; globalna recurring kompatibilnost nije zatvorena. |
-| `routers/billing.py` | Ordinary RPC, proforma conversion, audit readback i read-only orphan review; nema kompenzacionog DELETE-a. |
-| `scripts/output10_lab/app.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
-| `scripts/output10_lab/check.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
-| `scripts/output10_lab/gmail_oauth.py` | Inertni test-only issuer i opt-in router/consent stranica; nema produkcione registracije. |
-| `scripts/output10_lab/invoice.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
-| `scripts/output10_lab/legacy_invoice.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
-| `scripts/output10_lab/pg.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
-| `scripts/output10_lab/service_browser.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
-| `scripts/output10_lab/service_contract.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
-| `scripts/output10_lab/service_fixture.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
-| `scripts/output10_lab/service_schema.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
-| `scripts/output10_lab/service_schema_pg.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
-| `scripts/output10_lab/services.py` | Ograničeni LAB/native/servisni ugovor, vlastite barijere/readback/cleanup i required ordinary OFF korak. |
-| `shared/billing_invoice.py` | Trajni intent/payload/unknown-readback i jedini kanonski audit writer. |
-| `shared/matter_archive.py` | Sačuvaj ordinary poslovni snapshot, izostavi tehnički request protokol. |
-| `shared/matter_archive_readers.py` | Sačuvaj ordinary poslovni snapshot, izostavi tehnički request protokol. |
-| `static/sw.js` | v193→v194 uz promenu frontenda; offline ponašanje ne menjano. |
-| `tests/billing_atomic_browser.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
-| `tests/billing_atomic_fake.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
-| `tests/fixtures/output10/finance_recovery_expected.json` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
-| `tests/ns005_harness.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
-| `tests/output10_invoice_boundary_probe.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
-| `tests/test_billing_atomic_api.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
-| `tests/test_billing_reports.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
-| `tests/test_blackswan_mission001.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
-| `tests/test_lambda008_certification.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
-| `tests/test_output10_canary.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
-| `tests/test_output10_gmail_oauth.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
-| `tests/test_output10_service_contract.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
-| `tests/test_output10_service_launcher.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
-| `tests/test_phoenix_mission_011_billing_reference_integrity.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
-| `tests/test_v37_audit_faktura_create.py` | Imenovani protokolski dvojnik ili ciljana regresija; čuvani poslovni ID/iznos/veze/audit/izolacija, bez SKIP/XFAIL. |
+| [docs/implementation/NIGHT01_OUTPUT10_CASE_MATRIX.json](../../docs/implementation/NIGHT01_OUTPUT10_CASE_MATRIX.json) | Osveženi isključivo review/reader digest-i; klasifikacija i oracle ostaju isti. |
+| [docs/implementation/NIGHT01_OUTPUT10_FINANCE_INTEGRATION.md](../../docs/implementation/NIGHT01_OUTPUT10_FINANCE_INTEGRATION.md) | Lokalni checkpoint, komande, opažanja i granice dokaza. |
+| [docs/implementation/output10-release/metadata_preflight.sql](../../docs/implementation/output10-release/metadata_preflight.sql) | Metadata inventar novog recurring RPC-a/kolona; pregled samo u LAB-u. |
+| [docs/implementation/output10-release/postconditions.sql](../../docs/implementation/output10-release/postconditions.sql) | 33 konkretna catalog/ACL/source/index/constraint postuslova, uključujući završni ordinary MD5. |
+| [migrations/179_billing_atomic_recovery.sql](../../migrations/179_billing_atomic_recovery.sql) | Neprimenjen predlog: kompatibilan typed recurring, jedna transakcija i rezervisan prvobitni PRF broj; guard ostaje. |
+| [routers/recurring.py](../../routers/recurring.py) | Postojeći eksplicitni handler koristi atomarni helper, uz sačuvane ulazne provere i kalkulator. |
+| [scripts/output10_lab/app.py](../../scripts/output10_lab/app.py) | Samo lokalni LAB: dopuštene recurring rute i read-only reaper observation. |
+| [scripts/output10_lab/check.py](../../scripts/output10_lab/check.py) | Imenovani relevantni unit/API/regresioni čvorovi uključeni u912 kapiju. |
+| [scripts/output10_lab/invoice.py](../../scripts/output10_lab/invoice.py) | Stara #10 oracle polja ostaju; nove nullable kolone izričito proverene kao NULL. |
+| [scripts/output10_lab/legacy_invoice.py](../../scripts/output10_lab/legacy_invoice.py) | Realni PG/API/V2/role/prekid/numeracija/reaper oracle, uključujući novi PRF RED/GREEN. |
+| [scripts/output10_lab/pg.py](../../scripts/output10_lab/pg.py) | Imenovani native RPC transport za novu recurring funkciju; nije PostgREST zamena u servisnom prihvatu. |
+| [scripts/output10_lab/recurring_browser.py](../../scripts/output10_lab/recurring_browser.py) | Postojeća JS funkcija: lost-reply/refresh/pending intent i sledeći namerni period, HTTP/session dvojnici. |
+| [scripts/output10_lab/recurring_probe.py](../../scripts/output10_lab/recurring_probe.py) | Stvarne PG transakcije/posmatrač/barijere/restart/concurrency/periodi/PDF/report/reaper. |
+| [scripts/output10_lab/service_app.py](../../scripts/output10_lab/service_app.py) | Postojeći stvarni servisni LAB: ograničena recurring route admission, bez produkcione registracije. |
+| [scripts/output10_lab/service_browser.py](../../scripts/output10_lab/service_browser.py) | Pripremljen obavezan recurring OFF/restart/replay/foreign korak; NOT_RUN. |
+| [scripts/output10_lab/service_contract.py](../../scripts/output10_lab/service_contract.py) | Verdict zahteva stvarno dostavljene recurring identitete/datume/audit, ne opcioni skip. |
+| [scripts/output10_lab/service_fixture.py](../../scripts/output10_lab/service_fixture.py) | Samo sintetički recurring template za postojeći pripremljeni servisni ciklus. |
+| [scripts/output10_lab/service_schema_pg.py](../../scripts/output10_lab/service_schema_pg.py) | 33 realna metadata postuslova na novom sopstvenom klasteru. |
+| [scripts/output10_lab/services.py](../../scripts/output10_lab/services.py) | Nezavisni SQL observer razlikuje ordinary/output10/recurring efekte i audit. |
+| [scripts/s13_finance_lab/pg_transport.py](../../scripts/s13_finance_lab/pg_transport.py) | Lokalni transport podržava strogi lt filter koji stvarni reaper poziva. |
+| [shared/billing_recurring.py](../../shared/billing_recurring.py) | Trajna namera, jedini canonical quote, atomarni RPC i jedan readback posle nepoznatog odgovora. |
+| [shared/matter_archive.py](../../shared/matter_archive.py) | Fiksna odobrena fakture projekcija čuva recurring template/period poreklo. |
+| [static/sw.js](../../static/sw.js) | Cache v195 uz frontend korekciju. |
+| [static/vindex.js](../../static/vindex.js) | Pending recurring intent pre HTTP-a, očuvan posle refresh-a; nema slepog ponovnog izdavanja. |
+| [tests/test_billing_recurring_atomic.py](../../tests/test_billing_recurring_atomic.py) | RPC/intent/UNKNOWN/legacy negativne kontrole i nezavisan archive provenance oracle. |
+| [tests/test_n2_recurring_schema.py](../../tests/test_n2_recurring_schema.py) | Named transport fixture prilagođen novom RPC-u; postojeći poslovni ishodi ostaju. |
+| [tests/test_output10_service_contract.py](../../tests/test_output10_service_contract.py) | Negativne kontrole za nedostajuće/izmenjene recurring dokaze. |
+| [tests/test_recurring.py](../../tests/test_recurring.py) | Named RPC fixture uz očuvane stare HTTP/iznos/raspored/status provere. |

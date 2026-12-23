@@ -1,3 +1,5 @@
+> Aktuelno23.12.2026: [jedini paket revizije4](NIGHT01_OUTPUT10_RELEASE_PACKAGE.md), program10ca003d / tree26f6f0ee. Recurring i očuvanje PRF brojeva imaju scoped lokalni PG PASS; puna kvalifikacija je izričito razdvojena od stvarnih servisa/security/produkcije. Sav raniji tekst ispod je istorija svog izvora, ne tekući release PASS.
+
 # #10 — finansijski oporavak i Gmail grant, lokalna završna sanacija
 
 Ulaz 3eb5ec53422af40628ddacd31099509fbba7b7a4 / tree 1789399390fcf093d1a59a6e21ca5af2eb415641. Program e0d630c9 / tree d046bd7d ima isti izvršni sadržaj; razlika je šest dokumentacionih fajlova. Main139d5e22 i PR135 b7ff7722/c7e2627d potvrđeni read-only22:01 UTC, bez drifta ili udaljenih mutacija. Radno stablo je bilo čisto.

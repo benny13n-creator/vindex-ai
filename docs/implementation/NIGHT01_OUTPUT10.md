@@ -1,4 +1,4 @@
-> Aktuelna odluka22.12.2026: [paket revizije3](NIGHT01_OUTPUT10_RELEASE_PACKAGE.md), program ac57d81d, NO_GO. Ordinary PG sanacija je scoped PASS; recurring kompatibilnost i puni lokalni prolaz nisu prošli. Stare servisne/CI tvrdnje ispod su istorijske, ne kvalifikacija ovog kandidata.
+> Aktuelno23.12.2026: [jedini paket revizije4](NIGHT01_OUTPUT10_RELEASE_PACKAGE.md), program10ca003d / tree26f6f0ee. Recurring i očuvanje PRF brojeva imaju scoped lokalni PG PASS; puna kvalifikacija je izričito razdvojena od stvarnih servisa/security/produkcije. Sav raniji tekst ispod je istorija svog izvora, ne tekući release PASS.
 
 # Bojan #10 — lokalni ugovor i review paket
 
