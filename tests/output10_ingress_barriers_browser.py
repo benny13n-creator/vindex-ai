@@ -146,4 +146,3 @@ async def main():
     finally:(out/'result.json').write_text(json.dumps(proof,indent=2)+'\n',encoding='utf-8')
     print('PASS: false substring and late-control RED; acknowledged unchanged field and actual review/attach GREEN; local doubles.')
 if __name__=='__main__':asyncio.run(main())
-

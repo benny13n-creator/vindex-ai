@@ -223,4 +223,3 @@ ROUNDING_POLICY_PENDING, stvarni Gmail grant/readback, LAWYER_ACCEPTANCE_NOT_RUN
 i produkcioni rollout 174–179 ostaju odvojene kapije. Bez potrebne šeme novi
 ordinary/recurring writer bezbedno odbija rad sa 503; to nije dozvola za takav
 produkcioni rollout. Nema GO_ZA_RELEASE ni punog #10 prihvata.
-

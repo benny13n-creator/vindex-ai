@@ -60,4 +60,3 @@ def test_atomic_validation_failure_does_not_publish_snapshot(finance_case):
     assert db.tabele is stable
     assert stable['fakture']==before['fakture']
     assert stable['billing_entries']==before['billing_entries']
-
