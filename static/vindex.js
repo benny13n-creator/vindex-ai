@@ -13584,6 +13584,7 @@ function billing_toggleRecurring(btn) {
   }
 }
 
+var billing_recurringRows = {};
 async function billing_loadRecurring() {
   var listEl = document.getElementById('recurring-list');
   if (!listEl || !currentSession) return;
@@ -13592,6 +13593,7 @@ async function billing_loadRecurring() {
     var d = await r.json();
     if (!r.ok) { listEl.innerHTML='<div style="font-size:0.7rem;color:var(--tx-3);padding:0.3rem 0;">Greška učitavanja.</div>'; return; }
     var rows = d.templates || [];
+    billing_recurringRows = Object.fromEntries(rows.map(function(t){return [t.id,t];}));
     if (!rows.length) { listEl.innerHTML='<div style="font-size:0.7rem;color:var(--tx-3);padding:0.3rem 0;">Nema šablona.</div>'; return; }
     listEl.innerHTML = rows.map(function(t) {
       var aktBadge = t.aktivan
@@ -13652,16 +13654,32 @@ async function billing_saveRecurring() {
 
 async function billing_generiši(templateId) {
   if (!currentSession) return;
-  var btn = event && event.target;
+  var btn = typeof event !== 'undefined' && event.target;
   if (btn) { btn.disabled=true; btn.textContent='...'; }
   try {
+    var tpl=billing_recurringRows[templateId],uid=currentSession.user&&currentSession.user.id;
+    if(!tpl||!uid||!tpl.sledeci_datum||!crypto.randomUUID)throw Error('INTENT_UNAVAILABLE');
+    var slot='vx-recurring-intent-v1:'+uid+':'+templateId+':'+tpl.sledeci_datum+':'+tpl.updated_at;
+    var pendingSlot='vx-recurring-pending-v1:'+uid+':'+templateId;
+    var pending=JSON.parse(localStorage.getItem(pendingSlot)||'null');
+    if(!pending){
+      var intent=localStorage.getItem(slot);if(!intent){intent=crypto.randomUUID();localStorage.setItem(slot,intent);}
+      pending={key:intent,period:tpl.sledeci_datum,revision:tpl.updated_at};
+      localStorage.setItem(pendingSlot,JSON.stringify(pending));
+    }
     var r = await fetch(BASE_URL+'/billing/recurring/'+templateId+'/generisi', {
       method:'POST',
-      headers:{Authorization:'Bearer '+currentSession.access_token}
+      headers:{Authorization:'Bearer '+currentSession.access_token,'Idempotency-Key':pending.key,'X-Vindex-Recurring-Period':pending.period,...(pending.revision?{'X-Vindex-Recurring-Revision':pending.revision}:{})}
     });
     var d = await r.json();
-    if (!r.ok) { showToast(d.detail||'Radnja nije uspela. Pokušajte ponovo.','err'); return; }
+    if (!r.ok) {
+      if(r.status===409 && typeof d.detail==='string' && d.detail.includes('BILLING_ATOMIC_RECURRING_STALE')) {
+        localStorage.removeItem(pendingSlot);billing_loadRecurring();
+      }
+      showToast(d.detail||'Radnja nije uspela. Pokušajte ponovo.','err');return;
+    }
     showToast('Faktura generisana. Sledeći datum: '+d.sledeci_datum,'ok');
+    localStorage.removeItem(pendingSlot);
     billing_loadRecurring();
     billing_loadEntries();
   } catch(e) { showToast('Veza sa serverom nije uspela. Proverite internet i pokušajte ponovo.','err'); }

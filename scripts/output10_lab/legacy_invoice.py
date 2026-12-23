@@ -88,7 +88,16 @@ def run(output,browser_python=None):
                 need(c.execute("SELECT md5(prosrc) FROM pg_proc WHERE oid='matter_invoice_atomic(uuid,jsonb,boolean)'::regprocedure").fetchone()[0]==before,'FUNCTION_CHANGED_ON_REJECTION')
                 c.execute('REVOKE '+('ALL' if fault=='public_execute' else 'GRANT OPTION FOR EXECUTE')+' ON FUNCTION matter_invoice_atomic(uuid,jsonb,boolean) FROM '+('PUBLIC' if fault=='public_execute' else 'service_role'))
                 checks[fault+'_refused_before_ddl']='PASS'
+            historical=str(uuid4())
+            c.execute('SET ROLE service_role') # existing pre179 backend writer contract
+            c.execute("INSERT INTO fakture(id,user_id,predmet_id,broj_fakture,klijent_naziv,iznos_bez_pdv,pdv_iznos,iznos_sa_pdv,status) VALUES(%s,%s,%s,'1900/0001','SYNTHETIC historical entryless',10,0,10,'nacrt')",(historical,U,M))
+            c.execute('RESET ROLE')
+            old_header=c.execute('SELECT to_jsonb(f) FROM fakture f WHERE id=%s',(historical,)).fetchone()[0]
             c.execute(migration)
+            current_header=c.execute('SELECT to_jsonb(f) FROM fakture f WHERE id=%s',(historical,)).fetchone()[0]
+            need(all(current_header[k]==v for k,v in old_header.items()),'HISTORICAL_ENTRYLESS_MODIFIED')
+            state['historical_entryless']={'id':historical,'original_columns_preserved':True,'source_classification':'UNPROVEN_LEGACY_ROW_NOT_BACKFILLED'}
+            checks['existing_entryless_header_preserved_without_invented_provenance']='PASS'
             need(c.execute("SELECT has_function_privilege('anon','billing_invoice_atomic(uuid,uuid,jsonb,boolean)','EXECUTE'),has_function_privilege('authenticated','billing_invoice_atomic(uuid,uuid,jsonb,boolean)','EXECUTE'),has_function_privilege('service_role','billing_invoice_atomic(uuid,uuid,jsonb,boolean)','EXECUTE')").fetchone()==(False,False,True),'RPC_ACL')
             checks['canonical_schema_and_effective_acl']='PASS'
         phase='POSITIVE_REPLAY';ids=seed('ordinary');key=str(uuid4());first=rpc(ids,key);row=first['faktura']
@@ -357,10 +366,19 @@ def run(output,browser_python=None):
                         stop(browser)
                 state['browser_process_cleanup']={'stopped':browser is None or browser.poll() is not None}
                 blog.close();need(stop(app),'V2_API_FINAL_STOP');app=None
+        phase='RECURRING'
+        from scripts.output10_lab.recurring_probe import probe
+        def restart_recurring():
+            nonlocal app
+            need(stop(app),'RECURRING_API_STOP');app=None;launch()
+        restart_recurring()
+        state['recurring']=probe(cluster.db,client,headers,cfg,restart_recurring,folder,U,M,V)
+        checks.update(state['recurring']['checks']);need(stop(app),'RECURRING_FINAL_STOP');app=None
         phase='FINAL_INTEGRITY'
         with psycopg.connect(**cluster.db) as c:
             need(c.execute('SELECT count(*) FROM billing_entries WHERE obracunato IS DISTINCT FROM (faktura_id IS NOT NULL)').fetchone()[0]==0,'FINAL_LINK_INVARIANT')
-            need(c.execute('SELECT count(*) FROM fakture f WHERE NOT EXISTS(SELECT FROM billing_entries e WHERE e.faktura_id=f.id)').fetchone()[0]==0,'FINAL_ORPHAN_INVOICE')
+            need(c.execute('SELECT count(*) FROM fakture f WHERE id<>%s AND recurring_template_id IS NULL AND NOT EXISTS(SELECT FROM billing_entries e WHERE e.faktura_id=f.id)',(historical,)).fetchone()[0]==0,'FINAL_ORPHAN_INVOICE')
+            need(c.execute('SELECT count(*) FROM fakture WHERE id=%s',(historical,)).fetchone()[0]==1,'HISTORICAL_HEADER_LOST')
         checks['global_final_no_orphans_or_billed_without_invoice']='PASS'
         state['status']='PASS_LOCAL_PG_ATOMIC_SCOPED'
     except BaseException as exc:

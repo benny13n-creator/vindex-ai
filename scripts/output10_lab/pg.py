@@ -27,13 +27,15 @@ class Client(BaseClient):
     def __init__(self,*args,after_commit=None,before_call=None,before_commit=None,**kw):
         super().__init__(*args,**kw);self.after_commit=after_commit;self.before_call=before_call;self.before_commit=before_commit
     def table(self,name):
+        if name in ('recurring_templates','klijenti'):return Query(self,name)
         if name=='predmeti':return NullableMatter(self,name)
         if name=='audit_immutable':return AuditQuery(self,name)
         return super().table(name)
     def rpc(self,name,params):
         contracts={'matter_invoice_atomic':{'p_actor','p_body','p_approve'},
           'billing_invoice_atomic':{'p_actor','p_key','p_body','p_readonly'},
-          'billing_invoice_convert':{'p_actor','p_invoice'}}
+          'billing_invoice_convert':{'p_actor','p_invoice'},
+          'billing_recurring_atomic':{'p_actor','p_key','p_body','p_readonly'}}
         if name not in contracts or set(params)!=contracts[name]:
             raise ValueError('OUTPUT10_RPC_REFUSED')
         client=self
@@ -47,9 +49,15 @@ class Client(BaseClient):
                     if name=='matter_invoice_atomic':
                         value=conn.execute('SELECT public.matter_invoice_atomic(%s,%s,%s)',
                           (params['p_actor'],Jsonb(params['p_body']),params['p_approve'])).fetchone()[0]
-                    elif name=='billing_invoice_atomic':
-                        value=conn.execute('SELECT public.billing_invoice_atomic(%s,%s,%s,%s)',
-                          (params['p_actor'],params['p_key'],Jsonb(params['p_body']),params['p_readonly'])).fetchone()[0]
+                    elif name in ('billing_invoice_atomic','billing_recurring_atomic'):
+                        try:
+                            value=conn.execute(sql.SQL('SELECT public.{}(%s,%s,%s,%s)').format(identifier(name)),
+                              (params['p_actor'],params['p_key'],Jsonb(params['p_body']),params['p_readonly'])).fetchone()[0]
+                        except psycopg.Error as exc:
+                            # Owned synthetic LAB only; never print parameters or credentials.
+                            print(json.dumps({'lab_rpc':name,'sqlstate':exc.sqlstate,
+                              'error_class':type(exc).__name__,'message':exc.diag.message_primary}),flush=True)
+                            raise
                     else:value=conn.execute('SELECT public.billing_invoice_convert(%s,%s)',(params['p_actor'],params['p_invoice'])).fetchone()[0]
                     if client.before_commit:client.before_commit(value)
                 # The context above has committed. The parent independently reads PG.

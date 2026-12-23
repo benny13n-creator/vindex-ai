@@ -53,7 +53,8 @@ SELECT c.relname,pg_get_userbyid(c.relowner) AS owner,i.indisvalid,i.indisunique
 FROM pg_class c JOIN pg_index i ON i.indexrelid=c.oid
 JOIN pg_namespace n ON n.oid=c.relnamespace
 WHERE n.nspname='public' AND c.relname=ANY(ARRAY[
- 'fakture_user_broj_unique','fakture_output10_key','audit_output10_invoice_approval','audit_output10_test_draft_once','audit_output10_gmail_draft_once'])
+ 'fakture_user_broj_unique','fakture_output10_key','audit_output10_invoice_approval','audit_output10_test_draft_once','audit_output10_gmail_draft_once',
+ 'fakture_billing_request_once','audit_billing_invoice_once','fakture_recurring_period_once'])
 ORDER BY c.relname;
 
 WITH requested(signature) AS (VALUES
@@ -62,7 +63,8 @@ WITH requested(signature) AS (VALUES
  ('public.matter_archive_catalog(uuid,uuid)'),('public.output10_audit_metadata(jsonb)'),
  ('public.matter_archive_decisions(uuid,uuid,jsonb)'),
  ('public.matter_gmail_draft_ready(uuid,uuid)'),
- ('public.billing_invoice_atomic(uuid,uuid,jsonb,boolean)'),('public.billing_invoice_convert(uuid,uuid)'),('public.billing_atomic_guard()'))
+ ('public.billing_invoice_atomic(uuid,uuid,jsonb,boolean)'),('public.billing_invoice_convert(uuid,uuid)'),
+ ('public.billing_recurring_atomic(uuid,uuid,jsonb,boolean)'),('public.billing_atomic_guard()'))
 SELECT r.signature,p.oid IS NOT NULL AS present,pg_get_userbyid(p.proowner) AS owner,
  p.prosecdef AS security_definer,p.proconfig,
  md5(p.prosrc) AS source_md5,

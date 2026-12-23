@@ -28,7 +28,6 @@ BEGIN
  IF EXISTS(SELECT FROM public.billing_entries e LEFT JOIN public.fakture f ON f.id=e.faktura_id
    WHERE e.obracunato IS DISTINCT FROM (e.faktura_id IS NOT NULL)
      OR e.faktura_id IS NOT NULL AND (f.id IS NULL OR f.user_id<>e.user_id OR f.predmet_id IS DISTINCT FROM e.predmet_id))
-   OR EXISTS(SELECT FROM public.fakture f WHERE NOT EXISTS(SELECT FROM public.billing_entries e WHERE e.faktura_id=f.id))
  THEN RAISE EXCEPTION 'BILLING_ATOMIC_EXISTING_INCONSISTENCY_REVIEW_REQUIRED'; END IF;
  IF EXISTS(SELECT FROM public.audit_immutable WHERE action='faktura_create' AND resource_type='faktura'
    GROUP BY user_id,resource_id HAVING count(*)>1)
@@ -157,6 +156,95 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.billing_invoice_convert(uuid,uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.billing_invoice_convert(uuid,uuid) TO service_role;
+
+-- Source fragment assembled into the not-yet-applied migration179; never startup SQL.
+ALTER TABLE public.fakture ADD COLUMN recurring_template_id uuid;
+ALTER TABLE public.fakture ADD COLUMN recurring_period date;
+CREATE UNIQUE INDEX fakture_recurring_period_once ON public.fakture(user_id,recurring_template_id,recurring_period) WHERE recurring_template_id IS NOT NULL;
+ALTER TABLE public.fakture ADD CONSTRAINT fakture_recurring_source_complete CHECK(
+ (recurring_template_id IS NULL AND recurring_period IS NULL) OR
+ (recurring_template_id IS NOT NULL AND recurring_period IS NOT NULL AND billing_snapshot IS NOT NULL
+ AND (billing_snapshot->>'kind') IS NOT DISTINCT FROM 'recurring_template'
+ AND (billing_snapshot->>'template_id') IS NOT DISTINCT FROM recurring_template_id::text
+ AND (billing_snapshot->>'period') IS NOT DISTINCT FROM recurring_period::text
+ AND (billing_snapshot->'entries') IS NOT DISTINCT FROM '[]'::jsonb));
+
+CREATE FUNCTION public.billing_recurring_atomic(p_actor uuid,p_key uuid,p_body jsonb,p_readonly boolean)
+RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog,public AS $$
+DECLARE t public.recurring_templates; f public.fakture; cl public.klijenti; pr public.predmeti;
+ period date; next_date date; office uuid; n integer; yr text; number text; snap jsonb;
+ quote jsonb; intent jsonb; name text; base numeric; tax numeric; total numeric;
+BEGIN
+ IF current_user<>'service_role' OR p_actor IS NULL THEN RAISE EXCEPTION 'BILLING_ATOMIC_ROLE_DENIED' USING ERRCODE='42501'; END IF;
+ IF p_key IS NULL OR p_readonly IS NULL OR jsonb_typeof(p_body) IS DISTINCT FROM 'object'
+ OR (SELECT array_agg(k ORDER BY k) FROM jsonb_object_keys(p_body) k) IS DISTINCT FROM ARRAY['intent','quote','source']::text[]
+ THEN RAISE EXCEPTION 'BILLING_ATOMIC_REQUEST_INVALID' USING ERRCODE='22023'; END IF;
+ intent:=p_body->'intent';
+ IF jsonb_typeof(intent) IS DISTINCT FROM 'object' OR
+ (SELECT array_agg(k ORDER BY k) FROM jsonb_object_keys(intent) k) IS DISTINCT FROM ARRAY['period','revision','template_id']::text[]
+ THEN RAISE EXCEPTION 'BILLING_ATOMIC_REQUEST_INVALID' USING ERRCODE='22023'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('output10-invoice:'||p_actor::text,0));
+ SELECT * INTO t FROM public.recurring_templates WHERE id=(intent->>'template_id')::uuid AND user_id=p_actor FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'BILLING_ATOMIC_ENTRIES_NOT_FOUND' USING ERRCODE='P0002'; END IF;
+ IF t.predmet_id IS NOT NULL THEN
+  SELECT * INTO pr FROM public.predmeti WHERE id=t.predmet_id AND user_id=p_actor AND brisanje_zapoceto IS NULL FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'BILLING_ATOMIC_CASE_DENIED' USING ERRCODE='42501'; END IF;
+  office:=(to_jsonb(pr)->>'kancelarija_id')::uuid;
+ END IF;
+ -- An unbound legacy solo account remains owner-scoped; never select an
+ -- arbitrary office from multiple memberships.
+ IF office IS NULL THEN SELECT CASE WHEN count(*)=1 THEN min(id::text)::uuid ELSE NULL END INTO office FROM public.kancelarije WHERE admin_uid=p_actor::text; END IF;
+ IF office IS NOT NULL AND NOT EXISTS(SELECT FROM public.kancelarije WHERE id=office AND admin_uid=p_actor::text)
+ AND NOT EXISTS(SELECT FROM public.kancelarija_clanovi WHERE kancelarija_id=office AND user_id=p_actor::text AND lower(status) IN('active','aktivan'))
+ THEN RAISE EXCEPTION 'BILLING_ATOMIC_OFFICE_DENIED' USING ERRCODE='42501'; END IF;
+ SELECT * INTO f FROM public.fakture WHERE user_id=p_actor AND billing_request_key=p_key;
+ IF FOUND THEN
+  IF f.recurring_template_id IS DISTINCT FROM t.id OR f.billing_request IS DISTINCT FROM intent THEN
+   RAISE EXCEPTION 'BILLING_ATOMIC_KEY_CONFLICT' USING ERRCODE='23505'; END IF;
+  RETURN jsonb_build_object('faktura',to_jsonb(f),'replay',true,'sledeci_datum',f.billing_snapshot->>'next_period');
+ END IF;
+ IF p_readonly THEN RETURN NULL; END IF;
+ IF t.aktivan IS NOT TRUE THEN RAISE EXCEPTION 'BILLING_ATOMIC_RECURRING_INACTIVE' USING ERRCODE='23505'; END IF;
+ period:=coalesce((intent->>'period')::date,t.sledeci_datum);
+ IF period IS DISTINCT FROM t.sledeci_datum OR
+ (intent->>'revision' IS NOT NULL AND (intent->>'revision')::timestamptz IS DISTINCT FROM t.updated_at)
+ OR p_body->'source' IS DISTINCT FROM to_jsonb(t)
+ THEN RAISE EXCEPTION 'BILLING_ATOMIC_RECURRING_STALE' USING ERRCODE='23505'; END IF;
+ IF EXISTS(SELECT FROM public.fakture WHERE user_id=p_actor AND recurring_template_id=t.id AND recurring_period=period)
+ THEN RAISE EXCEPTION 'BILLING_ATOMIC_RECURRING_EVENT_SAVED' USING ERRCODE='23505'; END IF;
+ SELECT * INTO cl FROM public.klijenti WHERE id=t.klijent_id AND user_id=p_actor::text FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'BILLING_ATOMIC_FINANCE_INVALID' USING ERRCODE='22023'; END IF;
+ name:=btrim(concat_ws(' ',nullif(btrim(cl.ime),''),nullif(btrim(cl.prezime),''),nullif(btrim(cl.firma),'')));
+ quote:=p_body->'quote';base:=(quote->>'iznos_bez_pdv')::numeric;tax:=(quote->>'pdv_iznos')::numeric;total:=(quote->>'iznos_sa_pdv')::numeric;
+ -- Only the existing trusted backend calculator supplies quote; HTTP callers
+ -- cannot supply it. Lock/readback of the complete source prevents stale quotes.
+ IF name='' OR base IS NULL OR tax IS NULL OR total IS NULL
+ OR base::text IN('NaN','Infinity','-Infinity') OR tax::text IN('NaN','Infinity','-Infinity') OR total::text IN('NaN','Infinity','-Infinity')
+ OR base<>t.iznos_rsd OR total<>base+tax OR quote->>'klijent_naziv' IS DISTINCT FROM name
+ OR quote->>'status' IS DISTINCT FROM 'nacrt' OR (quote->>'user_id')::uuid IS DISTINCT FROM p_actor
+ OR (quote->>'predmet_id')::uuid IS DISTINCT FROM t.predmet_id
+ THEN RAISE EXCEPTION 'BILLING_ATOMIC_FINANCE_INVALID' USING ERRCODE='22023'; END IF;
+ next_date:=(period+CASE t.ucestalost WHEN 'mesecno' THEN interval '1 month' WHEN 'kvartalno' THEN interval '3 months' WHEN 'godisnje' THEN interval '1 year' END)::date;
+ IF next_date IS NULL THEN RAISE EXCEPTION 'BILLING_ATOMIC_FINANCE_INVALID' USING ERRCODE='22023'; END IF;
+ yr:=extract(year FROM current_date)::text;
+ SELECT coalesce(max(split_part(broj_fakture,'/',2)::integer),0)+1 INTO n FROM public.fakture
+ WHERE user_id=p_actor AND broj_fakture ~ ('^'||yr||'/[0-9]{1,9}$');
+ IF n>999999999 THEN RAISE EXCEPTION 'BILLING_ATOMIC_NUMBER_EXHAUSTED'; END IF;
+ number:=yr||'/'||lpad(n::text,greatest(4,length(n::text)),'0');
+ snap:=jsonb_build_object('schema',1,'kind','recurring_template','template_id',t.id,'period',period,'next_period',next_date,
+ 'source',to_jsonb(t),'office_id',office,'owner_id',p_actor,'matter_id',t.predmet_id,'entries','[]'::jsonb,
+ 'calculation','canonical_recurring_python_v1_source_checked','base_rsd',base,'vat_rsd',tax,'total_rsd',total,'currency','RSD',
+ 'created_at',clock_timestamp(),'initial_number',number,'audit_action','faktura_create','audit_reconciliation_required',true);
+ PERFORM set_config('vindex.invoice_atomic',pg_current_xact_id()::text,true);
+ INSERT INTO public.fakture(user_id,predmet_id,broj_fakture,klijent_naziv,iznos_bez_pdv,pdv_iznos,iznos_sa_pdv,status,datum_fakture,napomena,
+ is_proforma,billing_request_key,billing_request,billing_snapshot,recurring_template_id,recurring_period)
+ VALUES(p_actor,t.predmet_id,number,name,base,tax,total,'nacrt',(quote->>'datum_fakture')::date,quote->>'napomena',false,
+ p_key,intent,snap,t.id,period) RETURNING * INTO f;
+ UPDATE public.recurring_templates SET sledeci_datum=next_date,updated_at=clock_timestamp() WHERE id=t.id AND user_id=p_actor;
+ RETURN jsonb_build_object('faktura',to_jsonb(f),'replay',false,'sledeci_datum',next_date);
+END $$;
+REVOKE ALL ON FUNCTION public.billing_recurring_atomic(uuid,uuid,jsonb,boolean) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.billing_recurring_atomic(uuid,uuid,jsonb,boolean) TO service_role;
 
 CREATE FUNCTION public.billing_atomic_guard() RETURNS trigger
 LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog,public AS $$

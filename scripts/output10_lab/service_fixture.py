@@ -107,6 +107,9 @@ def main():
             post('/rest/v1/klijenti',{'id':cid,'user_id':uid,'ime':name,'adresa':'SYNTHETIC '+key+' address'})
             post('/rest/v1/predmet_klijenti',{'predmet_id':mid,'klijent_id':cid,'uloga':'stranka'})
         post('/rest/v1/sef_podesavanja',{'user_id':owner,'api_key':'SYNTHETIC_UNUSED','seller_pib':'123456789','seller_naziv':'SYNTHETIC OFFICE X','seller_adresa':'Test ulica 10','seller_mesto':'SYNTHETIC CITY'})
+        post('/rest/v1/recurring_templates',{'id':'00000000-0010-4000-8000-000000009401','user_id':owner,
+          'klijent_id':expected['controls']['client_b_id'],'predmet_id':expected['matter_b'],'naziv':'SYNTHETIC recurring',
+          'opis':'SYNTHETIC recurring','ucestalost':'mesecno','iznos_rsd':'0.15','pdv_procenat':'10','sledeci_datum':'2030-01-31'})
         for n in (1,2):
             post('/rest/v1/billing_entries',{'id':expected['billing']['entry_'+str(n)],'user_id':owner,'predmet_id':expected['matter_a'],
               'opis':'SYNTHETIC approved N5 '+str(n),'iznos_rsd':expected['billing']['entry_'+str(n)+'_rsd'],'datum':expected['billing']['date']})

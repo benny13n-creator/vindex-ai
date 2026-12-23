@@ -27,7 +27,7 @@ import uvicorn
 from fastapi import FastAPI,Depends
 from fastapi.responses import JSONResponse
 import shared.deps as deps
-from routers import billing,billing_reports
+from routers import billing,billing_reports,recurring
 import api as canonical_api
 from scripts.output10_lab.pg import Client
 
@@ -59,10 +59,11 @@ def before_call(params):
 client=Client(config['runtime_db'],after_commit=after_commit,before_call=before_call,before_commit=before_commit)
 deps._get_supa=lambda:client
 canonical_api._get_supa=lambda:client
-for module in (billing,billing_reports):module._get_supa=lambda:client
+for module in (billing,billing_reports,recurring):module._get_supa=lambda:client
 deps._verify_token=lambda token:({'sub':uid,'email':'synthetic@example.invalid'} if (uid:=config['users'].get(token)) else None)
 app=FastAPI();billing.limiter.enabled=False
-app.include_router(billing.router);app.include_router(billing_reports.router)
+app.include_router(billing.router);app.include_router(billing_reports.router);app.include_router(recurring.router)
+recurring.limiter.enabled=False
 
 @app.exception_handler(Exception)
 async def diagnostic(request,exc):
@@ -74,7 +75,8 @@ async def diagnostic(request,exc):
 @app.middleware('http')
 async def scope(request,call_next):
     p=request.url.path
-    allowed=(p=='/__output10/observation' and request.method=='GET'
+    allowed=(p in ('/__output10/observation','/__output10/reaper-observation') and request.method=='GET'
+             or p.startswith('/billing/recurring/') and p.endswith('/generisi') and request.method=='POST'
              or p=='/billing/faktura' and request.method in ('GET','POST')
              or p=='/billing/faktura/pregled' and request.method=='POST'
              or p=='/billing/entries' and request.method=='GET'
@@ -88,5 +90,9 @@ async def scope(request,call_next):
 @app.get('/__output10/observation')
 async def observe(user=Depends(deps.get_current_user)):
     return {'pid':os.getpid(),'auth':'SYNTHETIC_DOUBLE_NOT_GOTRUE','transport':'NATIVE_SQL_NOT_POSTGREST','network':dict(counts)}
+
+@app.get('/__output10/reaper-observation')
+async def observe_reaper(user=Depends(deps.get_current_user)):
+    return await billing.reap_orphan_fakture(stale_after_seconds=0)
 
 uvicorn.run(app,host='127.0.0.1',port=config['port'],access_log=False,log_level='critical')

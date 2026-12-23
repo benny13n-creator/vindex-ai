@@ -21,6 +21,8 @@ TESTS=(
  'tests/test_output10_gmail_entry.py','tests/test_output10_gmail_workflow.py',
  'tests/test_output10_gmail_lab.py',
  'tests/test_output10_gmail_oauth.py','tests/test_billing_atomic_api.py',
+ 'tests/test_billing_recurring_atomic.py','tests/test_recurring.py','tests/test_n2_recurring_schema.py',
+ 'tests/test_v36b_recurring_zero_row_guard.py','tests/test_v36c_audit_recurring_template.py',
  'tests/test_blackswan_mission001.py','tests/test_v37_audit_faktura_create.py','tests/test_phoenix_mission_011_billing_reference_integrity.py',
  'tests/test_output10_service_contract.py',
  'tests/test_output10_linked_originals.py','tests/test_lambda003_klijenti_role_fail_closed.py',

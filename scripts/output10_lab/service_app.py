@@ -13,6 +13,7 @@ def allowed(method,path):
           or bool(re.fullmatch(r'/billing/faktura/[a-f0-9-]{36}/pdf',path))
     if method=='POST':
         return path in ('/billing/faktura','/billing/faktura/pregled')\
+          or bool(re.fullmatch(r'/billing/recurring/[a-f0-9-]{36}/generisi',path))\
           or bool(re.fullmatch(r'/api/predmeti/[a-f0-9-]{36}/(?:nacrti/[a-f0-9-]{36}/docx-artefakt|poruke/eml(?:/[a-f0-9-]{36}/(?:test-nacrt|gmail-nacrt))?)',path))\
           or bool(re.fullmatch(r'/api/export/predmet/[a-f0-9-]{36}',path))
     return False

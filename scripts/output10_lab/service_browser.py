@@ -248,6 +248,24 @@ async def run():
             require(ordinary=={'count':1,'id':ordinary_id,'number':ordinary_number,'gross':'2400.90','status':'nacrt'}
               and actual['ordinary_links']==2 and actual['ordinary_audits']==1 and actual['broken_billing_links']==0,'OUTPUT10_ORDINARY_DB_OR_AUDIT_MISMATCH')
             proof['ordinary_id']=ordinary_id;proof['ordinary_number']=ordinary_number;proof['steps']['ordinary_off_atomic']='PASS'
+            phase='RECURRING_OFF_ATOMIC'
+            recurring_path='/billing/recurring/00000000-0010-4000-8000-000000009401/generisi'
+            recurring_headers={'Authorization':'Bearer '+owner['access_token'],'Idempotency-Key':str(uuid4()),'X-Vindex-Recurring-Period':'2030-01-31'}
+            created=await page.request.post(API_BASE+recurring_path,headers=recurring_headers)
+            require(created.status==201,'OUTPUT10_RECURRING_CREATE_HTTP');recurring=await created.json()
+            require(recurring['iznos_sa_pdv']==0.16,'OUTPUT10_RECURRING_CANONICAL_ROUNDING')
+            await control('restart-app')
+            replays=await asyncio.gather(*[page.request.post(API_BASE+recurring_path,headers=recurring_headers) for _ in range(2)])
+            for response in replays:
+                value=await response.json();require(response.status==201 and value['faktura_id']==recurring['faktura_id']
+                  and value['broj_fakture']==recurring['broj_fakture'],'OUTPUT10_RECURRING_RESTART_REPLAY')
+            foreign_attempt=await page.request.post(API_BASE+recurring_path,headers={**recurring_headers,'Authorization':'Bearer '+foreign['access_token']})
+            require(foreign_attempt.status==404,'OUTPUT10_RECURRING_FOREIGN_DENIED')
+            actual=(await control('snapshot'))['state'];observed=actual['recurring']
+            require(observed=={'count':1,'id':recurring['faktura_id'],'number':recurring['broj_fakture'],'gross':'0.16','status':'nacrt'}
+              and actual['recurring_date']=='2030-02-28' and actual['recurring_audits']==1
+              and observed['number']!=ordinary_number,'OUTPUT10_RECURRING_INDEPENDENT_DB')
+            proof['recurring_id']=recurring['faktura_id'];proof['recurring_number']=recurring['broj_fakture'];proof['steps']['recurring_off_atomic']='PASS'
             events=[json.loads(line) for line in (CONTROL/'s13-egress.jsonl').read_text().splitlines()]
             proof['unexpected_outbound']=sum(r['kind']=='DENIED' for r in events)
             # The admitted network guard permits only owned local services.

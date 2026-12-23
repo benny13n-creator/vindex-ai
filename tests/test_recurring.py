@@ -118,6 +118,16 @@ def _make_supa_recurring(tpl=None, tpl_list=None, faktura_row=None):
         return tbl
 
     supa.table.side_effect = _table
+    def rpc(name,params):
+        assert name=='billing_recurring_atomic'
+        assert set(params)=={'p_actor','p_key','p_body','p_readonly'}
+        assert params['p_readonly'] is False
+        quote=params['p_body']['quote']
+        assert quote['iznos_bez_pdv']==50000 and quote['pdv_iznos']==10000 and quote['iznos_sa_pdv']==60000
+        row={**quote,'id':'fak-001','broj_fakture':'2026/0001','recurring_template_id':params['p_body']['intent']['template_id'],
+          'billing_request_key':params['p_key'],'billing_request':params['p_body']['intent'],'billing_snapshot':{'kind':'recurring_template'}}
+        return MagicMock(execute=lambda:MagicMock(data={'faktura':row,'replay':False,'sledeci_datum':NEXT_MONTH}))
+    supa.rpc.side_effect=rpc
     return supa
 
 

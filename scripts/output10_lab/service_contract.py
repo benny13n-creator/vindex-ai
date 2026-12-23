@@ -4,7 +4,7 @@ from pathlib import Path
 from scripts.output10_lab.source import ROOT
 REPO='benny13n-creator/vindex-ai'
 BRANCH='codex/night01-output10-local-20261221'
-STEPS=('login','word','draft_adapter','preview_zero','invoice','pdf_report','restart_replay','foreign','readonly','complete_zip','ordinary_off_atomic','network')
+STEPS=('login','word','draft_adapter','preview_zero','invoice','pdf_report','restart_replay','foreign','readonly','complete_zip','ordinary_off_atomic','recurring_off_atomic','network')
 
 def require(ok,code):
     if not ok:raise ValueError(code)
@@ -61,4 +61,9 @@ def verdict(proof,observer,identity):
       and ordinary.get('gross')=='2400.90' and ordinary.get('status')=='nacrt'
       and observer.get('ordinary_links')==2 and observer.get('ordinary_audits')==1 and observer.get('broken_billing_links')==0,
       'OUTPUT10_ORDINARY_ATOMIC_NOT_EXECUTED')
+    recurring=observer.get('recurring',{})
+    require(recurring=={'count':1,'id':proof.get('recurring_id'),'number':proof.get('recurring_number'),'gross':'0.16','status':'nacrt'}
+      and isinstance(proof.get('recurring_id'),str) and isinstance(proof.get('recurring_number'),str)
+      and observer.get('recurring_date')=='2030-02-28' and observer.get('recurring_audits')==1
+      and recurring['number']!=ordinary['number'],'OUTPUT10_RECURRING_ATOMIC_NOT_EXECUTED')
     return {'status':'PASS_REAL_SERVICES_DECLARED_SCOPE','source':identity,'live_gmail':'NOT_RUN','lawyer':'NOT_RUN','activation':'OFF'}
