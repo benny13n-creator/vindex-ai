@@ -19,6 +19,10 @@ def verify(db,actor,foreign,folder):
 
     def observed():
         with psycopg.connect(**db) as c:
+            # Runtime is deliberately NOINHERIT; use the declared reader role,
+            # never grant the login direct rights to make the observer pass.
+            c.execute('SET LOCAL ROLE authenticated')
+            c.execute("SELECT set_config('request.jwt.claims',%s,true)",(json.dumps({'role':'authenticated','sub':actor}),))
             invoices=c.execute("SELECT id::text,broj_fakture,iznos_sa_pdv::text,status FROM fakture WHERE user_id=%s ORDER BY id",(actor,)).fetchall()
             entries=c.execute("SELECT faktura_id::text,iznos_rsd::text,obracunato FROM billing_entries WHERE user_id=%s ORDER BY id",(actor,)).fetchall()
             snapshot=c.execute("SELECT jsonb_build_object('invoices',(SELECT jsonb_agg(to_jsonb(f) ORDER BY id) FROM fakture f),'entries',(SELECT jsonb_agg(to_jsonb(e) ORDER BY id) FROM billing_entries e))::text").fetchone()[0]
