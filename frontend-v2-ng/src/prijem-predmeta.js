@@ -546,7 +546,9 @@
         });
         li.append(dl);
       }
-      if (st === "awaiting_review" && !j.predmet_id) {
+      // A selected destination is not proof that review or attachment finished.
+      // The server still authorizes the review and the separate finalization.
+      if (st === "awaiting_review") {
         akcije.append(dugme("Potvrđujem pregled", "text-btn text-btn--primary", function (b) { odluci(p, "resolve", b); }));
         akcije.append(dugme("Odbij dokument", "text-btn", function (b) { odluci(p, "reject", b); }));
         li.append(el("p", "field__help", "Potvrdom kažete da ste pregledali označene podatke. Tek posle toga dokument može da se prikači predmetu."));
