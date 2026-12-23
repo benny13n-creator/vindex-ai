@@ -61,3 +61,9 @@ main139d, postojeću PR135granu, zero-cost/RenderOFF preflight i tačno dogovore
 poslove. Ovde nema takvog odobrenja; NOT_PUSHED/REMOTE_CI_NOT_RUN/NOT_MERGED/
 NOT_DEPLOYED/NO_ACTIVATION/NO_NEW_COST. PaketB iC počinju nezavisno od potvrđenog
 main-a, bez ovog blokiranog aplikacionog kandidata.
+
+Završno:983/983 na8e1fc500 i dodatnih73/73 ranijih #1–9 ugovora; svi kasniji A
+commitovi menjaju samo dokumentaciju. Lokalni CI-equivalence/Semgrep/Security
+izveštaji starog merge-a nisu preimenovani u nove. Odobrenje za10494951 je
+iskorišćeno i ne prenosi se. Novi review identitet i svaki manifest hash su u
+night-02/FINAL.json; puna tri-paketa predaja je VINDEX_NIGHT_WAR_ROOM_02_REPORT.md.

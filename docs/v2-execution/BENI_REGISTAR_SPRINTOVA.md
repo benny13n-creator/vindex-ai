@@ -3570,3 +3570,23 @@ testova je 13dea7e02b9f0cf44f500c7bd1b30c9dcc1baaf0 / tree
 paketa ponovo su potvrđeni na njemu. Native putanja je byte-identična d9084778;
 40/40 i cleanup se prenose samo u tom neizmenjenom obimu. Naknadni review commit
 menja samo Markdown; tačan HEAD/tree nalazi se u paketu revizije 7.
+
+## NIGHT WAR ROOM 02 — lokalna predaja, 23.12.2026.
+
+Ovaj dodatak ne prepravlja istorijske rezultate. Tri kandidata ostaju odvojena;
+main139d5e22 i PR135head10494951 nisu promenjeni. [Matrica A](../implementation/RELEASE_MATRIX_A.md)
+vezuje983/983 po Pythonu i73 dodatne lokalne regresije; Security release je
+BLOCKED zbog Pillow i novijeg pypdf advisory-ja. Lokalni setuptools bootstrap
+saniran. Dva nova stvarna servisna ciklusa i remoteCI NOT_RUN, rounding/Gmail/
+stručni prihvat/produkcioni SQL zasebno otvoreni. **NO_GO_RELEASE**.
+
+PaketB je lokalna model/voice migracija od main-a,211/211 po Pythonu i Chromium
+text-only kontrola; stvarni model/audio kvalitet i novi Realtime protokol nisu
+prihvaćeni. PaketC je dormant VAG001 foundation od main-a,72/72 po Pythonu i22
+stvarne PG metadata kontrole uz sintetičke Auth/reader portove. Nije drugi poslovni
+izvršilac, Dot integracija ili stvarni RLS prihvat. pgvector ekstenzija nije
+dostupna; migracija ostaje pripremljen ugovor, bez Pinecone operacija.
+
+Tačni review/program SHA/tree i dokazi su u odvojenom night-02/FINAL.json i
+VINDEX_NIGHT_WAR_ROOM_02_REPORT.md. Bez push-a, udaljenog CI-ja, merge-a, deploy-a,
+produkcijskog SQL-a, aktivacije, realnih spisa/slanja ili dodatnog troška.

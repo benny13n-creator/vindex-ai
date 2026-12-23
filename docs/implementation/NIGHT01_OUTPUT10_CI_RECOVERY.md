@@ -1,5 +1,9 @@
 # #10 / PR #135 — tri CI blokade, lokalni oporavak, 23.12.2026.
 
+**Istorijski a78/13dea checkpoint.** Aktuelni NIGHT WAR ROOM02 paket je
+[RELEASE_MATRIX_A](RELEASE_MATRIX_A.md):983/983, bootstrap ispravka i nova nezavisna
+pypdf bezbednosna blokada. Tekst/logovi ispod ostaju dokaz svojih execution identiteta.
+
 **GO_ZA_ODOBRENJE_JEDNOG_NOVOG_CI; NO_GO_RELEASE.** Novi kandidat nije pushovan.
 PR #135 ostaje Draft na odobrenom 10494951. Nema merge-a, deploy-a,
 produkcijskog SQL-a, aktivacije, pravog Gmail povezivanja/slanja ili novog troška.

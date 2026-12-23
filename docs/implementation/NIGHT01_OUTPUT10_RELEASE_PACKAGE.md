@@ -1,4 +1,16 @@
-# #10 — jedini aktuelni review paket, revizija 7
+# #10 — jedini aktuelni review paket, revizija 8
+
+Aktuelna lokalna predaja je [RELEASE_MATRIX_A](RELEASE_MATRIX_A.md), NIGHT WAR
+ROOM02. **NO_GO_RELEASE**: Pillow fix neobjavljen i noviji pypdf CVE obuhvata
+poslednje objavljeno7.4.2. Lokalni setuptools bootstrap je saniran u owned venv-ovima.
+Po983/983 lokalnih kontrola na3.11/3.13 i73 ugovora ranijih #1–9 ne predstavljaju
+dva nova GoTrue/PostgREST ciklusa ili novi CI. Program8e1fc500 i kasnije docs-only
+predaje imaju tačne identitete u night-02/FINAL.json i zajedničkom izveštaju.
+PaketB iC ostaju zasebne lokalne grane od main139d; nisu deo ove PR delte.
+Ne ponavljati poznati dependency FAIL kao pokušaj release-a. Udaljeni korak zahteva
+posebno odobrenje za konačan SHA i prethodni zero-cost/source/deployOFF preflight.
+
+## Istorijska revizija 7 — prethodni lokalni CI-recovery checkpoint
 
 **GO_ZA_ODOBRENJE_JEDNOG_NOVOG_CI / NO_GO_RELEASE.** [Jedinstven izveštaj](NIGHT01_OUTPUT10_CI_RECOVERY.md)
 čuva svih 12 CI ishoda za 10494951 (9 SUCCESS / 3 FAIL) i lokalnu korekciju
