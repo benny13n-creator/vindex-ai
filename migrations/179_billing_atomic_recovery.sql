@@ -208,7 +208,9 @@ BEGIN
  period:=coalesce((intent->>'period')::date,t.sledeci_datum);
  IF period IS DISTINCT FROM t.sledeci_datum OR
  (intent->>'revision' IS NOT NULL AND (intent->>'revision')::timestamptz IS DISTINCT FROM t.updated_at)
- OR p_body->'source' IS DISTINCT FROM to_jsonb(t)
+ OR (p_body->'source'-'created_at'-'updated_at') IS DISTINCT FROM (to_jsonb(t)-'created_at'-'updated_at')
+ OR (p_body->'source'->>'created_at')::timestamptz IS DISTINCT FROM t.created_at
+ OR (p_body->'source'->>'updated_at')::timestamptz IS DISTINCT FROM t.updated_at
  THEN RAISE EXCEPTION 'BILLING_ATOMIC_RECURRING_STALE' USING ERRCODE='23505'; END IF;
  IF EXISTS(SELECT FROM public.fakture WHERE user_id=p_actor AND recurring_template_id=t.id AND recurring_period=period)
  THEN RAISE EXCEPTION 'BILLING_ATOMIC_RECURRING_EVENT_SAVED' USING ERRCODE='23505'; END IF;

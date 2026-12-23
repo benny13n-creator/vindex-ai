@@ -9,7 +9,7 @@ def probe(db,http,headers,cfg,restart,folder,owner,matter,foreign):
     checks={};tid=str(uuid4());cid=str(uuid4());barriers={}
     with psycopg.connect(**db,autocommit=True) as c:
         c.execute("INSERT INTO klijenti(id,user_id,ime) VALUES(%s,%s,'SYNTHETIC recurring')",(cid,owner))
-        c.execute("INSERT INTO recurring_templates(id,user_id,klijent_id,predmet_id,naziv,ucestalost,iznos_rsd,pdv_procenat,opis,sledeci_datum) VALUES(%s,%s,%s,%s,'SYNTHETIC monthly','mesecno',0.15,10,'SYNTHETIC',DATE '2030-01-31')",(tid,owner,cid,matter))
+        c.execute("INSERT INTO recurring_templates(id,user_id,klijent_id,predmet_id,naziv,ucestalost,iznos_rsd,pdv_procenat,opis,sledeci_datum,created_at,updated_at) VALUES(%s,%s,%s,%s,'SYNTHETIC monthly','mesecno',0.15,10,'SYNTHETIC',DATE '2030-01-31',TIMESTAMPTZ '2030-01-01T12:30:45.123450+00:00',TIMESTAMPTZ '2030-01-01T12:30:45.123450+00:00')",(tid,owner,cid,matter))
     def state():
         with psycopg.connect(**db) as c:
             invoices=c.execute('SELECT id::text,broj_fakture,iznos_bez_pdv::text,pdv_iznos::text,iznos_sa_pdv::text,recurring_period::text,status FROM fakture WHERE recurring_template_id=%s ORDER BY recurring_period',(tid,)).fetchall()
