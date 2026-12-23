@@ -5,8 +5,9 @@ from pathlib import Path
 from uuid import uuid4
 import psycopg
 
-def probe(db,http,headers,cfg,restart,folder,owner,matter,foreign):
+def probe(db,http,headers,cfg,restart,folder,owner,matter,foreign,evidence):
     checks={};tid=str(uuid4());cid=str(uuid4());barriers={}
+    evidence.update(checks=checks,barriers=barriers)
     with psycopg.connect(**db,autocommit=True) as c:
         c.execute("INSERT INTO klijenti(id,user_id,ime) VALUES(%s,%s,'SYNTHETIC recurring')",(cid,owner))
         c.execute("INSERT INTO recurring_templates(id,user_id,klijent_id,predmet_id,naziv,ucestalost,iznos_rsd,pdv_procenat,opis,sledeci_datum,created_at,updated_at) VALUES(%s,%s,%s,%s,'SYNTHETIC monthly','mesecno',0.15,10,'SYNTHETIC',DATE '2030-01-31',TIMESTAMPTZ '2030-01-01T12:30:45.123450+00:00',TIMESTAMPTZ '2030-01-01T12:30:45.123450+00:00')",(tid,owner,cid,matter))
@@ -87,10 +88,24 @@ def probe(db,http,headers,cfg,restart,folder,owner,matter,foreign):
     other_h={**recurring_h,'Idempotency-Key':str(uuid4())}
     ordinary={'predmet_id':matter,'entry_ids':[entry],'klijent_naziv':'SYNTHETIC mixed','pdv_stopa':20,'request_key':str(uuid4())}
     cfg['barrier_keys']=[recurring_h['Idempotency-Key'],ordinary['request_key']];restart()
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        fr=pool.submit(http.post,url,headers=recurring_h)
-        fo=pool.submit(http.post,'/billing/faktura',headers=headers,json=ordinary)
-        rr,ro=fr.result(),fo.result()
+    holding=psycopg.connect(**db)
+    holding.execute("SELECT pg_advisory_xact_lock(hashtextextended('output10-invoice:'||%s,0))",(owner,))
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            fr=pool.submit(http.post,url,headers=recurring_h)
+            fo=pool.submit(http.post,'/billing/faktura',headers=headers,json=ordinary)
+            try:
+                deadline=time.monotonic()+6
+                with psycopg.connect(**db,autocommit=True) as observer:
+                    while True:
+                        waiting=observer.execute("SELECT pid FROM pg_stat_activity WHERE usename='s13_lab_runtime' AND wait_event='advisory' AND (query LIKE '%%billing_invoice_atomic%%' OR query LIKE '%%billing_recurring_atomic%%')").fetchall()
+                        if len(waiting)==2:break
+                        assert time.monotonic()<deadline,'RECURRING_ORDINARY_TWO_PG_CONTENDERS_NOT_OBSERVED'
+                        threading.Event().wait(.01)
+                barriers['mixed_writers']={'database_processes':[r[0] for r in waiting],'same_owner_lock_waiters':len(waiting)}
+            finally:holding.commit()
+            rr,ro=fr.result(),fo.result()
+    finally:holding.close()
     assert rr.status_code==201 and ro.status_code==200,(rr.status_code,ro.status_code)
     assert rr.json()['broj_fakture']!=ro.json()['faktura']['broj_fakture']
     assert json.loads((Path(folder)/'runtime/claim.json').read_text())['arrivals']==2

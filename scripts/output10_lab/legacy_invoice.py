@@ -372,7 +372,8 @@ def run(output,browser_python=None):
             nonlocal app
             need(stop(app),'RECURRING_API_STOP');app=None;launch()
         restart_recurring()
-        state['recurring']=probe(cluster.db,client,headers,cfg,restart_recurring,folder,U,M,V)
+        state['recurring']={}
+        state['recurring']=probe(cluster.db,client,headers,cfg,restart_recurring,folder,U,M,V,state['recurring'])
         checks.update(state['recurring']['checks']);need(stop(app),'RECURRING_FINAL_STOP');app=None
         phase='FINAL_INTEGRITY'
         with psycopg.connect(**cluster.db) as c:
