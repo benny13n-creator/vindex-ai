@@ -96,9 +96,9 @@ def run(output,different_keys=False):
             conn.execute("INSERT INTO billing_entries(user_id,predmet_id,opis,iznos_rsd,obracunato,faktura_id) VALUES(%s,%s,'SYNTHETIC legacy linked',%s,true,%s)",
               (E['controls']['legacy_owner'],E['controls']['legacy_case'],E['controls']['legacy_base_rsd'],E['controls']['legacy_invoice']))
             conn.execute((ROOT/ATOMIC_RECOVERY).read_text(encoding='utf-8'))
-            legacy_after=conn.execute("SELECT to_jsonb(f)-'output10_key'-'output10_request'-'output10_snapshot'-'is_proforma'-'datum_dospeca'-'billing_request_key'-'billing_request'-'billing_snapshot' FROM fakture f WHERE id=%s",(E['controls']['legacy_invoice'],)).fetchone()[0]
+            legacy_after=conn.execute("SELECT to_jsonb(f)-'output10_key'-'output10_request'-'output10_snapshot'-'is_proforma'-'datum_dospeca'-'billing_request_key'-'billing_request'-'billing_snapshot'-'recurring_template_id'-'recurring_period' FROM fakture f WHERE id=%s",(E['controls']['legacy_invoice'],)).fetchone()[0]
             check(legacy_before==legacy_after,'EXISTING_INVOICE_PRESERVED')
-            check(conn.execute('SELECT is_proforma,datum_dospeca FROM fakture WHERE id=%s',(E['controls']['legacy_invoice'],)).fetchone()==(None,None),'UNKNOWN_LEGACY_FIELDS_NOT_INVENTED')
+            check(conn.execute('SELECT is_proforma,datum_dospeca,recurring_template_id,recurring_period FROM fakture WHERE id=%s',(E['controls']['legacy_invoice'],)).fetchone()==(None,None,None,None),'UNKNOWN_LEGACY_FIELDS_NOT_INVENTED')
             state['phases']['legacy_invoice_preserved']='PASS'
             acl=conn.execute("SELECT has_function_privilege('anon','public.matter_invoice_atomic(uuid,jsonb,boolean)','EXECUTE'),has_function_privilege('authenticated','public.matter_invoice_atomic(uuid,jsonb,boolean)','EXECUTE'),has_function_privilege('service_role','public.matter_invoice_atomic(uuid,jsonb,boolean)','EXECUTE')").fetchone()
             check(acl==(False,False,True),'RPC_EFFECTIVE_ACL')
