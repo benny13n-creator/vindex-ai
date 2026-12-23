@@ -77,4 +77,3 @@ Izmenjeni programski fajl je samo office_memorandum.py, jedna linija. Novi regre
 Minimalna lokalna PNG granica je proverena i spremna za budući pregled. Nema dokaza univerzalne neizloženosti, zakrpljenog Pillow native modula, nove pune GATE1/GATE2 kvalifikacije, Python 3.13 / Linux matrice ili udaljenog CI-ja. Ne može se izdati GO_FOR_HUMAN_RELEASE_REVIEW_CODE_OFF dok dependency audit ostaje nerešen.
 
 NOT_PUSHED / REMOTE_CI_NOT_RUN / NOT_MERGED / NOT_DEPLOYED / NO_ACTIVATION / NO_NEW_COST. Nema produkcionih poziva, pravih spisa, slanja, SQL-a ili promene skenera. Sledeći tehnički korak ostaje kvalifikacija zvaničnog fixed paketa; ovaj hardening ga ne zamenjuje.
-

@@ -69,4 +69,3 @@ Jedan sledeći bezbedan korak: kada je zvanična zakrpa dostupna, kvalifikovati 
 Privatni nesenzitivni dokazi su u sestrinskom `output10-evidence`: `executable-readers/CI14-TARGET-PASS.json`, `CI14-SOURCE-ATTESTATIONS.json`, `CI14-SECURITY-REVIEW.json`, osam pregledanih `CI14-c*-*.png`, šest `gzipclean-browser-*/archive-browser.json`, GATE1 manifest i sačuvani RED pokušaji. Neobjavljene tajne ili sirovi korisnički podaci nisu uključeni u paket.
 
 Za kratku lokalnu sintetičku probu koristiti verzionisani Bojan guide i postojeći manual launcher. On je imenovani lokalni dvojnik i ne kvalifikuje GoTrue/Gmail/produkciju. Dva stvarna servisna ciklusa imaju ponovljivu Ubuntu komandu u workflow-u; nisu obećani kao petominutna proba na Windows-u bez Docker-a. Ne pokreće se sledeći sprint.
-

@@ -103,4 +103,3 @@ def test_archive_preserves_ordinary_business_snapshot_without_request_protocol(c
         row=json.loads(archive.read('zapisi/fakture.json'))[0]
     assert row['billing_snapshot']==snapshot
     assert 'billing_request_key' not in row and 'billing_request' not in row
-

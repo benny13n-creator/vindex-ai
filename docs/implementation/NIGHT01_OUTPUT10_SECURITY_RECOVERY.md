@@ -102,4 +102,3 @@ Collector sada odbija postojeći raw direktorijum pre mrežnog poziva. Za ponovn
 Jedan sledeći potez: sačekati zvanično objavljen stabilan fixed paket, pa ponoviti GATE A u novom evidence prolazu. Tek posle proverenog artefakta i eksplicitnog izbora verzije nastaviti B–E u lokalnom obimu: postojeći installer u sopstvenim čistim 3.11/3.13 venv-ovima, native upstream oracle, neizmenjeni audit/validator, pogođene regresije i oba stvarna servisna ciklusa gde odobreni LAB postoji. Remote push/CI ostaje zasebna odluka; nema automatskog ponavljanja prethodnog skupljeg niza.
 
 **NOT_MERGED / NOT_DEPLOYED / NO_ACTIVATION / NO_NEW_COST. GO_FOR_HUMAN_RELEASE_REVIEW_CODE_OFF nije izdat.**
-
