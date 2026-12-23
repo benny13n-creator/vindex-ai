@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "scope": "Synthetic arithmetic observations, not a tax or tariff policy approval",
+  "cases": [
+    {"id":"normal","entries":["1200.50","800.25"],"rate":"20","numeric":["2000.75","400.15","2400.90"],"float_tax":"400.15"},
+    {"id":"half_015","entries":["0.15"],"rate":"10","numeric":["0.15","0.02","0.17"],"float_tax":"0.01"},
+    {"id":"half_045","entries":["0.45"],"rate":"10","numeric":["0.45","0.05","0.50"],"float_tax":"0.04"},
+    {"id":"sum_half","entries":["0.05","0.10"],"rate":"10","numeric":["0.15","0.02","0.17"],"float_tax":"0.02"},
+    {"id":"zero_vat","entries":["0.15"],"rate":"0","numeric":["0.15","0.00","0.15"],"float_tax":"0.00"},
+    {"id":"explicit_cost_line","entries":["100.00","12.34"],"rate":"10","numeric":["112.34","11.23","123.57"],"float_tax":"11.23"},
+    {"id":"cent_at_50","entries":["0.01"],"rate":"50","numeric":["0.01","0.01","0.02"],"float_tax":"0.01"},
+    {"id":"large","entries":["99999.99","0.01"],"rate":"20","numeric":["100000.00","20000.00","120000.00"],"float_tax":"20000.00"}
+  ],
+  "discount": "No discount field exists in the ordinary, recurring or output10 invoice contract. No discount is silently synthesized or accepted as a new policy.",
+  "cost": "An explicitly approved positive billing entry participates in the existing sum; this does not determine tax treatment of reimbursed expenses.",
+  "currency": "RSD"
+}
