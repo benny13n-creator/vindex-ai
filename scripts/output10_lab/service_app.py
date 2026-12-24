@@ -42,7 +42,7 @@ def make_app():
     import api
     from scripts.output10_lab.service_diagnostics import install as diagnostics, application_targets
     restore=diagnostics(api.app,envelope.CONTROL,application_targets())
-    app.add_event_handler('shutdown',restore)
+    app.router.add_event_handler('shutdown',restore)
     return app
 
 if __name__=='__main__':
