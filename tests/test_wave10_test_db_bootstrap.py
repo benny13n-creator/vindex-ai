@@ -30,6 +30,9 @@ import importlib.util
 import os
 import subprocess
 import sys
+import shlex
+import shutil
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -62,6 +65,20 @@ def _ucitaj_modul():
 tdb = _ucitaj_modul()
 
 
+def _postgres_account():
+    """The existing production test container runs pytest as root, not initdb."""
+    if sys.platform == 'win32' or os.geteuid() != 0:
+        return None
+    import pwd
+    try:
+        account = pwd.getpwnam('postgres')
+    except KeyError:
+        pytest.fail('PG root prerequisite: existing postgres OS account is missing.')
+    if account.pw_uid == 0 or not shutil.which('su'):
+        pytest.fail('PG root prerequisite: nonroot postgres and existing su are required.')
+    return account
+
+
 # ─── Pokretanje skripte kao podprocesa ───────────────────────────────────────
 def pokreni(*argv, env_dodatak=None, timeout=240):
     """Pokreće `python scripts/test_db.py <argv>` i vraća CompletedProcess.
@@ -76,8 +93,13 @@ def pokreni(*argv, env_dodatak=None, timeout=240):
     env.pop("VINDEX_TEST_PG_DSN", None)
     if env_dodatak:
         env.update(env_dodatak)
+    command = [sys.executable, str(SKRIPTA), *argv]
+    if _postgres_account() is not None:
+        # Same existing OS account used by the production workflow bootstrap.
+        # Keep every argument exact; never interpolate a DSN into shell syntax.
+        command = [shutil.which('su'), 'postgres', '-s', '/bin/sh', '-c', shlex.join(command)]
     return subprocess.run(
-        [sys.executable, str(SKRIPTA), *argv],
+        command,
         cwd=str(REPO_ROOT),
         capture_output=True,
         text=True,
@@ -97,7 +119,18 @@ def test_klaster(tmp_path_factory):
     """
     if tdb.port_slusa(TEST_PORT):
         pytest.fail('Port 55434 je zauzet; zatečeni klaster nije usvojen.')
-    owned=tmp_path_factory.mktemp('pg-bootstrap-owned')
+    account = _postgres_account()
+    if account is None:
+        owned=tmp_path_factory.mktemp('pg-bootstrap-owned')
+    else:
+        # pytest's root-owned 0700 parents cannot be traversed by postgres.
+        # Create and chown only this fresh namespace under the standard /tmp.
+        owned=Path(tempfile.mkdtemp(prefix='vindex-wave10-owned-',dir='/tmp'))
+        try:
+            os.chown(owned,account.pw_uid,account.pw_gid)
+        except OSError:
+            owned.rmdir()
+            raise
     previous=dict(_OWNED_CLUSTER_ENV)
     _OWNED_CLUSTER_ENV.update({k:str(owned) for k in ('TMP','TEMP','TMPDIR')})
     started=False
@@ -112,6 +145,10 @@ def test_klaster(tmp_path_factory):
         _OWNED_CLUSTER_ENV.clear();_OWNED_CLUSTER_ENV.update(previous)
         if started and (stopped.returncode or (owned/('vindex_pg_'+str(TEST_PORT))).exists()):
             pytest.fail('Sopstveni PG cleanup nije potvrđen: '+tdb._scrub(stopped.stdout+stopped.stderr))
+        if account is not None:
+            if owned.is_symlink() or (owned/('vindex_pg_'+str(TEST_PORT))).exists():
+                pytest.fail('Sopstveni root PG namespace nije potvrđeno očišćen.')
+            shutil.rmtree(owned)
 
 
 # ═══════════════════════════════════════════════════════════════════════════

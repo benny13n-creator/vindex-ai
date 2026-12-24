@@ -4,6 +4,36 @@ import subprocess
 import pytest
 from tests import test_wave10_test_db_bootstrap as target
 
+def test_root_invocation_drops_to_existing_postgres_without_changing_arguments(monkeypatch):
+    import os,shlex,shutil,sys
+    from types import SimpleNamespace
+    monkeypatch.setattr(target.sys,'platform','linux')
+    monkeypatch.setattr(target.os,'geteuid',lambda:0,raising=False)
+    monkeypatch.setitem(sys.modules,'pwd',SimpleNamespace(getpwnam=lambda name:SimpleNamespace(pw_uid=991,pw_gid=991)))
+    monkeypatch.setattr(shutil,'which',lambda name:'/usr/bin/su' if name=='su' else None)
+    seen=[]
+    monkeypatch.setattr(target.subprocess,'run',lambda argv,**kw:(seen.append((argv,kw)) or subprocess.CompletedProcess(argv,0,'','')))
+    arg='host=synthetic.invalid password=not-a-secret; $(must-not-run)'
+    target.pokreni('verify',arg)
+    command,options=seen[0]
+    assert command[:5]==['/usr/bin/su','postgres','-s','/bin/sh','-c']
+    assert shlex.split(command[5])==[sys.executable,str(target.SKRIPTA),'verify',arg]
+
+@pytest.mark.parametrize('fault',['missing_user','root_target','missing_su'])
+def test_root_prerequisite_failure_stops_before_subprocess(monkeypatch,fault):
+    import shutil,sys
+    from types import SimpleNamespace
+    monkeypatch.setattr(target.sys,'platform','linux')
+    monkeypatch.setattr(target.os,'geteuid',lambda:0,raising=False)
+    def account(name):
+        if fault=='missing_user':raise KeyError(name)
+        return SimpleNamespace(pw_uid=0 if fault=='root_target' else 991,pw_gid=991)
+    monkeypatch.setitem(sys.modules,'pwd',SimpleNamespace(getpwnam=account))
+    monkeypatch.setattr(shutil,'which',lambda name:None if fault=='missing_su' else '/usr/bin/su')
+    monkeypatch.setattr(target.subprocess,'run',lambda *a,**kw:pytest.fail('root subprocess must not start'))
+    with pytest.raises(pytest.fail.Exception,match='PG root prerequisite'):
+        target.pokreni('up','--port','55434')
+
 def test_available_cluster_start_failure_is_failure_with_diagnostic(monkeypatch,tmp_path_factory):
     monkeypatch.setattr(target,'pokreni',lambda *a,**k:subprocess.CompletedProcess(a,1,'SYNTHETIC START FAILED','SYNTHETIC detail'))
     monkeypatch.setattr(target.tdb,'port_slusa',lambda *a,**k:False)
