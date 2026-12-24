@@ -6,6 +6,10 @@ Zvanični pypdf inventar je zaseban: poslednja stabilna verzija 7.4.2 rešava ne
 
 Oba postojeća izolovana okruženja 3.11.15/3.13.12 auditirana su kao stvarno instalirana, sa pip-audit 2.10.1, --local --strict i samo dva postojeća odobrena ID-a. Oba exit 1 zbog Pillow; tri ignorisana aliasa u jednom paketu ostaju u JSON-u. Setuptools 84.1.0 je zatečen u ovim owned venv-ovima. pip check zasebno prijavljuje poznati pinecone zahtev za odsutnim native orjson; postojeći meteorjson backend verifier prolazi. To nije sakriven pip-check PASS. Jose validator prolazi samo do 09.01.2027; nema produženja. Detaljni nepoverljivi izvori, UTC, paketi, audit JSON i hash-evi su night-03/evidence/D-*.
 
+Zaseban svež Windows3.11 venv sa samo kanonskim requirements.txt i auditorom je stvarno instaliran. Prvi RED je otkrio i stari ensurepip pip24.0; ispravljen je samo taj disposable bootstrap na zvanični26.3.1 uz PyPI metadata/wheel hash i --require-hashes. Stari audit ostaje u D-production311, novi u D-production311-corrected. Oba celokupna inventara ostaju u auditu: dev+runtime179 distribucija; production-requirements+auditor160. Pet nevezanih tranzitivnih verzija razlikuje se posle nove rezolucije i eksplicitno je popisano, bez menjanja requirements-a ili tvrdnje o Linux/Docker parity-ju. Offline app import prolazi tek uz eksplicitni verifikovani CA i postojeću IANA tzdata projekciju umesto nedostajuće Windows OS zoneinfo baze; to nije Docker boot ili HTTP start.
+
+Stvarni dodatni audit bez ijednog ignore-a razjašnjava tri ignorisana zapisa: auditor2.10.1 vraća dva jednaka ecdsa/PYSEC-2026-1325 zapisa (CVE-2024-23342/GHSA-wj6h-64fc-37mp) i jedan python-jose/PYSEC-2026-4298 (CVE-2026-85394/GHSA-3qf3-8w2g-rqmx). To su tri records/ dva postojeća odobrena ID-a, ne tri nova izuzetka; izraz „in1package” u sažetku odnosi se na preostali Pillow nalaz. Raw JSON i alias-map su sačuvani, bez izmene auditor-a. Svež javni PyPI metadata inventar179/179 odgovora bez greške dopunjuje vendor advisory pregled, ali nije zamena za pip-audit niti dokaz da pypdf nema ranjivost koju feed još ne prijavljuje.
+
 ## Potpuni Git opseg
 
 Novi full_secret_scan.py dopunjuje postojeću Gitleaks akciju, ne zamenjuje je. Akcija je u prethodnom poslu skenirala samo prvi API page: 30 od 96 commitova. Dopunska komanda čita stvarni base..head preko Git-a, bez paginacije, uključuje merge razlike i čuva celu listu commitova. Zahteva čist checkout, tačan stvarni PR merge ref, SHA/tree/roditelje i za #135 postojeće poreklo/granu. Nullable event merge_commit_sha se ne koristi kao autoritet. Postojeća pravila i pojedinačni izuzeci ostaju nepromenjeni. Binarni Gitleaks 8.30.1 vezan je za zvanične hash-eve.
@@ -22,6 +26,8 @@ targeted_semgrep.py izvršava zasebno oba cela pravila nad celim api.py, jednom,
 
 Prolaz zahteva exit 0, obe konkretne izvršene rule ID vrednosti, ceo broj bajtova api.py, OSS engine, pozitivno vreme rada i nula findings/errors/skipped_rules. Sam zbir 0 findings nije dokaz. Originalni sken ostaje obavezan; dopunski sken ne pretvara njegov pad u uspeh.
 
+Nakon dokazane kvalifikacije PATH-a, lokalni standardni vendor console/OSS1.190.0 zaista je završio oba pravila, svako jednom u kvalifikovanom procesu, nad svih415808 bajtova api.py: oba exit0/0findings/0errors/0skip, bez timeout-a. E-native-qualified čuva native hash, SHA/tree/blob, konfiguraciju i sirovi JSON. Raniji neuspešni startup/engine/version pokušaji su zadržani. Ovo je dopunski lokalni dokaz aktuelnih pinovanih pravila, ne istorijske registry revizije ili novi GitHub CI. Novi verzionisani runner se zasebno proverava na svom čistom konačnom checkpoint-u.
+
 ```text
 python -m scripts.output10_lab.targeted_semgrep --output <outside-checkout/new-directory>
 ```
@@ -29,6 +35,8 @@ python -m scripts.output10_lab.targeted_semgrep --output <outside-checkout/new-d
 Obe komande upisuju manifest i mašinski čitljiv rezultat. Windows test mora imati LF working bytes identične Git blob-u; ne menja se produkcioni fajl radi skenera. Aktuelni izvršeni rezultati i konačni kandidat se unose u VINDEX_WAR_ROOM_03_FINAL.md tek nakon stvarne provere. Do tada nisu PASS.
 
 ## Obavezno izvršavanje u CI
+
+Pregled je uhvatio još jedan stvarni runner defekt pre push-a: Semgrep1.190.0 odbija `python -m semgrep` sa exit2 bez skeniranja. Originalni E-targeted log i dve nove RED regresije su sačuvani. Helper sada zahteva stvarni instalirani console executable iz istog Python okruženja; i verziju i scan poziva preko njega. Native console fallback je zatim zatečen kako bira globalni1.171.0; ta proba je pravilno odbijena. Poseban PATH RED potvrđuje uzrok. Owned scripts/core putanje zato prethode globalnom PATH-u, uz zasebnu metadata/CLI/core proveru. Core1.190.0, oba originalna pravila, hash-evi i svi limiti ostaju isti. Nedostajući executable ili druga verzija je izričit FAIL. Početna Windows certificate-store i RPC inicijalizacija ostaju sačuvani negativni dokazi; neuspešna inicijalizacija nije skeniranje ili pokrivenost.
 
 named_ci.py iz JUnit-a tekućeg posla zahteva sva četiri PG node-a, sve nove kontrolne module i u production suite-u kritični Bojan node. Missing/duplicate/skipped/failure/error je FAIL. Nema novog SKIP/XFAIL, retries ili continue-on-error u ovim obaveznim koracima. Novi full-range i oba targeted skena su blokirajući koraci u postojećim poslovima; broj redovnih poslova ostaje 12. Postojeći informativni full skeneri ne postaju tvrdnja o nula nalaza.
 

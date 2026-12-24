@@ -1,5 +1,5 @@
 """Bounded whole-api supplemental scans. Never substitutes the existing core scan."""
-import argparse,hashlib,importlib.metadata,json,os,subprocess,sys,time,urllib.request
+import argparse,hashlib,importlib.metadata,json,os,subprocess,sys,sysconfig,time,urllib.request
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 def sha(raw):return hashlib.sha256(raw).hexdigest()
@@ -43,8 +43,14 @@ def run(args):
       SEMGREP_USER_DATA_FOLDER=str(out/'private-settings'),SEMGREP_SEND_METRICS='off')
     import semgrep
     core=Path(semgrep.__file__).parent/'bin'/('semgrep-core.exe' if sys.platform=='win32' else 'semgrep-core')
+    cli=Path(sysconfig.get_path('scripts'))/('semgrep.exe' if sys.platform=='win32' else 'semgrep')
+    if not cli.is_file():raise ValueError('TARGET_CONSOLE_BINARY_REQUIRED')
+    # The native console can dispatch to pysemgrep. Never let that resolve to
+    # a different global installation ahead of this verified environment.
+    env['PATH']=str(cli.parent)+os.pathsep+str(core.parent)+os.pathsep+env.get('PATH','')
+    env['SEMGREP_ENABLE_VERSION_CHECK']='0'  # no update/telemetry request; version is checked below
     core_version=subprocess.check_output([str(core),'-version'],env=env,text=True,timeout=15).strip()
-    cli_version=subprocess.check_output([sys.executable,'-m','semgrep','--version'],env=env,text=True,timeout=20).strip()
+    cli_version=subprocess.check_output([str(cli),'--version'],env=env,text=True,timeout=20).strip()
     if 'semgrep-core version: '+version not in core_version or cli_version!=version:
         raise ValueError('TARGET_ENGINE_VERSION_MISMATCH')
     rows=[]
@@ -58,7 +64,7 @@ def run(args):
                 raw=response.read(1000001)
         config=out/(pin['name']+'.private-rule.json');config.write_bytes(rule_bytes(raw,pin))
         report=out/(pin['name']+'.json')
-        command=[sys.executable,'-m','semgrep','scan','--config='+str(config),'--no-rewrite-rule-ids','--error','--strict',
+        command=[str(cli),'scan','--config='+str(config),'--no-rewrite-rule-ids','--error','--strict',
           '--metrics=off','--json','--time','--timeout=30','-j','1','--output='+str(report),'api.py']
         start=time.monotonic()
         try:
@@ -75,7 +81,7 @@ def run(args):
           'skipped_rules':value.get('skipped_rules',[]),'stderr_sha256':sha(stderr.encode()),
           'status':'PASS' if code==0 and accepted(value,pin,len(api)) else 'FAIL'})
     summary={'source':identity,'version':version,'cli_version':cli_version,'core_version':core_version,
-      'core_sha256':sha(core.read_bytes()),'rows':rows,
+      'core_sha256':sha(core.read_bytes()),'cli_sha256':sha(cli.read_bytes()),'rows':rows,
       'api_unchanged':api==(ROOT/'api.py').read_bytes(),
       'boundary':'PINNED_SUPPLEMENTAL_LOCAL_OR_CURRENT_CI_NOT_HISTORICAL_RULE_PROVENANCE'}
     summary['source_unchanged']=git('rev-parse','HEAD').decode()==identity['execution_sha'] and not git('status','--porcelain')

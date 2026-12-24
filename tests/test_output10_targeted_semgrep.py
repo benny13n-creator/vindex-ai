@@ -3,6 +3,37 @@ import copy,hashlib,json
 import pytest
 from scripts.output10_lab import targeted_semgrep as s
 
+
+@pytest.mark.parametrize('installed',[True,False])
+def test_run_uses_installed_console_not_removed_python_m_dispatch(tmp_path,monkeypatch,installed):
+    """Stop at version probe; this test never claims a scanner actually ran."""
+    import sys,sysconfig
+    from types import SimpleNamespace
+    source=tmp_path/'checkout';source.mkdir();(source/'security').mkdir()
+    (source/'security/output10-semgrep-pins.json').write_text(json.dumps({'version':'1.190.0','rules':[]}))
+    (source/'api.py').write_bytes(b'print(1)\n')
+    scripts=tmp_path/'scripts';scripts.mkdir()
+    cli=scripts/('semgrep.exe' if sys.platform=='win32' else 'semgrep')
+    if installed:cli.write_bytes(b'CONSOLE_SELECTION_UNIT_FIXTURE_ONLY')
+    core=tmp_path/'package/bin';core.mkdir(parents=True)
+    monkeypatch.setitem(sys.modules,'semgrep',SimpleNamespace(__file__=str(core.parent/'__init__.py')))
+    monkeypatch.setattr(s,'ROOT',source)
+    monkeypatch.setattr(s.importlib.metadata,'version',lambda name:'1.190.0')
+    monkeypatch.setattr(sysconfig,'get_path',lambda name:str(scripts))
+    monkeypatch.setattr(s,'git',lambda *args:b'' if args[0]=='status' else b'a'*40)
+    class StopBeforeScan(Exception):pass
+    def output(command,**kwargs):
+        if command[0]=='git':return (source/'api.py').read_bytes()
+        if command[-1]=='-version':return 'semgrep-core version: 1.190.0'
+        assert command==[str(cli),'--version'],'REMOVED_MODULE_ENTRYPOINT_SELECTED'
+        assert kwargs['env']['PATH'].split(s.os.pathsep)[0]==str(scripts),'GLOBAL_FALLBACK_CAN_SHADOW_PINNED_TOOL'
+        raise StopBeforeScan
+    monkeypatch.setattr(s.subprocess,'check_output',output)
+    expected=StopBeforeScan if installed else ValueError
+    with pytest.raises(expected) as error:
+        s.run(SimpleNamespace(output=str(tmp_path/'output'),rule_dir=None))
+    if not installed:assert 'CONSOLE_BINARY_REQUIRED' in str(error.value)
+
 def pin():
     value={'rules':[{'id':'synthetic.rule','metadata':{'semgrep.dev':{'rule':{'version_id':'r1'}}}}]}
     raw=json.dumps(value).encode();encoded=json.dumps(value,sort_keys=True,separators=(',',':')).encode()

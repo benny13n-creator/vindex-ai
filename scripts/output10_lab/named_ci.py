@@ -6,7 +6,7 @@ REQUIRED=('test_verify_prihvata_lokalni_test_klaster','test_up_dvaput_zaredom_je
  'test_status_ne_ispisuje_lozinku','test_up_prijavljuje_da_klaster_vec_radi')
 MODULES={'tests.test_output10_service_access':17,'tests.test_output10_full_secret_scan':10,
  'tests.test_output10_pg_bootstrap_contract':1,'tests.test_output10_native_proxy':1,
- 'tests.test_output10_targeted_semgrep':14}
+ 'tests.test_output10_targeted_semgrep':16}
 def verify(path,production=False):
     rows=ElementTree.parse(path).findall('.//testcase')
     def passed(row):return not any(row.find(n) is not None for n in ('failure','error','skipped'))
