@@ -15,6 +15,8 @@ Service fixture daje samo designated synthetic owner-u postojeći minimalni Prof
 
 Lokalni Docker read-only probe nije dobio odgovor u 8 s. Dva nova prava ciklusa zato su NOT_RUN. Pripremljena nepromenjena Ubuntu 24.04 komanda:
 
+Samo naknadno dostupan Docker na Windowsu ne bi kvalifikovao ovaj tok: postojeći preflight zahteva Linux3.11/nonroot, standardni github-hosted Ubuntu24.04 i stvarni potvrđeni PR merge checkout. Te uslove ne simuliramo environment promenljivama. Potreban je odobren tačan novi head i odgovarajući stvarni Ubuntu CI kontekst. Production full-suite je zaseban root container kontekst, za koji je testni bootstrap pripremljen da koristi postojeći OS postgres nalog; stvarna Linux izvršenja ostaju obavezna.
+
 ```text
 python -m scripts.output10_lab.services preflight --head <approved-head> --base <actual-base>
 python -m scripts.output10_lab.services run --head <approved-head> --base <actual-base>

@@ -1,5 +1,19 @@
 # Bojan #10 — samostalna lokalna sintetička proba
 
+## Aktuelna NIGHT03 komanda (24.12.2026)
+
+Iz radnog direktorijuma `night-03/a-output10`, sa postojećim projektnim Python/Node okruženjem, proverena je sledeća priprema. Putanje su lokalni sintetički artefakti ovog izvršavanja, ne adrese servisa:
+
+```text
+python -X utf8 -B -m scripts.output10_lab.manual --artifacts "../evidence/GATE1-final-313/aa66f152b97444719dc9aa25432dce69" --invoice-manifest "../evidence/C-native-corrected/invoice/9b874053b3094b41b977bb894e8bd162/manifest.json"
+```
+
+Operator je proverio isti poziv sa dodatim `--smoke`: sopstveni loopback server startuje, početna finansijska/transportna stanja su prazna i port se zatvara posle probe (`G-manual-start-smoke.json`). Bez `--smoke` ostaje otvoren dok operator ne pritisne Ctrl+C. Koristiti tačnu novu adresu koju ispiše. Nema unapred ostavljenog aktivnog servera, stvarnog GoTrue-a ili Gmail naloga; restart ovog memorijskog fixture-a resetuje ga. Stare instance61739/61740/61741 nisu dirane. Sadržaj i granice sledećeg vodiča ostaju iste; starija komanda ispod je istorijska.
+
+Ova komanda je **rehearsal kontrola interfejsa sa statičkim kvalifikovanim artefaktima**. Ne dokazuje da ZIP ponovo čita upravo kreiranu fakturu iz trajne baze niti da je minimalni fixture isti neprazni73-category inventar iz GATE1. Ne koristiti je kao konačan Bojanov prihvat četiri poslovna izlaza ili kao zamenu za GATE F. Za taj prihvat potreban je pokrenut i kvalifikovan privatni GoTrue/PostgREST/PG/Storage/V2 LAB, jedan stvarni sintetički posao od skena i njegovi uzastopni sačuvani izlazi. Ta sesija trenutno nije dostupna; vodič i kontrolna rubrika su pripremljeni, **SESSION_BLOCKED / LAWYER_ACCEPTANCE_NOT_RUN**.
+
+---
+
 Ovo je proba postojećeg V2 interfejsa sa izričitim Auth/HTTP/DB/Storage i
 draft-transport dvojnicima. Nije prijava na stvarni nalog, Gmail ili produkciju.
 Ne unosite stvarne adrese, dokumente ili podatke klijenata. Stručni prihvat nije

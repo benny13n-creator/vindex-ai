@@ -6,6 +6,10 @@ Aktuelni tok je [NIGHT03 CI predaja](NIGHT03_CI_HANDOFF.md) i [bezbednosna evide
 
 ---
 
+## Arhivirani tekstovi prethodnih predaja
+
+Reči „aktuelni”, „jedini aktuelni” i stare GO/PASS oznake u arhivi ispod odnose se isključivo na tadašnji SHA i datum. Važeći NIGHT03 status je u uvodu i VINDEX_WAR_ROOM_03_FINAL.md; istorijske rezultate ne menjamo.
+
 # #10 — jedini aktuelni review paket, revizija 8
 
 Aktuelna lokalna predaja je [RELEASE_MATRIX_A](RELEASE_MATRIX_A.md), NIGHT WAR
