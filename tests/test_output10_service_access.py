@@ -35,13 +35,14 @@ def test_unknown_action_rejected_before_private_config(monkeypatch,tmp_path):
 
 class Response:
     status=403
+    headers={'x-output10-cause':'AUTH_FEATURE_DISABLED','x-output10-diagnostic':'a'*32}
     async def json(self):return {'detail':'Ova funkcija zahteva Professional tarifu.'}
 
 @pytest.mark.asyncio
 async def test_denial_controls_restore_and_never_accept_200(tmp_path):
     from types import SimpleNamespace
     actions=[];state={'invoices':0,'linked_entries':0,'approvals':0,'a_drafts':[],'intake_jobs':[],'intake_documents':[]}
-    async def control(action):actions.append(action);return {'state':copy.deepcopy(state)}
+    async def control(action):actions.append(action);return {'state':copy.deepcopy(state),'entitlement':{'synthetic':'fixed'}}
     async def login(actor):return {'access_token':'synthetic'}
     async def post(*args,**kwargs):
         response=Response();response.status=200;return response
@@ -49,7 +50,7 @@ async def test_denial_controls_restore_and_never_accept_200(tmp_path):
     cfg={'actors':[{}, {}, {}],'expected':{'matter_a':'A','matter_y':'Y'}}
     with pytest.raises(ValueError,match='AGENT_DENIAL'):
         await a.negative_browser(page,login,control,cfg,'http://local.invalid',tmp_path)
-    assert actions[-2:]==['access-enable','access-restore']
+    assert actions[-3:]==['access-enable','access-restore','access-state']
     assert (tmp_path/'agent-denial.json').is_file()
 
 @pytest.mark.asyncio
@@ -64,7 +65,7 @@ async def test_all_denials_run_without_business_effect_and_restore(tmp_path,busi
         if action=='snapshot':
             snapshots+=1
             if snapshots==2 and business_change:state['a_drafts']=['unexpected']
-        return {'state':state}
+        return {'state':state,'entitlement':{'synthetic':'fixed'}}
     async def login(actor):return {'access_token':'synthetic'}
     async def post(url,**kwargs):
         calls.append(url);r=Response();r.status=next(statuses);return r
@@ -74,4 +75,5 @@ async def test_all_denials_run_without_business_effect_and_restore(tmp_path,busi
         with pytest.raises(ValueError,match='BUSINESS_EFFECT'):
             await a.negative_browser(page,login,control,cfg,'http://local.invalid',tmp_path)
     else:assert (await a.negative_browser(page,login,control,cfg,'http://local.invalid',tmp_path))['access_token']=='synthetic'
-    assert len(calls)==6 and actions[-3:-1]==['access-enable','access-restore']
+    assert len(calls)==(1 if business_change else 6)
+    assert [x for x in actions if x.startswith('access-')][-3:]==['access-enable','access-restore','access-state']

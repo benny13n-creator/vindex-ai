@@ -37,6 +37,12 @@ def make_app():
     install(envelope.CONTROL)
     from scripts.output10_lab.service_ingress import install as ingress
     ingress(app,envelope.CONTROL)
+    # Instrument after the declared model double, leaving product calls and the
+    # original 5xx redaction intact. No diagnostic route exists in production.
+    import api
+    from scripts.output10_lab.service_diagnostics import install as diagnostics, application_targets
+    restore=diagnostics(api.app,envelope.CONTROL,application_targets())
+    app.add_event_handler('shutdown',restore)
     return app
 
 if __name__=='__main__':

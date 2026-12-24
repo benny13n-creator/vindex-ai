@@ -109,6 +109,10 @@ def controller(r,s,stop,counts):
             c.require(set(request)=={'action','nonce'} and re.fullmatch('[a-f0-9]{32}',nonce) is not None,'OUTPUT10_CONTROL_REQUEST')
             action=request['action'];reply={'ok':True,'nonce':nonce}
             if action=='snapshot':reply['state']=observe(r,s)
+            elif action=='access-state':
+                r.verify(s)
+                result=r.compose(s,'exec','-T','app','python','-m','scripts.output10_lab.service_access',action)
+                reply['entitlement']=json.loads(result.stdout)
             elif action in ('access-revoke','access-restore','access-expire','access-disable','access-enable'):
                 r.verify(s)
                 r.compose(s,'exec','-T','app','python','-m','scripts.output10_lab.service_access',action)
@@ -161,11 +165,21 @@ def controller(r,s,stop,counts):
 def copy_evidence(r,s):
     root=Path(s['folder'])/'control';dest=r.RESULTS/('cycle-'+str(s['cycle']));dest.mkdir(exist_ok=True)
     # Explicit synthetic files only. Private session/config/MIME IPC never logs.
-    for name in ('browser.json','network.json','file-inspection.json','ingress-progress.json','agent-denial.json','word.png','draft.png','invoice.png','archive.png','ingress.png','failure.png'):
+    for name in ('browser.json','network.json','file-inspection.json','ingress-progress.json','agent-denial.json','agent-request.json','word.png','draft.png','invoice.png','archive.png','ingress.png','failure.png'):
         source=root/'output10-evidence'/name
         if source.is_file():
             c.require(not source.is_symlink() and source.stat().st_size<5000000,'OUTPUT10_EVIDENCE_REFUSED')
             (dest/name).write_bytes(source.read_bytes())
+    # Only finite, content-free records, even on the first failing request.
+    diagnostics=root/'output10-agent-diagnostics.jsonl'
+    if diagnostics.is_file():
+        from scripts.output10_lab.service_diagnostics import write_receipt
+        c.require(not diagnostics.is_symlink() and diagnostics.stat().st_size<1000000,'OUTPUT10_DIAGNOSTIC_FILE_REFUSED')
+        target=dest/'agent-diagnostics.jsonl'
+        for line in diagnostics.read_text(encoding='utf-8').splitlines():
+            row=json.loads(line)
+            c.require(set(row)=={'request_id','http','cause','events'},'OUTPUT10_DIAGNOSTIC_FIELDS_REFUSED')
+            write_receipt(target,row,row['http'])
     p=root/'output10-fixture-proof.json'
     ent=root/'output10-entitlement.json'
     if ent.is_file() and not ent.is_symlink() and ent.stat().st_size<50000:
@@ -221,6 +235,8 @@ def cycle(r,upstream,identity,index):
             'app','/opt/s13-browser/bin/python','-m','scripts.output10_lab.service_browser',check=False,timeout=600)
         r.save('browser-process-c'+str(index)+'.json',process_diagnostic(result))
         c.require(result.returncode==0,'OUTPUT10_BROWSER_ACCEPTANCE_FAILED')
+        from scripts.output10_lab.service_diagnostics import validate_agent_evidence
+        r.save('agent-witness-c'+str(index)+'.json',validate_agent_evidence(folder))
         inspected=r.compose(s,'run','--rm','--no-deps','app','python','-m','scripts.output10_lab.service_files',check=False,timeout=40)
         c.require(inspected.returncode==0,'OUTPUT10_INDEPENDENT_FILE_INSPECTION_FAILED')
         c.require(json.loads((folder/'output10-evidence/file-inspection.json').read_text())['status']=='PASS','OUTPUT10_FILE_INSPECTION_NOT_EXECUTED')
@@ -299,8 +315,8 @@ def main():
         r.save('output10-result.json',{'status':'PASS' if code==0 and cycles==[1,2] else 'NOT_PASSED','source':identity,'cycles':cycles,'exit':code})
         names=['source.json','output10-result.json','output10-cleanup.json','output10-failure.json','cycle-order.json']
         for index in (1,2):
-            names.extend(f'{stem}-c{index}.json' for stem in ('schema','services','postgres','acceptance','cleanup','target','readiness','browser-process','commit-barrier','ingress-before','ingress-after','ocr'))
-            names.extend(f'cycle-{index}/{name}' for name in ('browser.json','file-inspection.json','ingress-progress.json','agent-denial.json','fixture.json','fixture-failure.json','entitlement.json','word.png','draft.png','invoice.png','archive.png','ingress.png','failure.png'))
+            names.extend(f'{stem}-c{index}.json' for stem in ('schema','services','postgres','acceptance','cleanup','target','readiness','browser-process','commit-barrier','ingress-before','ingress-after','ocr','agent-witness'))
+            names.extend(f'cycle-{index}/{name}' for name in ('browser.json','file-inspection.json','ingress-progress.json','agent-denial.json','agent-request.json','agent-diagnostics.jsonl','fixture.json','fixture-failure.json','entitlement.json','word.png','draft.png','invoice.png','archive.png','ingress.png','failure.png'))
         for name in names:
             path=r.RESULTS/name
             if path.is_file() and not path.is_symlink() and path.stat().st_size<5000000:

@@ -200,9 +200,24 @@ async def run(page,owner,e,cfg,control,base,api_base,out):
     await page.locator('#ag-n10-profile-choice').select_option('basic')
     await page.locator('#ag-poruka-klijenta').fill('SYNTHETIC: Molim pripremu odgovora iz dostavljenog skena.')
     await page.locator('#ag-zadatak').fill('SYNTHETIC: Pripremi interni odgovor na osnovu prilozenog dokumenta; nista ne salji.')
+    agent_before=(await control('snapshot'))['state']
     async with page.expect_response(lambda r:r.request.method=='POST' and urlsplit(r.url).path=='/api/agents/run') as future:
         await page.locator('#ag-posalji').click()
-    r=await future.value;need(r.status==200,'OUTPUT10_CANONICAL_DRAFT_HTTP')
+    r=await future.value
+    from scripts.output10_lab.service_diagnostics import response_identity, draft_observation
+    # Capture the existing independent SQL observer BEFORE the status assertion.
+    # A lost response is not proof of rollback. Never retry the agent here.
+    request_proof={'http':r.status,**response_identity(r.headers),
+        'before':draft_observation(agent_before),
+        'after':'UNKNOWN','attempts':1}
+    try:
+        agent_after=(await control('snapshot'))['state']
+        request_proof['after']=draft_observation(agent_after)
+    finally:
+        (out/'agent-request.json').write_text(json.dumps(request_proof,indent=2))
+        (out/'ingress-progress.json').write_text(json.dumps(proof,indent=2))
+    need(r.status==200,'OUTPUT10_CANONICAL_DRAFT_HTTP')
+    need(request_proof['cause']=='COMPLETE' and request_proof['request_id'] is not None,'OUTPUT10_AGENT_WITNESS_MISSING')
     response=await r.json();sid=response['staging_id'];need(response['client_reply']['status']=='pending','OUTPUT10_DRAFT_NOT_PENDING')
     await page.goto(base+'/app#/predmeti/'+e['matter_a']+'/nacrt/'+sid);await page.locator('#nc-tekst').wait_for()
     need(await page.locator('#nc-tekst').input_value()==e['text_revision_1'],'OUTPUT10_MODEL_DOUBLE_FIRST_REVISION')

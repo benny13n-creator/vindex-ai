@@ -32,14 +32,15 @@ def mutate(action, control):
       'access-expire':('profiles',{'subscription_type':'professional','subscription_expires_at':'2000-01-01T00:00:00+00:00'}),
       'access-disable':('feature_registry',{'aktivno':False}),
       'access-enable':('feature_registry',{'aktivno':True})}
-    if action not in values:raise ValueError('OUTPUT10_ACCESS_ACTION_REFUSED')
+    if action not in (*values,'access-state'):raise ValueError('OUTPUT10_ACCESS_ACTION_REFUSED')
     cfg=json.loads((control/'output10-private.json').read_text())
     if cfg.get('auth')!='REAL_GOTRUE':raise ValueError('OUTPUT10_REAL_ACTOR_REQUIRED')
-    table,body=values[action]
-    selector={'id':'eq.'+cfg['actors'][0]['id']} if table=='profiles' else {'feature_key':'eq.multi_agent'}
     headers={'apikey':os.environ['SUPABASE_SERVICE_KEY'],
       'Authorization':'Bearer '+os.environ['SUPABASE_SERVICE_KEY'],'Prefer':'return=representation'}
     with httpx.Client(base_url='http://api-gw:8000',headers=headers,trust_env=False,timeout=15) as client:
+        if action=='access-state':return readback(client,cfg['actors'])
+        table,body=values[action]
+        selector={'id':'eq.'+cfg['actors'][0]['id']} if table=='profiles' else {'feature_key':'eq.multi_agent'}
         response=client.patch('/rest/v1/'+table,params=selector,json=body)
         if response.status_code!=200 or len(response.json())!=1 or any(response.json()[0].get(k)!=v for k,v in body.items()):
             raise ValueError('OUTPUT10_ACCESS_MUTATION_NOT_CONFIRMED')
@@ -48,20 +49,34 @@ def mutate(action, control):
 async def negative_browser(page,login,control,cfg,api_base,out):
     """Normal real-Auth HTTP denials; positive draft remains the V2 click path."""
     import hashlib,json
+    from scripts.output10_lab.service_diagnostics import response_identity
     before=(await control('snapshot'))['state']
+    entitlement=(await control('access-state'))['entitlement']
     rows=[]
     async def deny(label,session,matter,statuses):
+        prior=(await control('snapshot'))['state']
         response=await page.request.post(api_base+'/api/agents/run',
           headers={'Authorization':'Bearer '+session['access_token']},
           data={'agent':'drafting','task':'SYNTHETIC negative authorization control',
             'predmet_id':matter,'namena':'odgovor_klijentu','poruka_klijenta':'SYNTHETIC local only'})
-        if response.status not in statuses:raise ValueError('OUTPUT10_AGENT_DENIAL_'+label.upper())
+        after=(await control('snapshot'))['state']
+        unchanged=prior==after
         payload=await response.json();detail=payload.get('detail','')
+        diagnostic=response_identity(response.headers)
         reason=('PLAN_REQUIRED' if isinstance(detail,str) and 'tarifu' in detail else
           'FEATURE_DISABLED' if isinstance(detail,str) and 'onemogućena' in detail else
           'MATTER_ACCESS_DENIED' if isinstance(detail,str) and 'redmet' in detail else 'REDACTED_OTHER')
+        if response.status>=500:reason=diagnostic['cause']
         rows.append({'case':label,'http':response.status,'reason':reason,
+          'diagnostic':diagnostic,'business_unchanged':unchanged,
+          'before_sha256':hashlib.sha256(json.dumps(prior,sort_keys=True).encode()).hexdigest(),
+          'after_sha256':hashlib.sha256(json.dumps(after,sort_keys=True).encode()).hexdigest(),
           'detail_sha256':hashlib.sha256(json.dumps(detail,sort_keys=True).encode()).hexdigest()})
+        if not unchanged:raise ValueError('OUTPUT10_AGENT_DENIAL_BUSINESS_EFFECT')
+        if response.status not in statuses:raise ValueError('OUTPUT10_AGENT_DENIAL_'+label.upper())
+        if label=='disabled' and (diagnostic['cause']!='AUTH_FEATURE_DISABLED' or diagnostic['request_id'] is None):
+            raise ValueError('OUTPUT10_DISABLED_REASON_NOT_PROVEN')
+    restored=False
     try:
         reader=await login(cfg['actors'][2])
         await deny('basic_member',reader,cfg['expected']['matter_a'],(403,))
@@ -75,19 +90,18 @@ async def negative_browser(page,login,control,cfg,api_base,out):
         await control('access-disable')
         await deny('disabled',owner,cfg['expected']['matter_a'],(503,))
     finally:
-        await control('access-enable');await control('access-restore')
-        (out/'agent-denial.json').write_text(json.dumps({'cases':rows,'restored':True},indent=2))
+        try:
+            await control('access-enable');await control('access-restore')
+            current=(await control('access-state'))['entitlement']
+            restored=current==entitlement
+            if not restored:raise ValueError('OUTPUT10_ENTITLEMENT_NOT_RESTORED')
+        finally:
+            (out/'agent-denial.json').write_text(json.dumps({'cases':rows,'restored':restored,
+                'entitlement_before':entitlement,'entitlement_after':current if restored else None},indent=2))
     after=(await control('snapshot'))['state']
     for key in ('invoices','linked_entries','approvals','a_drafts','intake_jobs','intake_documents'):
         if before[key]!=after[key]:raise ValueError('OUTPUT10_AGENT_DENIAL_BUSINESS_EFFECT')
     return await login(cfg['actors'][0])
-
-if __name__=='__main__':
-    import argparse
-    from pathlib import Path
-    p=argparse.ArgumentParser();p.add_argument('action');args=p.parse_args()
-    mutate(args.action,Path('/lab/control'))
-
 
 def readback(client, actors):
     r=client.get('/rest/v1/feature_registry',params={'feature_key':'eq.multi_agent','select':'*'})
@@ -111,3 +125,10 @@ def readback(client, actors):
         result['actors'].append({'actor':who,**row})
     result['boundary']='REAL_POSTGREST_METADATA_READBACK_NOT_A_STORED_DRAFT_PASS'
     return result
+
+
+if __name__=='__main__':
+    import argparse,json
+    from pathlib import Path
+    p=argparse.ArgumentParser();p.add_argument('action');args=p.parse_args()
+    print(json.dumps(mutate(args.action,Path('/lab/control'))))
