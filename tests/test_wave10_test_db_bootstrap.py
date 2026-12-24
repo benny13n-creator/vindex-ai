@@ -65,13 +65,17 @@ def _ucitaj_modul():
 tdb = _ucitaj_modul()
 
 
+def _os_postgres_account():
+    import pwd
+    return pwd.getpwnam('postgres')
+
+
 def _postgres_account():
     """The existing production test container runs pytest as root, not initdb."""
     if sys.platform == 'win32' or os.geteuid() != 0:
         return None
-    import pwd
     try:
-        account = pwd.getpwnam('postgres')
+        account = _os_postgres_account()
     except KeyError:
         pytest.fail('PG root prerequisite: existing postgres OS account is missing.')
     if account.pw_uid == 0 or not shutil.which('su'):
