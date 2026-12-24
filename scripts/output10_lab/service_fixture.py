@@ -84,10 +84,19 @@ def main():
         for who in ('owner','foreign','reader'):
             email='output10-'+who+'-'+uuid4().hex+'@example.invalid';password=secrets.token_urlsafe(24)+'Aa1!'
             user=post('/auth/v1/admin/users',{'email':email,'password':password,'email_confirm':True})
-            post('/rest/v1/profiles',{'id':user['id'],'email':email})
+            from scripts.output10_lab.service_access import profile
+            post('/rest/v1/profiles',profile(who,user['id'],email))
             post('/rest/v1/user_roles',{'user_id':user['id'],'rola':'advokat'})
             actors.append({'id':user['id'],'email':email,'password':password})
         owner,foreign,reader=[x['id'] for x in actors]
+        # Same bounded synthetic allowance as the established r13 acceptance.
+        # No real model/provider is reachable in this LAB.
+        allowance=client.patch('/rest/v1/user_credits',params={'user_id':'eq.'+owner},
+            json={'credits_remaining':200})
+        if allowance.status_code!=200 or len(allowance.json())!=1:
+            raise ValueError('OUTPUT10_SYNTHETIC_ALLOWANCE_READBACK_FAILED')
+        from scripts.output10_lab.service_access import readback
+        (control/'output10-entitlement.json').write_text(json.dumps(readback(client,actors),default=str))
         for key,uid,label in (('matter_a',owner,'A'),('matter_b',owner,'B'),('matter_y',foreign,'Y')):
             post('/rest/v1/predmeti',{'id':expected[key],'user_id':uid,'naziv':'SYNTHETIC OUTPUT '+label,'tip':'parnicno','opis':'SYNTHETIC '+label+' PRESERVE'})
         for n,amount in ((1,'1200.50'),(2,'800.25')):

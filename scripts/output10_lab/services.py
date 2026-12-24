@@ -109,6 +109,13 @@ def controller(r,s,stop,counts):
             c.require(set(request)=={'action','nonce'} and re.fullmatch('[a-f0-9]{32}',nonce) is not None,'OUTPUT10_CONTROL_REQUEST')
             action=request['action'];reply={'ok':True,'nonce':nonce}
             if action=='snapshot':reply['state']=observe(r,s)
+            elif action in ('access-revoke','access-restore','access-expire','access-disable','access-enable'):
+                r.verify(s)
+                r.compose(s,'exec','-T','app','python','-m','scripts.output10_lab.service_access',action)
+                # Existing process-local policy caches must not mask a revoke.
+                r.run(['docker','restart',api_container(r,s)])
+                c.require(r.service_ready(s,'app'),'OUTPUT10_ACCESS_RESTART_NOT_READY')
+                reply['state']=observe(r,s)
             elif action in ('finance-readonly','finance-restore'):
                 cfg=json.loads((folder/'output10-private.json').read_text())
                 owner=cfg['actors'][0]['id'];reader=cfg['actors'][2]['id'];office=cfg['expected']['office_x']
@@ -154,12 +161,15 @@ def controller(r,s,stop,counts):
 def copy_evidence(r,s):
     root=Path(s['folder'])/'control';dest=r.RESULTS/('cycle-'+str(s['cycle']));dest.mkdir(exist_ok=True)
     # Explicit synthetic files only. Private session/config/MIME IPC never logs.
-    for name in ('browser.json','network.json','file-inspection.json','ingress-progress.json','word.png','draft.png','invoice.png','archive.png','ingress.png','failure.png'):
+    for name in ('browser.json','network.json','file-inspection.json','ingress-progress.json','agent-denial.json','word.png','draft.png','invoice.png','archive.png','ingress.png','failure.png'):
         source=root/'output10-evidence'/name
         if source.is_file():
             c.require(not source.is_symlink() and source.stat().st_size<5000000,'OUTPUT10_EVIDENCE_REFUSED')
             (dest/name).write_bytes(source.read_bytes())
     p=root/'output10-fixture-proof.json'
+    ent=root/'output10-entitlement.json'
+    if ent.is_file() and not ent.is_symlink() and ent.stat().st_size<50000:
+        (dest/'entitlement.json').write_bytes(ent.read_bytes())
     if p.is_file():(dest/'fixture.json').write_bytes(p.read_bytes())
     p=root/'output10-fixture-failure.json'
     if p.is_file():
@@ -290,7 +300,7 @@ def main():
         names=['source.json','output10-result.json','output10-cleanup.json','output10-failure.json','cycle-order.json']
         for index in (1,2):
             names.extend(f'{stem}-c{index}.json' for stem in ('schema','services','postgres','acceptance','cleanup','target','readiness','browser-process','commit-barrier','ingress-before','ingress-after','ocr'))
-            names.extend(f'cycle-{index}/{name}' for name in ('browser.json','file-inspection.json','fixture.json','fixture-failure.json','word.png','draft.png','invoice.png','archive.png','ingress.png','failure.png'))
+            names.extend(f'cycle-{index}/{name}' for name in ('browser.json','file-inspection.json','ingress-progress.json','agent-denial.json','fixture.json','fixture-failure.json','entitlement.json','word.png','draft.png','invoice.png','archive.png','ingress.png','failure.png'))
         for name in names:
             path=r.RESULTS/name
             if path.is_file() and not path.is_symlink() and path.stat().st_size<5000000:

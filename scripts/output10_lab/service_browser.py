@@ -94,6 +94,9 @@ async def run():
             version=await get('/api/version',owner);version=await version.json()
             require(version.get('identity_proven') and version.get('commit')==identity['execution_sha'],'OUTPUT10_RUNNING_API_SHA')
             before=(await control('snapshot'))['state'];require(before['invoices']==before['linked_entries']==0,'OUTPUT10_PRECREATED_INVOICE')
+            phase='AGENT_ACCESS_CONTROLS'
+            from scripts.output10_lab.service_access import negative_browser
+            owner=await negative_browser(page,login,control,cfg,API_BASE,OUT)
             phase='REAL_SCAN_TO_SAVED_DRAFT'
             from scripts.output10_lab.service_ingress import run as ingress
             proof['ingress']=await ingress(page,owner,e,cfg,control,BASE,API_BASE,OUT)
