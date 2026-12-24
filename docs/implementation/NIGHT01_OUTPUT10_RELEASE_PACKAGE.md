@@ -1,3 +1,17 @@
+# #135 diagnostic CI3d413fc6 — current checkpoint,24.12.2026
+
+[Actual terminal CI and local OCR-finalization correction](NIGHT01_OUTPUT10_DIAGNOSTIC_CI_3D41.md).
+Approved3d413fc6 / mergea7a36fbd / treec96dc172. Exact service503 now identified:
+MODEL_SOURCE_CONTEXT_MISSING after composition; independent SQL zero A drafts.
+Disabled negative AUTH_FEATURE_DISABLED and restore proven; c2NOT_RUN,cleanupPASS.
+Local programa9109374/tree0c5b4196 carries durable OCR language through finalization:
+266PASS each3.11/3.13,real local OCR plus namedAuth/DB/Storage doubles.
+New program NOT_PUSHED/CI_NOT_RUN/REAL_SERVICES_NOT_RUN. Pillow auditFAIL,
+NO_GO_RELEASE. One authorized push/CI only,no rerun/merge/deploy/activation.
+Following entries are historical,not current candidate qualification.
+
+---
+
 # #135 diagnostic CI 331e — current checkpoint, 24.12.2026
 
 [Actual 12-job results and local correction](NIGHT01_OUTPUT10_DIAGNOSTIC_CI_331E.md):
