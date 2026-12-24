@@ -1,3 +1,29 @@
+# #135 FINAL SERVICE503 recovery, 24.12.2026
+
+[Aktuelni dokaz](../implementation/NIGHT01_OUTPUT10_503_RECOVERY.md).
+Read-only GitHub potvrda: head38bbfdce, main/base139d5e22,
+merge07f273c8/tree854a423e, Draft. Poslednji odobreni krug10SUCCESS/2FAIL.
+Stari servisni503 posle pet potvrda nije raniji403; svih19 artefakata ponovo
+dekodirano sa istim hash-evima. Unutrasnji uzrok UNKNOWN; nema DB preseka posle
+poziva. Ciklus1FAIL/ciklus2NOT_RUN, cleanupPASS.
+
+Novi lokalni programd534e21d/tree444f327e: po211PASS na3.11.15/3.13.12,
+0FAIL/ERROR/SKIP/XFAIL. Sacuvan RED za unrelated503 koji je stara disabled
+kontrola prihvatala; isti assertion GREEN posle LAB-only korekcije. Sada su
+obavezni konkretan raise-site, izvrsene faze, stvarni restore prava i nezavisni
+SQL dokaz istog nacrta. Strogi model prompt, produkcioni router/writer,
+PermissionService, workflow, schema i audit policy nisu menjani.
+
+Novi pravi Docker/GoTrue/PostgREST/Storage servisni dokaz i CI NOT_RUN.
+Odvojeni models inventar je osvezen bez programske izmene. VAG ima45ciljanihPASS
+poPythonu i stvarni ownPG17.9 read-only preflight:
+BLOCKED_VECTOR_EXTENSION_UNAVAILABLE,0upisa, cleanupPASS. Nisu ukljuceni u#135.
+SECURITY_BLOCKED, ROUNDING_POLICY_PENDING, pravi Gmail, advokatski prihvat i
+produkcioni rollout ostaju otvoreni. Konacni SHA/tree i dokumentaciona jednakost
+sa testiranim programom su u FINAL.json. Bez novog push-a/CI-ja/deploy-a/troska.
+
+---
+
 # NIGHT WAR ROOM 03 — lokalni korektivni zapis
 
 Osnovica main139d5e22, prethodni Draft PR135 bd7a144b/abe0b940, istorijski CI10 SUCCESS/2 FAIL. Zasebni night03 worktree čuva raniji rad. [Izvršni paket](../implementation/NIGHT03_CI_HANDOFF.md), [403](../implementation/NIGHT03_ACCESS.md), [četiri PG preskoka](../implementation/NIGHT03_PG.md), [finansije](../implementation/NIGHT03_FINANCE.md), [security](../implementation/NIGHT03_SECURITY.md).

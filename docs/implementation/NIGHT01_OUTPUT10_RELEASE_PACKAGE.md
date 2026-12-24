@@ -1,3 +1,12 @@
+> Aktuelno24.12.2026: [FINAL SERVICE503 recovery](NIGHT01_OUTPUT10_503_RECOVERY.md).
+> PR135 head38bbfdce/merge07f273c8 zavrsio je10SUCCESS/2FAIL. Novi lokalni
+> programd534e21d/tree444f327e ima po211PASS naPython3.11/3.13, bezSKIP/XFAIL.
+> LOCAL_DIAGNOSTIC_QUALIFIED; stvarni servisni uzrok jos UNKNOWN; novi ciklusi/CI
+> NOT_RUN. SECURITY_BLOCKED / NO_GO_RELEASE. Nema novog push-a, merge-a,
+> deploy-a ili aktivacije. Sledeci tekst je istorijski checkpoint, ne novi PASS.
+
+---
+
 # #10 — aktuelni lokalni paket, NIGHT WAR ROOM 03
 
 Aktuelni tok je [NIGHT03 CI predaja](NIGHT03_CI_HANDOFF.md) i [bezbednosna evidencija](NIGHT03_SECURITY.md). Prethodni odobreni CI bd7a144b / abe0b940 dao je 10 SUCCESS / 2 FAIL; nije novi PASS. Lokalno su korigovani minimalni synthetic entitlement, obavezno izvršavanje PG fixture-a i billing-only browser izolacija. Novi puni Git scan i oba Semgrep pravila imaju eksplicitne execution oracle-e. Konačni identiteti i stvarni rezultati su u VINDEX_WAR_ROOM_03_FINAL.md; dok nisu izvršeni ostaju NOT_RUN.

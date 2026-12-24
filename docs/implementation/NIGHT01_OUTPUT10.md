@@ -1,3 +1,12 @@
+> Aktuelno24.12.2026: [FINAL SERVICE503 recovery](NIGHT01_OUTPUT10_503_RECOVERY.md).
+> PR135 head38bbfdce/merge07f273c8 zavrsio je10SUCCESS/2FAIL. Novi lokalni
+> programd534e21d/tree444f327e ima po211PASS naPython3.11/3.13, bezSKIP/XFAIL.
+> LOCAL_DIAGNOSTIC_QUALIFIED; stvarni servisni uzrok jos UNKNOWN; novi ciklusi/CI
+> NOT_RUN. SECURITY_BLOCKED / NO_GO_RELEASE. Nema novog push-a, merge-a,
+> deploy-a ili aktivacije. Sledeci tekst je istorijski checkpoint, ne novi PASS.
+
+---
+
 > Aktuelno: [CI oporavak / revizija 7](NIGHT01_OUTPUT10_CI_RECOVERY.md). Odobreni 10494951 ima 9/12 SUCCESS; novi lokalni program 13dea7e0 ima zasebne dokaze i nije pushovan. Puni novi servisni ciklusi i CI NOT_RUN; NO_GO_RELEASE. Prethodna evidencija ispod je istorijska.
 
 # Bojan #10 — lokalni ugovor i review paket
