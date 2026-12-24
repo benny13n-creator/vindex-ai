@@ -654,7 +654,7 @@ class IntakeWorker:
 
         return job_needs_review
 
-    async def _download_and_decrypt(self, storage_path: str) -> bytes:
+    async def _download_and_decrypt(self, storage_path: str, *, max_bytes: int | None = None) -> bytes:
         """Isti Trezor obrazac kao klijenti/router.py — preuzmi enkriptovan
         blob iz Supabase Storage, dekriptuj AESGCM-om."""
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -664,19 +664,29 @@ class IntakeWorker:
         from shared.office_execution import current_source
         source=current_source()
         if source is not None:
+            if max_bytes is not None:
+                # OfficeSourceContext has no bounded wire contract. Do not
+                # reinterpret this source as an unrestricted manual upload.
+                raise ValueError('BOUNDED_OFFICE_SOURCE_UNAVAILABLE')
             raw_encrypted=await asyncio.to_thread(source.download)
             # Receiving encrypted bytes is not permission to decrypt them.
             await asyncio.to_thread(source.check,'decrypt','local:aes256gcm')
         else:
             supa = _get_supa()
             bucket = supa.storage.from_("intake-dokumenti")
-            raw_encrypted = await asyncio.to_thread(lambda: bucket.download(storage_path))
+            if max_bytes is None:
+                raw_encrypted = await asyncio.to_thread(lambda: bucket.download(storage_path))
+            else:
+                from shared.intake_storage_bounded import download
+                raw_encrypted = await asyncio.to_thread(download,bucket,storage_path,max_bytes)
 
         key = _get_field_key()
         blob_raw = base64.urlsafe_b64decode(raw_encrypted + b"==")
         nonce, ct = blob_raw[:12], blob_raw[12:]
         aesgcm = AESGCM(key)
         plain=aesgcm.decrypt(nonce, ct, None)
+        if max_bytes is not None and len(plain)>max_bytes:
+            raise ValueError('ORIGINAL_PLAINTEXT_LIMIT')
         if source is not None:
             import hashlib
             expected=await asyncio.to_thread(source.check,'decrypt','local:aes256gcm')

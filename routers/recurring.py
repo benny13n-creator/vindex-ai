@@ -391,34 +391,5 @@ async def generisi_iz_sablona(
                    "faktura se ne može izdati.",
         )
 
-    from routers.billing import _sledeci_broj_fakture
-    broj_fakture = await _sledeci_broj_fakture(supa, uid)
-
-    faktura_row = _build_faktura_row(tpl, uid, broj_fakture, klijent_naziv)
-    fak_res = await _db(
-        lambda: supa.table("fakture").insert(faktura_row).execute()
-    )
-    if not getattr(fak_res, "data", None):
-        raise HTTPException(status_code=500, detail="Greška pri kreiranju fakture.")
-
-    faktura    = fak_res.data[0]
-    novi_datum = _next_datum(trenutni_datum, tpl["ucestalost"])
-
-    await _db(
-        lambda: supa.table("recurring_templates")
-        .update({"sledeci_datum": novi_datum.isoformat()})
-        .eq("id", template_id)
-        .execute()
-    )
-
-    logger.info("[RECURRING] Generisana faktura %s iz šablona %s", faktura["id"], template_id)
-    return {
-        "status":         "generisano",
-        "faktura_id":     faktura["id"],
-        "sledeci_datum":  novi_datum.isoformat(),
-        # N2: ranije `faktura["iznos_rsd"]` / `["bruto_rsd"]` — kolone koje
-        # `fakture` nema, pa bi ruta pukla na KeyError i posle uspešnog upisa.
-        "iznos_bez_pdv":  faktura.get("iznos_bez_pdv"),
-        "iznos_sa_pdv":   faktura.get("iznos_sa_pdv"),
-        "broj_fakture":   faktura.get("broj_fakture"),
-    }
+    from shared.billing_recurring import run
+    return await run(supa,uid,tpl,klijent_naziv,request)

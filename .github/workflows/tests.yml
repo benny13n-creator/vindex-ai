@@ -104,6 +104,7 @@ jobs:
       # Logovi poslova nisu javni: SVA imena padova (bez poruka) kao anotacije u delovima ≤ 3.5 KB,
       # da bi se mogla tačno uporediti sa osnovom na `main`.
       - name: Failure names
+        # Kept as a diagnostic, not the execution oracle below.
         if: always()
         shell: bash
         run: |
@@ -112,6 +113,10 @@ jobs:
             echo "::notice title=Failure count (py${{ matrix.python-version }})::$(wc -l < /tmp/failure-names.txt) | $(grep -aE '[0-9]+ (passed|failed)' /tmp/full-suite.log | tail -n 1)"
             awk -v oz="py${{ matrix.python-version }}" 'BEGIN{d=0; n=1} { l=$0; gsub(/%/,"%25",l); if (d + length(l) > 3500) { print "::notice title=Failure names " oz " #" n "::" buf; buf=""; d=0; n++ } buf = buf l "%0A"; d += length(l) + 3 } END { if (buf != "") print "::notice title=Failure names " oz " #" n "::" buf }' /tmp/failure-names.txt
           fi
+
+      - name: Require named Output10 and PostgreSQL executions from current JUnit
+        if: ${{ always() }}
+        run: python -m scripts.output10_lab.named_ci "$RUNNER_TEMP/s17-full-suite-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GITHUB_JOB}.xml"
 
       - name: S12/S13 actual checkout after execution
         if: ${{ always() }}

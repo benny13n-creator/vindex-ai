@@ -484,6 +484,7 @@ export function naplataRuta(korisnici, kuke = {}) {
     const k = korisnik(req, korisnici);
     if (await kuka(kuke, p + ":" + req.method, k, req, res)) return true;
     if (!k) { json(res, 401, { detail: "Unauthorized" }); return true; }
+    if (/^\/billing\/predmet\/[^/]+\/izdavanje$/.test(p) && req.method === 'GET') { json(res,200,{enabled:false}); return true; }
     let b = {}; try { b = JSON.parse(sirovo || "{}"); } catch { json(res, 400, {}); return true; }
     k.stavke = k.stavke || []; k.fakture = k.fakture || [];
     const moj = (id) => k.predmeti.some(x => x.id === id && x.user_id === k.id);

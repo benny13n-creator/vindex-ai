@@ -1,0 +1,11 @@
+{
+ "schema":1,"frozen_input_not_exporter_output":true,
+ "graphs":[{"verzija":1,"genome_verzija":1,"trigger_event":"SYNTHETIC_INITIAL","status":"complete"},{"verzija":2,"genome_verzija":2,"trigger_event":"SYNTHETIC_SOURCE_CHANGED","status":"complete"}],
+ "fact":{"node_type":"fact","label":"SYNTHETIC saved fact","detalji":{"tvrdnja":"SYNTHETIC 18.000"}},
+ "norm":{"node_type":"norm","label":"SYNTHETIC norm","detalji":{"napomena":"Ne predstavlja pravnu verifikaciju"}},
+ "claim":{"node_type":"claim","label":"SYNTHETIC claim","detalji":{"status":"za pregled"}},
+ "edge":{"edge_type":"supports"},
+ "evidence":{"napomena":"SYNTHETIC saved source link"},
+ "source":{"zakon":"SYNTHETIC test propis","clan":"TEST-1","retrieval_score":0.7},
+ "confidence":{"evidence_coverage":0.7,"retrieval_agreement":0.6,"precedent_support":0.4,"model_certainty":0.5,"confidence_total":0.55}
+}

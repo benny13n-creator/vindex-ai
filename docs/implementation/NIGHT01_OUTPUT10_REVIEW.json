@@ -1,0 +1,1802 @@
+{
+  "schema": 1,
+  "decision": "NO_GO_BLOCKING_PILLOW_DEPENDENCY; GATE1_AND_GATE2_PASS_DECLARED_SCOPE",
+  "base": "139d5e22003c68c4dc7c7c23b29dc5b20ec605d0",
+  "program_head": "611aff2b5fd74ae107639143b203d7d499b6ca23",
+  "program_tree": "861888684ac9966d494fc1205d3c1e896a7d7f63",
+  "authority": "CONDITIONAL_LOCAL_PUSH_DRAFT_CI_MERGE_ONE_CODE_OFF_DEPLOY_FOR_OUTPUT10; GATES_REQUIRED; NO_NEW_COST_SQL_CONFIG_ACTIVATION_REAL_CASES_OR_SENDS",
+  "created_utc": "2026-12-21T23:23:26.474602+00:00",
+  "stages": {
+    "word": "PASS_REAL_SERVICES_DECLARED_SCOPE",
+    "unsent_eml": "PASS_TEST_CREATE_READ_ADAPTER_REAL_SERVICE_CHAIN",
+    "live_gmail": "LIVE_GMAIL_NOT_RUN",
+    "invoice": "PASS_REAL_SERVICES_COMMIT_LOSS_RESTART_PARALLEL_REPLAY",
+    "case_snapshot_originals": "PASS_REAL_SERVICES_FOUR_ORIGINALS; FULL_CATEGORY_ORACLE_SEPARATE_GATE1",
+    "whole_case_all_modules": "PASS_LOCAL_691_CLEAN_SOURCE_GZIP_HEADER",
+    "complete_services_chain": "PASS_TWO_FRESH_REAL_SERVICE_CYCLES",
+    "lawyer": "LAWYER_ACCEPTANCE_NOT_RUN",
+    "ci": "11_OF_12_SUCCESS; DEPENDENCY_SCAN_FAIL",
+    "merge": "NOT_RUN_BLOCKED",
+    "deploy": "NOT_RUN_BLOCKED",
+    "activation": "OFF_NEW_OUTPUT10_MODE",
+    "test_draft": "PASS_TEST_ADAPTER_SAME_DOCX_BYTES"
+  },
+  "regressions": {
+    "status": "PASS_LOCAL",
+    "executed": 691,
+    "source": {
+      "head": "611aff2b5fd74ae107639143b203d7d499b6ca23",
+      "tree": "861888684ac9966d494fc1205d3c1e896a7d7f63",
+      "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "untracked_sha256": {}
+    },
+    "source_unchanged": true,
+    "skip_xfail": 0,
+    "warnings": 25,
+    "evidence": "gzipq/f2b5012fa0904c80a414f7539697153b/manifest.json",
+    "network_unexpected": 0
+  },
+  "native_pg": {
+    "evidence": "final-release-20261222/final-invoice/0616318943e4421fabfede568f8142d7/manifest.json",
+    "source": {
+      "head": "4770ab2dfa9c91337d6bc1eed2470d2fcc8ea7e6",
+      "tree": "3c5e123b5794a6ee376ee4f93c01af886af08d8f",
+      "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "untracked_sha256": {}
+    },
+    "phases": {
+      "offline_import_before_database": "PASS",
+      "predecessor_missing_fail_closed": "PASS",
+      "legacy_invoice_preserved": "PASS",
+      "schema": "PASS",
+      "catalog_owner_and_claim_constraint": "PASS_DB_CONSTRAINT_ONLY",
+      "preview_no_approval": "PASS",
+      "negative_before_approval": "PASS",
+      "stale_preview": "PASS",
+      "after_insert_rollback": "PASS",
+      "commit_reply_loss_restart": "PASS",
+      "concurrency": "PASS",
+      "readback_pdf_report_rls": "PASS"
+    },
+    "boundary": "REAL_PG_RLS; SYNTHETIC_AUTH_AND_NATIVE_SQL_TRANSPORT; NOT_GOTRUE_POSTGREST",
+    "cleanup": {
+      "api_stopped": true,
+      "postgres": {
+        "removed": true,
+        "server_stopped": true
+      }
+    },
+    "network": {
+      "unexpected_outbound_attempts": 0,
+      "canary_denied": 2,
+      "allowed_loopback": 0
+    }
+  },
+  "browsers": [
+    {
+      "scenario": "linked-originals",
+      "evidence": "final-release-20261222/linked-browser/archive-browser.json",
+      "status": "PASS_LOCAL",
+      "source": {
+        "head": "4770ab2dfa9c91337d6bc1eed2470d2fcc8ea7e6",
+        "tree": "3c5e123b5794a6ee376ee4f93c01af886af08d8f",
+        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "untracked_sha256": {}
+      },
+      "boundary": "V2_HTTP_AUTH_DB_DOUBLES"
+    }
+  ],
+  "older_regressions": {
+    "legacy_billing": "83/83 PASS",
+    "obligations": "PASS",
+    "original_account_zip_cache": "119 PASS; superseded in combined 337 scope"
+  },
+  "sql": {
+    "path": "migrations/174_matter_invoice_atomic.sql",
+    "git_blob_bytes": 14258,
+    "sha256": "0ea273d504b0f52c17e116b57bb7133f4cda617fd9ab9dc05ad8557e0fd277ed",
+    "production_applied": false,
+    "target": "only fresh owned local clusters",
+    "future_required_role": "reviewed existing schema owner",
+    "new_rights": "backend-only RPC; authenticated direct invoice INSERT denied; protected invoice and entry guards",
+    "prerequisites": [
+      "canonical 002/003/008/018/043/081/088/104/114/134 contracts",
+      "current RLS/grants/owner/index definitions",
+      "idx_kancelarije_admin unique; canonical membership roles",
+      "exact target/operator/backup and recovery approval"
+    ],
+    "rollout": "Default OFF; no startup migration; drain old binaries before activation; preserve rows/links/audit/storage",
+    "rollback": "CODE_OFF previous healthy code only, no destructive schema reversal; legacy writer is not active-mode recovery"
+  },
+  "open": [
+    {
+      "id": "blocking_dependency",
+      "missing": "Official patched Pillow13.1.0 not published at final PyPI read; qualify available official fix and required CI on new candidate; no exception"
+    },
+    {
+      "id": "live_gmail",
+      "missing": "Approved isolated Gmail draft creation/readback target and scope; local create/read MIME witness is not live Gmail"
+    },
+    {
+      "id": "lawyer",
+      "missing": "Bojan must personally perform the separate synthetic guide and professional acceptance"
+    },
+    {
+      "id": "activation",
+      "missing": "Specific schema/config/processor/operator/recovery approval; CODE_OFF requires none of these changes"
+    },
+    {
+      "id": "legacy_original",
+      "missing": "Nonempty uploaded_documents without an authoritative original reference fails export; no reconstructed original or completeness claim"
+    },
+    {
+      "id": "capacity",
+      "missing": "Real production memory/load/SLA not qualified by bounded local or synthetic service probes"
+    }
+  ],
+  "future_ci": {
+    "status": "EXECUTED_11_OF_12_SUCCESS_ON_EXACT_MERGE_CHECKOUT",
+    "required_regular_jobs": [
+      "pytest Python 3.11",
+      "pytest Python 3.13",
+      "Byte-compile production Python",
+      "Import app + full suite production Python",
+      "Build production image and boot-check",
+      "secret-scan",
+      "sast-core",
+      "sast-full",
+      "dependency-scan",
+      "semgrep-core",
+      "semgrep-full"
+    ],
+    "required_extra": [
+      "requirement10 real-services (two fresh owned cycles)",
+      "requirement10 V2/browser/file assertions"
+    ],
+    "branch_limits": "Existing B4/obligations/S13 jobs do not admit this branch; V2 NG push-only filter and S17 branch filter are not requirement-10 proof",
+    "checkout": "All jobs must attest actual PR merge SHA/tree and base/head parents; missing/skipped/wrong checkout is not PASS",
+    "informative_reports": "Read SAST/Semgrep full findings and timeouts; green does not imply zero findings or complete coverage",
+    "extra_job_implementation": "EXECUTED_TWO_FRESH_CYCLES_AND_OFF_CLEANUP",
+    "future_cost": "Existing standard public Ubuntu runner and $0 extras limit unchanged; no new target artifact/cache upload",
+    "jobs": [
+      {
+        "id": 157589109105,
+        "name": "pytest (Python 3.11)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075442,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075442/job/157589109105"
+      },
+      {
+        "id": 157589109915,
+        "name": "pytest (Python 3.13)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075442,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075442/job/157589109915"
+      },
+      {
+        "id": 157589197757,
+        "name": "Build production image and boot-check it",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075329,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075329/job/157589197757"
+      },
+      {
+        "id": 157589198212,
+        "name": "Import app + full suite on production Python (3.11)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075329,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075329/job/157589198212"
+      },
+      {
+        "id": 157589198471,
+        "name": "Byte-compile on production Python (3.11)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075329,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075329/job/157589198471"
+      },
+      {
+        "id": 157589109721,
+        "name": "sast-full",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589109721"
+      },
+      {
+        "id": 157589109814,
+        "name": "dependency-scan",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589109814"
+      },
+      {
+        "id": 157589109870,
+        "name": "semgrep-core",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589109870"
+      },
+      {
+        "id": 157589109947,
+        "name": "sast-core",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589109947"
+      },
+      {
+        "id": 157589109997,
+        "name": "secret-scan",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589109997"
+      },
+      {
+        "id": 157589110044,
+        "name": "semgrep-full",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589110044"
+      },
+      {
+        "id": 157589109440,
+        "name": "output10-real-services",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075339,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075339/job/157589109440"
+      }
+    ]
+  },
+  "operations": {
+    "push": true,
+    "remote_ci": true,
+    "merge": false,
+    "deploy": false,
+    "production_sql": false,
+    "production_config": false,
+    "real_provider_calls": 0,
+    "new_external_spend": 0,
+    "new_cloud_resources": 0
+  },
+  "files": {
+    ".gitattributes": {
+      "git_blob_bytes": 1587,
+      "sha256": "9f988bdf79374d19273692169b559fb8f2a8dd8738babc4656a7c2675b6c337b"
+    },
+    "docs/implementation/NIGHT01_OUTPUT10.md": {
+      "git_blob_bytes": 35273,
+      "sha256": "c730016d1c010c915c9d5ee29f1f5e0035c47045afa59814e91c4351a23d14e8"
+    },
+    "docs/implementation/NIGHT01_OUTPUT10_BOJAN_GUIDE.md": {
+      "git_blob_bytes": 3178,
+      "sha256": "418686b04fddaffacb196ca6771da7f12e2e6cd6adaf011bef488bcc4c6a87fe"
+    },
+    "docs/implementation/NIGHT01_OUTPUT10_CASE_MATRIX.json": {
+      "git_blob_bytes": 79401,
+      "sha256": "bbf6a1c43424422e3d78376f5c31509ac38478471b645c58dd86b4f0a9397854"
+    },
+    "docs/implementation/NIGHT01_OUTPUT10_CONTROL_RUBRIC.md": {
+      "git_blob_bytes": 2578,
+      "sha256": "735c9e6b1cf752fba14d66d08fa442cc3d82a33f64ab21dc8c055643eb9c7062"
+    },
+    "docs/v2-execution/BENI_REGISTAR_SPRINTOVA.md": {
+      "git_blob_bytes": 450623,
+      "sha256": "91c6d6925f0f6178ad6f50750f742e7134ec8c84feb97157860ae2939fe3a3d9"
+    },
+    "frontend-v2-ng/src/api.js": {
+      "git_blob_bytes": 19217,
+      "sha256": "f6b4e29fb8b2065a932ab1464268f615d6635395429f9be9683cd19a99221258"
+    },
+    "frontend-v2-ng/src/app.js": {
+      "git_blob_bytes": 70886,
+      "sha256": "92dc59fd7625df53e88f60ae6989a2c416f2bf5b7a74eebf30fd3af38d561a07"
+    },
+    "frontend-v2-ng/src/nacrt-predmeta.js": {
+      "git_blob_bytes": 75530,
+      "sha256": "ae022b3ca1e9bd09dcf60dd0e92ab844d0a0bb2c47c40e70ac2fbc82ab63cb57"
+    },
+    "frontend-v2-ng/src/naplata-predmeta.js": {
+      "git_blob_bytes": 34685,
+      "sha256": "4c656d4ef7780edd394d8f33365286de1de3293d0b58925bc0ab4c9318b4a8e1"
+    },
+    "frontend-v2-ng/tests/fixtures/output10-server.mjs": {
+      "git_blob_bytes": 10454,
+      "sha256": "191284843c6b03c09fe352cd065d43619b412c4e422082686fde3c79cdf0aa56"
+    },
+    "frontend-v2-ng/tests/fixtures/pisanje-api.mjs": {
+      "git_blob_bytes": 54919,
+      "sha256": "9f714f1d118cf3ea723e58727250c4c840becea371baba18c75ade855e323d99"
+    },
+    "klijenti/router.py": {
+      "git_blob_bytes": 74742,
+      "sha256": "558c0ca0b0e79d80053ace41795c5fc0f5fd69c382d436ea1b01b40d92f646f1"
+    },
+    "migrations/174_matter_invoice_atomic.sql": {
+      "git_blob_bytes": 14258,
+      "sha256": "0ea273d504b0f52c17e116b57bb7133f4cda617fd9ab9dc05ad8557e0fd277ed"
+    },
+    "migrations/175_output10_test_draft_claim.sql": {
+      "git_blob_bytes": 1733,
+      "sha256": "0269f4d1789e84c508a7c39219b07b113875bc3e0af8596408208b8a66c62ea7"
+    },
+    "routers/billing.py": {
+      "git_blob_bytes": 69864,
+      "sha256": "f8916d115864022099b9f0c602a2d597c1ea674a7923aa8e0d49e147f1578be9"
+    },
+    "routers/billing_reports.py": {
+      "git_blob_bytes": 32726,
+      "sha256": "0d828c7a360a35ef0daf9a49822427caf96cc3ede9c38c8c26edfcac7b8c1b3a"
+    },
+    "routers/client_portal.py": {
+      "git_blob_bytes": 41856,
+      "sha256": "068bf2c20ac1cdb988d005600886a0964857f942fb59936ac2f08eb75390e24d"
+    },
+    "routers/data_export.py": {
+      "git_blob_bytes": 13537,
+      "sha256": "ebd4d6f234f9ecf8f8746b991becd7cee6cff86a437e7d3e4227c20d02967a23"
+    },
+    "routers/drafting.py": {
+      "git_blob_bytes": 135360,
+      "sha256": "b6e0dd29b108bbabd8eaf6180ac7e030b45aab4942d9aa78cf06df1dab0ea581"
+    },
+    "routers/smart_intake.py": {
+      "git_blob_bytes": 195855,
+      "sha256": "675bcdc79dc147d80512b78077c474a0acce1b58ce15d210a9e04e102ce43e62"
+    },
+    "scripts/output10_lab/__init__.py": {
+      "git_blob_bytes": 85,
+      "sha256": "f3f80661a375f627afe13dba0693400a3e6c601ee4ffe2bd475c7b2529ebdff0"
+    },
+    "scripts/output10_lab/app.py": {
+      "git_blob_bytes": 4297,
+      "sha256": "7d399ce1cb27b72f03fb26bdb21623094ac8ce31a9dc8cb427a82cd53ed5180c"
+    },
+    "scripts/output10_lab/check.py": {
+      "git_blob_bytes": 5705,
+      "sha256": "a58c7348699027c2b40ccecd839e28da049b737a0ad783bc380e9695b537eb0f"
+    },
+    "scripts/output10_lab/dependencies.py": {
+      "git_blob_bytes": 616,
+      "sha256": "bf6fec23618c7300214379aad79f12c6374193eecdb18b707703398bed12e02f"
+    },
+    "scripts/output10_lab/invoice.py": {
+      "git_blob_bytes": 29249,
+      "sha256": "094ac900dcb38c43efdc4b0093b024cf6a282cdf16b471e676015216b7151231"
+    },
+    "scripts/output10_lab/linked_policies.py": {
+      "git_blob_bytes": 9784,
+      "sha256": "07b5e10fc76dd94160dfe2ceedf59f72c34468699562cd856e0327240bdb8cbb"
+    },
+    "scripts/output10_lab/manual.py": {
+      "git_blob_bytes": 3957,
+      "sha256": "76d245f4d93900ef6030fdc47f611cf8241a3ad279d071b8dc82ac5e2918f2a0"
+    },
+    "scripts/output10_lab/network.py": {
+      "git_blob_bytes": 1912,
+      "sha256": "90f962f136e7711782c4414878168e4f6e6265043071284359898e8d13771c82"
+    },
+    "scripts/output10_lab/pg.py": {
+      "git_blob_bytes": 3815,
+      "sha256": "dd756c543adff99f62b02855c3e6ba397de8f76430ca1bfb7b2235940c58a30e"
+    },
+    "scripts/output10_lab/service_contract.py": {
+      "git_blob_bytes": 4828,
+      "sha256": "5c58a868b43d42e4810ed0984e8e503c823ea56b6bc711c87a183f90d98d7e04"
+    },
+    "scripts/output10_lab/source.py": {
+      "git_blob_bytes": 1285,
+      "sha256": "ee14a5e6a44573f7486950eeddd28d47fa0b04df89e8dadb9f710c2a62637ca2"
+    },
+    "scripts/output10_lab/tls.py": {
+      "git_blob_bytes": 568,
+      "sha256": "e99a672846a6d884ec38f770a0f58abf36dcb152374852a0e5abed84790f5814"
+    },
+    "shared/audit_immutable.py": {
+      "git_blob_bytes": 29106,
+      "sha256": "fd2fbe4a30d2d41074081b96413671678cab02837d1e50e5eb27454091990f8d"
+    },
+    "shared/intake_storage_bounded.py": {
+      "git_blob_bytes": 1788,
+      "sha256": "9738b6127eb0bf2a37d4a0f947529dc8a2be7c09f527a082afd5ada1665c85a6"
+    },
+    "shared/intake_worker.py": {
+      "git_blob_bytes": 45938,
+      "sha256": "0c207e8965abe7987b0530750335e385ebce5294cc1399a51cfe3060d8656b4d"
+    },
+    "shared/matter_archive.py": {
+      "git_blob_bytes": 18806,
+      "sha256": "31fb942cad67390811f7ef2d35d7f5633b319bf725a9590db8eea7a0f2231a7e"
+    },
+    "shared/matter_archive_catalog.py": {
+      "git_blob_bytes": 3085,
+      "sha256": "7f08b8c800e8aa8d36c3702408dbcba81a6ad7585e16a40a8aab5cbd64267665"
+    },
+    "shared/matter_draft_adapter.py": {
+      "git_blob_bytes": 5092,
+      "sha256": "3c1d6ead44beb1df1827c8d504e04515ed15f1faa6fa24379796a067829d8651"
+    },
+    "shared/matter_invoice.py": {
+      "git_blob_bytes": 8214,
+      "sha256": "264da056ef560c917629d05e0b9630acbd3e79568eb2a6502cc8871406554a13"
+    },
+    "shared/matter_output_docx.py": {
+      "git_blob_bytes": 10375,
+      "sha256": "e60c97c78463d76c558063397fd27b9deb5ca14eed291a224984bf7b820c25f8"
+    },
+    "shared/matter_output_eml.py": {
+      "git_blob_bytes": 4845,
+      "sha256": "84d375da25c823761cb687d9cb18fc068456d37d47186ade5dab77ebd9df6fa0"
+    },
+    "shared/office_memorandum.py": {
+      "git_blob_bytes": 1868,
+      "sha256": "7d26b61f9b7ca4e9a15053a60a71e41f91ed8148c6a66a938ea7763d05e4c7ec"
+    },
+    "static/sw.js": {
+      "git_blob_bytes": 10238,
+      "sha256": "3237306140ddcac5e8ad128208a5e46a721112bc5096fd9132cb0829dd46e618"
+    },
+    "tests/fixtures/output10/closure_expected.json": {
+      "git_blob_bytes": 1707,
+      "sha256": "0d2522cb84fdd56cf7d0c50285f108212b6880cf0f271302fd84667476302400"
+    },
+    "tests/fixtures/output10/expected.json": {
+      "git_blob_bytes": 3055,
+      "sha256": "d963b75721ffe0b17cc0bb55b5747e9bd45c45cb8eccbc9d0de41da26583a1fb"
+    },
+    "tests/fixtures/output10/linked_originals_expected.json": {
+      "git_blob_bytes": 806,
+      "sha256": "13ce71accd52bd5f9c981f8e297c8e2859e4299813b65b6ba03373f3bb3cf0e0"
+    },
+    "tests/fixtures/output10/office-x.png": {
+      "git_blob_bytes": 785,
+      "sha256": "4e7c03a422be1212fda7d97c8f677213ccdca25d127aa65097e2a8e34db5d7e6"
+    },
+    "tests/fixtures/output10/original-1.pdf": {
+      "git_blob_bytes": 1404,
+      "sha256": "e365e59237cc0bd0766da9f7d9290f1cdc2e6a7a2ad531eb92995b35b976954b"
+    },
+    "tests/fixtures/output10/original-2.pdf": {
+      "git_blob_bytes": 1404,
+      "sha256": "eb4efae7f95e73d8b39af6e639fbab86298f28c437bea7e8dac4ae9100cde509"
+    },
+    "tests/output10_archive_browser.py": {
+      "git_blob_bytes": 6576,
+      "sha256": "3ff66f68d26535b16373c688b641c4acb1ea4afd00781cdc7a709e5b30ae987a"
+    },
+    "tests/output10_baseline_draft_probe.py": {
+      "git_blob_bytes": 852,
+      "sha256": "94c04c12c9b3940fd2ecbb8765f67b436bd5cdcbda9aeff44b9aeda91ea523e4"
+    },
+    "tests/output10_harness.py": {
+      "git_blob_bytes": 3173,
+      "sha256": "5608413f2fb500967ff97a43d088303f39d313fb670da06636685729e6ffb6ca"
+    },
+    "tests/output10_invoice_boundary_probe.py": {
+      "git_blob_bytes": 2045,
+      "sha256": "55ea94ac45556087a047bdcfc2cb8586a754835e5b306bdcb0dce715870d5425"
+    },
+    "tests/output10_invoice_browser.py": {
+      "git_blob_bytes": 7090,
+      "sha256": "10e8d1bffc660d4738998cf9a522009eae1eb70c1181f9acb5dc76cb0b0e635f"
+    },
+    "tests/output10_whole_case_acceptance.py": {
+      "git_blob_bytes": 715,
+      "sha256": "096114d5cdddcf750e2dc661f42c2f38d53d3d88fe1b8214369ed45b2bc3cc6a"
+    },
+    "tests/output10_word_browser.py": {
+      "git_blob_bytes": 10575,
+      "sha256": "869d58e2cdfa3a590fbecd2cee3cae64fc53cb8d0753fd4257c54fe395250b68"
+    },
+    "tests/test_output10_archive.py": {
+      "git_blob_bytes": 10667,
+      "sha256": "bc03575e1b8b72695ca9b320e8b82ba915cdafa46b4bb2e85aefb97d751ee3a6"
+    },
+    "tests/test_output10_bounded_storage.py": {
+      "git_blob_bytes": 2013,
+      "sha256": "ae4e70f48c4deb08455cd23c224e0a20550568191f703b845ec0c37f00f6e707"
+    },
+    "tests/test_output10_case_closure.py": {
+      "git_blob_bytes": 7236,
+      "sha256": "59eafe3f7e86c467f2e80e2e6f8a6f2643252c677152788286aa3ff956f79540"
+    },
+    "tests/test_output10_draft_adapter.py": {
+      "git_blob_bytes": 7585,
+      "sha256": "be49ff22373e135865d1387aae8020fce4bff8d0526149bc15b579d5f2ced149"
+    },
+    "tests/test_output10_eml.py": {
+      "git_blob_bytes": 5344,
+      "sha256": "a27c13cb4a66b250b0eea71b48382be5a906bc3f395e72c2d7390190f1edfafa"
+    },
+    "tests/test_output10_invoice.py": {
+      "git_blob_bytes": 3743,
+      "sha256": "eba3b6b9276e058692ae1553939e9dcf132d31fee851f8d95cdf27850a02249e"
+    },
+    "tests/test_output10_linked_originals.py": {
+      "git_blob_bytes": 11367,
+      "sha256": "7dc860fd1f52e735ff0d3e559120451af4f9bab4a28e1556cecafbaef91f35da"
+    },
+    "tests/test_output10_manifest.py": {
+      "git_blob_bytes": 2655,
+      "sha256": "d4980b060cfca97a14cdc1f61aa70be2b1fb7dbffd9b59f58de4f6e48cb3720b"
+    },
+    "tests/test_output10_service_contract.py": {
+      "git_blob_bytes": 4725,
+      "sha256": "2448caf3cf5156503ee74f743ac51c42aa869f1ee3f56f9528c0a691a981f343"
+    },
+    "tests/test_output10_word.py": {
+      "git_blob_bytes": 7049,
+      "sha256": "318712b26fa756f7522fde22cd174b607ee2f7101478b2b906ee6d2dbf53e2e8"
+    }
+  },
+  "files_scope": "program_head raw Git blobs; final documentation-only commit separate",
+  "previous_review": {
+    "commit": "d527f762910a0e2cbcb10a2d0bedfcf1217c466f",
+    "git_blob_sha256": "1653fd39d2958eb970adb2e6a773a9a5af2f97a8fbe237b348f8bb1bf01cca88",
+    "program_head": "1468b3e06f78ebf56d595cd5315f935828b0a819",
+    "program_tree": "803f782080315c6f625040010453cb64d08c7b8d",
+    "historical_regressions": {
+      "passed": 337,
+      "skipped": 0,
+      "xfail": 0,
+      "source_preserved": true,
+      "evidence": "final-checkpoint/ec75d2102eaf45c38e342f280e48acfb/manifest.json",
+      "tested_head": "61ff02172553922e5458a6784294ec21ec68c36b",
+      "tested_dirty_patch_sha256": "17646b6c0466c681ebef085668b32a33060683f68f178f9b4e1833b3d09610a0",
+      "patch_identical_to_committed_delta": true,
+      "network": {
+        "blocked_canary_attempts": 2,
+        "unexpected_outbound_attempts": 0,
+        "allowed_socketpair_connections": 405,
+        "forwarded_tcp_attempts": 405,
+        "loopback_tcp_forwarded": 405,
+        "immediate_successful_loopback_tcp": 0,
+        "external_connections_permitted": 0
+      }
+    },
+    "historical_native_pg": {
+      "postgres": "pg_ctl (PostgreSQL) 17.9",
+      "python": "3.11.15",
+      "phases": {
+        "offline_import_before_database": "PASS",
+        "predecessor_missing_fail_closed": "PASS",
+        "legacy_invoice_preserved": "PASS",
+        "schema": "PASS",
+        "preview_no_approval": "PASS",
+        "negative_before_approval": "PASS",
+        "stale_preview": "PASS",
+        "after_insert_rollback": "PASS",
+        "commit_reply_loss_restart": "PASS",
+        "concurrency": "PASS",
+        "readback_pdf_report_rls": "PASS"
+      },
+      "evidence": "final-native/492c121771bd4a0db043a6d716526823/manifest.json",
+      "head": "61ff02172553922e5458a6784294ec21ec68c36b",
+      "transfer": "Only offline check launcher differs; all application/SQL/native proof files unchanged",
+      "boundary": "REAL_PG_RLS; SYNTHETIC_AUTH_AND_NATIVE_SQL_TRANSPORT; NOT_GOTRUE_POSTGREST",
+      "cleanup": {
+        "api_stopped": true,
+        "postgres": {
+          "removed": true,
+          "server_stopped": true
+        }
+      },
+      "network": {
+        "unexpected_outbound_attempts": 0,
+        "canary_denied": 2,
+        "allowed_loopback": 0
+      }
+    },
+    "historical_browsers": [
+      {
+        "scenario": "word-eml",
+        "evidence": "final-browser/word-eml/browser.json",
+        "status": "PASS",
+        "boundary": "HTTP_AUTH_DB_DOUBLES"
+      },
+      {
+        "scenario": "invoice",
+        "evidence": "final-browser/invoice/invoice-browser.json",
+        "status": "PASS",
+        "boundary": "HTTP_AUTH_DB_DOUBLES"
+      },
+      {
+        "scenario": "invoice-unknown",
+        "evidence": "final-browser/invoice-unknown/invoice-browser.json",
+        "status": "PASS",
+        "boundary": "HTTP_AUTH_DB_DOUBLES"
+      },
+      {
+        "scenario": "archive",
+        "evidence": "final-browser/archive/archive-browser.json",
+        "status": "PASS",
+        "boundary": "HTTP_AUTH_DB_DOUBLES"
+      },
+      {
+        "scenario": "archive-corrupt",
+        "evidence": "final-browser/archive-corrupt/archive-browser.json",
+        "status": "PASS",
+        "boundary": "HTTP_AUTH_DB_DOUBLES"
+      },
+      {
+        "scenario": "archive-truncated",
+        "evidence": "final-browser/archive-truncated/archive-browser.json",
+        "status": "PASS",
+        "boundary": "HTTP_AUTH_DB_DOUBLES"
+      }
+    ]
+  },
+  "updated_utc": "2026-12-22T11:34:38.392140+00:00",
+  "sql_additions": [
+    {
+      "path": "migrations/175_output10_test_draft_claim.sql",
+      "git_blob_bytes": 1733,
+      "sha256": "0269f4d1789e84c508a7c39219b07b113875bc3e0af8596408208b8a66c62ea7",
+      "production_applied": false,
+      "target": "fresh owned local PostgreSQL only",
+      "role": "existing reviewed schema owner; function EXECUTE only service_role, actor/case guard retained",
+      "rights": "No new roles; unique LAB draft claim/result index; backend-only metadata RPC",
+      "preconditions": "canonical audit_immutable and current predmeti owner/tombstone contract; no duplicate test-draft claims",
+      "postconditions": "unique claim/result enforced; owner catalog succeeds; foreign actor denied; PUBLIC/anon/authenticated cannot execute",
+      "rollout": "OFF requires no SQL. Never startup apply. Future target/operator/preflight/backup approval is separate.",
+      "recovery": "Preserve audit, invoices, links and originals; safe-stop new paths OFF. No destructive rollback."
+    }
+  ],
+  "closure_20261222": {
+    "created_utc": "2026-12-22T02:02:55.465962+00:00",
+    "start": "d527f762910a0e2cbcb10a2d0bedfcf1217c466f",
+    "start_tree": "e8ad73d090d99b4f3a88589958675fd9358c5e12",
+    "base": "139d5e22003c68c4dc7c7c23b29dc5b20ec605d0",
+    "remote_main_readback": "139d5e22003c68c4dc7c7c23b29dc5b20ec605d0",
+    "changed_since_start": [
+      "docs/implementation/NIGHT01_OUTPUT10_CASE_MATRIX.json",
+      "frontend-v2-ng/src/app.js",
+      "frontend-v2-ng/src/nacrt-predmeta.js",
+      "frontend-v2-ng/tests/fixtures/output10-server.mjs",
+      "migrations/175_output10_test_draft_claim.sql",
+      "routers/drafting.py",
+      "routers/smart_intake.py",
+      "scripts/output10_lab/check.py",
+      "scripts/output10_lab/invoice.py",
+      "scripts/output10_lab/manual.py",
+      "scripts/output10_lab/service_contract.py",
+      "shared/audit_immutable.py",
+      "shared/matter_archive.py",
+      "shared/matter_archive_catalog.py",
+      "shared/matter_draft_adapter.py",
+      "shared/matter_output_docx.py",
+      "static/sw.js",
+      "tests/fixtures/output10/closure_expected.json",
+      "tests/output10_archive_browser.py",
+      "tests/output10_baseline_draft_probe.py",
+      "tests/output10_word_browser.py",
+      "tests/test_output10_archive.py",
+      "tests/test_output10_case_closure.py",
+      "tests/test_output10_draft_adapter.py",
+      "tests/test_output10_service_contract.py"
+    ],
+    "scope_matrix": "docs/implementation/NIGHT01_OUTPUT10_CASE_MATRIX.json",
+    "matrix_counts": {
+      "EXPORTED": 13,
+      "UNRESOLVED_BLOCKS_COMPLETE_CLAIM": 49,
+      "EXCLUDED_EXPLICIT": 6,
+      "PARTIAL_SOURCE_ORIGINAL_READER; other linked processing records require qualification": 1
+    },
+    "new_sql_local_only": {
+      "path": "migrations/175_output10_test_draft_claim.sql",
+      "git_blob_bytes": 1733,
+      "sha256": "0269f4d1789e84c508a7c39219b07b113875bc3e0af8596408208b8a66c62ea7"
+    },
+    "sql174_unchanged": true,
+    "cleanup": [
+      {
+        "run": "native/a1b1a4d56aae4b378a0d6447defc2fe7",
+        "declared_cleanup": {
+          "api_stopped": true,
+          "postgres": {
+            "removed": true,
+            "server_stopped": true
+          }
+        },
+        "runtime_remaining_names": [
+          "app-9d592d5eddc84e9195cf50173986e401.log",
+          "app-da2f76efa10a4be898693cb8bfccab9b.log"
+        ],
+        "private_configs_absent": true,
+        "postgres_directory_absent": true
+      },
+      {
+        "run": "final-native/bb97ad5604194beca46d3563671b993c",
+        "declared_cleanup": {
+          "api_stopped": true,
+          "postgres": {
+            "removed": true,
+            "server_stopped": true
+          }
+        },
+        "runtime_remaining_names": [
+          "app-823083a48df940ff861563f5cdecb578.log",
+          "app-aa262c2bb2764b86acf1f96f042f0c85.log"
+        ],
+        "private_configs_absent": true,
+        "postgres_directory_absent": true
+      }
+    ],
+    "service_lab": "NOT_RUN; full ZIP gate and runnable full #10 adapter not qualified; no approved remote run",
+    "service_contract": "12 pure source/verdict tests, not service acceptance",
+    "live_gmail": "NOT_RUN: no approved isolated draft/write/readback integration or target scope",
+    "lawyer": "NOT_RUN; guide and separate rubric prepared; no person contacted",
+    "next_action": "Qualify existing canonical vault/portal original readers and case permissions in the case export; do not count partial ZIP as whole case",
+    "external_provider_calls": 0,
+    "new_cost": 0,
+    "push": "NOT_RUN",
+    "pr": "NOT_RUN",
+    "ci": "NOT_RUN",
+    "merge": "NOT_RUN",
+    "deploy": "NOT_RUN",
+    "activation": "OFF"
+  },
+  "before_final_release": {
+    "commit": "3b831c49e0e4c5ba3ac286c9e0d9ef9414370662",
+    "review_git_blob_sha256": "6cc60baccb8c21197f1d381b9cc37740b427143328430daeaa33943a6b1fa346",
+    "regressions": {
+      "passed": 367,
+      "skipped": 0,
+      "xfail": 0,
+      "evidence": "closure-20261222/final-scope/ba84b6b3f0c24dd98c620216d5578574/manifest.json",
+      "tested_source": {
+        "head": "bff79c476faf697f28bfb04d3c5be00f905951aa",
+        "tree": "3dfaa9fd4f8cbbdb63a75ef5ea78c195deb75632",
+        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "untracked_sha256": {}
+      },
+      "transfer": "Only tests/output10_word_browser.py changes afterwards; no unit gate dependency changed",
+      "network": {
+        "blocked_canary_attempts": 2,
+        "unexpected_outbound_attempts": 0,
+        "allowed_socketpair_connections": 458,
+        "forwarded_tcp_attempts": 458,
+        "loopback_tcp_forwarded": 458,
+        "immediate_successful_loopback_tcp": 0,
+        "external_connections_permitted": 0
+      },
+      "warnings": 25
+    },
+    "native_pg": {
+      "evidence": "closure-20261222/final-native/bb97ad5604194beca46d3563671b993c/manifest.json",
+      "source": {
+        "head": "248be135976ddec70f2be523c1d9bf4fe7ec457a",
+        "tree": "3ad7db7a35b467af62ea3a675dabd8c9a5ff964e",
+        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "untracked_sha256": {}
+      },
+      "phases": {
+        "offline_import_before_database": "PASS",
+        "predecessor_missing_fail_closed": "PASS",
+        "legacy_invoice_preserved": "PASS",
+        "schema": "PASS",
+        "catalog_owner_and_claim_constraint": "PASS_DB_CONSTRAINT_ONLY",
+        "preview_no_approval": "PASS",
+        "negative_before_approval": "PASS",
+        "stale_preview": "PASS",
+        "after_insert_rollback": "PASS",
+        "commit_reply_loss_restart": "PASS",
+        "concurrency": "PASS",
+        "readback_pdf_report_rls": "PASS"
+      },
+      "boundary": "REAL_PG_RLS; SYNTHETIC_AUTH_AND_NATIVE_SQL_TRANSPORT; NOT_GOTRUE_POSTGREST",
+      "cleanup": {
+        "api_stopped": true,
+        "postgres": {
+          "removed": true,
+          "server_stopped": true
+        }
+      },
+      "network": {
+        "unexpected_outbound_attempts": 0,
+        "canary_denied": 2,
+        "allowed_loopback": 0
+      },
+      "equivalent_files_to_program": {
+        "api.py": true,
+        "migrations/002_klijenti_crm.sql": true,
+        "migrations/003_billing.sql": true,
+        "migrations/008_sef_recurring.sql": true,
+        "migrations/015_predmeti_extra_fields.sql": true,
+        "migrations/018_kancelarija.sql": true,
+        "migrations/043_security_bulletproof.sql": true,
+        "migrations/045_firm_intelligence.sql": true,
+        "migrations/081_audit_immutable_prev_hash_unique.sql": true,
+        "migrations/088_staging_memory.sql": true,
+        "migrations/104_lambda008_faktura_broj_unique.sql": true,
+        "migrations/114_predmet_tombstone.sql": true,
+        "migrations/134_v2_mutation_idempotency.sql": true,
+        "migrations/174_matter_invoice_atomic.sql": true,
+        "migrations/175_output10_test_draft_claim.sql": true,
+        "routers/billing.py": true,
+        "routers/billing_reports.py": true,
+        "scripts/output10_lab/app.py": true,
+        "scripts/output10_lab/dependencies.py": true,
+        "scripts/output10_lab/invoice.py": true,
+        "scripts/output10_lab/network.py": true,
+        "scripts/output10_lab/pg.py": true,
+        "scripts/output10_lab/source.py": true,
+        "scripts/output10_lab/tls.py": true,
+        "scripts/s13_finance_lab/bootstrap.sql": true,
+        "scripts/s13_finance_lab/owned.py": true,
+        "scripts/s13_finance_lab/runner.py": true,
+        "scripts/s13_finance_lab/schema.py": true,
+        "shared/audit_immutable.py": true,
+        "shared/deps.py": true,
+        "shared/matter_invoice.py": true,
+        "shared/matter_output_docx.py": true,
+        "supabase_setup.sql": true
+      },
+      "limit": "catalog/claim proof is real DB constraint only; no GoTrue/PostgREST/Storage or real draft-provider restart proof"
+    },
+    "browsers": [
+      {
+        "scenario": "word-eml",
+        "evidence": "closure-20261222/final-entry/word-eml/browser.json",
+        "status": "PASS",
+        "source": {
+          "head": "7a42e3ccc7f51c0d262f5fe40f913e12119f0cc3",
+          "tree": "e0a9fe6c50560acafac931d74f96ca27c49ffb55",
+          "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "untracked_sha256": {}
+        },
+        "boundary": "Chromium V2 with local HTTP/Auth/DB doubles",
+        "source_delta_to_program": []
+      },
+      {
+        "scenario": "test-draft",
+        "evidence": "closure-20261222/final-entry/test-draft/browser.json",
+        "status": "PASS",
+        "source": {
+          "head": "7a42e3ccc7f51c0d262f5fe40f913e12119f0cc3",
+          "tree": "e0a9fe6c50560acafac931d74f96ca27c49ffb55",
+          "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "untracked_sha256": {}
+        },
+        "boundary": "Chromium V2 with local HTTP/Auth/DB doubles",
+        "source_delta_to_program": []
+      },
+      {
+        "scenario": "test-draft-unknown",
+        "evidence": "closure-20261222/final-entry/test-draft-unknown/browser.json",
+        "status": "PASS",
+        "source": {
+          "head": "7a42e3ccc7f51c0d262f5fe40f913e12119f0cc3",
+          "tree": "e0a9fe6c50560acafac931d74f96ca27c49ffb55",
+          "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "untracked_sha256": {}
+        },
+        "boundary": "Chromium V2 with local HTTP/Auth/DB doubles",
+        "source_delta_to_program": []
+      },
+      {
+        "scenario": "invoice",
+        "evidence": "closure-20261222/final-browser/invoice/invoice-browser.json",
+        "status": "PASS",
+        "source": {
+          "head": "bff79c476faf697f28bfb04d3c5be00f905951aa",
+          "tree": "3dfaa9fd4f8cbbdb63a75ef5ea78c195deb75632",
+          "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "untracked_sha256": {}
+        },
+        "boundary": "V2 with HTTP/Auth/DB doubles",
+        "source_delta_to_program": [
+          "tests/output10_word_browser.py"
+        ]
+      },
+      {
+        "scenario": "invoice-unknown",
+        "evidence": "closure-20261222/final-browser/invoice-unknown/invoice-browser.json",
+        "status": "PASS",
+        "source": {
+          "head": "bff79c476faf697f28bfb04d3c5be00f905951aa",
+          "tree": "3dfaa9fd4f8cbbdb63a75ef5ea78c195deb75632",
+          "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "untracked_sha256": {}
+        },
+        "boundary": "V2 with HTTP/Auth/DB doubles",
+        "source_delta_to_program": [
+          "tests/output10_word_browser.py"
+        ]
+      },
+      {
+        "scenario": "archive",
+        "evidence": "closure-20261222/final-browser/archive/archive-browser.json",
+        "status": "PASS",
+        "source": {
+          "head": "bff79c476faf697f28bfb04d3c5be00f905951aa",
+          "tree": "3dfaa9fd4f8cbbdb63a75ef5ea78c195deb75632",
+          "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "untracked_sha256": {}
+        },
+        "boundary": "V2_HTTP_AUTH_DB_DOUBLES",
+        "source_delta_to_program": [
+          "tests/output10_word_browser.py"
+        ]
+      },
+      {
+        "scenario": "archive-corrupt",
+        "evidence": "closure-20261222/final-browser/archive-corrupt/archive-browser.json",
+        "status": "PASS",
+        "source": {
+          "head": "bff79c476faf697f28bfb04d3c5be00f905951aa",
+          "tree": "3dfaa9fd4f8cbbdb63a75ef5ea78c195deb75632",
+          "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "untracked_sha256": {}
+        },
+        "boundary": "V2_HTTP_AUTH_DB_DOUBLES",
+        "source_delta_to_program": [
+          "tests/output10_word_browser.py"
+        ]
+      },
+      {
+        "scenario": "archive-truncated",
+        "evidence": "closure-20261222/final-browser/archive-truncated/archive-browser.json",
+        "status": "PASS",
+        "source": {
+          "head": "bff79c476faf697f28bfb04d3c5be00f905951aa",
+          "tree": "3dfaa9fd4f8cbbdb63a75ef5ea78c195deb75632",
+          "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "untracked_sha256": {}
+        },
+        "boundary": "V2_HTTP_AUTH_DB_DOUBLES",
+        "source_delta_to_program": [
+          "tests/output10_word_browser.py"
+        ]
+      }
+    ],
+    "stages": {
+      "word": "PASS_LOCAL_SCOPED",
+      "unsent_eml": "PASS_LOCAL_EML",
+      "live_gmail": "LIVE_GMAIL_NOT_RUN",
+      "invoice": "PASS_LOCAL_PG_SCOPED",
+      "case_snapshot_originals": "PASS_LOCAL_SCOPED",
+      "whole_case_all_modules": "BLOCKED",
+      "complete_services_chain": "BLOCKED_NOT_RUN",
+      "lawyer": "LAWYER_ACCEPTANCE_NOT_RUN",
+      "ci": "NOT_RUN",
+      "merge": "NOT_RUN",
+      "deploy": "NOT_RUN",
+      "activation": "OFF",
+      "test_draft": "PASS_LOCAL_TEST_ADAPTER"
+    }
+  },
+  "final_release_attempt": {
+    "start": "3b831c49e0e4c5ba3ac286c9e0d9ef9414370662",
+    "base": "139d5e22003c68c4dc7c7c23b29dc5b20ec605d0",
+    "program_head": "f972914cd16484640779df371a41c463d172d581",
+    "program_tree": "42f64c9e2c40fbc95c930915d53bfc2d477ceef4",
+    "preflight": "final-release-20261222/PREFLIGHT.json",
+    "changes": [
+      "docs/implementation/NIGHT01_OUTPUT10_CASE_MATRIX.json",
+      "klijenti/router.py",
+      "routers/client_portal.py",
+      "scripts/output10_lab/check.py",
+      "scripts/output10_lab/linked_policies.py",
+      "shared/matter_archive.py",
+      "shared/matter_archive_catalog.py",
+      "tests/fixtures/output10/linked_originals_expected.json",
+      "tests/output10_archive_browser.py",
+      "tests/output10_whole_case_acceptance.py",
+      "tests/test_output10_case_closure.py",
+      "tests/test_output10_linked_originals.py"
+    ],
+    "matrix": {
+      "EXPORTED": 16,
+      "UNRESOLVED_BLOCKS_COMPLETE_CLAIM": 46,
+      "EXCLUDED_EXPLICIT": 6,
+      "PARTIAL_SOURCE_ORIGINAL_READER; other linked processing records require qualification": 1
+    },
+    "canonical_policy_probe": {
+      "evidence": "final-release-20261222/final-policies/b7bb0b5c56a24196bdc6b030d98c42b3/manifest.json",
+      "source": {
+        "head": "4770ab2dfa9c91337d6bc1eed2470d2fcc8ea7e6",
+        "tree": "3c5e123b5794a6ee376ee4f93c01af886af08d8f",
+        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "untracked_sha256": {}
+      },
+      "boundary": "REAL_POSTGRES_ROLES_RLS_MODULE_GUARDS; AUTH_FUNCTION_AND_QUERY_TRANSPORT_DOUBLES; NOT_REAL_SERVICES",
+      "checks": {
+        "portal_current_uid_rls": "PASS; authenticated owner A/C separated; real GoTrue enforcement is NOT_RUN",
+        "case_client_link_owner_rls": "PASS; link metadata only, no client profile disclosure",
+        "vault_service_only_rls": "PASS; authenticated direct content remains denied",
+        "vault_guard_wrong_owner": "PASS",
+        "vault_guard_role": "PASS",
+        "vault_guard_deleted": "PASS",
+        "rls_and_runtime_role": "PASS"
+      },
+      "cleanup": {
+        "removed": true,
+        "server_stopped": true
+      }
+    },
+    "gate1": {
+      "status": "FAIL",
+      "evidence": "final-release-20261222/09-GATE1-RED.log",
+      "node": "tests/output10_whole_case_acceptance.py::test_whole_case_claim_is_required_before_service_acceptance",
+      "reason": "GATE1_WHOLE_CASE_NOT_QUALIFIED; complete=false; 46 definitions remain unqualified",
+      "test_file_sha256": "096114d5cdddcf750e2dc661f42c2f38d53d3d88fe1b8214369ed45b2bc3cc6a"
+    },
+    "service_launcher": "NOT_QUALIFIED",
+    "two_full_service_cycles": "NOT_RUN",
+    "new_target_workflow": "NOT_CREATED",
+    "live_gmail": "NOT_RUN; no approved Vindex draft/write/readback test target or scope confirmed",
+    "lawyer": "NOT_RUN; no contact",
+    "current_main": "139d5e22003c68c4dc7c7c23b29dc5b20ec605d0",
+    "current_render_live_sha": "139d5e22003c68c4dc7c7c23b29dc5b20ec605d0",
+    "current_render_deploy": "dep-dckphi5bedkc7382grcg",
+    "render_service": "srv-d7fvttpj2pic7383bc7g",
+    "render_workspace": "tea-d7fvkmn7f7vs73dk4ld0",
+    "auto_deploy": "off",
+    "previews": "off",
+    "github_current_quota": "NOT_RECHECKED; no dispatch",
+    "push": "NOT_RUN",
+    "pr": "NOT_RUN",
+    "ci": "NOT_RUN",
+    "merge": "NOT_RUN",
+    "deploy": "NOT_RUN",
+    "production_sql": false,
+    "production_configuration_changed": false,
+    "new_sql_files": [],
+    "additional_cost": 0,
+    "blocker_kind": "UNFINISHED_GATE1_IMPLEMENTATION_AND_QUALIFICATION; not missing general owner approval"
+  },
+  "historical_checkpoints": [
+    {
+      "head": "f972914cd16484640779df371a41c463d172d581",
+      "tree": "42f64c9e2c40fbc95c930915d53bfc2d477ceef4",
+      "regressions": {
+        "passed": 427,
+        "skipped": 0,
+        "xfail": 0,
+        "evidence": "final-release-20261222/final/4509e24f3b80495db25321343cbebc21/manifest.json",
+        "source": {
+          "head": "4770ab2dfa9c91337d6bc1eed2470d2fcc8ea7e6",
+          "tree": "3c5e123b5794a6ee376ee4f93c01af886af08d8f",
+          "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "untracked_sha256": {}
+        },
+        "transfer": "Only separately failing whole-case acceptance node added afterwards; application and component test files identical",
+        "network": {
+          "blocked_canary_attempts": 2,
+          "unexpected_outbound_attempts": 0,
+          "allowed_socketpair_connections": 516,
+          "forwarded_tcp_attempts": 516,
+          "loopback_tcp_forwarded": 516,
+          "immediate_successful_loopback_tcp": 0,
+          "external_connections_permitted": 0
+        },
+        "warnings": 25
+      },
+      "status": "PRESERVED_HISTORICAL_NOT_AUTOMATIC_CURRENT_PASS"
+    }
+  ],
+  "scope62_corrective": {
+    "time_utc": "2026-12-22T07:15:13.322756+00:00",
+    "start_head": "58022cdfe8a2aef3decfeef116fe0440b351c4a1",
+    "start_tree": "54e3e956fc4b5d8c4c71e56f7d5d46c2ed7fb291",
+    "source": {
+      "head": "e380d56e37564abf79f97d6aa180d3e510331d4c",
+      "tree": "9f05b33331f17086ec32bf826bf70938ee2c14f7",
+      "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "untracked_sha256": {}
+    },
+    "classification": {
+      "reviewed": 62,
+      "classifications": {
+        "MANDATORY_CASE_CONTENT": 35,
+        "CASE_CONTENT_REQUIRING_APPROVED_PROJECTION": 20,
+        "DERIVED_OR_DUPLICATE": 5,
+        "UNRESOLVED_CATEGORY": 2
+      },
+      "implemented_categories": 16,
+      "not_yet_qualified": 46,
+      "companions": 2,
+      "gate1": "NOT_ESTABLISHED_BY_STATIC_REVIEW"
+    },
+    "matrix": "docs/implementation/NIGHT01_OUTPUT10_CASE_MATRIX.json",
+    "column_policy_red": "scope62-corrective/02-column-policy-RED.log",
+    "initial_test_setup_error_preserved": "scope62-corrective/01-column-policy-RED.log",
+    "targeted_green": "scope62-corrective/04-parent-guards.log",
+    "native_catalog": {
+      "evidence": "scope62-corrective/final-catalog-pg/c69caef08ad54773b07cc966316bab81/manifest.json",
+      "source": {
+        "head": "e380d56e37564abf79f97d6aa180d3e510331d4c",
+        "tree": "9f05b33331f17086ec32bf826bf70938ee2c14f7",
+        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "untracked_sha256": {}
+      },
+      "boundary": "REAL_PG17_CATALOG_AND_ACL; AUTH_FUNCTION_AND_STORAGE_BUCKET_METADATA_DOUBLES; NOT_GOTRUE_POSTGREST_STORAGE_OR_WHOLE_CASE_ACCEPTANCE",
+      "checks": {
+        "PUBLIC_EXECUTE": "PASS_REJECTED_WITH_FUNCTION_UNCHANGED",
+        "SERVICE_GRANT_OPTION": "PASS_REJECTED_WITH_FUNCTION_UNCHANGED",
+        "NULL_DEFAULT_ACL": "PASS_REJECTED_WITH_FUNCTION_UNCHANGED",
+        "known_parent_and_entity_relations": "PASS",
+        "unknown_recursive_child_discovery": "PASS",
+        "denied_authenticated": "PASS",
+        "denied_service_role": "PASS"
+      },
+      "red": {
+        "old_175_hides_nonempty": [
+          "workflow_steps",
+          "memory_entries"
+        ],
+        "independent_scoped_counts": [
+          1,
+          1
+        ],
+        "status": "REPRODUCED",
+        "old_catalog_tables": [
+          "ai_corrections",
+          "billing_entries",
+          "events",
+          "fakture",
+          "intake_jobs",
+          "klijent_dokumenti",
+          "memory_graph_edges",
+          "predmet_beleske",
+          "predmet_dokumenti",
+          "predmet_hronologija",
+          "predmet_istorija",
+          "predmet_klijenti",
+          "predmet_komentari",
+          "staging_memory",
+          "timer_sessions",
+          "workflow_instances",
+          "zadaci"
+        ]
+      },
+      "cleanup": {
+        "removed": true,
+        "server_stopped": true
+      }
+    },
+    "native_bootstrap_failure_preserved": "scope62-corrective/pg/5f0f61ff371a4b1fa864ddf0a21235a9/manifest.json",
+    "gate1": {
+      "status": "FAIL",
+      "reason": "GATE1_WHOLE_CASE_NOT_QUALIFIED; complete=false",
+      "evidence": "scope62-corrective/06-GATE1.log",
+      "source": {
+        "head": "e380d56e37564abf79f97d6aa180d3e510331d4c",
+        "tree": "9f05b33331f17086ec32bf826bf70938ee2c14f7",
+        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "untracked_sha256": {}
+      }
+    },
+    "gate2": "NOT_RUN_DEPENDS_ON_GATE1; no full-service launcher or workflow qualified",
+    "unimplemented_or_unqualified_original_categories": [
+      "recurring_templates",
+      "notifications",
+      "email_notif_log",
+      "predmet_health_log",
+      "decision_log",
+      "proactive_alerts",
+      "outcome_log",
+      "recommendation_log",
+      "lessons_learned",
+      "counterfactual_log",
+      "style_analize",
+      "ai_corrections",
+      "memory_graph_edges",
+      "workflow_instances",
+      "twin_simulacije",
+      "user_knowledge",
+      "simulator_partije",
+      "commander_analize",
+      "evidence_grafovi",
+      "predmet_genome_history",
+      "predictor_analize",
+      "hearing_briefovi",
+      "uploaded_documents",
+      "saradnja_audit",
+      "vindex_memory",
+      "events",
+      "intake_audit_log",
+      "intake_documents",
+      "extracted_entities",
+      "intake_review_queue",
+      "intake_processing_outcomes",
+      "reasoning_graph",
+      "reasoning_nodes",
+      "reasoning_edges",
+      "reasoning_evidence",
+      "reasoning_sources",
+      "reasoning_confidence",
+      "agent_recommendations",
+      "praceni_predmeti",
+      "intake_job_segments",
+      "case_intelligence_summaries",
+      "predmet_issues",
+      "autonomy_work_items",
+      "email_podsetnik_dogadjaj",
+      "beni_projection",
+      "intake_field_applications"
+    ],
+    "additional_unqualified_companions": [
+      "workflow_steps",
+      "memory_entries"
+    ],
+    "projection_proposals": "scripts/output10_lab/projections.py; 43 fixed lists + 5 blocked projections; NOT_INSTALLED_NOT_VERIFIED",
+    "blocker_kind": "UNFINISHED_LOCAL_FULL_SCOPE_READERS_AND_QUALIFICATION; original provenance unresolved for legacy rows; NOT missing general owner approval; NOT Windows Docker absence",
+    "next_required_work": "Implement and qualify full canonical readers/parent joins/legal payload and version projections for the declared case scope, then two real service cycles; do not flip complete flag or weaken the whole-case test",
+    "preflight": "scope62-corrective/PREFLIGHT.json",
+    "release": {
+      "push": "NOT_RUN",
+      "draft_pr": "NOT_CREATED",
+      "ci": "NOT_RUN",
+      "merge": "NOT_RUN",
+      "deploy": "NOT_RUN",
+      "activation": "OFF",
+      "production_sql": false,
+      "production_config_changed": false,
+      "added_cost": 0
+    },
+    "new_sql": {
+      "path": "migrations/176_output10_case_relation_closure.sql",
+      "bytes": 3358,
+      "sha256": "adf0cc4043c4f0b9ed2fe7a94f3d749f323819d155295f5f4abc9b985e1e53ae"
+    },
+    "historical_finance_and_original_policy_evidence": "12 financial phases and 7 canonical policy checks preserved for their original source; their writers/readers/174/175/old browser code have zero Git diff from 4770ab2d",
+    "human_and_live_provider": {
+      "gmail": "LIVE_GMAIL_NOT_RUN",
+      "bojan": "LAWYER_ACCEPTANCE_NOT_RUN"
+    }
+  },
+  "historical_topline_e846": {
+    "decision": "NO_GO_GATE1_STILL_FAILS",
+    "program_head": "e380d56e37564abf79f97d6aa180d3e510331d4c",
+    "program_tree": "9f05b33331f17086ec32bf826bf70938ee2c14f7",
+    "stages": {
+      "word": "PASS_LOCAL_SCOPED",
+      "unsent_eml": "PASS_LOCAL_EML",
+      "live_gmail": "LIVE_GMAIL_NOT_RUN",
+      "invoice": "PASS_LOCAL_PG_SCOPED",
+      "case_snapshot_originals": "PASS_LOCAL_SCOPED_16_CATEGORIES",
+      "whole_case_all_modules": "FAIL_GATE1",
+      "complete_services_chain": "NOT_RUN_DEPENDS_ON_GATE1",
+      "lawyer": "LAWYER_ACCEPTANCE_NOT_RUN",
+      "ci": "NOT_RUN",
+      "merge": "NOT_RUN",
+      "deploy": "NOT_RUN",
+      "activation": "OFF",
+      "test_draft": "PASS_LOCAL_TEST_ADAPTER"
+    },
+    "regressions": {
+      "passed": 516,
+      "skipped": 0,
+      "xfail": 0,
+      "warnings": 25,
+      "evidence": "scope62-corrective/final-regression/5472eb3c51964ec7bec37cfa5357ce37/manifest.json",
+      "source": {
+        "head": "e380d56e37564abf79f97d6aa180d3e510331d4c",
+        "tree": "9f05b33331f17086ec32bf826bf70938ee2c14f7",
+        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "untracked_sha256": {}
+      },
+      "boundary": "ASGI/renderers/AES real; Auth/DB/Storage/analytics transports explicitly doubled; NOT_REAL_SERVICES",
+      "network": {
+        "blocked_canary_attempts": 2,
+        "unexpected_outbound_attempts": 0,
+        "allowed_socketpair_connections": 535,
+        "forwarded_tcp_attempts": 535,
+        "loopback_tcp_forwarded": 535,
+        "immediate_successful_loopback_tcp": 0,
+        "external_connections_permitted": 0
+      },
+      "transfer": "Original 427 nodes plus 89 new checks executed; separate mandatory whole-case node FAIL is not counted as a passing component"
+    }
+  },
+  "executable_readers": {
+    "original_categories": 62,
+    "content_readers": 61,
+    "legacy_original_guard": 1,
+    "parent_entity_paths": 6,
+    "projected_companions": [
+      "intake_jobs",
+      "case_parties",
+      "case_decision_audit",
+      "sef_log",
+      "email_log"
+    ],
+    "independent_manifest": "tests/fixtures/output10/whole_inventory_expected.json",
+    "gate": "tests/output10_whole_case_acceptance.py",
+    "boundary": "ASGI/ZIP/original byte proof; named Auth/RPC/DB/Storage doubles; not real-service acceptance",
+    "legacy_original": "Nonempty uploaded_documents rejects complete export; text/name cannot identify original bytes; no migration/backfill/guessing",
+    "native_catalog": "executable-readers/final-176/88b90f125b3f4cca8ba47bf4d18f0bee/manifest.json",
+    "native_canonical_schema": "executable-readers/final-schema/88a6934b4ce0411ba926e390639cea98/manifest.json",
+    "native_finance": "executable-readers/final-invoice/f0f2fed71f3a433480bdf6f8922d4609/manifest.json",
+    "browser": [
+      "positive",
+      "gzip",
+      "bad-hash",
+      "bad-length",
+      "truncated",
+      "unqualified"
+    ],
+    "cleanup": "owned native clusters removed; owned API stopped; browser fixture children stopped",
+    "sql176": {
+      "path": "migrations/176_output10_case_relation_closure.sql",
+      "git_blob_bytes": 7532,
+      "sha256": "e7fdd5fb693e459bc0d0837ef21730925ce3dac864df1484525789312d31e74b",
+      "production_applied": false
+    }
+  },
+  "service_command": "python -m scripts.output10_lab.services run --head <confirmed-head> --base <confirmed-base>",
+  "service_ci": {
+    "workflow": ".github/workflows/night01-output10.yml",
+    "required_on_pr": "11 regular jobs + output10-real-services; same actual PR merge SHA/tree/parents",
+    "two_clean_cycles": "PASS_REAL_SERVICES_DECLARED_SCOPE",
+    "auth_transport_storage": "real official GoTrue/PostgREST/Storage in existing owned r13/B4 LAB",
+    "named_double": "local draft create/read IPC witness; no real Gmail/send",
+    "billing_design": "public repository + standard Ubuntu24 runner; no new artifact/cache upload; existing $0 account limit not changed",
+    "activation": "OFF; no production SQL/config/secrets/resources",
+    "last_run": 51041075339,
+    "last_head": "b7ff772253c79ec0154f2c73c82111605404b1fc",
+    "last_proof": "executable-readers/CI14-TARGET-PASS.json",
+    "next": "Release remains blocked by Pillow dependency scan; no merge/deploy",
+    "last_merge": "c7e2627df99b8146ae74e3984becea57c2e52d70",
+    "last_tree": "2a0d49ba50018d516578e81d7b07d7c4a35584fc"
+  },
+  "historical_open_e846": [
+    {
+      "id": "live_gmail",
+      "missing": "approved test account/scope/consent, drafts-only transport and real provider readback; EML is not Gmail"
+    },
+    {
+      "id": "real_services",
+      "missing": "Full requirement-10 launcher/two cycles not qualified; conditional remote authority is now present, prerequisite GATE1 still fails"
+    },
+    {
+      "id": "full_case",
+      "missing": "16 locally covered categories; 46 unqualified definitions and linked-source/read-authority contracts remain; whole-case acceptance FAIL"
+    },
+    {
+      "id": "authorization",
+      "missing": "real GoTrue/PostgREST roles and delegated case-A financial-denial proof; native reader uses a separate owned read-only matter"
+    },
+    {
+      "id": "activation",
+      "missing": "specific SQL/config/operator/rollback approval; memorandum setup and issuer/tax/legal acceptance"
+    },
+    {
+      "id": "capacity",
+      "missing": "real service memory/size-limit/load qualification; limits are proposals, not production SLA"
+    }
+  ],
+  "ci_identity_bridge": {
+    "scope": "Existing optional receipt hook delegates only this exact review branch to the strict output10 source contract; old S12/S13 contract unchanged",
+    "initial_red": "executable-readers/36-ci-bridge-RED.log",
+    "runtime_change": false,
+    "local_test_status": "137 PASS; Python3.11.15; seed20261222; 0 SKIP/XFAIL; 18 existing warnings; exit0",
+    "limits": "No inferred PASS from event merge_commit_sha; actual HEAD/tree/ref/exact parents/origin/clean source required",
+    "green": "executable-readers/42-ci-bridge-utf8.log",
+    "invocation_diagnostics": {
+      "git": "20 old identity positives failed before Git lookup: inherited incomplete GIT_CONFIG_* classified by safe stderr hash; isolated process configuration restores lookup without repository changes",
+      "encoding": "2 old workflow readers require UTF-8 on Windows; same test selection/seed with Python -X utf8 passes",
+      "preserved": [
+        "40-git-process-cause.log",
+        "41-ci-bridge-isolated.log",
+        "42-ci-bridge-utf8.log"
+      ]
+    }
+  },
+  "remote_first_attempt": {
+    "pr": 135,
+    "head": "cd65205552486b747db9b6769754413cafcc0b96",
+    "merge": "1c3267160cbc4551d535af6e77910ba6eded5a3e",
+    "tree": "5990858b7159e838da838692ac5a922cccb90724",
+    "target_run": 51023346697,
+    "status": "FAIL_FIXTURE_BEFORE_BROWSER",
+    "cleanup": true,
+    "pg_version": "17.6",
+    "diagnostic_gap": "no code for non-POST fixture exception; safe per-stage diagnostic added",
+    "security_run": 51023346048,
+    "dependency": "FAIL_PILLOW_13_0_0_CVE_2026_137940_NO_RELEASED_PATCH",
+    "release": "NO_GO",
+    "scan_report_fix": "Only move generated reports outside attested checkout; no ignored source changes or scanner exceptions"
+  },
+  "historical_regressions": [
+    {
+      "status": "PASS_LOCAL",
+      "executed": 649,
+      "source": {
+        "head": "ff7636a7f3d056b3022c7bb0ef5b271778dbf6ee",
+        "tree": "5f42b35a76156658261b63043050b300d8909ba9",
+        "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "untracked_sha256": {}
+      },
+      "source_unchanged": true,
+      "evidence": "executable-readers/final-regression/ef146244b81442e081f2d5c68b29396d/manifest.json",
+      "skip_xfail": 0,
+      "warnings": 25
+    }
+  ],
+  "browser_current": {
+    "source": {
+      "head": "611aff2b5fd74ae107639143b203d7d499b6ca23",
+      "tree": "861888684ac9966d494fc1205d3c1e896a7d7f63",
+      "tracked_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "untracked_sha256": {}
+    },
+    "modes": [
+      "positive",
+      "gzip",
+      "bad-hash",
+      "bad-length",
+      "truncated",
+      "unqualified"
+    ],
+    "status": "PASS_LOCAL_SIX_MODES",
+    "evidence": "gzipclean-browser-<mode>/archive-browser.json",
+    "source_clean_and_unchanged": true,
+    "external_requests": 0,
+    "screenshots_reviewed": [
+      "gzip/archive-desktop.png",
+      "gzip/archive-mobile.png",
+      "bad-length/archive-desktop.png"
+    ],
+    "boundary": "REAL_CHROMIUM_AND_HTTP; NAMED_AUTH_DB_STORAGE_DOUBLES; NOT_REAL_SERVICES"
+  },
+  "gzip_contract": {
+    "raw_size_header": "X-Vindex-Archive-Bytes",
+    "sha256_required": true,
+    "reason": "Fetch decodes HTTP content-coding; wire Content-Length may be absent/different",
+    "red": "executable-readers/78-gzip-integrity-RED.log",
+    "green": "executable-readers/79-gzip-integrity-GREEN.log",
+    "service_worker": "v192"
+  },
+  "release_blocker": {
+    "id": "PILLOW_13_0_0_CVE_2026_137940",
+    "status": "BLOCKED_DEPENDENCY_SCAN",
+    "patched_version": "13.1.0",
+    "published_on_last_pypi_read": false,
+    "source": "https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9",
+    "exception_added": false,
+    "merge_or_deploy_permitted": false,
+    "checked_utc": "2026-12-22T11:12:07Z",
+    "evidence": "executable-readers/pillow-release-final.json"
+  },
+  "measurement_reds": {
+    "first_691": "691 node PASS but source_unchanged=false; NOT QUALIFIED, preserved gzip/111d5b7c28834870a38124029092e082",
+    "browser_missing_temp": "EPERM Windows temp; owned TEMP/TMP added",
+    "browser_literal_cache": "omitted SystemDrive created literal untracked cache directory in checkout; preserved exact four hashes, removed only verified owned cache; earlier six modes with untracked source NOT QUALIFIED",
+    "qualified": "frozen empty source before run; source_unchanged true; six browser modes all empty patch/untracked; child processes and private temps cleaned"
+  },
+  "historical_topline_b7ff_before_final_ci": {
+    "decision": "NO_GO_REQUIRED_TWO_REAL_SERVICE_CYCLES_AND_PILLOW_FIX",
+    "stages": {
+      "word": "PASS_LOCAL_SCOPED",
+      "unsent_eml": "PASS_LOCAL_EML",
+      "live_gmail": "LIVE_GMAIL_NOT_RUN",
+      "invoice": "PASS_LOCAL_PG_SCOPED",
+      "case_snapshot_originals": "PASS_LOCAL_73_JSON_95_RECORDS_FOUR_ORIGINALS",
+      "whole_case_all_modules": "PASS_LOCAL_691_CLEAN_SOURCE_GZIP_HEADER",
+      "complete_services_chain": "FAIL_PARTIAL_CI13; CURRENT_EXPORTER_TREE_PENDING",
+      "lawyer": "LAWYER_ACCEPTANCE_NOT_RUN",
+      "ci": "BLOCKED_PILLOW_DEPENDENCY; NEW_HEAD_REQUIRED",
+      "merge": "NOT_RUN",
+      "deploy": "NOT_RUN",
+      "activation": "OFF",
+      "test_draft": "PASS_LOCAL_TEST_ADAPTER"
+    },
+    "open": [
+      {
+        "id": "real_services",
+        "missing": "Two executed fresh GoTrue/PostgREST/PG17/RLS/Storage/API/V2 cycles on the actual PR merge checkout; launcher implemented, not yet qualified"
+      },
+      {
+        "id": "required_ci",
+        "missing": "11 regular jobs plus output10-real-services on the same integrated checkout; no skipped mandatory job"
+      },
+      {
+        "id": "live_gmail",
+        "missing": "Approved isolated Gmail draft creation/readback target and scope; local create/read MIME witness is not live Gmail"
+      },
+      {
+        "id": "lawyer",
+        "missing": "Bojan must personally perform the separate synthetic guide and professional acceptance"
+      },
+      {
+        "id": "activation",
+        "missing": "Specific schema/config/processor/operator/recovery approval; CODE_OFF requires none of these changes"
+      },
+      {
+        "id": "legacy_original",
+        "missing": "Nonempty uploaded_documents without an authoritative original reference fails export; no reconstructed original or completeness claim"
+      },
+      {
+        "id": "capacity",
+        "missing": "Real production memory/load/SLA not qualified by bounded local or synthetic service probes"
+      }
+    ],
+    "future_ci": {
+      "status": "NOT_RUN",
+      "required_regular_jobs": [
+        "pytest Python 3.11",
+        "pytest Python 3.13",
+        "Byte-compile production Python",
+        "Import app + full suite production Python",
+        "Build production image and boot-check",
+        "secret-scan",
+        "sast-core",
+        "sast-full",
+        "dependency-scan",
+        "semgrep-core",
+        "semgrep-full"
+      ],
+      "required_extra": [
+        "requirement10 real-services (two fresh owned cycles)",
+        "requirement10 V2/browser/file assertions"
+      ],
+      "branch_limits": "Existing B4/obligations/S13 jobs do not admit this branch; V2 NG push-only filter and S17 branch filter are not requirement-10 proof",
+      "checkout": "All jobs must attest actual PR merge SHA/tree and base/head parents; missing/skipped/wrong checkout is not PASS",
+      "informative_reports": "Read SAST/Semgrep full findings and timeouts; green does not imply zero findings or complete coverage",
+      "extra_job_implementation": "NOT_PREPARED_VERIFIED; existing runner authority must not be bypassed",
+      "future_cost": "UNKNOWN until existing free quota/standard runner/artifact retention is confirmed; do not dispatch"
+    },
+    "operations": {
+      "push": false,
+      "remote_ci": false,
+      "merge": false,
+      "deploy": false,
+      "production_sql": false,
+      "production_config": false,
+      "real_provider_calls": 0,
+      "new_external_spend": 0,
+      "new_cloud_resources": 0
+    },
+    "service_ci": {
+      "workflow": ".github/workflows/night01-output10.yml",
+      "required_on_pr": "11 regular jobs + output10-real-services; same actual PR merge SHA/tree/parents",
+      "two_clean_cycles": "NOT_PASSED; CI13 passed through restart/replay/PDF, then ZIP size contract failed",
+      "auth_transport_storage": "real official GoTrue/PostgREST/Storage in existing owned r13/B4 LAB",
+      "named_double": "local draft create/read IPC witness; no real Gmail/send",
+      "billing_design": "public repository + standard Ubuntu24 runner; no new artifact/cache upload; existing $0 account limit not changed",
+      "activation": "OFF; no production SQL/config/secrets/resources",
+      "last_run": 51038491209,
+      "last_head": "c9a186ba10eda9f760b7bfe538837e6923e29b64",
+      "last_proof": "executable-readers/CI13-TARGET-RED.json",
+      "next": "same existing targeted workflow; two fresh real cycles on corrected integrated checkout"
+    }
+  },
+  "review_head": "b7ff772253c79ec0154f2c73c82111605404b1fc",
+  "review_tree": "2a0d49ba50018d516578e81d7b07d7c4a35584fc",
+  "integrated_checkout": "c7e2627df99b8146ae74e3984becea57c2e52d70",
+  "ci_final": {
+    "source": {
+      "base": "139d5e22003c68c4dc7c7c23b29dc5b20ec605d0",
+      "head": "b7ff772253c79ec0154f2c73c82111605404b1fc",
+      "tree": "2a0d49ba50018d516578e81d7b07d7c4a35584fc",
+      "merge_checkout": "c7e2627df99b8146ae74e3984becea57c2e52d70",
+      "local_program": "611aff2b5fd74ae107639143b203d7d499b6ca23"
+    },
+    "jobs": [
+      {
+        "id": 157589109105,
+        "name": "pytest (Python 3.11)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075442,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075442/job/157589109105"
+      },
+      {
+        "id": 157589109915,
+        "name": "pytest (Python 3.13)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075442,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075442/job/157589109915"
+      },
+      {
+        "id": 157589197757,
+        "name": "Build production image and boot-check it",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075329,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075329/job/157589197757"
+      },
+      {
+        "id": 157589198212,
+        "name": "Import app + full suite on production Python (3.11)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075329,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075329/job/157589198212"
+      },
+      {
+        "id": 157589198471,
+        "name": "Byte-compile on production Python (3.11)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075329,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075329/job/157589198471"
+      },
+      {
+        "id": 157589109721,
+        "name": "sast-full",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589109721"
+      },
+      {
+        "id": 157589109814,
+        "name": "dependency-scan",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589109814"
+      },
+      {
+        "id": 157589109870,
+        "name": "semgrep-core",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589109870"
+      },
+      {
+        "id": 157589109947,
+        "name": "sast-core",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589109947"
+      },
+      {
+        "id": 157589109997,
+        "name": "secret-scan",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589109997"
+      },
+      {
+        "id": 157589110044,
+        "name": "semgrep-full",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075359,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075359/job/157589110044"
+      },
+      {
+        "id": 157589109440,
+        "name": "output10-real-services",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51041075339,
+        "url": "https://github.com/benny13n-creator/vindex-ai/actions/runs/51041075339/job/157589109440"
+      }
+    ],
+    "regular_success": 10,
+    "regular_failure": 1,
+    "target_success": 1,
+    "runtime": {
+      "passed": 16165,
+      "skipped": 87,
+      "xfailed": 2,
+      "warnings": 213,
+      "subtests": 13,
+      "seconds": 1506.73,
+      "ocr_passed": 67,
+      "output10_executed_lines": 383,
+      "output10_non_pass": [],
+      "skip_reasons": {
+        "tests/test_b1_rok_playwright.py:33: playwright nije instaliran": 1,
+        "tests/test_b2_billing_playwright.py:25: playwright nije instaliran": 1,
+        "tests/test_b4_authority_playwright.py:23: playwright nije instaliran": 1,
+        "tests/test_b4m2_authority_playwright.py:22: playwright nije instaliran": 1,
+        "tests/test_b4m2_live_ui_verification.py:30: playwright nije instaliran": 1,
+        "tests/test_beta_p0_coi_playwright.py:24: playwright nije instaliran": 1,
+        "tests/test_beta_p1_deadline_playwright.py:29: playwright nije instaliran": 1,
+        "tests/test_beta_p1_feedback_playwright.py:33: playwright nije instaliran": 1,
+        "tests/test_beta_p1_portal_playwright.py:20: playwright nije instaliran": 1,
+        "tests/test_deadline_domain_playwright.py:26: playwright nije instaliran": 1,
+        "tests/test_deferred_defects.py:37: playwright nije instaliran": 1,
+        "tests/test_false_success_crossdoc_playwright.py:26: playwright nije instaliran": 1,
+        "tests/test_faza15_interaction_closure.py:30: playwright nije instaliran": 1,
+        "tests/test_faza1_kontrast_playwright.py:27: playwright nije instaliran": 1,
+        "tests/test_faza1_pristupacnost.py:37: playwright nije instaliran": 1,
+        "tests/test_faza21_unresolved_resolution.py:30: playwright nije instaliran": 1,
+        "tests/test_faza2_forensic_cleanup.py:133: playwright nije instaliran": 1,
+        "tests/test_id01_ui_status_playwright.py:36: playwright nije instaliran": 1,
+        "tests/test_n3_auth001_playwright.py:23: playwright nije instaliran": 1,
+        "tests/test_n4_coi001_playwright.py:28: playwright nije instaliran": 1,
+        "tests/test_n5_playwright.py:25: playwright nije instaliran": 1,
+        "tests/test_optimistic_ui_contract_playwright.py:37: playwright nije instaliran": 1,
+        "tests/test_p0_hit_area_invariant.py:39: playwright nije instaliran": 1,
+        "tests/test_p0_keyboard_nav.py:34: playwright nije instaliran": 1,
+        "tests/test_p0_script_executes.py:38: playwright nije instaliran": 1,
+        "tests/test_p0_upload_disclosure.py:46: playwright nije instaliran": 1,
+        "tests/test_p0f001_mobile_collision.py:37: playwright nije instaliran": 1,
+        "tests/test_p14_t2_ccc_playwright.py:21: playwright nije instaliran": 1,
+        "tests/test_ocr001_status_rate_limit.py:255: VINDEX_TEST_REDIS_URL nije postavljen ili Redis nije dostupan": 1,
+        "tests/test_s2_migracija_142_postgres.py:104: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_s2_migracija_142_postgres.py:117: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_s2_migracija_142_postgres.py:192: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_s2_migracija_142_postgres.py:169: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_s2_migracija_142_postgres.py:62: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_s2_migracija_142_postgres.py:180: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_s2_migracija_142_postgres.py:89: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_s2_migracija_142_postgres.py:145: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_s2_migracija_142_postgres.py:81: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_p0d_case_context_integrity.py:330: could not import 'pyflakes.api': No module named 'pyflakes'": 1,
+        "tests/test_apr_integration.py:394: Live external network call — set SKIP_LIVE_APR_TEST=0 to run against the real APR site.": 1,
+        "tests/test_sigma_sprint002_contradiction_identity.py:144: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_sigma_sprint002_contradiction_identity.py:115: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_ns008_t22_scale.py:95: zavisi od parametrizovanog merenja": 1,
+        "tests/test_omega_sprint004_case_to_workspace_flow.py:372: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_omega_sprint004_case_to_workspace_flow.py:194: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_ns3_n01_mreza_kanarinac.py:73: bash/curl nisu dostupni": 1,
+        "tests/test_singlebrain_phase3_fixes.py:370: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_wave9_strategy_context.py:894: could not import 'pyflakes.api': No module named 'pyflakes'": 1,
+        "tests/test_singlebrain_phase4_scale_and_adversarial.py:71: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_ocr001_trka_postgres.py:251: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_ocr001_trka_postgres.py:316: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_ocr001_trka_postgres.py:162: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_ocr001_trka_postgres.py:147: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_ocr001_trka_postgres.py:233: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_ocr001_trka_postgres.py:190: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_ocr001_trka_postgres.py:263: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_ocr001_trka_postgres.py:285: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_ocr001_trka_postgres.py:176: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_ocr001_trka_postgres.py:273: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_ocr001_trka_postgres.py:219: initdb ne radi kao root — dokaz trke se izvršava u poslu bez root-a": 1,
+        "tests/test_a003_contradiction_action_provenance.py:185: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:317: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:129: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:211: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:117: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:155: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:221: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:172: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:234: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:147: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:109: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:197: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:138: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_a003_contradiction_action_provenance.py:261: S02 / B7 (odluka osnivača A, 2026-10-31): legacy Rule 3 — akcija RAZRESITI_KONTRADIKCIJU iz case_dna.kontradikcije bez V2 sporne tačke — je uklonjen: nepotvrđena protivrečnost ne nosi akciju. Zamenu dokazuju tests/test_omega_sprint003_action_engine.py::test_rule3_nepotvrdjene_kontradikcije_iz_analize_ne_prave_akcije i tests/test_s02_kontradikcije_potvrda.py.": 1,
+        "tests/test_b3_ocr_bez_laznog_uspeha.py:88: OCR alat postoji — ovaj slučaj meri ponašanje BEZ njega": 1,
+        "tests/test_b3_ocr_bez_laznog_uspeha.py:73: OCR alat postoji — ovaj slučaj meri ponašanje BEZ njega": 1,
+        "tests/test_beta_hardening_002.py:114: okruženje ne dozvoljava prolaz kroz kapiju bez baze": 1,
+        "tests/test_wave10_test_db_bootstrap.py:184: klaster na 55434 nije podignut (kod 1)": 1,
+        "tests/test_wave10_test_db_bootstrap.py:157: klaster na 55434 nije podignut (kod 1)": 1,
+        "tests/test_wave10_test_db_bootstrap.py:243: klaster na 55434 nije podignut (kod 1)": 1,
+        "tests/test_wave10_test_db_bootstrap.py:215: klaster na 55434 nije podignut (kod 1)": 1
+      }
+    },
+    "source_bookends": "executable-readers/CI14-SOURCE-ATTESTATIONS.json",
+    "report": "NIGHT01_OUTPUT10_FINAL_REVIEW.md"
+  },
+  "real_services_final": {
+    "cycles": [
+      1,
+      2
+    ],
+    "status": "PASS_REAL_SERVICES_DECLARED_SCOPE",
+    "pg": "17.6",
+    "steps_per_cycle": 11,
+    "off": true,
+    "cleanup": true,
+    "private_cycle_directories_removed": true,
+    "fixture_originals": 4,
+    "full_nonempty_category_oracle": "separate GATE1, not all categories populated in service fixture",
+    "double": "local MIME create/read IPC witness; no Gmail/send",
+    "evidence": "executable-readers/CI14-TARGET-PASS.json"
+  },
+  "final_documentation": "Local docs-only checkpoint after tested b7ff head; no new program/tree/CI claim and no extra push"
+}

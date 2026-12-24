@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "frozen_before_exporter_changes": true,
+  "case": "00000000-0010-4000-8000-000000000101",
+  "expected_records": {
+    "predmet_dokumenti": ["00000000-0010-4000-8000-000000000401", "00000000-0010-4000-8000-000000000402", "00000000-0010-4000-8000-000000000403"],
+    "predmet_istorija": ["00000000-0010-4000-8000-000000000710"],
+    "case_actions": ["00000000-0010-4000-8000-000000000711"],
+    "zadaci": ["00000000-0010-4000-8000-000000000712"],
+    "predmet_dokazi": ["00000000-0010-4000-8000-000000000713"],
+    "timer_sessions": ["00000000-0010-4000-8000-000000000714"]
+  },
+  "manual_original": {
+    "id": "00000000-0010-4000-8000-000000000403",
+    "name": "dokaz.pdf",
+    "input_file": "original-1.pdf",
+    "sha256": "e365e59237cc0bd0766da9f7d9290f1cdc2e6a7a2ad531eb92995b35b976954b"
+  },
+  "record_counts": {"predmet_dokumenti":3,"staging_memory":1,"predmet_beleske":0,"predmet_hronologija":0,"rocista":0,"predmet_komentari":0,"billing_entries":0,"fakture":0,"predmet_istorija":1,"predmet_dokazi":1,"timer_sessions":1,"case_actions":1,"zadaci":1},
+  "archive_record_types": ["predmet_dokumenti","staging_memory","predmet_beleske","predmet_hronologija","rocista","predmet_komentari","billing_entries","fakture","predmet_istorija","predmet_dokazi","timer_sessions","case_actions","zadaci"],
+  "must_preserve": ["Advokatska napomena ostaje.", "SYNTHETIC EXPECTED SUPPLEMENT", "SYNTHETIC HUMAN DECISION"],
+  "forbidden": ["SYNTHETIC B ONLY", "SYNTHETIC Y PRIVATE", "SYNTHETIC_SYSTEM_PROMPT_DO_NOT_EXPORT", "SYNTHETIC_PRIVATE_STORAGE_URL"],
+  "must_block_nonempty_unqualified": ["workflow_instances", "uploaded_documents"],
+  "originals_in_this_probe": 3,
+  "live_gmail": "NOT_RUN"
+}

@@ -106,50 +106,21 @@ def _faktura_body():
 
 
 def test_faktura_create_rolls_back_on_billing_entries_update_exception():
+    """One atomic transaction fails: no header, links or compensating DELETE.
+    Unknown transport outcome is 503 until authoritative readback resolves it.
+    """
     import routers.billing as billing
-
-    entries_chain = _chain(MagicMock(data=[{"id": "e1", "predmet_id": "p1", "iznos_rsd": 1000, "obracunato": False}]))
-    broj_select_chain = _chain(MagicMock(data=[]))
-    insert_ok_chain = _chain(MagicMock(data=[{"id": "f1", "broj_fakture": "2026/0001"}]))
-    delete_chain = _chain(MagicMock(data=[{"id": "f1"}]))
-
-    class _FakturaTable:
-        select = broj_select_chain.select
-        eq = broj_select_chain.eq
-        like = broj_select_chain.like
-        order = broj_select_chain.order
-        limit = broj_select_chain.limit
-        execute = broj_select_chain.execute
-
-        @staticmethod
-        def insert(_row):
-            return insert_ok_chain
-
-        @staticmethod
-        def delete():
-            return delete_chain
-
-    be_calls = {"n": 0}
-
-    def _table(name):
-        if name == "billing_entries":
-            be_calls["n"] += 1
-            if be_calls["n"] == 1:
-                return entries_chain
-            return _chain(execute_side_effect=ConnectionError("blip"))
-        if name == "fakture":
-            return _FakturaTable
-        return _chain(MagicMock(data=[]))
-
-    supa = MagicMock()
-    supa.table.side_effect = _table
-
-    with patch.object(billing, "_get_supa", return_value=supa):
+    from tests.ns005_harness import Baza
+    db=Baza({'predmeti':[{'id':'p1','user_id':'u1'}],
+      'billing_entries':[{'id':'e1','predmet_id':'p1','user_id':'u1','iznos_rsd':1000,'obracunato':False}]})
+    db.greske['billing_entries']=ConnectionError('SYNTHETIC link failure')
+    with patch.object(billing,'_get_supa',return_value=db):
         with pytest.raises(HTTPException) as exc:
-            asyncio.run(billing.faktura_create(_faktura_body(), _req(), {"user_id": "u1", "email": "a@b.com"}))
+            asyncio.run(billing.faktura_create(_faktura_body(),_req(),{'user_id':'u1'}))
+    assert exc.value.status_code==503
+    assert not db.tabele.get('fakture')
+    assert not db.tabele['billing_entries'][0]['obracunato']
 
-    assert exc.value.status_code == 500
-    assert delete_chain.execute.called  # compensating rollback attempted
 
 
 @pytest.mark.anyio
@@ -179,8 +150,9 @@ async def test_reap_orphan_fakture_deletes_zero_linked_entry_drafts():
         result = await billing.reap_orphan_fakture()
 
     assert result["checked"] == 1
-    assert result["reaped"] == 1
-    assert delete_chain.execute.called
+    assert result["reaped"] == 0
+    assert result["requires_review"] == 1
+    assert not delete_chain.execute.called  # No automatic deletion of financial history.
 
 
 @pytest.mark.anyio

@@ -1,22 +1,10 @@
 # -*- coding: utf-8 -*-
-"""
-V37 — kanonski audit za faktura_create.
+"""V37 canonical audit contract after atomic billing migration179.
 
-NAJSLOŽENIJA GRANICA USPEHA U CELOM V33-V39 SETU
-Handler ima tri izlaza posle INSERT-a fakture:
-
-  1. except Exception -> rollback DELETE fakture -> raise 500
-     (ako i rollback padne: ORPHANED, i dalje raise 500)
-  2. updated_count < len(entries) -> rollback DELETE fakture -> raise 409
-  3. uspeh -> logger.info -> return
-
-INSERT fakture NIJE dokaz uspeha: faktura postoji i u granama 1 i 2, gde se
-potom briše. Jedini dokaz je prolazak kroz updated_count guard. Audit stoji tek
-tamo; obe rollback grane dižu izuzetak pa su strukturno nedostižne za audit.
-
-JEDAN ZAPIS PO FAKTURI, NE PO STAVCI
-N billing_entries su tehnički redovi jednog poslovnog događaja -- to dokazuje
-sam rollback: ako UPDATE stavki padne, faktura se briše. Test 7 to tvrdi sa N=3.
+Historical node names are retained. Financial transaction failure has zero
+effects without compensating DELETE; unknown outcome is explicitly 503.
+The durable snapshot is reconciled through the existing audit writer. This
+named in-memory RPC double is not PostgreSQL/Auth/RLS evidence.
 """
 import asyncio
 import os
@@ -43,6 +31,23 @@ class _Store:
         self.update_hits = update_hits          # None -> sve stavke
         self.update_raises = update_raises
         self.rollback_raises = rollback_raises
+
+    def rpc(self,name,p):
+        assert name=='billing_invoice_atomic'
+        from tests.ns005_harness import Baza
+        from tests.billing_atomic_fake import atomic
+        from types import SimpleNamespace
+        def execute():
+            if p['p_readonly']:return SimpleNamespace(data=None)
+            if self.update_raises:raise ConnectionError('SYNTHETIC transaction lost')
+            if self.update_hits is not None and self.update_hits<len(self.entries):
+                raise RuntimeError('BILLING_ATOMIC_LINK_CONFLICT')
+            db=Baza({'predmeti':[{'id':'p-1','user_id':A}], 'billing_entries':self.entries,'fakture':[]})
+            result=atomic(db,p)
+            result['faktura']['id']='fak-1'
+            self.fakture=[result['faktura']]
+            return SimpleNamespace(data=result)
+        return SimpleNamespace(execute=execute)
 
     def table(self, name):
         return _Q(self, name)
@@ -76,11 +81,14 @@ class _Q:
         self.f[c] = vals
         return self
 
+    def limit(self,*args):
+        return self
+
     def maybe_single(self):
         return self
 
     def execute(self):
-        res = MagicMock()
+        res = MagicMock(data=[])
         if self.t == "billing_entries":
             if self.op == "select":
                 res.data = list(self.s.entries)
@@ -154,11 +162,11 @@ def test_1_success_emits_exactly_one_audit():
 
 
 def test_2_update_failure_rollback_emits_no_audit():
-    """UPDATE stavki padne -> faktura se briše -> 500, bez audita."""
+    """Transaction failure -> no invoice, explicit unknown/503, no audit."""
     st, au = _Store(_entries(), update_raises=True), _Audit()
-    assert _run(st, au) == 500
+    assert _run(st, au) == 503
     assert au.calls == [], "rollback grana ne sme proizvesti audit"
-    assert "fak-1" in st.deleted_fakture, "faktura mora biti rollbackovana"
+    assert st.deleted_fakture == [] and st.fakture == [], "atomic failure has no header or compensation"
 
 
 def test_3_orphaned_branch_emits_no_audit():
@@ -168,17 +176,17 @@ def test_3_orphaned_branch_emits_no_audit():
     uspešno kreiranje.
     """
     st, au = _Store(_entries(), update_raises=True, rollback_raises=True), _Audit()
-    assert _run(st, au) == 500
+    assert _run(st, au) == 503
     assert au.calls == [], "ORPHANED grana ne sme proizvesti audit"
-    assert st.fakture, "faktura je ostala -- to je ORPHANED stanje"
+    assert st.fakture == [] and st.deleted_fakture == [], "no orphan or destructive compensation"
 
 
 def test_4_partial_update_conflict_emits_no_audit():
-    """updated_count < len(entries) -> 409 + rollback, bez audita."""
+    """All-or-nothing link conflict -> 409, no invoice/audit/DELETE."""
     st, au = _Store(_entries(3), update_hits=2), _Audit()
     assert _run(st, au, n=3) == 409
     assert au.calls == [], "delimičan UPDATE ne sme proizvesti audit"
-    assert "fak-1" in st.deleted_fakture
+    assert st.deleted_fakture == [] and st.fakture == []
 
 
 def test_5_audit_sink_failure_does_not_break_faktura():

@@ -1,0 +1,217 @@
+{
+  "packet": "OUTPUT10-ACTIVATION-REVIEW-20261222",
+  "revision": 4,
+  "status": "LOCAL_RECURRING_COMPATIBILITY_SCOPED_PASS_PRODUCTION_NOT_APPROVED",
+  "source_head": "10ca003d78a6da6d4b5a74e594e8f76a0c85d538",
+  "source_tree": "26f6f0ee2a75ac086e5c290982194f8e10737593",
+  "raw_bytes_source": "git show exact source_head:path, not PowerShell text output",
+  "production_applied": "UNKNOWN_NOT_QUERIED",
+  "migration_execution_approved": false,
+  "migrations": [
+    {
+      "order": 174,
+      "path": "migrations/174_matter_invoice_atomic.sql",
+      "bytes": 14258,
+      "sha256": "0ea273d504b0f52c17e116b57bb7133f4cda617fd9ab9dc05ad8557e0fd277ed",
+      "git_blob": "3d242912cf4a0650b1eee83811737545bd40d9fe",
+      "transaction": "single BEGIN/COMMIT",
+      "lock_timeout_seconds": 5,
+      "statement_timeout_seconds": 60,
+      "function_prosrc_md5": {
+        "matter_invoice_atomic": "d2c03edc7028b15b7459732aa8d398f7",
+        "matter_invoice_snapshot_guard": "35cc98c4a86e9af8e40afd027d4461ed",
+        "matter_invoice_entry_guard": "88d0da4aaa085e02d4c025298e49bf92"
+      }
+    },
+    {
+      "order": 175,
+      "path": "migrations/175_output10_test_draft_claim.sql",
+      "bytes": 1733,
+      "sha256": "0269f4d1789e84c508a7c39219b07b113875bc3e0af8596408208b8a66c62ea7",
+      "git_blob": "b89378c01dbf1a42f75319c029eaa654d90d2e7f",
+      "transaction": "single BEGIN/COMMIT",
+      "lock_timeout_seconds": 5,
+      "statement_timeout_seconds": 60,
+      "function_prosrc_md5": {
+        "matter_archive_catalog": "ad8fdab18c806dcd642bf4ca50955439"
+      }
+    },
+    {
+      "order": 176,
+      "path": "migrations/176_output10_case_relation_closure.sql",
+      "bytes": 7532,
+      "sha256": "e7fdd5fb693e459bc0d0837ef21730925ce3dac864df1484525789312d31e74b",
+      "git_blob": "a052445f67b91f8fc66e30405c0583dd7c085d63",
+      "transaction": "single BEGIN/COMMIT",
+      "lock_timeout_seconds": 5,
+      "statement_timeout_seconds": 60,
+      "function_prosrc_md5": {
+        "matter_archive_catalog": "aabaa29c3f2cdee839f9946135acd571",
+        "output10_audit_metadata": "e8bf0056af16011ee8593785740561c5",
+        "matter_archive_decisions": "03fdbbfe38cb0a83c30b6493565201b4"
+      }
+    },
+    {
+      "order": 177,
+      "path": "migrations/177_output10_gmail_draft_claim.sql",
+      "bytes": 2266,
+      "sha256": "a709f141bae4d3f3f93a2b6e7350072ed19b71fc342f77c9ee17ed80efd3e31b",
+      "git_blob": "883c3f31b30043075b58e8a213079297ca8e166c",
+      "transaction": "single BEGIN/COMMIT",
+      "lock_timeout_seconds": 5,
+      "statement_timeout_seconds": 60,
+      "function_prosrc_md5": {
+        "matter_gmail_draft_ready": "87dc7ebe6a225d59528b6ff303a6d0e0"
+      }
+    },
+    {
+      "order": 178,
+      "path": "migrations/178_output10_legacy_invoice_fields.sql",
+      "bytes": 1004,
+      "sha256": "84b4965a251ed3113251031e0ba31f805f040f526331f879608220f9df274287",
+      "git_blob": "759daeb458562b5ed73399931e08a66e292bc611",
+      "transaction": "single BEGIN/COMMIT",
+      "lock_timeout_seconds": 5,
+      "statement_timeout_seconds": 60,
+      "function_prosrc_md5": {}
+    },
+    {
+      "order": 179,
+      "path": "migrations/179_billing_atomic_recovery.sql",
+      "bytes": 32551,
+      "sha256": "234d79e8692f98452f6b842d01097e9c8478d8d4443192d4210e8d4c54553c0f",
+      "git_blob": "37b5871ddc819cb13e49a9803d1111605b29101f",
+      "transaction": "single BEGIN/COMMIT",
+      "production_applied": "NOT_APPLIED_THIS_TASK_TARGET_NOT_QUERIED",
+      "approved": false,
+      "status": "PASS_LOCAL_PG_PROPOSAL_ONLY_NOT_APPROVED",
+      "preconditions": "exact174 owner/config/effective ACL/source;104 unique;178 fields; reject broken billed/ref/owner/matter links and duplicate business audit; preserve legitimate entryless historical headers without inferred provenance/backfill; drain old writers",
+      "rollback": "safe-stop/forward-compatible recovery only; do not remove guard or delete issued data",
+      "proposed_change": "typed entryless recurring snapshot, unique owner/template/due-period, backend-only INVOKER recurring transaction, shared owner numbering lock;174-178 unchanged",
+      "previous179": {
+        "source": "e18bd48e00fbffcb5929d9d2ecc34022587ab9cf",
+        "bytes": 24460,
+        "sha256": "6e6fa6ef8591d8c4a6bfebe57edb586bde80afb92ebf65590d07a384e0196b74",
+        "git_blob": "3659188614c11caeeb7e1ebb5c7e6d94aa28527d"
+      },
+      "function_prosrc_md5": {
+        "billing_invoice_atomic": "fd9c801b51e75ea4f719a17b93e6f791",
+        "billing_invoice_convert": "ebc11f7220e85bf18390b1a69fc90289",
+        "billing_recurring_atomic": "f989f9b581bb072829afd329bdd3e514",
+        "billing_atomic_guard": "c1ece9aa9b08d03be30b3376a8344a44",
+        "matter_invoice_atomic": "55c78b94d4187cb5b1f015759f7329df"
+      }
+    }
+  ],
+  "known_prefix_function_sources": [
+    {
+      "after": 174,
+      "function_prosrc_md5": {
+        "matter_invoice_atomic": "d2c03edc7028b15b7459732aa8d398f7",
+        "matter_invoice_snapshot_guard": "35cc98c4a86e9af8e40afd027d4461ed",
+        "matter_invoice_entry_guard": "88d0da4aaa085e02d4c025298e49bf92"
+      },
+      "scope": "source-body identity only; exact owner/config/effective ACL/index/constraint/trigger and schema comparisons mandatory"
+    },
+    {
+      "after": 175,
+      "function_prosrc_md5": {
+        "matter_invoice_atomic": "d2c03edc7028b15b7459732aa8d398f7",
+        "matter_invoice_snapshot_guard": "35cc98c4a86e9af8e40afd027d4461ed",
+        "matter_invoice_entry_guard": "88d0da4aaa085e02d4c025298e49bf92",
+        "matter_archive_catalog": "ad8fdab18c806dcd642bf4ca50955439"
+      },
+      "scope": "source-body identity only; exact owner/config/effective ACL/index/constraint/trigger and schema comparisons mandatory"
+    },
+    {
+      "after": 176,
+      "function_prosrc_md5": {
+        "matter_invoice_atomic": "d2c03edc7028b15b7459732aa8d398f7",
+        "matter_invoice_snapshot_guard": "35cc98c4a86e9af8e40afd027d4461ed",
+        "matter_invoice_entry_guard": "88d0da4aaa085e02d4c025298e49bf92",
+        "matter_archive_catalog": "aabaa29c3f2cdee839f9946135acd571",
+        "output10_audit_metadata": "e8bf0056af16011ee8593785740561c5",
+        "matter_archive_decisions": "03fdbbfe38cb0a83c30b6493565201b4"
+      },
+      "scope": "source-body identity only; exact owner/config/effective ACL/index/constraint/trigger and schema comparisons mandatory"
+    },
+    {
+      "after": 177,
+      "function_prosrc_md5": {
+        "matter_invoice_atomic": "d2c03edc7028b15b7459732aa8d398f7",
+        "matter_invoice_snapshot_guard": "35cc98c4a86e9af8e40afd027d4461ed",
+        "matter_invoice_entry_guard": "88d0da4aaa085e02d4c025298e49bf92",
+        "matter_archive_catalog": "aabaa29c3f2cdee839f9946135acd571",
+        "output10_audit_metadata": "e8bf0056af16011ee8593785740561c5",
+        "matter_archive_decisions": "03fdbbfe38cb0a83c30b6493565201b4",
+        "matter_gmail_draft_ready": "87dc7ebe6a225d59528b6ff303a6d0e0"
+      },
+      "scope": "source-body identity only; exact owner/config/effective ACL/index/constraint/trigger and schema comparisons mandatory"
+    },
+    {
+      "after": 178,
+      "function_prosrc_md5": {
+        "matter_invoice_atomic": "d2c03edc7028b15b7459732aa8d398f7",
+        "matter_invoice_snapshot_guard": "35cc98c4a86e9af8e40afd027d4461ed",
+        "matter_invoice_entry_guard": "88d0da4aaa085e02d4c025298e49bf92",
+        "matter_archive_catalog": "aabaa29c3f2cdee839f9946135acd571",
+        "output10_audit_metadata": "e8bf0056af16011ee8593785740561c5",
+        "matter_archive_decisions": "03fdbbfe38cb0a83c30b6493565201b4",
+        "matter_gmail_draft_ready": "87dc7ebe6a225d59528b6ff303a6d0e0"
+      },
+      "scope": "source-body identity only; exact owner/config/effective ACL/index/constraint/trigger and schema comparisons mandatory",
+      "ordinary_invoice_fields": {
+        "is_proforma": "nullable boolean, no default/generated/identity",
+        "datum_dospeca": "nullable date, no default/generated/identity",
+        "historical_values": "preserved; no backfill"
+      }
+    },
+    {
+      "after": 179,
+      "function_prosrc_md5": {
+        "matter_invoice_atomic": "55c78b94d4187cb5b1f015759f7329df",
+        "matter_invoice_snapshot_guard": "35cc98c4a86e9af8e40afd027d4461ed",
+        "matter_invoice_entry_guard": "88d0da4aaa085e02d4c025298e49bf92",
+        "matter_archive_catalog": "aabaa29c3f2cdee839f9946135acd571",
+        "output10_audit_metadata": "e8bf0056af16011ee8593785740561c5",
+        "matter_archive_decisions": "03fdbbfe38cb0a83c30b6493565201b4",
+        "matter_gmail_draft_ready": "87dc7ebe6a225d59528b6ff303a6d0e0",
+        "billing_invoice_atomic": "fd9c801b51e75ea4f719a17b93e6f791",
+        "billing_invoice_convert": "ebc11f7220e85bf18390b1a69fc90289",
+        "billing_atomic_guard": "c1ece9aa9b08d03be30b3376a8344a44",
+        "billing_recurring_atomic": "f989f9b581bb072829afd329bdd3e514"
+      },
+      "scope": "source-body identity only; exact owner/config/effective ACL/index/constraint/trigger and schema comparisons mandatory",
+      "ordinary_invoice_fields": {
+        "is_proforma": "nullable boolean, no default/generated/identity",
+        "datum_dospeca": "nullable date, no default/generated/identity",
+        "historical_values": "preserved; no backfill"
+      },
+      "status": "PASS_NATIVE_CATALOG_33_POSTCONDITIONS_ONLY; NO_PRODUCTION_APPROVAL",
+      "recurring_fields": {
+        "recurring_template_id": "nullable uuid, no backfill/FK/default",
+        "recurring_period": "nullable date, no backfill/default",
+        "event_index": "unique(user_id,recurring_template_id,recurring_period) WHERE recurring_template_id IS NOT NULL",
+        "complete_snapshot": "explicit typed provenance; entries=[]; null-safe checks"
+      }
+    }
+  ],
+  "unexpected_existing_or_partial_object": "STOP; no blind rerun, DROP, down migration, repair or db push",
+  "qualification": "33 isolated native PG17.9 postconditions PASS, exact raw Git migrations checked. Recurring/ordinary/#10 local PG compatibility scoped PASS40 including browser; real GoTrue/PostgREST acceptance NOT_RUN; no production qualification.",
+  "previous_revision_raw_sha256": "2087b1dd369afebf2cb713d4ab0e19a436bce9a945fa8273e321c053745a3761",
+  "proposal_queries": [
+    {
+      "path": "docs/implementation/output10-release/metadata_preflight.sql",
+      "bytes": 13172,
+      "sha256": "1bf2d99b6e7dac00cab332f34209556ad40f9db8d6032ae3b6fcb5e96362a22d",
+      "git_blob": "094b397a2c2bf21947849dba3a227ce38c103a6d"
+    },
+    {
+      "path": "docs/implementation/output10-release/postconditions.sql",
+      "bytes": 7459,
+      "sha256": "7099b236eb01249c28c269303f35a4931efa1d88b9baf5f0edd2c2bae4a8f324",
+      "git_blob": "81c2e115ad62b3ec6bb35652fefe81fd9d852fae"
+    }
+  ],
+  "rollout": "Write drain and target/backup/restore/operator review required. Missing179 makes ordinary and recurring writes503 even CODE_OFF. No automatic migration, down/drop guards, historical repair, invoice deletion or number reuse."
+}

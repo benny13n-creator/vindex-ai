@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "frozen_input_not_exporter_output": true,
+  "owner_case_records": {
+    "notifications": {"tip":"rok","naslov":"SYNTHETIC notification","poruka":"Sačuvana obaveza A","prioritet":"visok","procitano":false},
+    "email_notif_log": {"datum_roka":"2030-03-15","poslato_at":"2030-03-10T12:00:00Z"},
+    "decision_log": {"akcija":"review","kontekst":{"source":"SYNTHETIC A"},"alternative":["A","B"],"urgentnost":"normalna"},
+    "proactive_alerts": {"tip":"dopuna","naslov":"SYNTHETIC alert","opis":"Nedostaje dokaz A","urgentnost":"normalna","procitana":false},
+    "outcome_log": {"ishod":"poravnanje","presudni_faktori":["SYNTHETIC FACT"],"komentar":"SYNTHETIC human outcome","vrednost_spora_rsd":"18000.50"},
+    "recommendation_log": {"tip_preporuke":"review","tekst_preporuke":"SYNTHETIC historical recommendation","prihvacena":false,"confidence_score":0.6,"zastarela":true,"zastarela_razlog":"Promenjen izvor"},
+    "lessons_learned": {"tip_spora":"parnica","lecija":"SYNTHETIC saved lesson","kategorija":"dokazi","vaznost":"visoka","zastarela":false,"status_lekcije":"predlog"},
+    "counterfactual_log": {"hipoteza":"SYNTHETIC alternative","tip_hipoteze":"dokaz","odgovor":"Otvoreno pitanje","komentar":"SYNTHETIC human comment","disclaimer":"Samo sintetička proba"},
+    "style_analize": {"dokument_naziv":"isti-naziv.docx","skor":71,"rezultat":{"rezime":"SYNTHETIC style","napomena":"Sačuvani tekst, bez generisanja"}},
+    "twin_simulacije": {"scenariji":[{"naziv":"SYNTHETIC saved scenario"}],"kljucne_tacke":["dokaz A"],"optimalna_strategija":"Predlog za pregled","hipoteza":"SYNTHETIC hypothesis","tip":"synth"},
+    "user_knowledge": {"naslov":"SYNTHETIC case knowledge","sadrzaj":"Sačuvana pravna beleška A","tagovi":["SYNTHETIC"]},
+    "simulator_partije": {"istorija":[{"uloga":"advokat","tekst":"SYNTHETIC saved argument"}],"status":"zavrseno"},
+    "commander_analize": {"analiza":"SYNTHETIC saved commander result","tip":"pregled"},
+    "evidence_grafovi": {"podaci":{"nodes":[{"id":"fact-a","label":"SYNTHETIC FACT"}],"edges":[]}},
+    "predmet_genome_history": {"verzija":2,"genome_data":{"cinjenice":["SYNTHETIC historical fact"]},"snaga_procent":61,"trigger_event":"SYNTHETIC_SOURCE_CHANGED"},
+    "predictor_analize": {"tip_postupka":"parnica","tip_analize":"review","opis":"SYNTHETIC question","analiza":"SYNTHETIC saved prediction"},
+    "hearing_briefovi": {"rociste_naziv":"SYNTHETIC hearing A","datum":"2030-03-20","brief":"SYNTHETIC saved hearing material"},
+    "agent_recommendations": {"agent_type":"CASE_CHANGE_BRIEF","naslov":"SYNTHETIC recommendation","opis":"SYNTHETIC saved review reason","payload":{"source_version":2,"review_note":"SYNTHETIC human decision"},"status":"accepted"},
+    "praceni_predmeti": {"naziv":"SYNTHETIC watch A","broj_predmeta":"P 1/2030","sud_naziv":"SYNTHETIC COURT","poslednji_status":"SYNTHETIC recorded state","aktivan":false,"last_successful_check_at":"2030-03-10T12:00:00Z"},
+    "predmet_issues": {"label":"SYNTHETIC issue A","status":"closed","close_reason":"SYNTHETIC human decision","closed_at":"2030-03-10T12:00:00Z"},
+    "email_podsetnik_dogadjaj": {"tip":"rok","dogadjaj_id":"synthetic-rok-a","datum_dogadjaja":"2030-03-15","svrha":"podsetnik","stanje":"UNKNOWN","prijavljeno_at":"2030-03-10T12:00:00Z"}
+  },
+  "case_records": {
+    "predmet_health_log": {"health_score":64,"rizik_label":"SYNTHETIC history","logged_at":"2030-03-10T12:00:00Z"},
+    "case_intelligence_summaries": {"reason":"SYNTHETIC saved evolution","dokumenata_dodato":1,"novi_dokazi":1,"genome_verzija_pre":1,"genome_verzija_posle":2,"detalji":{"sazetak":"SYNTHETIC saved history"}}
+  },
+  "forbidden": ["SYNTHETIC_OTHER_CASE", "SYNTHETIC_OTHER_OFFICE", "SYNTHETIC_RAW_CREDENTIAL"]
+}

@@ -107,6 +107,30 @@ class _SemaSupa:
         self.upisano: list = []
         self.trazeno: list = []
 
+    def rpc(self,name,params):
+        """Named transaction transport double, not a PostgreSQL proof.
+
+        Keep the original schema/money oracles on the backend quote. Actual
+        locking, numbering and rollback are qualified by the native PG LAB.
+        """
+        assert name=='billing_recurring_atomic'
+        assert set(params)=={'p_actor','p_key','p_body','p_readonly'}
+        assert params['p_actor']==UID and params['p_body']['source']==self.tpl
+        assert set(params['p_body'])=={'intent','source','quote'}
+        outer=self
+        class Call:
+            def execute(self):
+                if 'fakture' in outer.pada:raise RuntimeError('SYNTHETIC_TRANSACTION_UNAVAILABLE')
+                if outer.insert_prazan:return MagicMock(data=None)
+                assert params['p_readonly'] is False
+                quote=dict(params['p_body']['quote'],broj_fakture='2026/0001')
+                outer.table('fakture').insert(quote).execute()
+                row=dict(quote,id='fak-001',recurring_template_id=outer.tpl['id'],
+                  billing_request_key=params['p_key'],billing_request=params['p_body']['intent'],
+                  billing_snapshot={'kind':'recurring_template'})
+                return MagicMock(data={'faktura':row,'replay':False,'sledeci_datum':'2026-10-01'})
+        return Call()
+
     def table(self, ime):
         spolja = self
 
@@ -155,6 +179,7 @@ class _SemaSupa:
             def maybe_single(self):   return self
 
             def execute(self):
+                if ime == 'audit_immutable':return MagicMock(data=[{'id':'SYNTHETIC_AUDIT'}])
                 if ime == "recurring_templates":
                     return MagicMock(data=spolja.tpl)
                 if ime == "klijenti":

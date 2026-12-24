@@ -1,3 +1,66 @@
+# #135 diagnostic CI3d413fc6 — current checkpoint,24.12.2026
+
+[Actual terminal CI and local OCR-finalization correction](../implementation/NIGHT01_OUTPUT10_DIAGNOSTIC_CI_3D41.md).
+Approved3d413fc6 / mergea7a36fbd / treec96dc172. Exact service503 now identified:
+MODEL_SOURCE_CONTEXT_MISSING after composition; independent SQL zero A drafts.
+Disabled negative AUTH_FEATURE_DISABLED and restore proven; c2NOT_RUN,cleanupPASS.
+Local programa9109374/tree0c5b4196 carries durable OCR language through finalization:
+266PASS each3.11/3.13,real local OCR plus namedAuth/DB/Storage doubles.
+New program NOT_PUSHED/CI_NOT_RUN/REAL_SERVICES_NOT_RUN. Pillow auditFAIL,
+NO_GO_RELEASE. One authorized push/CI only,no rerun/merge/deploy/activation.
+Following entries are historical,not current candidate qualification.
+
+---
+
+# #135 diagnostic CI 331e — current checkpoint, 24.12.2026
+
+[Actual 12-job results and local correction](../implementation/NIGHT01_OUTPUT10_DIAGNOSTIC_CI_331E.md):
+approved331e / actual merge10a31841 / tree9f82a168, 10SUCCESS / 2FAIL,
+all terminal attempt1. Service failed APP_NOT_READY before browser; old agent503
+remains UNKNOWN, c2 NOT_RUN, cleanupPASS. Deterministic FastAPI factory RED is
+corrected locally on programdadc05be/tree173ded97; po212PASS on3.11/3.13,
+noSKIP/XFAIL. New program NOT_PUSHED / CI_NOT_RUN / REAL_SERVICES_NOT_RUN.
+Pillow audit FAIL, NO_GO_RELEASE; main/RenderOFF/budget0 unchanged.
+The following entries are historical, not current candidate qualification.
+
+---
+
+# #135 FINAL SERVICE503 recovery, 24.12.2026
+
+[Aktuelni dokaz](../implementation/NIGHT01_OUTPUT10_503_RECOVERY.md).
+Read-only GitHub potvrda: head38bbfdce, main/base139d5e22,
+merge07f273c8/tree854a423e, Draft. Poslednji odobreni krug10SUCCESS/2FAIL.
+Stari servisni503 posle pet potvrda nije raniji403; svih19 artefakata ponovo
+dekodirano sa istim hash-evima. Unutrasnji uzrok UNKNOWN; nema DB preseka posle
+poziva. Ciklus1FAIL/ciklus2NOT_RUN, cleanupPASS.
+
+Novi lokalni programd534e21d/tree444f327e: po211PASS na3.11.15/3.13.12,
+0FAIL/ERROR/SKIP/XFAIL. Sacuvan RED za unrelated503 koji je stara disabled
+kontrola prihvatala; isti assertion GREEN posle LAB-only korekcije. Sada su
+obavezni konkretan raise-site, izvrsene faze, stvarni restore prava i nezavisni
+SQL dokaz istog nacrta. Strogi model prompt, produkcioni router/writer,
+PermissionService, workflow, schema i audit policy nisu menjani.
+
+Novi pravi Docker/GoTrue/PostgREST/Storage servisni dokaz i CI NOT_RUN.
+Odvojeni models inventar je osvezen bez programske izmene. VAG ima45ciljanihPASS
+poPythonu i stvarni ownPG17.9 read-only preflight:
+BLOCKED_VECTOR_EXTENSION_UNAVAILABLE,0upisa, cleanupPASS. Nisu ukljuceni u#135.
+SECURITY_BLOCKED, ROUNDING_POLICY_PENDING, pravi Gmail, advokatski prihvat i
+produkcioni rollout ostaju otvoreni. Konacni SHA/tree i dokumentaciona jednakost
+sa testiranim programom su u FINAL.json. Bez novog push-a/CI-ja/deploy-a/troska.
+
+---
+
+# NIGHT WAR ROOM 03 — lokalni korektivni zapis
+
+Osnovica main139d5e22, prethodni Draft PR135 bd7a144b/abe0b940, istorijski CI10 SUCCESS/2 FAIL. Zasebni night03 worktree čuva raniji rad. [Izvršni paket](../implementation/NIGHT03_CI_HANDOFF.md), [403](../implementation/NIGHT03_ACCESS.md), [četiri PG preskoka](../implementation/NIGHT03_PG.md), [finansije](../implementation/NIGHT03_FINANCE.md), [security](../implementation/NIGHT03_SECURITY.md).
+
+Lokalno dokazani PermissionService uzrok: Basic umesto minimalnog Professional entitlement-a. Prava aplikacije nisu slabljena. Četiri originalna PG node-a po4 PASS na3.11/3.13; istorijski childstderr nije dostupan, Ubuntu revalidacija otvorena. Native finansije40+14 i sintetički restore PASS u deklarisanom obimu. ROUNDING_POLICY_PENDING ostaje. Novi program još nema udaljeni CI niti dva GoTrue/PostgREST ciklusa. SECURITY_BLOCKED; pravi Gmail/stručni prihvat/SQL rollout ostaju zasebne odluke. Aktuelni testirani program6bece5aa/tree d1c173b4: po16127PASS/0FAIL/ERROR/371postojećiSKIP/2XFAIL/13subtestova na3.11.15/3.13.12, cleanupPASS; Gate1 po1044PASS/0SKIP/XFAIL. Konačni predajni HEAD/tree (docs + dokazano izvršno identična EOF higijena) i stvarni manifesti: [VINDEX_WAR_ROOM_03_FINAL.md](../implementation/VINDEX_WAR_ROOM_03_FINAL.md) i privatni FINAL.json. Security/advisory granice i dva nova stvarna servisna ciklusa ostaju otvoreni. Model migration i VAG-001 ostaju odvojeni od PR135.
+
+Prethodni kanonski i istorijski zapisi se ne prepisuju:
+
+---
+
 # Beni — evidencija 16 sprintova
 
 ## Noćni sprint 01 — lokalni nastavak
@@ -3061,3 +3124,532 @@ Nema izmene SQL datoteka ili produkcionog writer-a. Dve nove regresije
 proveravaju redosled i odbijanje nedostajuće kolone pre seeding-a: ukupno
 17/17 lokalnih CI contract provera PASS, network `342666c20f64412281dbcea3da1eb027`.
 Novi udaljeni servisni prolaz ostaje obavezan; sama korekcija nije prihvat.
+
+## Bojan #10 — novi lokalni ugovor, 21. decembar 2026.
+
+Prethodni #134 je naknadno MERGED/VERIFIED_LIVE_CODE_OFF na `139d5e22003c68c4dc7c7c23b29dc5b20ec605d0`,
+tree `11aa3142891ff95bb90ba85a3b22ccc2cf0717d3`. GitHub main i Render LIVE ponovo
+očitani read-only pre #10 i podudaraju se; raniji zapisi ostaju istorijski.
+#134: 12/12 PR, 11/11 post-merge, 11/11 servisnih koraka i 7/7 javnih read-only
+smoke provera. Privatni završni dokaz: `evidence/OBLIGATIONS-RELEASE-PACKAGE.json`,
+PR #134. Novi režim nije aktiviran. Taj PASS i ovlašćenje nisu #10 prihvat/push.
+
+`codex/night01-output10-local-20261221` je zaseban čist worktree iz tog main-a.
+Korak 0: **PASS_LOCAL_INPUT_ORACLE** — `tests/test_output10_manifest.py`, 7 PASS,
+exit 0, Python 3.11.15; `output10-evidence/00-manifest.log`, mrežni dokaz
+`78f172d281ef488c98bb1c4000b6e8d6`: 0 neočekivanih izlaznih pokušaja, 2 blokirane
+canary kontrole. Oracle je zamrznut pre programskih izlaza: A/B u X i nezavisni
+Y, rev2/napomena, dva različita PDF originala sa istim izdvojenim tekstom i
+prikaznim nazivom, logo i nezavisan decimalni iznos 2400.90 RSD. Pet namerno
+oštećenih kopija oracle-a obara proveru. Ovo nije aplikacioni ili servisni PASS.
+
+Mapa postojećih writer-a, prava, trajnosti i granica je u
+`docs/implementation/NIGHT01_OUTPUT10.md`. Koraci 1–5 NOT_RUN u ovom checkpoint-u.
+Nema produkcionog .env-a, push-a, CI-ja, merge-a, deploy-a, aktivacije ili troška.
+
+Korak0 portability dopuna: početni checkpoint `c56bf7d4` je sadržao PDF koji
+Git tretira kao tekst. `00-checkout-RED.json` dokazuje promenjen hash pod
+Windows checkout filterom, bez promene izvornika. Uski binary/JSON LF atributi
+prate postojeći Night01 obrazac, bez promene očekivanja. Sada 8/8 PASS,
+`00-manifest-portability-GREEN.log`, network `374ce85702604b0bb8cce4507a83ed1f`,
+0 neočekivanih izlaznih pokušaja. Korak1 tek sledi.
+
+### Bojan #10 — etapa 1, lokalni checkpoint
+
+Osnovica 139d5e22; stage 0 c56bf7d4/57381b1f je sačuvan. Word PASS_LOCAL_SCOPED:
+41 ciljana/regresiona testa, 0 SKIP/XFAIL, exit 0; V2 Chromium bira sačuvanu rev2,
+čuva/preuzima iste DOCX bajtove, 0 autosave upisa, B netaknut, refresh i mobile.
+OOXML i ograničeno stvarno otvaranje u Word-u potvrđuju memorandum/logo,
+napomenu, prelom i oba pisma. Auth/DB/Storage dvojnici nisu real-service dokaz.
+RED/GREEN i komande: docs/implementation/NIGHT01_OUTPUT10.md, privatni
+output10-evidence/01-word-RED.log, 01-ui-RED.log, 01-word-regression.log,
+01-ui-final.log i browser.json. Novi default-OFF VINDEX_MATTER_OUTPUTS_ENABLED;
+bez produkcione konfiguracije, migracija, aktivacije, push-a, CI-ja ili troška.
+Gmail/faktura/ceo spis još nisu prihvaćeni. Servisni LAB: BLOCKED (Windows,
+postojeći Linux/Actions launcher i odbijen Docker engine); nije korišćena druga baza.
+
+### Bojan #10 — etapa 2, lokalni checkpoint
+
+Word checkpoint a45e983e je sačuvan. Lokalni EML PASS_LOCAL_EML, stvarni Gmail
+LIVE_GMAIL_NOT_RUN. Isti sačuvani DOCX po bajtovima, eksplicitni primalac,
+MIME UTF-8, bez transporta/slanja/OAuth promene. 53 ciljana/regresiona testa
+PASS, 0 SKIP/XFAIL (02-final-regression.log); browser EML preuzimanje PASS,
+isti prilog i nula autosave/spoljnih pokušaja. Auth/DB/Storage dvojnici;
+replay/timeout/konkurencija ne predstavljaju stvarni PG ili Gmail dokaz.
+Detalji/RED/GREEN: docs/implementation/NIGHT01_OUTPUT10.md i output10-evidence.
+Faktura, ceo spis i puna servisna kapija ostaju otvoreni. Bez push-a, CI-ja,
+migracija produkcije, aktivacije ili dodatnog troška.
+
+### Bojan #10 — etapa 3, lokalni checkpoint
+
+PASS_LOCAL_PG_SCOPED: stvarni PG17/RLS, API commit vidljiv nezavisnoj sesiji,
+gašenje pre ACK-a, novi proces nad istom bazom, isti ID/broj i dve vezane stavke.
+Dva čista klastera: isti i različiti prvi approval ključevi; 11/11 faza po probi,
+cleanup potvrđen. 182 ciljana/regresiona testa PASS bez SKIP/XFAIL; V2 normalan
+i unknown-response tok PASS sa HTTP/Auth/DB dvojnicima. Detalji, RED/GREEN i
+ograničenja: docs/implementation/NIGHT01_OUTPUT10.md, odeljak 3.
+SQL174 je isključivo lokalni aditivni predlog, nema produkcione primene/prava.
+OFF čuva stari billing put; stvarni GoTrue/PostgREST/Storage/V2 lanac BLOCKED,
+Gmail NOT_RUN, izvoz celog spisa još nije prošao. Nema push-a/CI-ja/deploy-a/troška.
+
+### Bojan #10 — etapa 4 i zajednička lokalna kapija (nije ceo zahtev zatvoren)
+
+Case snapshot s originalima PASS_LOCAL_SCOPED: 23 ciljana testa, dva originalna
+PDF-a istog naziva/teksta uz različite bajtove, čitanje kanonskim B4 reader-om,
+granice veličine/prava/hash, bez delimičnog ZIP uspeha, cleanup. V2 Chromium
+normalan, corrupt hash i skraćen HTTP tok imaju zasebne dokaze. Nije kvalifikovan
+ceo spis svih modula ili legacy original bez dokazive B4 veze. Detalji/komande:
+docs/implementation/NIGHT01_OUTPUT10.md odeljci 4–6 i scripts/output10_lab/check.py.
+Regresije: 119 API/original/account-export provera PASS, legacy naplata browser
+83/83 PASS, postojeći #9 podsetnici browser PASS. Zajednička komanda prvobitno
+333 PASS, potom 4 strože OFF/batch kontrole; novi konačan rezultat se dopunjuje.
+Sačuvani su OFF factory RED 2/2 i GREEN 42/42. Stvarni kompletan GoTrue/PostgREST/
+PG/RLS/Storage/V2 lanac BLOCKED (nema potvrđenog Linux engine-a niti odobrenog #10
+Actions adaptera). Gmail i stručni prihvat NOT_RUN. Nema CI-ja/push-a/merge-a/
+deploy-a/aktivacije ili dodatnog troška. NO_GO za potpuno zatvaranje #10.
+
+### Bojan #10 — završni lokalni presek, 21.12.2026.
+
+Programski HEAD 1468b3e06f78ebf56d595cd5315f935828b0a819, tree
+803f782080315c6f625040010453cb64d08c7b8d, base139d5e22. Jedan review paket:
+docs/implementation/NIGHT01_OUTPUT10.md i NIGHT01_OUTPUT10_REVIEW.json.
+337 PASS, 0 SKIP/XFAIL; strogi gate prethodno odbio 334 PASS + 3 istorijska Git
+SKIP-a (RED ostaje). Procesna Git konfiguracija popravljena samo u LAB launcheru;
+testirani patch dokazano jednak commit delta-i. Native PG17 11/11 faza PASS na
+61ff0217; do1468b3e0 promenjen samo offline launcher. Šest browser scenarija PASS
+na clean1468b3e0 (Word/EML, invoice normal/unknown, ZIP normal/hash/truncated).
+Jedanaest sopstvenih klastera i privatnih konfiguracija provereno odsutno;
+evidence ostaje. Dodatni trošak 0, 0 spoljnih/naplativih poziva.
+PASS_LOCAL_SCOPED nije ceo #10: LIVE_GMAIL_NOT_RUN, LAWYER_ACCEPTANCE_NOT_RUN,
+ceo spis svih modula NOT_VERIFIED, kompletan real-service lanac BLOCKED.
+Nema push-a/CI-ja/merge-a/deploy-a/SQL produkcije/aktivacije. NO_GO za release.
+
+### Bojan #10 — zatvaranje preostalih kapija, 22.12.2026.
+
+Polazište d527f762 / tree e8ad73d0, nepromenjen GitHub main 139d5e22. Programski
+checkpoint 7a42e3ccc7f51c0d262f5fe40f913e12119f0cc3, tree e0a9fe6c50560acafac931d74f96ca27c49ffb55.
+Prethodnih 337 PASS / 6 browser scenarija i native crash dokazi sačuvani kao istorijski.
+Novi dokaz: 367 PASS, 0 SKIP/XFAIL na čistom bff79c47; jedina kasnija programska delta
+je selektor vidljivog naslova u browser testu, proveren na čistom 7a42e3cc.
+Osam browser scenarija PASS u deklarisanom obimu dvojnika. Stvarni PG 17.9:
+12 faza na čistom 248be135, novi katalog/unique constraint i invoice commit-loss,
+restart/replay/različiti paralelni ključevi; ista financial/SQL/native putanja na
+završnom programu. Drugi own run sa istim ključevima i svi cleanup dokazi ostaju.
+Detaljne komande, RED/GREEN, jednakost fajlova i identiteti u postojećem
+docs/implementation/NIGHT01_OUTPUT10.md i NIGHT01_OUTPUT10_REVIEW.json.
+
+ZIP dodaje pet poslovnih kategorija i poznati manual original, proverava više
+stranica i stvarni katalog; nepoznata/neprazna nekvalifikovana kategorija odbija
+izvoz. Nezavisan manifest hvata i jednako brojnu zamenu ID-a. API i V2 izričito
+označavaju da je ovo kvalifikovani podskup, a ne ceo spis svih modula. Trezor,
+portal i ostali imenovani moduli ostaju otvoreni prema CASE_MATRIX.json.
+EML ostaje lokalni izlaz; zaseban LOCAL_TEST_DRAFT_ONLY adapter dokazuje MIME,
+create/read, dvostruki klik i UNKNOWN bez slepog replay-a, ne pravi Gmail.
+SQL 175 je lokalni predlog bez produkcione primene; 174 i istorija nisu menjani.
+
+PASS_LOCAL_SCOPED za navedene korekcije; kompletan spis BLOCKED; puni #10
+GoTrue/PostgREST/Storage/V2 adapter i dva čista prihvatna ciklusa BLOCKED/NOT_RUN,
+LIVE_GMAIL_NOT_RUN, LAWYER_ACCEPTANCE_NOT_RUN. Bojanov vodič i odvojena rubrika
+pripremljeni; proverena lokalna fixture start komanda nije pravi servisni prihvat.
+Sledeći konkretan zadatak: kvalifikovati kanonske originale Trezora/portala i
+njihova prava u postojećem izvozu. NO_GO za ukupno zatvaranje #10/release.
+Aktivacija OFF; nema push-a, PR-a, CI-ja, merge-a, deploy-a, produkcije ili troška.
+
+### Bojan #10 — uslovni završni nalog, lokalni checkpoint
+
+Polazište 3b831c49 / tree 04d6291d; main i Render LIVE potvrđeni na 139d5e22,
+auto-deploy i previews OFF. Važeće uslovno release ovlašćenje je zabeleženo;
+udaljene radnje nisu izvršene jer GATE 1 pada. Istorijskih 367 provera, 8 browser
+scenarija i 12 PostgreSQL faza ostaju sačuvani za ranije tree-eve.
+
+Program f972914cd16484640779df371a41c463d172d581 / tree
+42f64c9e2c40fbc95c930915d53bfc2d477ceef4. Trezor/portal čuvaju originalne bajtove
+uz postojeće role/client/case provere, strogi audit, bounded čitanje i opoziv;
+redovni Trezor download zadržava watermark. Dodate case/client veze bez izvoza
+celog klijentskog dosijea. Nezavisno provereni A/B/C, 52 originala po vrsti preko
+više stranica, nestanak/promena izvora, nedostupan audit i opoziv tokom stream-a.
+
+427 lokalnih provera PASS bez SKIP/XFAIL na čistom 4770ab2d; 7 stvarnih PG17/RLS
+policy/module provera PASS uz Auth/query dvojnike; 12 invoice faza PASS uz isti
+ID/broj posle izgubljenog ACK-a, restarta i paralelnog replay-a. Novi V2 ZIP sa
+četiri originala PASS uz imenovane HTTP/Auth/DB/Storage dvojnike. Cleanup potvrđen.
+Zaseban obavezni `output10_whole_case_acceptance.py` je stvarno FAIL
+(GATE1_WHOLE_CASE_NOT_QUALIFIED); nije urađen skip/xfail niti je uključen u 427 PASS.
+
+Matrica: 16 izvoznih, 46 nekvalifikovanih definicija, 6 tehničkih/pristupnih
+isključenja, 1 delimičan intake source reader. Neprazne nekvalifikovane kategorije
+i dalje zaustavljaju kompletan ZIP. Dva puna servisna ciklusa, novi launcher i
+11+1 udaljeni CI ostaju NOT_RUN/nepotvrđeni; merge/deploy NOT_RUN. Stvarni Gmail i
+Bojanov lični prihvat NOT_RUN. Nema nove migracije, konfiguracije, aktivacije,
+produkcione radnje ili troška. NO_GO za zatvaranje #10/release. Tačan dokaz i
+preostale granice u postojećem NIGHT01_OUTPUT10.md i REVIEW.json.
+
+
+### #10 — korektivni pregled svih 62 kategorije, 2026-12-22
+
+e380d56e / tree 9f05b333, osnovica 139d5e22. 35 obaveznih + 20 zaštićenih projekcija + 5 izvedenih + 2 nerazjašnjene; dve dodatne parent/entity putanje. Klasifikacija nije kvalifikacija.
+
+Wildcard link izvoz RED → GREEN; katalog175 neprazne workflow_steps/memory_entries ne vidi; lokalni aditivni176 i parent guard-i popravljaju otkrivanje/odbijanje. 516 komponentnih PASS, bez SKIP/XFAIL; 7/7 stvarnih PG17/catalog/ACL provera uz izričite Auth/Storage metadata dvojnike i cleanup. Originalni GATE1 ostaje izvršeni FAIL. 46 početnih kategorija i dve dodatne putanje još nemaju kvalifikovan potpuni reader. GATE2/11+1 CI/merge/deploy NOT_RUN; aktivacija OFF, trošak 0. To je nezavršen tehnički obim, ne nedostatak opšteg ovlašćenja. Potpuna matrica i dokaz u NIGHT01_OUTPUT10_SCOPE_REVIEW.md/CASE_MATRIX.json/REVIEW.json; istorijski dokazi se ne prepravljaju.
+
+#### Nastavak izvršnih reader-a — grupa A
+
+Od e8466f15 stvarno su povezani 21 vlasnički modul i dve predmetne istorije
+u redovni archive scan/build. Fiksne liste polja, vlasnik/predmet, tačan count,
+paginacija, jedinstveni ID-jevi i snapshot readback. Nezavisan neprazan ulaz je
+`tests/fixtures/output10/module_records.json`. Stari program: 23 FAIL; implementacija:
+61 PASS u test_output10_module_readers + archive + linked_originals, bez SKIP/XFAIL.
+Komande/source fingerprint/RED/GREEN: output10-evidence/executable-readers/01-owner-RED.log,
+02-owner-GREEN.log, 02-owner-source.json. Auth/DB/Storage dvojnici; nije GATE1/GATE2.
+Nastavak grupe B obuhvata postojeće kancelarijske guard-e, workflow parent/steps
+i memoriju/graf sa proverom oba kraja; nije proglašen završenim pre njegove probe.
+
+#### Izvršne grupe B–E, nastavak istog #10
+
+B: kancelarijski workflow/koraci, memorija i graf, original/edited korekcije;
+postojeći office i endpoint ACL helper-i, provera pre čitanja tela i tokom stream-a.
+C: kompletni povezani intake podaci, original prihvaćenog ali nefinalizovanog posla,
+potvrđena polja i audit pre/posle; potvrđeni parent/document/segment/entity odnosi.
+D: sve sačuvane reasoning verzije, čvorovi, veze, izvori, potpora i confidence;
+cross-graph i tuđe/orphan reference odbijaju izvoz. E: vlasnički recurring šabloni,
+case-owner saradnja audit svih aktera, kanonski autonomy detalj, istorijski događaji
+(i nullable source/job događaj), Beni kroz read-only primarni posao i istorijska
+vindex_memory projekcija. uploaded_documents dobija eksplicitan
+LEGACY_ORIGINAL_UNAVAILABLE za neprazan izvor bez originala, bez izbora po nazivu.
+
+Svi reader-i su stvarno povezani sa scan/build, nisu samo predlozi. Neprazni nezavisni
+JSON ulazi i A/B/C kontrole su u fixtures/output10/*_records.json. Source/komanda:
+executable-readers/09-source.json. Novi kombinovani skup: 88 PASS bez SKIP/XFAIL;
+Auth/DB/Storage imenovani dvojnici. RED 06-final-projections.log čuva nedostajuću
+šemu prazne fixture tabele; popravljen je fixture manifest 057, ne zaštita reader-a.
+Izvorni 23 FAIL i provere ostaju. GATE1 objedinjeni oracle, pune regresije i dva
+stvarna servisna ciklusa tek slede; nema prisvojenog GATE2 ili produkcionog PASS-a.
+
+
+## Izvršni nastavak svih grupa — ff7636a7
+
+Program `ff7636a7f3d056b3022c7bb0ef5b271778dbf6ee` / tree `5f42b35a76156658261b63043050b300d8909ba9`: 62 početne kategorije, šest parent/entity putanja i osnovne party/decision/invoice-log projekcije povezane su sa postojećim exporter-om. Zajednički nezavisan manifest: 73 JSON kategorije, 95 identiteta i četiri originala; namerno izostavljanje ili jednako brojna zamena pada. Neprazna legacy tabela bez originala dobija LEGACY_ORIGINAL_UNAVAILABLE; nema rekonstrukcije ili tihog izostavljanja. Puni trenutni pregled je NIGHT01_OUTPUT10_SCOPE_REVIEW.md.
+
+649 komponentnih/GATE1 provera PASS na čistom programu, bez SKIP/XFAIL, 25 postojećih upozorenja. SQL176 12 PG17/catalog/ACL PASS, puni kanonski bootstrap/kolone PASS i 12 finansijskih faza PASS uz imenovane Auth/transport/Storage metadata dvojnike. Četiri Chromium scenarija (ispravan ZIP, pogrešan hash, prekinut download, nepotvrđen obuhvat) PASS; desktop/mobile snimci pregledani. Sve komande, source fingerprints i stari RED ostaju u executable-readers evidence-u.
+
+Implementirani su jednokomandni r13/B4 servisni launcher i jedan ciljani workflow za dva čista ciklusa. Puni audit090 ide posle043/081, a stvarni PG17/REST preflight pre fixture-a. GoTrue i PostgREST se ne menjaju dvojnicima. Lokalni create/read MIME witness je jedini provajderski dvojnik; nema send ugovora. GATE2/udaljeni CI još NOT_RUN, pa merge/deploy još nisu dozvoljeni tehničkim rezultatom. Ranije uslovno ovlašćenje za besplatni CI/izdanje važi tek posle stvarnih zelenih kapija.
+
+CI dopuna: postojećih 11 redovnih poslova sada primenjuje isti strogi #10 Git/origin/merge-ref/parent/tree ugovor umesto NOT_APPLICABLE. Dve nove regresije prvo RED, zatim ceo pogođeni CI skup 137 PASS, 0 SKIP/XFAIL, Python3.11.15/seed20261222/exit0. Sačuvani su konkretni dijagnostički padovi nepotpune procesne Git konfiguracije i Windows cp1252 čitanja; procesna izolacija i -X utf8 daju GREEN bez promene starih očekivanja. Runtime, SQL i servisni launcher ostaju jednaki testiranom ff7636a7. Novi udaljeni CI i oba servisna ciklusa i dalje NOT_RUN u ovom checkpoint-u.
+
+
+## Prvi PR135 servisni/CI pokušaj — sačuvan RED
+
+PR135 head cd65205552486b747db9b6769754413cafcc0b96, stvarni merge1c3267160cbc4551d535af6e77910ba6eded5a3e/tree5990858b7159e838da838692ac5a922cccb90724 nad139d5e22. Run51023346697/job157528656586 je primenio puni kanonski bootstrap/REST preflight i podigao stvarni PostgreSQL17.6, GoTrue, PostgREST i Storage. Fixture je FAIL pre browsera; phase dijagnostika nije pokrila sve izuzetke. Oba ciklusa nisu izvršena. Cleanup sopstvenog c1 klastera/kontejnera/mreže/volumena i build image-a PASS. To nije GATE2 PASS.
+
+Security run51023346048: core Bandit i Semgrep PASS; Gitleaks prijavljuje0leaks, ali završna stroga source provera pada zbog generated results.sarif. Isti uzrok pogađa bandit/semgrep JSON izveštaje unutar checkout-a. Ispravka pomera samo te proverene output putanje u RUNNER_TEMP, ne ignoriše dirty source niti menja skenere/pravila/nalaze. Početni2RED →139PASS; dopuna svih3report putanja i bezbedne fixture dijagnostike17PASS. Udaljeni novi tree još NOT_RUN.
+
+Dependency scan je FAIL za pillow13.0.0 / CVE-2026-137940. Zvanični advisory GHSA-rr9w-vmjp-9cg9 navodi patched13.1.0; javni PyPI metadata u ovoj proveri ima latest13.0.0 i nema13.1.0. Nema novog scanner izuzetka ili neslužbenog binarnog backport-a. Ovo blokira merge/deploy dok objavljena i kvalifikovana ispravka ne postoji ili zasebna važeća bezbednosna odluka ne promeni taj uslov. Ne blokira nezavisan završetak servisnog dokaza. Izvori: https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9 i https://pypi.org/pypi/Pillow/json.
+
+PR135 drugi servisni pokušaj: run51024441012/job157532359989, merge3b8c99ca5d34c6234ad749b0e25d6ac9a5402934/treeb3559fc600f45ecd57fcef8cabe4f3ce92fa747c. Dokazan prvi uzrok: PRIVATE_BUCKET_LOOKUP/HTTP400/OUTPUT10_PRIVATE_OWNED_BUCKET_REQUIRED. Pinned Storage API vraća400 za odsutan bucket; fixture je prihvatao samo404. Uska LAB korekcija koristi create-only operaciju u sopstvenom svežem targetu, zatim zahteva nezavisni GET sa istim ID-jem i public=false. Ne odobrava401/403/500, javni bucket ili nepoznato ime. 22 ciljana testa PASS, exit0; to nije stvarni Storage/browser PASS novog tree-a. Drugi pokušaj cleanup PASS; sva tri Security report/checkout problema zatvorena novim CI-jem, dependency Pillow i dalje FAIL. GATE2 i merge/deploy još nisu kvalifikovani.
+
+Treći servisni RED (run51025390874/job157535590380, headc082eb58/mergee100b35a/treeed580a64): PRIVATE_BUCKET priprema je prošla; REAL_RLS_KLIJENT_DOKUMENTI/HTTP200 odbija pogrešno fixture očekivanje jednog direktno vidljivog reda. Kanonski002 kdok_service_all dopušta samo service_role; raniji neizmenjeni linked_policies.py:103 već zahteva authenticated owner=[] i backend module guard za pozitivno čitanje. Fixture je usklađen sa tim ugovorom, bez promene RLS-a ili prava: vault owner/foreign oba0; predmeti/portal tačan izabrani ID za vlasnika i0za tuđeg. Prazan vlasnički predmet/portal, bilo koji tuđi red i direktan vault sadržaj ostaju FAIL. Pozitivan Trezor prolaz i dalje zahteva stvarni kanonski backend reader i iste originalne bajtove u browser ZIP-u; nije zamenjen ovom proverom nule. Cleanup trećeg pokušaja PASS.
+
+Prvi puni Python3.13 CI (run51023346140/job157528654438):16021PASS/1FAIL/189SKIP/2XFAIL/13subtests. Jedini FAIL je postojeća obavezna kapija test_z017_registar_offset.py::test_nijedan_range_nije_nezasticen za dva nova archive reader-a. Minimalna korekcija stvarno koristi shared.stranicenje.strana_ili_prazna sa novom identično filtriranom count-query instancom. Strogi snapshot count/length uslovi ostaju: nestanak redova između stranica daje503, ne potpuni ZIP; samo PGRST103 se prevodi u proverenu praznu stranu, PGRST301 se propagira. Novi8pagination i postojećih9Z017 provera17PASS/exit0. Prvi lokalni testni pokušaj je imao pogrešan owner-filter fixture za case-scoped beleske; sačuvan je, a kontrola je preneta na kanonski owner-scoped predmet_dokumenti bez promene pristupnih pravila. Pogođeni kompletni offline/GATE1 skup se ponovo kvalifikuje na novom programskom checkpoint-u.
+
+Četvrti servisni pokušaj (run51026278237/job157538608805, head25a8c98b/merge952f4d76282e8961bbf17d46fd609ffc93b7882f/tree5528efae): stvarni GoTrue login PASS, fixture4Storage originala PASS, šest stvarnih RLS proba PASS (vlasnik predmet1/portal1/vault0, tuđi0/0/0). Browser je FAIL u WORD fazi/TimeoutError; snimak sačuvan i pregledan, ne resetuje se radi tvrdnje PASS. Dijagnostika je dopunjena sa isključivo method/path/status, nazivom čekanog DOM selektora i ograničenom JS klasom/propertijem, bez zaglavlja/tela/tokena. Pozitivan Word/ZIP browser dokaz još nije izvršen. Cleanup PASS. Puni lokalni pogođeni skup posle paginacije:678PASS/2FAIL, oba FAIL su tačan reader-hash drift u verzionisanoj scope matrici. Matrica je osvežena postojećom --write komandom; poslovni očekivani manifest nije promenjen.
+
+Na čistom9852d779/tree8fe9d0a5 svih680offline/GATE1/regresionih provera PASS,0SKIP/XFAIL,25postojećih upozorenja, source_unchanged=true, network unexpected=0. Manifest executable-readers/frozen-qualified/5b5a426c48984558b80fdb5ba71fd3d5/manifest.json. Prethodnih680PASS sa source_unchanged=false ostaje NEKVALIFIKOVAN pokušaj, nije zamenjen zelenim zbirom.
+Peti stvarni servisni pokušaj (run51028066843/job157544728430, merge927868d5b1b96d1f5220cc1e7e2adaaab4265210) dokazuje WORD_CONTEXT_HTTP200, current_revision2 i vidljivu izvozni kontrolu, bez JS greške. Tačan timeout je nc-tekst.fill: izvorni fixture je imao samo n06.rev i nije uključio kanonski152 source revision, pa normalni GET ispravno označava izvor nepouzdanim i zaključava editor. Umesto DOM/readonly zaobilaženja, LAB bootstrap je dopunjen celom neizmenjenom152, a početni sintetički nacrti sada nastaju posle originala sa snimkom iz postojećeg _kontekst_predmeta, pravim hashom/istorijom i nezavisnim _n06_izvori_svezi readback-om. Nema modela/generisanja/odobrenja; ovo ostaje imenovan seed za #10 početnu reviziju. 38ciljanih launcher/source provera PASS; novi puni SQL bootstrap i stvarni servisni pokušaj još zahtevaju dokaz. Cleanup petog pokušaja PASS.
+
+Dopunjeni bootstrap sa celom kanonskom152/174/175/176 je PASS_LOCAL_SQL_REHEARSAL_ONLY na čistomb4d5ccbc/tree00a09d6f, stvarniPG17 i neizmenjeni raw SQL, manifest output10-evidence/p152/512ccbb1c1c64f94a418151468b859a8/manifest.json. Prvi152 preflight je očekivano odbio native owner s13_lab_bootstrap umesto postgres; rehearsal infrastruktura sada pravi postgres NOLOGIN samo u svom novom klasteru i pod njim kreira objekte, bez slabljenja kanonske provere. Dve duže native output putanje nisu pokrenule initdb; kraći sopstveni output (data183umesto223znaka) radi. Sačuvani su svi FAIL pokušaji i cleanup; nije pripisan nedokazan konkretan Windows uzrok. Auth funkcije i Storage metadata i dalje su izričito native infrastrukturni dvojnici, ne GoTrue/PostgREST dokaz. Stvarni Ubuntu servisni ciklusi tek slede na ovom kandidatu. Nema produkcionog SQL-a, prava ili konfiguracije.
+
+Lokalni privatni IPC preflight: postojeći API kontejner je podrazumevano root, dok fixture/browser/host witness koriste runner UID, a MIME/session fajlovi su0600. Nova eksplicitna kontrola je RED za različit UID; LAB configure sada koristi isti neprivilegovani UID:GID. Provider direktorijum je0700, saved MIME se kreira0600 sa O_EXCL. Nema chmod proširenja privatnih fajlova ili produkcione Docker/config promene. 39 launcher/source/witness provera PASS,0SKIP/XFAIL, exit0. To je lokalni lifecycle dokaz, ne još izvršen Ubuntu/Gmail PASS.
+
+Šesti servisni pokušaj (run51029859345/job157550795290, head71a1ed0c/merge2c475fc201bd31cc60feb7822c2217e1d6ff5260/tree5980d7e6): puni152 bootstrap i aktuelni source fixture PASS; GoTrue login i Word browser PASS, DOCX prepare/downloadHTTP200, EML prepare/downloadHTTP200. DRAFT_ADAPTER ostajeFAIL/timeout, a spoljašnji runner beležiPermissionError na privatnoj IPC granici. Statička UID kontrola i minimalna korekcija su već sačuvani u2bc90ba6. Docker containers/network/volumes jesu prijavljeni uklonjeni, ali staro ok=true ne dokazuje uklanjanje privatnog direktorijuma posle PermissionError-a. Novi završni guard obavezno zahteva odsustvo oba tačna cycle direktorijuma, zadržava active manifest pri preostaloj privatnoj kopiji i odbija lažni cleanupPASS; nova negativna proba to dokazuje.40ciljanih kontrola PASS. Nema tvrdnje da je ceo šesti ciklus/GATE2 prošao; nema Gmail poziva/slanja.
+
+
+## Sedmi servisni RED i dve korekcije LAB pripreme
+
+Na head-u `4a28b967` / merge `426a8c58118fc4bc76f953b089383bbf7c53c967` / tree `59617050b82111ebcff45ace59164ce250850334`, run 51031074869 / job 157554976191: stvarni GoTrue login, Word i create/read testni nacrt PASS. Predaja MIME-a je jednom izvršena i pročitana, bez slanja. PREVIEW je FAIL posle HTTP 200. Snimak i `CI7-TARGET-RED.json` su sačuvani. Cleanup potvrđuje i uklanjanje oba tačna privatna cycle direktorijuma.
+
+Nezavisna Chromium proba potvrđuje da `http://app:8000` nije secure context i nema `crypto.randomUUID`, koji UI koristi nakon odgovora pregleda. Isti browser na `*.localhost` ima tu standardnu funkciju. LAB sada mapira samo tačan `app.localhost` na privatnu IP adresu već podignutog app servisa. Ne uvodi se UUID dvojnik, TLS ignorisanje ili disable-web-security. Produkcioni JS i HTTPS ostaju isti. Proba sa stvarnim sopstvenim HTTP serverom: jedan zahtev, secure context i važeći UUID, nula spoljnih zahteva; server/nit očišćeni.
+
+Zasebni `/billing/tarifa` HTTP 500 prati odsustvo kanonske `006_tarife.sql` i njene `tarifne_stavke_custom` iz LAB bootstrap-a. Dodaje se cela postojeća migracija samo u sveži izolovani LAB. Dve nove kontrole prvo RED; zatim 42 launcher/source kontrole PASS, 0 SKIP/XFAIL, exit 0. Novi stvarni servisni tok i puna šema moraju ponovo dobiti dokaz. GATE2 još FAIL; Pillow dependency blokada ostaje i nema merge-a/deploy-a.
+
+
+Osmi servisni RED: run 51032767825 / job 157560759186, head 294177a1 / merge 1718711a / tree 80234f47. Stvarni GoTrue login i izričita browser secure-context provera prolaze. Naredni APIRequestContext poziv ne koristi Chromium host-resolver mapu. Razdvojene su samo LAB adrese: V2 browser koristi tačan app.localhost alias, a zasebni autentifikovani HTTP klijent postojeći app DNS servis. Nema odgovora iz dvojnika, nove sesije ili promene API-ja. Nova kontrola prvo RED, zatim 43 launcher/source kontrole PASS. Sačuvani CI8-TARGET-RED i cleanup privatnih direktorijuma PASS. Puna nova servisna potvrda još nije data.
+
+Kanonski SQL006/152/174/175/176 bootstrap i reader kolone prošli su na čistom 294177a1/tree80234f47 u sopstvenom PG17, source_unchanged=true i prazan patch hash: p006q/9f199089703047ab813f6823f6a9c8c0/manifest.json. Prvi p006 manifest sa nenultim patch hash-om nije korišćen kao dokaz čistog commita; sačuvan je, a njegova razlika nije naknadno pripisana nedokazanom uzroku. Novi kvalifikovani native klaster ugašen i uklonjen. To ostaje SQL rehearsal sa imenovanim infrastrukturnim dvojnicima, ne GATE2 PASS.
+
+
+Deveti servisni pokušaj (run 51033691115 / job 157563932676, head 1163abdf / merge 1ea06d5a / tree 7a8d9eee) ostaje FAIL. Fixture/šema jesu izvršeni i cleanup je PASS, ali browser.json nije nastao, pa prethodna pretpostavka o mestu narednog pada nije potvrđena. Dodat je uzak sadržajno prazan early-failure zapis pre unutrašnjeg browser try/finally; čuva samo fazu, klasu i tačan dozvoljeni OUTPUT10 kod, ne tekst izuzetka, URL ili konfiguraciju. Postojeći FAIL zapis se ne prepisuje. Lokalno 44 launcher/source kontrole PASS, uključujući zaštitu tajne i očuvanje prvog dokaza. Novi CI je potreban za tačan uzrok; nema GATE2 PASS tvrdnje.
+
+
+Deseti servisni pokušaj (run 51034728820 / job 157567500614, head 7f69413b) ponovo nema browser.json uprkos early handler-u. Uzrok nije proglašen poznatim. Dodat je isključivo subprocess-boundary dokaz: exit code, dužina/hash izlaza, klasa Python greške i javne scripts/output10_lab lokacije/linije; bez proizvoljnog stderr/stdout-a, URL-a ili konfiguracije. Negativna kontrola sa sintetičkom tajnom potvrđuje da se ona ne iznosi. 45 launcher/source kontrola PASS. Čišćenje desetog pokušaja PASS; GATE2 i dalje nije kvalifikovan. Ovo je odobrena uska dijagnostika, ne izmena poslovnog toka.
+
+
+Jedanaesti procesni dokaz (run 51035760042 / job 157571013927, head fc4d8085) daje exit137, stderr jedan newline, bez Python izuzetka. To nije dokaz OOM-a. Kontroler je za namerni prekid koristio compose kill app, dok browser radi kao one-off istog app servisa. Nova negativna kontrola obara taj preširoki izbor. Sada se bira tačno jedan ne-oneoff API kontejner uz proveru ID-ja, owner label-a i jedine sopstvene mreže; SIGKILL/restart ciljaju samo taj ID. Tuđi owner se odbija pre signala. Ne menja se jačina crash probe niti se preskače browser. Neposredno pre signala čuva se nezavisan potvrđeni invoice readback i tačan API target; browser mora nastaviti do kraja da bi GATE2 prošao. 46 launcher/source provera PASS. Stari exit137 i cleanup PASS sačuvani; istorijski konkretan uzrok nije proglašen potpuno dokazanim samo na osnovu exit koda. Sledeći stvarni ciklus proverava precizno ciljanje i celu kapiju.
+
+
+Dvanaesti servisni pokušaj (run 51037181467 / job 157575865808, head 923d1c9f / merge 80d1b593 / tree 0b9ca07d) prokazuje novu stvarnu granicu: GoTrue, Word, testni create/read nacrt, pregled bez upisa i trajni invoice commit pre izgubljene potvrde PASS. Nezavisan posmatrač pre SIGKILL vidi jednu fakturu 2030/0001, dve povezane stavke i 2400.90 RSD; ciljan je samo verifikovani API container ID, browser više nema exit137. GATE2 još FAIL: čeka PDF posle open_section iste hash adrese.
+
+Snimak pokazuje istinitu poruku nepoznatog ishoda. Stvarni nezavisni Chromium/HTTP probe potvrđuje: prvi /app zahtev=1; goto iste pune hash adrese ostavlja zbir1; stvarni reload daje2. Testni reopen sada izričito radi reload kada je adresa identična, umesto da čeka promenu neosveženog SPA prikaza. Produkcioni UI/API nisu menjani. Isti stvarni HTTP scenario sa implementiranim reopen daje GREEN; 47 launcher/source kontrola PASS, 0 SKIP/XFAIL. Prvi spoljni probe import nije našao repo paket; sačuvan je kao neuspešna invokacija, pa je sys.path eksplicitno postavljen na sopstveni cwd bez promene programa. CI12-TARGET-RED, snimak, commit-barrier i cleanup PASS ostaju sačuvani. Replay/PDF/ZIP i drugi ciklus još zahtevaju stvarni dokaz.
+
+
+Trinaesti stvarni servisni pokušaj (run 51038491209 / job 157580328889, head c9a186ba / merge ed94fe4) prolazi login, Word, testni nacrt, pregled bez upisa, commit pre izgubljene potvrde, paralelni replay/restart i PDF/izveštaj. Ostaje isti ID/broj i jedan efekat. COMPLETE_ZIP FAIL: server POST200, a postojeća stroga UI kontrola odbija integritet; snimak sačuvan. Cleanup PASS.
+
+Novi RED kroz stvarni api.app/GZipMiddleware sa imenovanim Auth/DB/Storage dvojnicima potvrđuje: SHA-256 raspakovanog ZIP-a je ispravan, HTTP Content-Length je odsutan ili opisuje kompresovani prenos, pa nije ispravan kriterijum za dužinu fetch Blob-a. Dodaje se X-Vindex-Archive-Bytes za stvarne ZIP bajtove. UI zahteva tu pozitivnu decimalnu dužinu, njenu tačnu jednakost Blob-u i isti obavezni SHA-256. Nema uklanjanja kontrole, gzip-a ili fallback-a na nepotvrđenu dužinu. Keš frontend-a podignut na v192. Stari account export i finansijska pravila nisu menjani.
+
+69 ciljanih provera PASS posle korekcije, uključujući isti GZip RED/GREEN. Browser fixture dobija stvarni gzip režim i negativnu kontrolu pogrešne ZIP dužine, uz očuvane corrupt/truncated scenarije. Reader otisci ažurirani postojećom scope --write komandom, bez promene poslovnog oracle-a ili klasifikacije 62 kategorije. Puna GATE1/UI i stvarna GATE2 kvalifikacija novog tree-a još sledi; raniji 680 PASS nije automatski prenet na izmenjeni exporter.
+
+
+## Aktuelna lokalna kapija posle GZip korekcije
+
+Čist program 611aff2b5fd74ae107639143b203d7d499b6ca23 / tree 861888684ac9966d494fc1205d3c1e896a7d7f63: 691 PASS, 0 SKIP/XFAIL, 25 postojećih upozorenja, source_unchanged=true, unexpected_outbound_attempts=0. Izvršen i obavezni whole-case čvor. Manifest gzipq/f2b5012fa0904c80a414f7539697153b/manifest.json. Ranijih 691 node PASS sa promenjenim fingerprint-om ostaje neuspešna kvalifikacija, sačuvana zasebno; početni uzrok patch razlike nije izmišljen.
+
+Šest stvarnih Chromium/loopback HTTP scenarija na istom čistom programu PASS: običan i gzip ZIP po jedan tačan download, pogrešan hash, pogrešna ZIP dužina, skraćen prenos i nepotvrđen obuhvat po nula download-a. Svi imaju nepromenjen prazan patch/untracked source i nula spoljnih zahteva; desktop/mobile gzip i negativni length snimci pregledani. Auth/DB/Storage su imenovani dvojnici, ne stvarni servisi.
+
+Prvi lokalni browser launcher bez TEMP/TMP nailazi na EPERM za Windows temp. Sledeći filtrirani environment bez SystemDrive pravi doslovni %SystemDrive% cache direktorijum u checkout-u i završni source guard ga ispravno odbija. Četiri tačno identifikovana probe cache fajla su sa hash-evima privatno sačuvana, pa je uklonjen samo taj verifikovani novi direktorijum unutar sopstvenog workspace-a. Šest ranijih browser prolaza sa tim untracked fajlovima nije kvalifikacija čistog kandidata. Konačni launcher prosleđuje samo potrebne sistemske putanje i sopstveni TEMP/TMP; svih šest čistih dokaza je u gzipclean-browser-<mode>, deca i privremeni direktorijumi očišćeni. Nisu brisani korisnički WIP ili stari dokazi.
+
+Ovaj docs/review checkpoint ne menja testirani program. GATE2 još mora proći dva nova stvarna ciklusa. Pillow blokada, LIVE_GMAIL_NOT_RUN i LAWYER_ACCEPTANCE_NOT_RUN ostaju. Nema merge-a, deploy-a, produkcionog SQL-a, konfiguracije, aktivacije ili dodatnog troška.
+
+
+## Završni servisni i CI presek — 22.12.2026.
+
+GATE1 PASS_LOCAL: 691 čistih provera i šest stvarnih Chromium/HTTP scenarija. Početne 62 kategorije ostaju proverljive u scope matrici: 61 reader i fail-closed legacy-original guard, šest parent/entity putanja. SQL176 ostaje samo LAB.
+
+GATE2 PASS_REAL_SERVICES_DECLARED_SCOPE: dva sveža GoTrue/PostgREST/PG 17.6 / RLS/Storage/API/V2 ciklusa prošla su svih 11 koraka i OFF. Nezavisna konekcija vidi invoice commit pre gubitka odgovora; restart samo API-ja i paralelni replay daju isti ID/broj, jednu fakturu i dve stavke. OOXML/MIME/PDF/CSV/ZIP readback-i i četiri originala odgovaraju očekivanju. Sopstveni resursi i oba privatna direktorijuma očišćeni. Lokalni create/read MIME witness nije stvarni Gmail. Puna neprazna 73-kategorijska matrica ostaje zaseban GATE1 dokaz sa imenovanim dvojnicima.
+
+Testirani PR135 head b7ff772253c79ec0154f2c73c82111605404b1fc, merge checkout c7e2627df99b8146ae74e3984becea57c2e52d70, tree 2a0d49ba50018d516578e81d7b07d7c4a35584fc, roditelji 139d5e22 i b7ff7722. Svi 11 redovnih poslova imaju potvrđene source bookend-e pre/posle; ciljani posao potvrđuje isti izvor. Test Suite 3.11/3.13: po 16053 PASS / 189 SKIP / 2 XFAIL. Runtime Parity: 16165 PASS / 87 SKIP / 2 XFAIL, 67 dodatnih OCR PASS; build i compile PASS. Svih 383 output10 izvršenja u punom Runtime logu je PASSED, bez target preskoka. Istorijski preskoci i razlozi ostaju sačuvani, nisu predstavljeni kao ciljani PASS.
+
+Konačno: 10/11 redovnih poslova PASS, dependency-scan FAIL; ciljani posao PASS. Ukupno 11/12, ne 12/12. Pillow 13.0.0 / CVE-2026-137940 je stvarna blokada izdanja. Zvanično navedena ispravka 13.1.0 u proveri PyPI 11:12 UTC nije objavljena. Nema scanner izuzetka, ponavljanja radi slučajnog prolaza ili preuzimanja neslužbenog backport-a. Pregledani Semgrep 60 / Bandit 1977, nula novih HIGH u delti; dva istorijska api.py timeout-a ostaju otvorena granica pokrivenosti, Gitleaks 0 leaks.
+
+MERGE/DEPLOY NOT_RUN, PR135 Draft. Postojeći Render LIVE ostaje 139d5e22; read-only health/version/app 200 potvrđuju baseline, ne novi kandidat. Nema produkcionog SQL/config/aktivacije, stvarnih spisa, Gmail/send/model poziva, novih resursa ili dodatnog troška. LIVE_GMAIL_NOT_RUN i LAWYER_ACCEPTANCE_NOT_RUN ostaju. Sledeći korak je kvalifikacija zvanične dostupne Pillow zakrpe i pogođenih obaveznih provera na novom kandidatu, pre bilo kog merge-a/deploy-a.
+
+Potpuna tabela svih 12 poslova, linkovi, dokazi, komande i granice: [završni review](../implementation/NIGHT01_OUTPUT10_FINAL_REVIEW.md). Ovaj checkpoint menja samo dokumentaciju; ne prenosi CI na novi lokalni dokumentacioni SHA i nije ponovo pushovan radi redundantnog CI-ja.
+
+
+## #10 — lokalna security provera 22.12.2026. u 18:24 UTC
+
+Kandidat pre ove evidencije: 647040b471e40ca5301810421a27ad10e7f5bbba / tree 2a9a1461dc360dce670b131912d31180b81fb39a; PR135 b7ff7722, base 139d5e22, merge c7e2627d / tree 2a0d49ba nepromenjeni. Git ls-remote/API i preuzeti tačan merge objekat potvrđuju oba roditelja. Samo dokumentacione razlike, Pillow 13.0.0 i requirements blob nepromenjeni.
+
+GATE_A_UPSTREAM=BLOCKED_UPSTREAM_FIXED_RELEASE_UNAVAILABLE: deset javnih metadata odgovora sa UTC/statusom/SHA-256; PyPI latest 13.0.0, 13.1.0 JSON 404, release/tag404, notes unreleased, upstream patch postoji ali nije wheel. B/C/D i nova GATE1/GATE2/F kvalifikacija NOT_RUN. Istorijskih 691 / šest browser / 12 PG / 12 finansijskih / dva servisna ciklusa i 11/12 CI ostaju na svojim izvorima. Četrnaest SKIPPED nije PASS.
+
+Postojeći validator izuzetaka exit 0, python-jose odobrenje važi do 2027-01-09 bez produženja. Agregat „3 ignored in 1 package“ iz stvarnog audit loga nije pojedinačna alias mapa; ta granica ostaje otvorena. Nijedan novi izuzetak, pin/scanner/workflow/installer/SQL/config nije menjan. Detaljan [izveštaj](../implementation/NIGHT01_OUTPUT10_SECURITY_RECOVERY.md) i sestrinski output10-evidence/security-recovery-20261222 čuvaju dokaze i komande.
+
+Odluka NO_GO. Sledeći potez je provera zvanično objavljenog stabilnog fixed paketa u novom evidence prolazu. Bez push-a, udaljenog CI-ja, merge-a, deploy-a, aktivacije, produkcionih poziva ili dodatnog troška.
+
+
+## #10 — lokalna Pillow/OCR izloženost 22.12.2026.
+
+Osnovica 0726fae7 / tree 8513d990, čista pre rada. Jedini programski fix je PNG-only izbor dekodera u shared/office_memorandum.py. Novi test dokazuje RED 4 FAIL / 8 PASS na starom reader-u, zatim isti slučajevi 12 PASS. Ovo zatvara pre-decode granicu logotipa, ne CVE-2026-137940. Pillow pin i skeneri ostaju isti.
+
+Završni pogođeni skup: 131 PASS, 0 SKIP/XFAIL; dodatni postojeći lokalni HTTP/worker scenario sa stvarnim Tesseract-om 1 PASS. Auth/DB/Storage/entity transporti su imenovani dvojnici. Poseban native korpus: 13 ulaznih proba, dva konkurentna poziva, 11 stvarnih OCR poziva, nula ImageMath poziva, očuvani originali, max jedan aktivni OCR; mali Windows vrh oko 159 MiB nije Linux/512 MiB kvalifikacija. Dva direktna native matematička kontrolna procesa padaju sa 0xC0000095, bez timeout-a; ne dokazuju dostupnost preko aplikacije.
+
+AST 444 aplikaciona fajla i pregled stvarnih zavisnosti nisu našli ImageMath sink van samog PIL/ImageMath.py u deklarisanom skupu; to nije NOT_AFFECTED. Prvi dva import ERROR i native-controller timeout su sačuvani. TLS koristi postojeći certifi guard bez bypass-a; import ključ je očigledan synthetic-only uz outbound deny. PIPE kontrola deterministički pokazuje zastoj kontrolera koji čeka child pre čitanja; file-output i isti untraced native scenariji završavaju bez promene OCR timeout-a. Svi sopstveni procesi su završeni; prvi synthetic fixture zadržan kao RED dokaz.
+
+[Izveštaj i matrica](../implementation/NIGHT01_OUTPUT10_PILLOW_EXPOSURE.md); dokazi u sestrinskom output10-evidence/pillow-exposure-20261222. LOCAL_HARDENING_PASS samo u navedenom obimu, RELEASE_NO_GO ostaje. Nema push-a, udaljenog CI-ja, merge-a, deploy-a, produkcije, SQL-a, aktivacije ili dodatnog troška.
+
+
+## #10 — objedinjeni paket za odobrenje, 22.12.2026.
+
+Ulazni program 52fe43f994b38312e333d44bb2b3cd22a29f6de6 / tree 542dc49ee62cbecef06294a9683ddb7a09e6d558. PR135 ostaje Draft na b7ff7722, main i postojeći Render LIVE na 139d5e22. Ova etapa menja samo dokumentacioni paket; ne menja aplikaciju, pinove, migracije, workflow-e ili produkciju. Prethodni GATE1/GATE2 i 11/12 CI ostaju istorijski na svojim izvorima.
+
+[Jedan release paket](../implementation/NIGHT01_OUTPUT10_RELEASE_PACKAGE.md) sadrži blokade, tačan raw Git manifest SQL174–176, read-only metadata preflight/postconditions, konfiguracionu deltu, globalni opseg aktivacije, redosled, smoke i podatke-čuvajući safe-stop. Dodatno je dokazano iz koda da pravi Gmail writer nije implementiran (samo EML i LAB adapter), a SQL174 trigger-i utiču na obične finansijske upise i dok je novi UI OFF. Nema tvrdnje da jedan flag daje founder-only canary ili četiri stvarna izlaza.
+
+Lokalno: oba predložena metadata SQL-a izvršena na novom sopstvenom PG17.9, sintaksa PASS i 16/16 očekivano negativnih postuslova na praznoj šemi; cleanup PASS. To nije produkcioni preflight, migracioni PASS ili ponovno izvođenje S13. Prvi sandbox start FAIL i ranija 10-check verzija sačuvani su odvojeno; konačni upiti/hashes/izlaz su u output10-evidence/release-package-20261222. Tri postojeća raw Git SQL hash-a i šest prosrc MD5 potvrđeni; nijedna migracija nije menjana ili primenjena.
+
+NO_GO za produkcionu promenu/aktivaciju. Pillow/audit, pravi Gmail i scope enforcement, runtime→DB binding/šema, postojeći backup/Storage/rollback, quota/Google zero-cost i konačni kvalifikovani kandidat ostaju konkretne kapije iz paketa. Privatni jedini PRODUCTION-APPROVAL-PACKAGE.json čuva cilj i otvorene potvrde, bez kredencijala. NOT_MERGED / NOT_DEPLOYED / NO_ACTIVATION / NO_NEW_COST. Nema produkcionih DB upita, push-a, udaljenog CI-ja, novih resursa, stvarnih spisa ili poruka.
+
+
+## #10 — stvarni Gmail transport, jedan testni aktor i revizija paketa, 22.12.2026.
+
+Ulaz 29732d1627bd8db1ab6e3a8e78bbb939f96b0b23 / tree 7a55da17cb2082305cea533073ff4b94c4cd566c sačuvan. Checkpoint canary 50c8147a6e229135ad8803d5850f4cb577820a9c / tree 0cfb74bfb1e58aecae279136b570721ab69aef5a; adapter 74f626916fa406a313d9f3f5e0f0a8d14c43461b / tree 0a381b34407ce5651a26b40022616ce4f8fb741f. Završni čisti lokalni program e0d630c9b0040808aa097f1a331516be00428aab / tree d046bd7d0a9f31e8bbb20d1a4ae10200c534fa89. Kasnija evidencija menja samo dokumentaciju. Main i postojeći Render LIVE potvrđeni 21:35–21:36 UTC na 139d5e22; PR135 i dalje Draft/b7ff7722, ništa novo nije pushovano.
+
+Serverski scope traži tačno jedan privatni Auth UUID uz postojeći flag; nedostajuća/lista/wildcard vrednost odbija režim. Prvi RED 11 FAIL; finalna ciljana canary regresija 64 PASS. Sve postojeće provere predmeta/kancelarije/finansijskih prava ostaju. Običan invoice zahtev bez output10 ostaje na postojećem writer-u, uključujući OFF. Stvarni Benjaminov UID/email/sub nisu traženi u produkciji ili upisani u repo.
+
+Implementiran fixed-endpoint HTTPX Gmail klijent: refresh, userinfo, drafts.create i raw drafts.get po poznatom ID-ju. Compose + openid + email i verified nalog moraju biti identični jednom purpose-bound serverskom grantu. Nema send/list/history/poll, novog OAuth projekta ili proširenja postojećeg CONNECT_ONLY ugovora. Canonical append-only attempt/created/result i SQL177 sprečavaju drugi create; nepoznat odgovor bez ID-ja ostaje UNKNOWN, poznati ID daje samo read. V2 koristi isti sačuvani DOCX/MIME pregled i eksplicitnu potvrdu. SW v193. Podržan compose issuer/provisioning nije implementiran postojećim readonly callback-om i nema odobrenog stvarnog granta; to nije „samo flag“. LIVE_GMAIL_NOT_RUN.
+
+| Provera na e0d630c9 | Komanda / dokaz | Stvarni ishod i granica |
+|---|---|---|
+| Puni GATE1 | python -m scripts.output10_lab.check; full-gate1/d89ca25648b64833890944f13edac7c7/manifest.json | **771 PASS / 1 FAIL**, 0 SKIP/XFAIL, exit 1, 25 upozorenja. Whole-case oracle je stvarno prošao, ukupna kapija nije PASS. |
+| Gmail V2 | Privatni browser_matrix.py; confirmed-bb6d0416dd, unknown-d9b68e5cc5, readback-d7ee1c7d41 | 3/3 PASS, desktop/mobile, source isti/čist, lokalni HTTP/Auth/DB/Storage/Google dvojnici; nije stvarni Gmail. |
+| SQL177/178 | python -m scripts.output10_lab.gmail_claim; frozen-pg177178/adbf6a5163b140298232c306c8f6de29 | 15/15 PASS na sopstvenom PG17.9: sesije/claim/RLS/ACL/drift/preservation; nije GoTrue/PostgREST. |
+| Kanonski schema i proverni SQL | python -m scripts.output10_lab.service_schema_pg; frozen-schema178/df74508ade7e4c128c67ab6d796bb33c | Sve kategorije i 20/20 postuslova PASS; metadata infrastructure dvojnici. |
+| Finansijski #10 i safe-stop | python -m scripts.output10_lab.invoice; frozen-finance/1f183cb86d694fa198439f767251c728 | 14/14 PASS, isti 2400.90 RSD ID/broj pri replay/restart/OFF; običan happy path 1200.50/nacrt. Realni PG/RLS, sintetički Auth/SQL transport. |
+| Novi puni GoTrue/PostgREST i udaljeni CI | Pripremljen postojeći Ubuntu service launcher/verdict | NOT_RUN; novi transport + 1 attempt/created/result + restart replay obavezni. Raniji 2/2 i 11/12 su istorijski. |
+
+Obavezni FAIL nije ublažen ili izuzet: tests/output10_invoice_boundary_probe.py::test_invoice_lost_insert_ack_requires_atomic_recovery pri izgubljenoj INSERT potvrdi vidi 1 običnu fakturu / 0 povezanih stavki. Core obične rute je izvorno identičan main-u; ASGI/DB dvojnik ne dokazuje produkcioni incident. Raniji globalni dispatch sprečavao je INSERT i činio 0/0 lažno uverljivim. Početnih 768 PASS / 4 FAIL na 74f62691 sačuvano; tri scope-fixture greške ispravljene bez gubitka pozitivnog Y izvoza ili 404 kontrole tuđeg predmeta. Ciljana ponovna proba 49 PASS / 1 isti FAIL. Ostaje uska transakciona/oporavna korekcija kanonskog ordinary writer-a, a ne skriveno preusmeravanje finansijskih zahteva.
+
+SQL174–176 raw Git hash-evi ostaju isti; novi predlozi177/178 su isključivo LAB. 178 dodaje dve postojeće ordinary API kolone nullable/no-default/no-backfill; ne popravlja lost-ack i ne menja obračun. Nepoznat produkcioni tip/default/NOT NULL znači STOP. Ažurirani raw manifest i 20 metadata postuslova su deo [jedinog paketa revizije2](../implementation/NIGHT01_OUTPUT10_RELEASE_PACKAGE.md). Jedini privatni PRODUCTION-APPROVAL-PACKAGE.json se ažurira na taj program uz očuvan otisak prethodne revizije; nema paralelnih aktivnih predloga.
+
+Svi sopstveni PG/API/browser temp resursi očišćeni; postojeće ručne instance i dokazi netaknuti. Nula stvarnih Google/model/send ili neočekivanih spoljnih poziva. Lokalni dodatni trošak 0. Pillow provera21:21 UTC i dalje BLOCKED_UPSTREAM_FIXED_RELEASE_UNAVAILABLE. Quota, legitiman grant/lična saglasnost, operator/binding/šema/backup/Storage/restore i stručni prihvat ostaju otvoreni. Konačno **NO_GO**, NOT_MERGED / NOT_DEPLOYED / NO_ACTIVATION / REMOTE_CI_NOT_RUN. Detaljan [lokalni dokaz](../implementation/NIGHT01_OUTPUT10_GMAIL_IMPLEMENTATION.md) i privatni gmail-adapter-20261222/FROZEN_EVIDENCE_SUMMARY.json; prethodni FAIL logovi/snimci ostaju sačuvani.
+
+
+## #10 — finansijska/OAuth sanacija, lokalni checkpoint,22.12.2026.
+
+Program `ac57d81d3d1b942b7ad31b4a303066979eb02a35` / tree `7992a8e0bf8a94581e4c6ab36d91ea386c14ef1c`, base139d5e22. Ulaz3eb5ec53/e0d630c9 i svi prethodni
+RED/PASS izvori ostaju očuvani. Novi rad nije pushovan niti je dobio CI.
+
+| Radnja | Ishod | Granica |
+|---|---|---|
+| Legacy RED na oba izvora, četiri granice | PASS reprodukcije | Stvarni PG/HTTP, Auth/native SQL dvojnici; ne produkcioni incident. |
+| Ordinary/proforma atomic+idempotence/audit | PASS_LOCAL scoped |29 native PG/API/V2 kontrola, isti ID/broj/veze posle restarta; bez DELETE-a; nova179 samo LAB. |
+| Pogođena #10 kapija |835 PASS,0 SKIP/XFAIL |73 JSON/95 identiteta/četiri originala, postojeće granice dvojnika. |
+| Postojeći #10 finansijski tok |14 faza PASS_LOCAL | PG/RLS/PDF/CSV, Auth/SQL dvojnici, nije novi GoTrue/PostgREST prihvat. |
+| Schema/postuslovi |30 PASS_NATIVE |Raw SQL174–178 nepromenjen;179 nova. Nije produkciona kompatibilnost. |
+| Recurring kompatibilnost |FAIL | Kanonski HTTP/PG pre 179201/1 entryless invoice; posle 179500/0 effects.30 unit PASS nije dokaz guard-a. |
+| Gmail issuer |17 PASS_LOCAL | PKCE/state/session/actor/claim/UNKNOWN/restart; stvarni consumer; Google dvojnik. Lični consent nije pokrenut. |
+| Browser regresije |11 PASS_LOCAL |3 Gmail,6 ZIP,2 invoice; nije pravi Gmail. Native mobile capture tranzicije nije vizuelni prihvat. |
+| Puni lokalni repozitorijum |15241 PASS/248 FAIL/260 ERROR/615 SKIP/2 XFAIL |Jedan dijagnostički pokušaj; uzroci/granice nisu preimenovani u okruženje bez baseline dokaza. |
+| Security |Core Bandit exit0; fokusirani full exit1/isti LOW B105 |Pillow BLOCKED; Semgrep timeout-i ostaju; nema novog audit/CI PASS-a. |
+
+Komande i svi stvarni artefakti: [jedan paket revizije3](../implementation/NIGHT01_OUTPUT10_RELEASE_PACKAGE.md).
+Jedini privatni PRODUCTION-APPROVAL-PACKAGE.json ažuriran uz otisak revizije2;
+SQL179, read-only preflight/postconditions i safe-stop nisu odobreni za produkciju.
+**CODE_OFF zahteva179 za ordinary pisanje**; nedostajuća šema vraća503. Recurring
+writer i neobjašnjeno istorijsko poreklo moraju se razrešiti bez fiktivnih entries,
+bez sklanjanja guard-a ili auto-ispravke stvarnih podataka.
+
+GATE2_REAL_SERVICES NOT_RUN: postojeći launcher zahteva standardni Ubuntu/Docker
+i stvarni odobreni GitHub merge ref; udaljeni CI ovde nije odobren. Pravi Gmail
+BLOCKED, LAWYER_ACCEPTANCE NOT_RUN, PILLOW BLOCKED_UPSTREAM_FIXED_RELEASE_UNAVAILABLE.
+Izdanje i puna aktivacija **NO_GO**. NOT_PUSHED / REMOTE_CI_NOT_RUN / NOT_MERGED /
+NOT_DEPLOYED / NO_ACTIVATION. Trošak0. Nema novog sprinta.
+
+
+## #10 — finansijska integraciona sanacija, 23.12.2026.
+
+Program `10ca003d78a6da6d4b5a74e594e8f76a0c85d538`, tree `26f6f0ee2a75ac086e5c290982194f8e10737593`, main/base `139d5e22003c68c4dc7c7c23b29dc5b20ec605d0`. Ulaz e18bd48e / program ac57d81d i svih 835/29/14/11 ranijih dokaza ostaju istorijski. Autoritativan tekući pregled je [release paket revizije 4](NIGHT01_OUTPUT10_RELEASE_PACKAGE.md).
+
+Recurring stari direktni INSERT sa 179 odbijen je P0001/BILLING_ATOMIC_WRITER_REQUIRED. Novi backend-only INVOKER RPC koristi postojeći Python kalkulator i jednu transakciju za zaključan izvor/klijenta/predmet, broj, typed entryless snapshot i raspored. Owner/template/due-period daje trajni identitet; nema izmišljenih radnih stavki, bypass-a, kompenzacionog DELETE-a ili automatskog schedulera. Ordinary, konverzija i #10 dele isti actor lock. Snapshot ostaje trajni audit outbox sa idempotentnim reconcile-om, ne izmišljena atomska hash-chain publikacija.
+
+Nezavisni dodatni RED posle konverzije poslednje profakture uhvatio je PRF-2026/0006 ponovo upotrebljen. Originalni broj se sada čita iz immutable snapshot-a pri numeraciji. Isti oracle je GREEN; istorijski brojevi bez autoritativnog porekla nisu rekonstruisani/backfill-ovani.
+
+| Izvršeno | Rezultat | Komanda / artefakt |
+|---|---|---|
+| Relevantni GATE1 |912 PASS, 0 SKIP/XFAIL | python -m scripts.output10_lab.check; gate1-final2/c233a579c0df476fa167e5020b0161d7 |
+| PG/API |39 PASS | python -m scripts.output10_lab.legacy_invoice; png/eb7312e856394421920b7ca7bbab6a30 |
+| PG/API/V2 |40 kontrola PASS | Ista komanda sa --browser-python <existing>; pnb/b8c0bbad4bbe4234ab660984778f830d |
+| #10 finansije |14 faza PASS | python -m scripts.output10_lab.invoice; finance-final3/7920c05b0c7945f59a4ad7131366ca07 |
+| Raw šema/ACL |33 postuslova PASS | python -m scripts.output10_lab.service_schema_pg; schema-final3/0d1a12d5cde24cea8086f092e5385096 |
+| Browser regresije |11 PASS | browser_final.py; browser-final-10ca/manifest.json; 3 Gmail / 6 ZIP / 2 invoice |
+| Puni main/kandidat |Main: 15491 PASS / 0 FAIL / 0 ERROR / 371 SKIP / 2 XFAIL, exit 0; kandidat: 16007 PASS / 0 FAIL / 0 ERROR / 371 SKIP / 2 XFAIL, exit 0 | qualification_v3.py --root <clean-LF-root> --out <new-owned-output> --full-lab |
+
+Svi gore navedeni novi izvršni finansijski dokazi su na čistom 10ca programu i imaju cleanup/source_unchanged potvrdu. PG 17.9 je stvaran; Auth/native SQL transport su dvojnici. Browser regresije imaju eksplicitne Auth/DB/Storage/Gmail HTTP dvojnike. Recurring intent 2 ranije izvršena slučaja koriste četiri ista Git ulaza do 10ca (BROWSER-INPUT-EQUALITY-10CA.json), bez preimenovanja njihovog execution SHA-a. Native mobile snimak nije kvalifikovan vizuelni prihvat.
+
+Pojedinacno usaglasavanje svih ranijih 508 padova: 507 sada prolazi na obe osnovice; jedan postojeci glasovni test ima isti SKIP na obe i nije PASS. Osam dinamickih node ID-jeva usaglaseno je preko istog testnog Git bloba i stabilnih slucajeva, bez brisanja raw ID-jeva. Svih 516 stvarno novih kandidatovih testova prolazi. Nema novih SKIP/XFAIL ili neobjasnjenog gubitka testova. FULL-INVENTORY-REVIEW.json cuva ove dokaze i upozorenja (main 203, kandidat 208); upozorenja nisu proglasena otklonjenim.
+
+Poređenje starih 248 FAIL / 260 ERROR čuva svaki node/trace i sadašnji main/kandidat ishod. Dokazane pripremne greške: Windows Git MAX_PATH, Bash wrapper koji prepiše fake-curl PATH, CRLF umesto raw fixture bajtova, odsutni immutable Git objekti, numerička IP klasifikacija u offline guard-u, Windows CA-store, NS007 poznati fake Pinecone startup koji zahteva negativni OSError umesto fatalnog BaseException-a, i build SHA koji directory-only reader ne čita iz worktree .git fajla. Popravljen je samo privatni harness/priprema: stvarni provereni GIT_SHA i negativni sintetički transport, bez uspešnih globalnih Auth/DB dvojnika. Generički stari initdb exit 1 sam po sebi nije retroaktivni dokaz jednog uzroka. Stari neuspešni/obustavljeni pokušaji ostaju sačuvani.
+
+179 je unapplied LAB/review predlog; 174–178 raw blobovi su nepromenjeni. Pre budućeg rollout-a potreban je tačan target/schema/restore/operator i istorijski finansijski pregled, drain starih writer-a, kvalifikovana šema i kompatibilni program. CODE_OFF bez 179 ne obezbeđuje pisanje; safe-stop nije skidanje guard-a, brisanje ili recikliranje brojeva. Recurring 0.15×10%=0.01 je očuvan; ranija obična SQL 174/float half-cent razlika ostaje poslovni review.
+
+Lokalna regresiona kapija je PASS. Nova kompletna CI serija i izdanje ostaju NO_GO: nepromenjeni dependency-scan je i dalje blokiran neobjavljenim Pillow fix-om, a dva nova stvarna servisna ciklusa/Runtime Parity nisu izvršeni. CI paket je pripremljen; ne pokretati još jedan unapred neuspešan puni krug. Nema GO_ZA_RELEASE ili aktivacije.
+
+REAL_SERVICES 2/2 NOT_RUN (standardni Ubuntu/GoTrue/PostgREST/Storage nije potvrđen lokalno); REAL_GMAIL BLOCKED (nema odobrenog stvarnog granta); PILLOW BLOCKED_UPSTREAM_FIXED_RELEASE_UNAVAILABLE; Runtime Parity/remote CI NOT_RUN; LAWYER_ACCEPTANCE NOT_RUN. Nema push-a, produkcionih poziva/SQL-a, merge-a, deploy-a, aktivacije, spoljnog slanja ili dodatnog troška. Nije otvoren sledeći sprint.
+
+Precizna servisna granica: postojeći service_fixture unapred upisuje completed intake_jobs/dokumente/staging_memory, pa pripremljeni uži ciklus ne dokazuje svež sken → potvrdu/radnika/finalizaciju → četiri izlaza u istom predmetu. Taj povezani prihvat ostaje BLOCKED/NOT_RUN; REAL-SERVICE-SCOPE-GAP.json navodi tačne izvore. CI-MAP-FINAL.json navodi 12 postojećih poslova i zasebne boundary/native komande koje običan pytest sam ne kolektuje. Strogi output10 identity guard već postoji i nije ponovo implementiran; udaljeno izvršenje nije obavljeno. Nijedan uži budući PASS sam ne zatvara ove nedostajuće granice.
+
+
+## #10 — završna lokalna integraciona kvalifikacija, 23.12.2026.
+
+Ulazni čisti docs HEAD abc40cf578607a9bb75de237163a8148d4426451 i testirani program 10ca003d ostaju očuvani. Novi program **ec1eae9cc92cc1602b8ecb168a0407fa0afb6168**, tree **1096c9b05b8d38c485a515504f94d2511c5bb5fd**; read-only GitHub main ostaje 139d5e22003c68c4dc7c7c23b29dc5b20ec605d0. PR #135 ostaje Draft na starom b7ff7722/c7e2627d, bez novih udaljenih radnji.
+
+[Jedini paket revizije 5](../implementation/NIGHT01_OUTPUT10_RELEASE_PACKAGE.md) i [integracioni izveštaj](../implementation/NIGHT01_OUTPUT10_INTEGRATION_QUALIFICATION.md) sadrže tekuće statuse. Ranijih 16.007 PASS / 371 SKIP / 2 XFAIL, 912 pogođenih, 40 native kontrola / 14 faza / 33 postuslova / 11 browser regresija nisu preimenovani u novi puni prolaz. SOURCE-EQUALITY.json dokazuje isti poslovni kod, zavisnosti, frontend, raw SQL i security ulaze. Promenjeni LAB ugovori imaju zaseban dokaz.
+
+| Radnja / komanda | Opaženi ishod | Izvor i granica |
+|---|---|---|
+| Stari service verdict + novi preseed-negativni oracle | RED, sačuvan SCAN-ORACLE-RED.log | Stari preseed-only rezultat prihvaćen bez ingress dokaza; nova provera sada odbija. |
+| pytest četiri named LAB modula | 87 PASS na Python 3.11.15 i 87 PASS na 3.13.12, exit 0, bez SKIP/XFAIL | 2871870e/tree98f9a19d, jednaki relevantni blobovi do završnog programa; metapodaci/mock probe nisu realni servisi. |
+| output10_lab.rounding | PASS merenja, 8 slučajeva / 24 invoice ID-ja | ec1eae9c, stvarni sopstveni PG17.9/RPC/PDF; postojeći report HTTP sa sintetičkim Auth/native SQL adapterom i pravim authenticated RLS. CSV 24 stavke/16 ordinary+converted faktura; client report uključuje svih 24, 367.576,41 RSD. Tuđ reader prazan, bez promena stanja. |
+| output10_lab.rounding_browser | PASS_LOCAL liste/refresh-a, 24 ista PG ID-ja/iznosa | ec1eae9c, stvarni V2/Chromium uz Auth/HTTP/DB dvojnike. Samo invoice lista; drugi fixture paneli nisu time potvrđeni. |
+| Računovodstvena politika | BLOCKED za stručni prihvat | 0.15/10% ordinary+proforma 0.17, recurring 0.16; 0.45 i zbir 0.05+0.10 takođe imaju izričite razlike. Nije menjana tarifa/PDV/popust radi testa. |
+| output10_lab.restore, logičko vraćanje | RED 32/33, zatim PASS 33/33 uz ograničen oporavak poznatog indeksa | 2871870e, isti invoice ID/broj/replay, funkcije/ACL/RLS; nepoznat predikat odbijen pre recovery DDL-a. Nova baza u istom sopstvenom klasteru, ne produkcioni/host restore prihvat. |
+| Svež scan→worker/OCR→potvrda→nacrt→četiri izlaza | Implementiran launcher; ciklusi 1/2 NOT_RUN | A job/document/draft nisu unapred upisani. Stvarni OCR/worker receipts, input hashes/IDs i odvojene sveže cluster identitete mora proveriti postojeći Ubuntu servisni posao. |
+| Gmail testni issuer / stvarni Gmail | Očuvan 17 PASS_LOCAL / NOT_RUN | Isti postojeći issuer/protokol; nema stvarnog odobrenog granta/consent-a/readback-a. Model i Google u pripremljenoj servisnoj probi su imenovani dvojnici. |
+| Pillow/Security/Runtime Parity/CI | BLOCKED / NOT_RUN | 13.1.0 dokumentacija i dalje unreleased; pin/skener/izuzeci nepromenjeni. Nema novog instaliranog audit ili production parity PASS-a. |
+| CODE_OFF / šema 174–179 | BLOCKED za finance write bez 179 | Nedostajuća šema daje 503 i uz OFF. Predlog uparenog drain/preflight/schema/code rollout-a i safe-stop ostaje neprimenjen. |
+
+Privatni koren integration-qualification-20261223 čuva FINAL.json, SOURCE-EQUALITY.json, REMOTE.json, svaki RED, nove report/UI manifeste i restore dokaz. Prethodni FINAL-LOCAL-INDEX.json i stari nalazi ostaju netaknuti. Novi native klasteri su ugašeni/uklonjeni, dump obrisan, browser server ugašen; WIP/logovi su sačuvani. Process-local Python guard nije globalni egress dokaz.
+
+Sledeći dozvoljivi tehnički korak uz posebno odobrenje je novi ciljani Ubuntu service posao na potvrđenom integrisanom checkout-u, uz proveru nultog troška. Ne pokretati punu seriju samo da se ponovi poznati Pillow FAIL. Nema GO_ZA_RELEASE, punog #10 ili stručnog prihvata. **NOT_PUSHED / REMOTE_CI_NOT_RUN / NOT_MERGED / NOT_DEPLOYED / NO_ACTIVATION / NO_NEW_COST.** Nema produkcionih poziva/SQL-a, stvarnih spisa, OAuth povezivanja, slanja ili plaćenog modela. Nije započet novi sprint.
+
+## #10 — final service gate, 23.12.2026.
+
+Polazište 0e72f5946b133ecf51f9b202f08d988bb288695a / tree a8f4d9cefe95e66791f2c67fb70fda7ae29d777f potvrđeno čisto. Main read-only i dalje 139d5e22003c68c4dc7c7c23b29dc5b20ec605d0; PR #135 ostaje Draft/b7ff7722/c7e2627d. Poslovni kod, raw 174–179, zavisnosti, frontend i security nisu menjani ovom etapom.
+
+Deterministični synthetic trace stvarnog browser guard-a dao je RED 3 FAIL/4 PASS: novi A nacrt posle ingress-a pogrešno izgleda kao promena, a njegov nestanak može proći. Minimalni LAB patch b93d2f8310c4370765856818e024167c38ce2e2c / tree 56e30bdb38b7f548803c8db84b09edf3c5016c86 uzima snapshot posle nastanka rev2 i pre Word-a; SQL observer sortira nacrte po ID-ju. Novi guard odbija promenu A teksta/ID-ja/revizije, nestanak A i promenu B. check.py eksplicitno bira taj named test.
+
+Na b93d2f83 izvršeni relevantni čvorovi: 87 PASS Python 3.11.15/exit 0 i 87 PASS Python 3.13.12/exit 0, bez SKIP/XFAIL. Prvi 66 PASS / 21 setup ERROR sa istim PermissionError TEMP tragom ostaje PY311-TEMP-ERROR.log; sopstveni basetemp rešava pripremu bez izmene očekivanja. Novi test je AST/metadata trace, nije stvarni servisni tok. Raniji finansijski/ZIP/full/restore dokazi su očuvani, ne ponavljani niti preimenovani.
+
+[Predlog jednog kanonskog obračuna](../implementation/NIGHT01_OUTPUT10_ROUNDING_PROPOSAL.md) tačno razdvaja float binarni međurezultat od SQL numeric round-a i nekorišćenog ambient Decimal konteksta. Obe read-only Python trace probe obuhvataju 8 slučajeva i eksplicitno vraćaju ROUNDING_POLICY_PENDING. Nema promene računovodstvene politike ili starih faktura.
+
+[Jedan CI paket](../implementation/NIGHT01_OUTPUT10_SERVICE_GATE.md), ujedno aktuelni [release paket revizije 6](../implementation/NIGHT01_OUTPUT10_RELEASE_PACKAGE.md): GO_ZA_CI za posebno odobrenje tačnog finalnog HEAD/tree iz privatnog CI_HANDOFF.json. Docker lokalni read-only probe 8 s je timeout; Ubuntu/real service c1/c2 NOT_RUN. Postojeći standardni Ubuntu workflow je active, source/merge/parents/repo/branch guard-i i oba cleanup uslova nisu oslabljeni. Standardni PR synchronize pokreće 12 poslova, uključujući nepromenjen dependency scan koji ostaje stvarna Pillow prepreka izdavanju. Ne obećava se samo jedan pokrenut job.
+
+Render metapodaci read-only potvrđuju vindex-ai u prethodno potvrđenom workspace-u, main, auto-deploy OFF i previews OFF. Repo je public; ciljani posao nema nov artifact/cache upload. Pregledane sve 19 stranica / 1860 artifact metapodataka, 63.137.646 aktivnih bajtova; to nije billing naloga. Nema promene kvote/budžeta i pre budućeg push-a mora ostati nulti trošak.
+
+ROUNDING_POLICY_PENDING, PILLOW_SECURITY_BLOCKED, REAL_GMAIL_NOT_RUN, LAWYER_ACCEPTANCE_NOT_RUN i uparen production schema/code rollout ostaju odvojene kapije. CODE_OFF bez 179 ostavlja ordinary/recurring 503. **NO_GO_RELEASE / NOT_PUSHED / REMOTE_CI_NOT_RUN / NOT_MERGED / NOT_DEPLOYED / NO_ACTIVATION / NO_NEW_COST.** Nema produkcionog SQL-a, stvarnih spisa, grantova, slanja ili novog sprinta. Jedini privatni paket revizije 6 čuva hash/istoriju revizije 5.
+
+## #10 — odobreni CI i tri lokalne korekcije, 23.12.2026.
+
+[Jedinstven izveštaj i mapa svih 12 poslova](../implementation/NIGHT01_OUTPUT10_CI_RECOVERY.md)
+su aktuelni; prethodni redovi ostaju istorija svojih tačnih izvora.
+
+Odobreni 1049495146b5131b12cf7f273ff640508f225f83 je pushovan jednom.
+PR #135 je Draft; main 139d5e22003c68c4dc7c7c23b29dc5b20ec605d0 nije promenjen.
+Stvarni integrisani checkout 6d11063201ec92e5da4556af228d335458ca01ee / tree
+8a67bda2d2386290923c8e46d84f803e27a1341d ima oba očekivana roditelja.
+Svi relevantni poslovi izvršeni: 9 SUCCESS / 3 FAIL, ne 12/12 PASS.
+Standardni 3.11/3.13 imaju po 16.236 PASS / 189 SKIP / 2 XFAIL.
+Production full: 16.347 PASS / 1 FAIL / 87 SKIP / 2 XFAIL, Bojan N1–N7 StopIteration.
+Servisni c1 FAIL na čekanju prikačivanja; c2 NOT_RUN; cleanup c1 i privatnih
+resursa PASS. Dependency FAIL je sada i pypdf CVE-2026-150312 uz postojeći Pillow.
+
+Novi lokalni programski checkpoint d9084778822d13c4af973a042115b341927bc33f /
+dea69c308b97dde31421aeaa917ef75645a09d8b polazi od tačnog odobrenog kandidata.
+Ispravlja potvrdu HTTP/UI barijera u servisnom postupku i stabilnost kataloga
+finansijskog dvojnika; pypdf je 7.2.0. Produkcioni finansijski writer, SQL,
+frontend/cache, workflow-i, prava, skener i postojeći izuzeci nisu promenjeni.
+Ranija hipoteza o unapred vezanom job-u je odbačena na osnovu enqueue ugovora;
+ne koristi se kao dokaz istorijskog CI uzroka.
+
+Sekvencijalno na tom čistom programu: 980/980 na 3.11.15 i 980/980 na 3.13.12,
+0 SKIP/XFAIL, potvrđen isti izvor, 0 neočekivanih spoljnih poziva. Browser barijere
+imaju dva EXPECTED_RED i dva GREEN; kanonski review ima četiri PASS.
+Native finansije: 40/40, isti sačuvani ID/broj kroz replay/restart, stvarni
+PG17/RLS/API/V2, imenovani Auth/SQL transport dvojnici; API/PG cleanup PASS.
+Main/kandidat upoređeni su pod istim uslovima za konkretan fixture-view kvar.
+Stvarni puni OCR/Bojan test i dva GoTrue/PostgREST servisna ciklusa nisu ovim dokazani.
+
+Novi audit svih instaliranih paketa ne prijavljuje pypdf; exit ostaje 1 zbog
+Pillow-a, a lokalni 3.11 bootstrap ima i setuptools nalaz. Nema novog ignore-a.
+Full Security izveštaji pregledani: Semgrep 60 sa dva postojeća timeout-a;
+Bandit 2.069, semantička delta 95 LOW dodatih / 3 uklonjena, bez novih HIGH/MEDIUM.
+
+GO_ZA_ODOBRENJE_JEDNOG_NOVOG_CI, **NO_GO_RELEASE**. Novi lokalni kandidat nije
+pushovan; prethodno odobrenje odnosilo se na 10494951. Paket revizije 7 čuva
+istorijsku reviziju 6 i tačne receipt-e. ROUNDING_POLICY_PENDING, pravi Gmail,
+stručni prihvat, Pillow i produkcioni schema/code rollout ostaju otvoreni.
+Bez novog push-a/CI-ja, merge-a, deploy-a, produkcionog SQL-a, aktivacije,
+stvarnog slanja ili dodatnog troška tokom korekcije.
+
+Završni programski checkpoint posle normalizacije završnih praznih redova novih
+testova je 13dea7e02b9f0cf44f500c7bd1b30c9dcc1baaf0 / tree
+913af6cd23fc5f17f0f7bab8ca9c98e7086ff23c. Po 980 PASS na oba Pythona i oba browser
+paketa ponovo su potvrđeni na njemu. Native putanja je byte-identična d9084778;
+40/40 i cleanup se prenose samo u tom neizmenjenom obimu. Naknadni review commit
+menja samo Markdown; tačan HEAD/tree nalazi se u paketu revizije 7.
+
+## NIGHT WAR ROOM 02 — lokalna predaja, 23.12.2026.
+
+Ovaj dodatak ne prepravlja istorijske rezultate. Tri kandidata ostaju odvojena;
+main139d5e22 i PR135head10494951 nisu promenjeni. [Matrica A](../implementation/RELEASE_MATRIX_A.md)
+vezuje983/983 po Pythonu i73 dodatne lokalne regresije; Security release je
+BLOCKED zbog Pillow i novijeg pypdf advisory-ja. Lokalni setuptools bootstrap
+saniran. Dva nova stvarna servisna ciklusa i remoteCI NOT_RUN, rounding/Gmail/
+stručni prihvat/produkcioni SQL zasebno otvoreni. **NO_GO_RELEASE**.
+
+PaketB je lokalna model/voice migracija od main-a,211/211 po Pythonu i Chromium
+text-only kontrola; stvarni model/audio kvalitet i novi Realtime protokol nisu
+prihvaćeni. PaketC je dormant VAG001 foundation od main-a,72/72 po Pythonu i22
+stvarne PG metadata kontrole uz sintetičke Auth/reader portove. Nije drugi poslovni
+izvršilac, Dot integracija ili stvarni RLS prihvat. pgvector ekstenzija nije
+dostupna; migracija ostaje pripremljen ugovor, bez Pinecone operacija.
+
+Tačni review/program SHA/tree i dokazi su u odvojenom night-02/FINAL.json i
+VINDEX_NIGHT_WAR_ROOM_02_REPORT.md. Bez push-a, udaljenog CI-ja, merge-a, deploy-a,
+produkcijskog SQL-a, aktivacije, realnih spisa/slanja ili dodatnog troška.

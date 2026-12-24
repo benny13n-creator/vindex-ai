@@ -97,6 +97,18 @@ jobs:
           # ne "latest", da rezultat ne zavisi od dana pokretanja.
           GITLEAKS_VERSION: "8.30.1"
 
+      - name: Preserve generated Gitleaks report outside source checkout
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          if [ -e results.sarif ]; then
+            test -f results.sarif && test ! -L results.sarif
+            mv -- results.sarif "$RUNNER_TEMP/gitleaks-results.sarif"
+          fi
+
+      - name: Complete actual Git range secret scan (not a paginated PR list)
+        if: ${{ always() }}
+        run: python scripts/output10_lab/full_secret_scan.py --output "$RUNNER_TEMP/full-secret-scan-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 
       - name: S12/S13 actual checkout after execution
         if: ${{ always() }}
@@ -145,12 +157,12 @@ jobs:
         run: |
           bandit -r . \
             --exclude ./tests,./migrations,./data,./vindex_scraper_output,./.git \
-            -f json -o bandit-full-report.json || true
+            -f json -o "$RUNNER_TEMP/bandit-full-report.json" || true
       - name: Upload bandit report
         uses: actions/upload-artifact@v4
         with:
           name: bandit-full-report
-          path: bandit-full-report.json
+          path: ${{ runner.temp }}/bandit-full-report.json
 
 
       - name: S12/S13 actual checkout after execution
@@ -205,12 +217,16 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install semgrep
-        run: pip install semgrep
+        run: pip install semgrep==1.190.0 PyYAML==6.0.3
       - name: Semgrep — live request-path code (ERROR severity, blocking)
         run: |
           semgrep scan --config=p/security-audit --config=p/python \
             --severity=ERROR --error \
             api.py main.py routers/ shared/ security/ services/ app/
+
+      - name: Complete both timed-out rules over the whole api.py
+        if: ${{ always() }}
+        run: python -m scripts.output10_lab.targeted_semgrep --output "$RUNNER_TEMP/targeted-semgrep-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 
 
       - name: S12/S13 actual checkout after execution
@@ -231,17 +247,17 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install semgrep
-        run: pip install semgrep
+        run: pip install semgrep==1.190.0
       - name: Semgrep — full repo sweep (informational, never blocks)
         run: |
           semgrep scan --config=p/security-audit --config=p/python \
             --exclude=tests --exclude=migrations --exclude=data --exclude=vindex_scraper_output \
-            --json --output=semgrep-full-report.json . || true
+            --json --output="$RUNNER_TEMP/semgrep-full-report.json" . || true
       - name: Upload semgrep report
         uses: actions/upload-artifact@v4
         with:
           name: semgrep-full-report
-          path: semgrep-full-report.json
+          path: ${{ runner.temp }}/semgrep-full-report.json
 
       - name: S12/S13 actual checkout after execution
         if: ${{ always() }}

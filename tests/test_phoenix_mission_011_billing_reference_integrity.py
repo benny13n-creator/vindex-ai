@@ -66,64 +66,32 @@ def test_faktura_create_rejects_entry_from_different_case():
     import asyncio
     import routers.billing as billing
     from fastapi import HTTPException
+    from tests.ns005_harness import Baza
+    db=Baza({'predmeti':[{'id':'p1','user_id':'u1'}],
+      'billing_entries':[{'id':'e1','predmet_id':'p1','user_id':'u1','iznos_rsd':1000,'obracunato':False}]})
+    db.tabele['billing_entries'].append({'id':'e2','predmet_id':'p-OTHER-CASE','user_id':'u1','iznos_rsd':500,'obracunato':False})
+    with patch.object(billing,'_get_supa',return_value=db),pytest.raises(HTTPException) as exc:
+        asyncio.run(billing.faktura_create(_faktura_body(),_req(),{'user_id':'u1'}))
+    assert exc.value.status_code==400
+    assert not db.tabele.get('fakture')
+    assert all(not r['obracunato'] for r in db.tabele['billing_entries'])
 
-    entries_chain = _chain(MagicMock(data=[
-        {"id": "e1", "predmet_id": "p1", "iznos_rsd": 1000, "obracunato": False},
-        {"id": "e2", "predmet_id": "p-OTHER-CASE", "iznos_rsd": 500, "obracunato": False},
-    ]))
-    supa = MagicMock()
-    supa.table.side_effect = lambda name: entries_chain if name == "billing_entries" else _chain(MagicMock(data=[]))
-
-    with patch.object(billing, "_get_supa", return_value=supa):
-        with pytest.raises(HTTPException) as exc:
-            asyncio.run(billing.faktura_create(_faktura_body(), _req(), {"user_id": "u1", "email": "a@b.com"}))
-
-    assert exc.value.status_code == 400
 
 
 def test_faktura_create_succeeds_when_all_entries_match_predmet_id():
-    """Regression: the normal, correct case (every entry genuinely belongs to
-    the invoiced case) must still succeed exactly as before this mission."""
     import asyncio
     import routers.billing as billing
+    from unittest.mock import AsyncMock
+    from tests.ns005_harness import Baza
+    db=Baza({'predmeti':[{'id':'p1','user_id':'u1'}],
+      'billing_entries':[{'id':'e1','predmet_id':'p1','user_id':'u1','iznos_rsd':1000,'obracunato':False}]})
+    db.tabele['billing_entries'].append({'id':'e2','predmet_id':'p1','user_id':'u1','iznos_rsd':500,'obracunato':False})
+    with patch.object(billing,'_get_supa',return_value=db),patch('shared.audit_immutable.log_action',new=AsyncMock(return_value='audit')):
+        result=asyncio.run(billing.faktura_create(_faktura_body(),_req(),{'user_id':'u1'}))
+    saved=result['faktura'];assert saved['iznos_sa_pdv']==1800
+    assert len(db.tabele['fakture'])==1
+    assert {r['faktura_id'] for r in db.tabele['billing_entries']}=={saved['id']}
 
-    entries_chain = _chain(MagicMock(data=[
-        {"id": "e1", "predmet_id": "p1", "iznos_rsd": 1000, "obracunato": False},
-        {"id": "e2", "predmet_id": "p1", "iznos_rsd": 500, "obracunato": False},
-    ]))
-    broj_select_chain = _chain(MagicMock(data=[]))
-    insert_ok_chain = _chain(MagicMock(data=[{"id": "f1", "broj_fakture": "2026/0001"}]))
-    update_chain = _chain(MagicMock(data=[{"id": "e1"}, {"id": "e2"}]))
-
-    be_calls = {"n": 0}
-
-    class _FakturaTable:
-        select = broj_select_chain.select
-        eq = broj_select_chain.eq
-        like = broj_select_chain.like
-        order = broj_select_chain.order
-        limit = broj_select_chain.limit
-        execute = broj_select_chain.execute
-
-        @staticmethod
-        def insert(_row):
-            return insert_ok_chain
-
-    def _table(name):
-        if name == "billing_entries":
-            be_calls["n"] += 1
-            return entries_chain if be_calls["n"] == 1 else update_chain
-        if name == "fakture":
-            return _FakturaTable
-        return _chain(MagicMock(data=[]))
-
-    supa = MagicMock()
-    supa.table.side_effect = _table
-
-    with patch.object(billing, "_get_supa", return_value=supa):
-        result = asyncio.run(billing.faktura_create(_faktura_body(), _req(), {"user_id": "u1", "email": "a@b.com"}))
-
-    assert result["faktura"]["id"] == "f1"
 
 
 # ═══════════════════════════════════════════════════════════════════════════

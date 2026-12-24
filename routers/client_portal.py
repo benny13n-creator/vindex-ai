@@ -700,6 +700,37 @@ async def client_portal_upload(
 
 # ─── Advokat: pregled i upravljanje uploadima ─────────────────────────────────
 
+def _archive_original_rights(supa,uid,mid,ids):
+    result=(supa.table('client_portal_uploads').select('id',count='exact')
+      .eq('predmet_id',mid).eq('advokat_user_id',uid).in_('id',ids).limit(len(ids)+1).execute())
+    if not result or not isinstance(result.data,list) or result.count!=len(ids) or {r['id'] for r in result.data}!=set(ids):
+        raise HTTPException(404,'Upload ili pravo više nisu dostupni.')
+
+async def _case_archive_original(supa,uid,mid,upload_id,*,max_bytes):
+    """Private original, same case/advokat guards as the existing upload reader.
+
+    No token/signed URL is exported or followed. The original is plaintext in
+    this existing bucket, unlike the vault and Smart Intake encrypted stores.
+    """
+    async def current():
+        from shared.matter_output_docx import matter
+        await asyncio.to_thread(matter,supa,uid,mid)
+        response=await asyncio.to_thread(lambda:supa.table('client_portal_uploads').select('*')
+          .eq('id',upload_id).eq('predmet_id',mid).eq('advokat_user_id',uid).maybe_single().execute())
+        if not response or not isinstance(response.data,dict):raise HTTPException(404,'Upload nije dostupan.')
+        return response.data
+    meta=await current();path=meta.get('storage_path')
+    if not isinstance(path,str) or not path.startswith(uid+'/'+mid+'/'):
+        raise HTTPException(409,'Poreklo portal originala nije potvrđeno.')
+    try:
+        from shared.intake_storage_bounded import download
+        raw=await asyncio.to_thread(download,supa.storage.from_('portal-uploads'),path,max_bytes)
+        if not raw or len(raw)>max_bytes or type(meta.get('fajl_velicina')) is not int or len(raw)!=meta['fajl_velicina']:
+            raise ValueError('PORTAL_ORIGINAL_SIZE')
+    except Exception:raise HTTPException(503,'Portal original nije dostupan u celini.') from None
+    if await current()!=meta:raise HTTPException(409,'Upload ili pravo su promenjeni tokom čitanja.')
+    return meta,raw,meta.get('fajl_naziv')
+
 @router.get("/api/client-portal/uploads/{predmet_id}")
 @limiter.limit("30/minute")
 async def client_portal_lista_uploada(

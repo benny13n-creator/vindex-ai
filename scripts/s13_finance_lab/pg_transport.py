@@ -55,6 +55,13 @@ class Query:
     def eq(self,key,value):self.filters.append((key,'=',value));return self
     def gte(self,key,value):self.filters.append((key,'>=',value));return self
     def lte(self,key,value):self.filters.append((key,'<=',value));return self
+    def lt(self,key,value):self.filters.append((key,'<',value));return self
+    def like(self,key,value):
+        if not isinstance(value,str) or len(value)>512:raise ValueError('S13_LIKE_SHAPE_REFUSED')
+        self.filters.append((key,'LIKE',value));return self
+    def in_(self,key,values):
+        if not isinstance(values,list) or not 1<=len(values)<=1000:raise ValueError('S13_IN_SHAPE_REFUSED')
+        self.filters.append(('OR',[(key,'=',value) for value in values]));return self
     def or_(self,value):
         branches=[]
         for part in value.split(','):
@@ -71,7 +78,7 @@ class Query:
         params=[]
         def pred(item):
             key,op,value=item;params.append(value)
-            if op not in ('=','>=','<='):raise ValueError('S13_OPERATOR_REFUSED')
+            if op not in ('=','>=','<=','<','LIKE'):raise ValueError('S13_OPERATOR_REFUSED')
             return sql.SQL('{} '+op+' %s').format(identifier(key))
         where=[]
         table=sql.Identifier('public',self.table)

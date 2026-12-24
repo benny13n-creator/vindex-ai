@@ -1,0 +1,11 @@
+{
+ "schema":1,"frozen_input_not_exporter_output":true,
+ "recurring_templates":{"naziv":"SYNTHETIC recurring work","ucestalost":"mesecno","iznos_rsd":"1200.50","opis":"SYNTHETIC owned template, no execution","pdv_procenat":20,"aktivan":false,"sledeci_datum":"2030-04-01"},
+ "saradnja_audit":{"akcija":"saradnik_dodat","detalji":{"saradnik_email":"synthetic-collaborator@example.invalid","uloga":"citanje"}},
+ "vindex_memory":{"tip":"napomena","sadrzaj":"SYNTHETIC retained historical case knowledge","predmet_tip":"parnicno","ishod":"SYNTHETIC recorded outcome","tagovi":["historical"]},
+ "autonomy_work_items":{"work_type":"CASE_CHANGE_BRIEF","status":"ACCEPTED","title":"SYNTHETIC saved work","summary":"SYNTHETIC retained work summary","reason":"SYNTHETIC source changed","trigger_type":"CASE_CHANGE","quality_state":"DETERMINISTIC","source_version":2,"content_json":{"izmena":"SYNTHETIC historical legal content"},"source_refs":[{"vrsta":"genome_verzija","verzija":2}],"review_note":"SYNTHETIC human review note"},
+ "events":{"event_type":"GenomeUpdated","payload":{"verzija":2,"prev_verzija":1,"verifikacija_odluka":"require_review"},"created_at":"2030-03-10T12:00:00Z"},
+ "source_event":{"event_type":"DocumentJobCompleted","user_id":null,"predmet_id":null,"created_at":"2030-03-10T11:00:00Z"},
+ "preparation":{"rev":1,"state":"WAITING_INPUT","created_at":"2030-03-10T10:00:00Z","questions":[{"field":"poruka_klijenta","text":"SYNTHETIC nedostaje tačna poruka"}],"answers":[],"request":{"namena":"odgovor_klijentu","task":"SYNTHETIC priprema samo za pregled"}},
+ "cached_card":{"kind":"clarification","state":"READY_FOR_REVIEW","what":"SYNTHETIC STALE CARD","why":"SYNTHETIC historical display","fingerprint":"0000000000000000000000000000000000000000000000000000000000000000"}
+}

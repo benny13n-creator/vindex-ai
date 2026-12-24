@@ -35,7 +35,7 @@ from email.mime.text import MIMEText
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from shared.deps import _get_supa, get_current_user
@@ -233,6 +233,8 @@ class TimerStopReq(BaseModel):
     tip:           str         = Field(default="satnica")
 
 
+from shared.matter_invoice import Approval as MatterInvoiceApproval
+
 class FakturaReq(BaseModel):
     predmet_id:     str            = Field(..., min_length=1)
     entry_ids:      List[str]      = Field(..., min_length=1)
@@ -243,6 +245,8 @@ class FakturaReq(BaseModel):
     napomena:       Optional[str] = Field(default=None, max_length=1000)
     is_proforma:    bool           = Field(default=False)
     datum_dospeca:  Optional[str] = Field(default=None)
+    output10: Optional[MatterInvoiceApproval] = None
+    request_key: Optional[str] = Field(default=None,pattern=r"^[0-9a-f-]{36}$")
 
 
 class FakturaStatusReq(BaseModel):
@@ -677,132 +681,44 @@ async def faktura_create(
     user: dict = Depends(get_current_user),
 ):
     uid  = user["user_id"]
-    supa = _get_supa()
+    from shared import matter_invoice
+    if body.output10 is not None:
+        matter_invoice.outputs.require(uid)
+        supa = _get_supa()
+        if set(await request.json())-set(FakturaReq.model_fields):
+            raise HTTPException(422,'Nepoznata polja odobrenja nisu dozvoljena.')
+        value=await matter_invoice.run(supa,uid,body,True)
+        audit_confirmed=await matter_invoice.confirm_audit(supa,uid,value['faktura'])
+        return {'success':True,**value,'sent':False,'paid':value['faktura']['status']=='placena','audit_confirmed':audit_confirmed}
+    # Ordinary invoices use the same public API and remain drafts. Their
+    # complete financial effect is one PG transaction, even with #10 OFF.
+    # No unsafe fallback is permitted when the required protocol is absent.
+    from shared import billing_invoice
+    return await billing_invoice.run(_get_supa(),uid,body)
 
-    entries_r = await _db(lambda: supa.table("billing_entries").select("*").eq("user_id", uid).in_("id", body.entry_ids).execute())
-    entries   = entries_r.data or []
-    if not entries:
-        raise HTTPException(status_code=404, detail="Radnje nisu pronađene.")
 
-    # Program Phoenix, Mission 011 (LIVINGSYS-DEBT-054): body.predmet_id was
-    # written straight into the fakture row with zero check that the billed
-    # entries actually belong to that case -- any of a user's own entries
-    # (from any of their cases) could be invoiced under an arbitrary
-    # predmet_id, silently corrupting per-case profitability/naplativost
-    # reporting (not the invoice amount itself, which is still correct).
-    mismatched_predmet = [e["id"] for e in entries if e.get("predmet_id") != body.predmet_id]
-    if mismatched_predmet:
-        raise HTTPException(status_code=400, detail="Neke od odabranih radnji ne pripadaju navedenom predmetu.")
+@router.post('/faktura/pregled')
+@limiter.limit('20/minute')
+async def matter_invoice_preview(body:FakturaReq,request:Request,user:dict=Depends(get_current_user)):
+    from shared import matter_invoice
+    matter_invoice.outputs.require(user['user_id'])
+    value=await matter_invoice.run(_get_supa(),user['user_id'],body,False)
+    return JSONResponse(value,headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
 
-    already_billed = [e["id"] for e in entries if e.get("obracunato")]
-    if already_billed:
-        raise HTTPException(status_code=409, detail=f"{len(already_billed)} radnja/e su već na drugoj fakturi.")
 
-    iznos_bez_pdv = sum(float(e.get("iznos_rsd") or 0) for e in entries)
-    pdv_iznos     = round(iznos_bez_pdv * body.pdv_stopa / 100, 2)
-    iznos_sa_pdv  = iznos_bez_pdv + pdv_iznos
-
-    datum_dospeca = body.datum_dospeca or (date.today() + timedelta(days=30)).isoformat()
-
-    # LAMBDA008-CONC-003 fix: _sledeci_broj_fakture's SELECT MAX+1 is not atomic —
-    # two concurrent faktura_create calls (double-click, two tabs) can both compute
-    # the same next number. Migration 104 (drafted, founder-applied per this repo's
-    # standing convention) adds a UNIQUE(user_id, broj_fakture) index; once applied,
-    # a genuine race surfaces as a 23505 here instead of silently producing two
-    # invoices with the identical legal invoice number — same retry-on-conflict idiom
-    # already established in this file's timer_sessions insert above. Bounded to 3
-    # attempts: a real race resolves on the very next number, this is not meant to
-    # paper over a systemic problem.
-    faktura_r = None
-    broj_fakture = ""
-    had_conflict = False
-    for _attempt in range(3):
-        auto_broj    = await _sledeci_broj_fakture(supa, uid)
-        broj_fakture = f"PRF-{auto_broj}" if body.is_proforma else auto_broj
-        try:
-            faktura_r = await _db(lambda: supa.table("fakture").insert({
-                "user_id":        uid,
-                "predmet_id":     body.predmet_id,
-                "broj_fakture":   broj_fakture,
-                "klijent_naziv":  body.klijent_naziv,
-                "klijent_adresa": body.klijent_adresa,
-                "klijent_pib":    body.klijent_pib,
-                "iznos_bez_pdv":  iznos_bez_pdv,
-                "pdv_iznos":      pdv_iznos,
-                "iznos_sa_pdv":   iznos_sa_pdv,
-                "napomena":       body.napomena,
-                "status":         "nacrt",
-                "is_proforma":    body.is_proforma,
-                "datum_dospeca":  datum_dospeca,
-            }).execute())
-            had_conflict = False
-            break
-        except Exception as e:
-            if "23505" in str(e) or "duplicate key" in str(e).lower():
-                logger.warning("[BILLING] broj_fakture konflikt (pokušaj %d/3) uid=%.8s broj=%s", _attempt + 1, uid, broj_fakture)
-                faktura_r = None
-                had_conflict = True
-                continue
-            raise
-    if had_conflict:
-        raise HTTPException(status_code=409, detail="Konflikt broja fakture, pokušajte ponovo.")
-    if not faktura_r or not faktura_r.data:
-        raise HTTPException(status_code=500, detail="Kreiranje fakture nije uspelo.")
-
-    faktura    = faktura_r.data[0]
-    faktura_id = faktura["id"]
-
-    # BLACKSWAN-CRIT-001 fix: the billing_entries update itself used to have no try/except
-    # at all -- a connection blip or worker crash landing on THIS call (after the fakture
-    # row above already committed) propagated straight out of the handler with zero
-    # compensating rollback, unlike the sibling logical-race branch below (which DOES roll
-    # back). Independently reproduced by 2 Black Swan teams (a raised ConnectionError, and
-    # a hard process-crash simulation) via 2 different trigger mechanisms, same root cause:
-    # a permanent orphan draft invoice with a burned legal invoice number and zero linked
-    # line items, while the underlying billed work stays eligible to be billed AGAIN later
-    # -- a real double-billing/audit risk on a financial/legal document. Atomic update:
-    # filter by obracunato=False to detect concurrent race.
+@router.get('/predmet/{predmet_id}/izdavanje')
+@limiter.limit('30/minute')
+async def matter_invoice_context(predmet_id:str,request:Request,user:dict=Depends(get_current_user)):
+    from shared import matter_output_docx as outputs
+    if not outputs.enabled(user['user_id']):return {'enabled':False}
+    supa=_get_supa();uid=user['user_id']
+    await asyncio.to_thread(outputs.matter,supa,uid,predmet_id)
     try:
-        update_r = await _db(lambda: supa.table("billing_entries").update({
-            "faktura_id":  faktura_id,
-            "obracunato":  True,
-        }).in_("id", body.entry_ids).eq("user_id", uid).eq("obracunato", False).execute())
-    except Exception as _ue:
-        try:
-            await _db(lambda: supa.table("fakture").delete().eq("id", faktura_id).eq("user_id", uid).execute())
-        except Exception:
-            logger.error("[BILLING] faktura=%s uid=%.8s ORPHANED — billing_entries update failed (%s) AND rollback delete also failed. Requires manual cleanup.", faktura_id, uid, _ue)
-        raise HTTPException(status_code=500, detail="Kreiranje fakture nije uspelo (greška pri povezivanju stavki). Pokušajte ponovo.")
-
-    updated_count = len(update_r.data or [])
-    if updated_count < len(entries):
-        # Concurrent request already billed some entries — rollback faktura
-        try:
-            await _db(lambda: supa.table("fakture").delete().eq("id", faktura_id).eq("user_id", uid).execute())
-        except Exception:
-            pass
-        raise HTTPException(
-            status_code=409,
-            detail=f"Konflikt: {len(entries) - updated_count} radnja/e su u međuvremenu naplaćene. Osvežite stranicu i pokušajte ponovo."
-        )
-
-    # V37: audit tek OVDE -- posle updated_count guarda. Ranije tačke nisu dokaz
-    # poslovnog uspeha: INSERT fakture prolazi i u granama koje se kasnije
-    # rollbackuju (except -> DELETE fakture -> 500, i updated_count < len(entries)
-    # -> DELETE fakture -> 409). Obe te grane dižu izuzetak, pa je audit na njima
-    # strukturno nedostižan. ORPHANED grana (rollback DELETE i sam padne) takođe
-    # završava u raise 500 -- bez audita, jer faktura tada postoji ali stavke
-    # nisu povezane i poslovni događaj nije uspeo.
-    #
-    # Jedan zapis po fakturi, ne po stavci: N billing_entries su tehnički redovi
-    # jednog poslovnog događaja, što dokazuje sam rollback -- ako UPDATE stavki
-    # padne, faktura se briše.
-    from shared.audit_immutable import log_action
-    await log_action("faktura_create", user_id=uid,
-                     resource_type="faktura", resource_id=faktura_id)
-
-    logger.info("[BILLING] faktura=%s uid=%.8s iznos=%.2f proforma=%s", faktura_id, uid, iznos_sa_pdv, body.is_proforma)
-    return {"success": True, "faktura": faktura, "stavke": updated_count}
+        r=await _db(lambda:supa.rpc('matter_invoice_atomic',{'p_actor':uid,'p_body':{'mode':'choices','predmet_id':predmet_id},'p_approve':False}).execute())
+    except Exception:raise HTTPException(503,'Potpun pregled izdavanja trenutno nije dostupan.') from None
+    outputs.require(uid);await asyncio.to_thread(outputs.matter,supa,uid,predmet_id)
+    from shared.matter_invoice import choices_response
+    return JSONResponse(choices_response(r.data),headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
 
 
 @router.post("/faktura/{faktura_id}/konvertuj-proformu")
@@ -813,27 +729,8 @@ async def konvertuj_proformu(
     user: dict = Depends(get_current_user),
 ):
     """Konvertuje proforma fakturu u regularnu sa novim serijskim brojem."""
-    uid  = user["user_id"]
-    supa = _get_supa()
-
-    f_r = await _db(lambda: supa.table("fakture").select("*").eq("id", faktura_id).eq("user_id", uid).maybe_single().execute())
-    if not f_r.data:
-        raise HTTPException(status_code=404, detail="Faktura nije pronađena.")
-    if not f_r.data.get("is_proforma"):
-        raise HTTPException(status_code=400, detail="Faktura nije proforma.")
-
-    novi_broj     = await _sledeci_broj_fakture(supa, uid)
-    datum_dospeca = (date.today() + timedelta(days=30)).isoformat()
-    await _db(lambda: supa.table("fakture").update({
-        "is_proforma":   False,
-        "broj_fakture":  novi_broj,
-        "status":        "nacrt",
-        "datum_fakture": date.today().isoformat(),
-        "datum_dospeca": datum_dospeca,
-    }).eq("id", faktura_id).eq("user_id", uid).execute())
-
-    logger.info("[BILLING] proforma konvertovana=%s -> %s uid=%.8s", faktura_id, novi_broj, uid)
-    return {"success": True, "novi_broj": novi_broj, "faktura_id": faktura_id, "datum_dospeca": datum_dospeca}
+    from shared import billing_invoice
+    return await billing_invoice.convert(_get_supa(),user['user_id'],faktura_id)
 
 
 @router.get("/faktura/{faktura_id}/pdf")
@@ -851,15 +748,23 @@ async def faktura_pdf(
         raise HTTPException(status_code=404, detail="Faktura nije pronađena.")
     f = f_r.data
 
+    if f.get('output10_snapshot') is not None:
+        from shared.matter_output_docx import matter
+        await asyncio.to_thread(matter,supa,uid,f['predmet_id'])
     e_r = await _db(lambda: supa.table("billing_entries").select("*").eq("faktura_id", faktura_id).eq("user_id", uid).order("datum").execute())
     entries = e_r.data or []
 
     pdf_bytes = await asyncio.to_thread(_generate_pdf, f, entries)
+    if f.get('output10_snapshot') is not None:
+        await asyncio.to_thread(matter,supa,uid,f['predmet_id'])
     filename  = f"faktura_{f['broj_fakture'].replace('/', '-')}.pdf"
+    headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+    if f.get('output10_snapshot') is not None:
+        headers.update({'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'})
     return StreamingResponse(
         io.BytesIO(pdf_bytes),
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers=headers,
     )
 
 
@@ -968,9 +873,11 @@ async def faktura_status_update(
     uid  = user["user_id"]
     supa = _get_supa()
 
-    cur = await _db(lambda: supa.table("fakture").select("id, status").eq("id", faktura_id).eq("user_id", uid).limit(1).execute())
+    cur = await _db(lambda: supa.table("fakture").select("*").eq("id", faktura_id).eq("user_id", uid).limit(1).execute())
     if not cur.data:
         raise HTTPException(status_code=404, detail="Faktura nije pronađena.")
+    if cur.data[0].get('output10_key') is not None:
+        raise HTTPException(409,'Ovaj ograničeni režim samo izdaje fakturu. Naplata, slanje i promene finansijske odluke nisu kvalifikovani ovim tokom.')
     staro = cur.data[0].get("status") or "nacrt"
     if body.iz_statusa and body.iz_statusa != staro:
         raise HTTPException(status_code=409, detail="Status fakture je u međuvremenu promenjen. Osvežite spisak; ništa nije upisano.")
@@ -1006,7 +913,14 @@ async def faktura_lista(
         q = q.eq("status", status)
     r = await _db(lambda: q.order("created_at", desc=True).limit(min(limit, 200)).execute())
     fakture = r.data or []
-    return {"fakture": fakture, "ukupno": len(fakture)}
+    from shared.billing_invoice import confirm_audit
+    pending=0;attempted=0
+    for invoice in fakture:
+        if isinstance(invoice.get('billing_snapshot'),dict):
+            if attempted>=25:pending+=1;continue
+            attempted+=1
+            if not await confirm_audit(supa,uid,invoice):pending+=1
+    return {"fakture": fakture, "ukupno": len(fakture),"audit_reconciliation_pending":pending}
 
 
 @router.get("/pregled")
@@ -1223,6 +1137,9 @@ async def billing_po_klijentu(
 # ── PDF generator ─────────────────────────────────────────────────────────────
 
 def _generate_pdf(faktura: dict, entries: list) -> bytes:
+    if faktura.get('output10_snapshot') is not None:
+        from shared.matter_invoice import pdf
+        return pdf(faktura)
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.units import cm
@@ -1304,44 +1221,18 @@ def _generate_pdf(faktura: dict, entries: list) -> bytes:
 # ── Orphan draft-invoice reap (BLACKSWAN-CRIT-001) ─────────────────────────────
 
 async def reap_orphan_fakture(stale_after_seconds: int = 3600) -> dict:
-    """Operation Black Swan, Mission 001: a worker crash landing between the `fakture`
-    INSERT and the `billing_entries` UPDATE in faktura_create() (see that function's own
-    comment) leaves a permanent orphan draft invoice -- a real legal invoice number
-    burned, zero linked line items, while the underlying billable work stays eligible to
-    be billed again. No in-process try/except can catch a hard process kill (unlike the
-    connection-error trigger that fix above handles), so this needs an out-of-band sweep,
-    the same shape `timer_sessions` already has for its own stale-row cleanup, which
-    `fakture` never had. Deliberately conservative: only reaps `nacrt` (draft, never
-    finalized/sent) rows past the staleness window with ZERO linked billing_entries --
-    the FakturaReq model requires at least 1 entry_id, so a genuine draft always has one
-    tied to it within the same request; a nacrt row with none past this window can only
-    be this exact interrupted-write shape, not a legitimate in-progress draft."""
-    from datetime import datetime, timedelta, timezone
+    """Read-only legacy anomaly review. Never delete or recycle invoice numbers.
 
-    supa = _get_supa()
-    cutoff = (datetime.now(timezone.utc) - timedelta(seconds=stale_after_seconds)).isoformat()
-
-    candidates_r = await _db(lambda: supa.table("fakture")
-        .select("id, user_id, broj_fakture, created_at")
-        .eq("status", "nacrt")
-        .lt("created_at", cutoff)
-        .execute())
-    candidates = candidates_r.data or []
-
-    reaped = 0
-    for f in candidates:
-        fid, fuid = f["id"], f["user_id"]
-        try:
-            be_r = await _db(lambda fid=fid: supa.table("billing_entries").select("id").eq("faktura_id", fid).limit(1).execute())
-            if be_r.data or []:
-                continue
-            await _db(lambda fid=fid, fuid=fuid: supa.table("fakture").delete().eq("id", fid).eq("user_id", fuid).execute())
-            reaped += 1
-            logger.warning(
-                "[BILLING] reap: orphan draft faktura=%s broj=%s uid=%.8s deleted (created %s, zero linked entries — interrupted faktura_create)",
-                fid, f.get("broj_fakture"), fuid[:8], f.get("created_at"),
-            )
-        except Exception as e:
-            logger.error("[BILLING] reap: failed to check/delete candidate faktura=%s: %s", fid, e)
-
-    return {"checked": len(candidates), "reaped": reaped}
+    A missing acknowledgement does not establish rollback. Existing anomalies
+    require an operator decision; the atomic writer creates no partial header.
+    The historical function name remains for the existing scheduler contract.
+    """
+    cutoff=(datetime.now(timezone.utc)-timedelta(seconds=stale_after_seconds)).isoformat()
+    supa=_get_supa()
+    response=await _db(lambda:supa.table('fakture').select('id,user_id,broj_fakture,created_at')
+      .eq('status','nacrt').lt('created_at',cutoff).limit(200).execute())
+    rows=response.data or [];pending=0
+    for invoice in rows:
+        linked=await _db(lambda:supa.table('billing_entries').select('id').eq('faktura_id',invoice['id']).limit(1).execute())
+        if not linked.data:pending+=1
+    return {'checked':len(rows),'reaped':0,'requires_review':pending}

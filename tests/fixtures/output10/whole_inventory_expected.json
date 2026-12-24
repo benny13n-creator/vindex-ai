@@ -1,0 +1,291 @@
+{
+  "schema": 1,
+  "origin": "Independent frozen identities/counts before aggregate execution; no exporter imports, registry or application output",
+  "ids": {
+    "notifications": [
+      "110460f2-0951-5ef2-96ad-9969effc5f2f"
+    ],
+    "email_notif_log": [
+      "fc28ef23-97a1-557e-b149-453bafd6b183"
+    ],
+    "decision_log": [
+      "d1f613ba-6677-58dc-b26b-51b983fe3d1c"
+    ],
+    "proactive_alerts": [
+      "706e48d2-7ee2-5a8a-a6ba-bd799d109210"
+    ],
+    "outcome_log": [
+      "a10da103-e807-58c4-aa2f-822e1acabdce"
+    ],
+    "recommendation_log": [
+      "785706fb-64ab-5aa5-81a1-9d1947117a33"
+    ],
+    "lessons_learned": [
+      "208967ec-96f8-58c8-b8f8-8b81dd8ccf79"
+    ],
+    "counterfactual_log": [
+      "6a598ea6-3a92-5de2-8ee1-00f06adb1302"
+    ],
+    "style_analize": [
+      "7fe6afa9-4a3e-5df8-8c57-becc27753f2d"
+    ],
+    "twin_simulacije": [
+      "1a0c899a-50a5-5739-b4e4-e9cbad996713"
+    ],
+    "user_knowledge": [
+      "c3f337c2-ae6b-5ed6-9e20-83eb3371d968"
+    ],
+    "simulator_partije": [
+      "998f2d78-8207-5d46-a83b-d8d3ecb53677"
+    ],
+    "commander_analize": [
+      "b74d7c87-eda1-57a3-8a27-561bfb84c5dd"
+    ],
+    "evidence_grafovi": [
+      "46cb7f65-7242-5381-9d56-89605377bef3"
+    ],
+    "predmet_genome_history": [
+      "4b7ac391-08e7-52fd-918f-ffe3d891f46f"
+    ],
+    "predictor_analize": [
+      "2b82565a-9624-5b53-8035-ff0fb2c9ff9c"
+    ],
+    "hearing_briefovi": [
+      "c0bb1b60-75a0-5b1e-a566-b316df74dabf"
+    ],
+    "agent_recommendations": [
+      "8b97f95c-d98c-591a-8aee-5dbfde96d3a1"
+    ],
+    "praceni_predmeti": [
+      "7354bd98-80df-51d4-986e-92f74be0c21a"
+    ],
+    "predmet_issues": [
+      "7e91a4e9-637a-5eb2-bbf7-757ce48982ee"
+    ],
+    "email_podsetnik_dogadjaj": [
+      "73d9aa4d-74d1-5534-b0f3-d5750f752b07"
+    ],
+    "predmet_health_log": [
+      "ff958ad8-7197-5129-8f11-fcef1de40320"
+    ],
+    "case_intelligence_summaries": [
+      "167763bb-75ce-576f-887f-63e891c0d147"
+    ],
+    "ai_corrections": [
+      "9002ed99-a16b-530b-9393-290cfe21b8b5"
+    ],
+    "workflow_instances": [
+      "0f62555a-e9ba-5c9f-a710-5726a175b92e"
+    ],
+    "workflow_steps": [
+      "7ab72cff-98e8-573b-9650-6d7e8c359ce4"
+    ],
+    "memory_entries": [
+      "69331e86-b50b-5ca1-90c4-242345250808"
+    ],
+    "memory_graph_edges": [
+      "b107bee0-cd3c-575d-bda3-a7189d2d87e7"
+    ],
+    "intake_documents": [
+      "20e2488d-29c7-5ab1-a165-a30170789e69",
+      "3d8dfc87-c07b-5adc-8974-321468e92e41"
+    ],
+    "extracted_entities": [
+      "317773b0-a605-5820-ab89-e55199eabbfa",
+      "85a780bd-fe22-54f1-88b1-79a30cef2873"
+    ],
+    "intake_review_queue": [
+      "04c2dbec-37ce-59a6-bcc1-d86d9df14446",
+      "4a8df18c-63d9-55d9-b580-0a6354970f4c"
+    ],
+    "intake_processing_outcomes": [
+      "2e3c5bdc-290c-5765-a6de-2d01f6db5fa6",
+      "6a8e5576-40a6-597c-8ec5-c1e590679209"
+    ],
+    "intake_job_segments": [
+      "8751945c-a626-58df-b2d4-9dc4a30f1d5b",
+      "0304380a-1f3c-530d-9463-639c05fbcad5"
+    ],
+    "intake_audit_log": [
+      "25cc6f17-d3a9-5883-8f2a-a1bc8a13a350",
+      "38929a89-da8d-521b-99bf-3f635a5649c8"
+    ],
+    "intake_field_applications": [
+      "a67f0888-dbf4-5a3d-b93a-a5da91788a37",
+      "30a48683-997b-58ff-bbc2-614e9a735fa0"
+    ],
+    "reasoning_graph": [
+      "da206427-3e92-56b9-af47-efafe5b6fb55",
+      "5ea0da6d-eed9-5468-b224-0dafb05c9e3c"
+    ],
+    "reasoning_nodes": [
+      "a17828bb-bbc0-545e-ae55-9cbec7c1473f",
+      "9cee1f1b-9c68-5769-bded-51c591a3f215",
+      "2d3d2475-3a02-5610-bf73-3180c174a8fa",
+      "45a6198a-fb6a-58e8-a02e-eaa83e19b661",
+      "060ffad8-c551-5c46-a2bc-fc6565f17aac",
+      "d2030c07-68dc-5b7b-850e-5899c2c769cd"
+    ],
+    "reasoning_edges": [
+      "1887ccfa-ef5a-5c00-bd71-7df53af6a7a1",
+      "33ff14eb-dad0-58a0-a02c-00721856a747"
+    ],
+    "reasoning_evidence": [
+      "df9c4de7-a7ce-5fee-99ee-c0be76c9edde",
+      "96ced595-4819-5cc6-95a1-1da7aabaa841"
+    ],
+    "reasoning_sources": [
+      "0a8df7d8-52be-5f32-82b6-a68f1a5d440e",
+      "2b60fad5-9ee4-5881-843b-60a0be7a24f8"
+    ],
+    "reasoning_confidence": [
+      "3ca74230-fcf9-5470-859d-7e2099e150d9",
+      "0d26767a-8497-5e6b-8765-57c580be2675"
+    ],
+    "recurring_templates": [
+      "fd7c15f0-9344-513a-9ae1-f42bcc0a5ea9"
+    ],
+    "saradnja_audit": [
+      "69fd0290-2214-5294-80a3-60a40901d285"
+    ],
+    "vindex_memory": [
+      "9942aab5-f401-5939-aacc-c5b19791983a"
+    ],
+    "autonomy_work_items": [
+      "3d799d50-f213-5188-84eb-974b4ebf8f3f"
+    ],
+    "events": [
+      "57dbe5e5-bdb1-5e67-947c-2bf0d1637889",
+      "e4d098ce-b71f-5d0a-983b-f97f8191ca9e"
+    ],
+    "beni_projection": [
+      "4743f65a-d02c-5dd1-9804-2d6e0334eed2"
+    ],
+    "predmet_dokumenti": [
+      "00000000-0010-4000-8000-000000000401",
+      "00000000-0010-4000-8000-000000000402"
+    ],
+    "intake_jobs": [
+      "00000000-0010-4000-8000-000000000401",
+      "00000000-0010-4000-8000-000000000402"
+    ],
+    "staging_memory": [
+      "00000000-0010-4000-8000-000000000201",
+      "81018994-dbad-5687-8aef-f939dd6c6673"
+    ],
+    "predmet_beleske": [
+      "00000000-0010-4000-8000-000000006901"
+    ],
+    "predmet_hronologija": [
+      "00000000-0010-4000-8000-000000006902"
+    ],
+    "rocista": [
+      "00000000-0010-4000-8000-000000006903"
+    ],
+    "predmet_komentari": [
+      "00000000-0010-4000-8000-000000006904"
+    ],
+    "billing_entries": [
+      "00000000-0010-4000-8000-000000006905"
+    ],
+    "predmet_istorija": [
+      "00000000-0010-4000-8000-000000000710"
+    ],
+    "case_actions": [
+      "00000000-0010-4000-8000-000000000711"
+    ],
+    "zadaci": [
+      "00000000-0010-4000-8000-000000000712"
+    ],
+    "timer_sessions": [
+      "00000000-0010-4000-8000-000000000714"
+    ],
+    "predmet_dokazi": [
+      "870f6852-bed7-5737-80e2-2655afc13c5d"
+    ],
+    "klijent_dokumenti": [
+      "00000000-0010-4000-8000-000000000811"
+    ],
+    "client_portal_uploads": [
+      "00000000-0010-4000-8000-000000000812"
+    ],
+    "predmet_klijenti": [
+      "00000000-0010-4000-8000-000000000501",
+      "00000000-0010-4000-8000-000000006802"
+    ],
+    "case_parties": [
+      "00000000-0010-4000-8000-000000000501",
+      "00000000-0010-4000-8000-000000006802"
+    ],
+    "fakture": [
+      "00000000-0010-4000-8000-000000006801"
+    ],
+    "case_decision_audit": [
+      "00000000-0010-4000-8000-000000006803"
+    ],
+    "sef_log": [
+      "00000000-0010-4000-8000-000000006804"
+    ],
+    "email_log": [
+      "00000000-0010-4000-8000-000000006805"
+    ],
+    "uploaded_documents": [],
+    "portal_status_log": [
+      "00000000-0010-4000-8000-000000006906"
+    ],
+    "predmet_issue_labels": [
+      "00000000-0010-4000-8000-000000006907"
+    ],
+    "predmet_contradictions": [
+      "00000000-0010-4000-8000-000000006908"
+    ],
+    "predmet_contradiction_claims": [
+      "00000000-0010-4000-8000-000000006909"
+    ]
+  },
+  "originals": [
+    {
+      "id": "00000000-0010-4000-8000-000000000401",
+      "file": "original-1.pdf",
+      "path": "originali/00000000-0010-4000-8000-000000000401--dokaz.pdf",
+      "sha256": "e365e59237cc0bd0766da9f7d9290f1cdc2e6a7a2ad531eb92995b35b976954b"
+    },
+    {
+      "id": "00000000-0010-4000-8000-000000000402",
+      "file": "original-2.pdf",
+      "path": "originali/00000000-0010-4000-8000-000000000402--dokaz.pdf",
+      "sha256": "eb4efae7f95e73d8b39af6e639fbab86298f28c437bea7e8dac4ae9100cde509"
+    },
+    {
+      "id": "00000000-0010-4000-8000-000000000811",
+      "file": "original-1.pdf",
+      "path": "originali/vault/00000000-0010-4000-8000-000000000811--dokaz.pdf",
+      "sha256": "e365e59237cc0bd0766da9f7d9290f1cdc2e6a7a2ad531eb92995b35b976954b"
+    },
+    {
+      "id": "00000000-0010-4000-8000-000000000812",
+      "file": "original-2.pdf",
+      "path": "originali/portal/00000000-0010-4000-8000-000000000812--dokaz.pdf",
+      "sha256": "eb4efae7f95e73d8b39af6e639fbab86298f28c437bea7e8dac4ae9100cde509"
+    }
+  ],
+  "excluded": [
+    "usage_events",
+    "client_portal_tokens",
+    "predmet_saradnici",
+    "predmet_delegiranja",
+    "privremeni_pristup",
+    "confidence_audit_log"
+  ],
+  "forbidden": [
+    "SYNTHETIC FOREIGN",
+    "SYNTHETIC_OTHER_CASE",
+    "SYNTHETIC_OTHER_OFFICE",
+    "SYNTHETIC B ONLY",
+    "SYNTHETIC_EXCLUDED_CREDENTIAL",
+    "SYNTHETIC PRIVATE TRANSPORT",
+    "storage_path",
+    "token_hash"
+  ],
+  "mandatory_legacy_failure": "Nonempty uploaded_documents has no canonical original reference; required 409, separately tested."
+}

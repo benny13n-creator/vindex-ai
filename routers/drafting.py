@@ -1229,7 +1229,7 @@ class DocxExportReq(BaseModel):
     tip:    str = Field("", max_length=100)
 
 
-def _nacrt_to_docx(tekst: str, naslov: str, firma_info: dict | None = None, za_sud: bool = False) -> bytes:
+def _nacrt_to_docx(tekst: str, naslov: str, firma_info: dict | None = None, za_sud: bool = False, memorandum: dict | None = None) -> bytes:
     """Konvertuje nacrt tekst u .docx sa kancelarijskim headerom. Vraća bytes.
     `za_sud=True` (C3b FINAL CLOSURE, samo odobren dokument za sud): bez automatskog naslova i bez sistemskog podnožja
     („Generisano … Vindex AI“) — telo je tačno odobren tekst; zaglavlje kancelarije (podaci korisnika) ostaje."""
@@ -1247,6 +1247,10 @@ def _nacrt_to_docx(tekst: str, naslov: str, firma_info: dict | None = None, za_s
         section.bottom_margin = Cm(2.5)
         section.left_margin   = Cm(3.0)
         section.right_margin  = Cm(2.5)
+
+    if memorandum is not None:
+        from shared.office_memorandum import apply
+        apply(doc, memorandum)
 
     if firma_info:
         naziv   = (firma_info.get("seller_naziv") or firma_info.get("naziv") or "").strip()
@@ -1300,6 +1304,9 @@ def _nacrt_to_docx(tekst: str, naslov: str, firma_info: dict | None = None, za_s
 
     # Sadržaj — markdown-aware parsing
     for linija in tekst.split("\n"):
+        if memorandum is not None and linija == '\f':
+            doc.add_page_break()
+            continue
         if linija.startswith("# "):
             doc.add_heading(linija[2:], level=1)
         elif linija.startswith("## "):
@@ -1318,7 +1325,7 @@ def _nacrt_to_docx(tekst: str, naslov: str, firma_info: dict | None = None, za_s
                     run.font.size = Pt(11)
 
     # Footer
-    if not za_sud:
+    if not za_sud and memorandum is None:
         from datetime import date as _date
         footer = doc.sections[0].footer
         fp = footer.paragraphs[0]
@@ -2406,3 +2413,106 @@ async def staging_reject(staging_id: str, request: Request, user: dict = Depends
         lambda: supa.table("staging_memory").update({"status": "rejected", "is_lawyer_approved": False}).eq("id", staging_id).execute()
     )
     return {"status": "rejected", "indexed": False}
+
+# #10 saved revision export: opt-in; existing legacy DOCX routes stay unchanged.
+from shared.matter_output_docx import Selection as MatterWordSelection
+from shared.matter_output_eml import MessageSelection as MatterMessageSelection
+
+@router.get('/api/predmeti/{predmet_id}/nacrti/{staging_id}/izvoz')
+@limiter.limit('30/minute')
+async def matter_word_context(predmet_id:str,staging_id:str,request:Request,user:dict=Depends(get_current_user)):
+    from shared import matter_output_docx as output
+    if not output.enabled(user['user_id']):return {'enabled':False}
+    try:value=await output.context(_get_supa(),user['user_id'],predmet_id,staging_id)
+    except HTTPException:raise
+    except Exception:raise HTTPException(503,'Pregled sačuvanog izlaza trenutno nije dostupan.') from None
+    return JSONResponse(value,headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
+
+@router.post('/api/predmeti/{predmet_id}/nacrti/{staging_id}/docx-artefakt')
+@limiter.limit('20/minute')
+async def matter_word_prepare(predmet_id:str,staging_id:str,body:MatterWordSelection,request:Request,user:dict=Depends(get_current_user)):
+    from shared import matter_output_docx as output
+    output.require(user['user_id'])
+    try:value=await output.prepare(_get_supa(),user['user_id'],predmet_id,staging_id,body,_nacrt_to_docx)
+    except HTTPException:raise
+    except Exception:raise HTTPException(503,'Priprema DOCX-a nije potvrđena. Proverite izlaze pre ponavljanja.') from None
+    return JSONResponse(value,headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
+
+@router.get('/api/predmeti/{predmet_id}/izlazi/{artifact_id}')
+@limiter.limit('30/minute')
+async def matter_word_download(predmet_id:str,artifact_id:str,request:Request,user:dict=Depends(get_current_user)):
+    from shared import matter_output_docx as output
+    output.require(user['user_id'])
+    try:meta,raw=await output.download(_get_supa(),user['user_id'],predmet_id,artifact_id)
+    except HTTPException:raise
+    except Exception:raise HTTPException(503,'Preuzimanje izlaza nije potvrđeno.') from None
+    return Response(raw,media_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        headers={'Content-Disposition':'attachment; filename="'+meta['filename']+'"','Cache-Control':'no-store',
+                 'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
+                 'X-Draft-Revision':str(meta['revision']),'X-Content-SHA256':meta['sha256']})
+
+@router.post('/api/predmeti/{predmet_id}/poruke/eml')
+@limiter.limit('10/minute')
+async def matter_eml_prepare(predmet_id:str,body:MatterMessageSelection,request:Request,user:dict=Depends(get_current_user)):
+    from shared import matter_output_eml as eml
+    from shared.matter_output_docx import require
+    require(user['user_id'])
+    try:value=await eml.prepare(_get_supa(),user['user_id'],predmet_id,body)
+    except HTTPException:raise
+    except Exception:raise HTTPException(503,'Ishod čuvanja poruke nije potvrđen. Proverite sačuvane poruke; ništa nije poslato.') from None
+    return JSONResponse(value,headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
+
+@router.get('/api/predmeti/{predmet_id}/poruke/eml/{artifact_id}')
+@limiter.limit('30/minute')
+async def matter_eml_download(predmet_id:str,artifact_id:str,request:Request,user:dict=Depends(get_current_user)):
+    from shared import matter_output_eml as eml
+    from shared.matter_output_docx import require
+    require(user['user_id'])
+    try:meta,raw=await eml.download(_get_supa(),user['user_id'],predmet_id,artifact_id)
+    except HTTPException:raise
+    except Exception:raise HTTPException(503,'Preuzimanje poruke nije potvrđeno. Ništa nije poslato.') from None
+    return Response(raw,media_type='message/rfc822',headers={'Content-Disposition':'attachment; filename="Neposlata-poruka.eml"',
+                    'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'})
+
+@router.get('/api/predmeti/{predmet_id}/poruke/eml/{artifact_id}/test-nacrt')
+async def matter_test_draft_status(predmet_id:str,artifact_id:str,user:dict=Depends(get_current_user)):
+    from shared import matter_draft_adapter as drafts
+    drafts.word.require(user['user_id'])
+    if drafts.get_adapter() is None:raise HTTPException(404,'Testni adapter nije aktivan; pravi Gmail nije pozvan.')
+    value=await drafts.status(_get_supa(),user['user_id'],predmet_id,artifact_id)
+    return JSONResponse(value,headers={'Cache-Control':'no-store'})
+
+
+@router.get('/api/predmeti/{predmet_id}/poruke/eml/{artifact_id}/gmail-nacrt')
+@limiter.limit('20/minute')
+async def matter_gmail_draft_status(predmet_id:str,artifact_id:str,request:Request,user:dict=Depends(get_current_user)):
+    from shared import matter_gmail_drafts as drafts
+    drafts.word.require(user['user_id'])
+    try:value=await drafts.status(_get_supa(),user['user_id'],predmet_id,artifact_id)
+    except HTTPException:raise
+    except Exception:raise HTTPException(503,'Status Gmail pokušaja nije potvrđen; ništa nije poslato.') from None
+    return JSONResponse(value,headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
+
+
+@router.post('/api/predmeti/{predmet_id}/poruke/eml/{artifact_id}/gmail-nacrt')
+@limiter.limit('5/minute')
+async def matter_gmail_draft_prepare(predmet_id:str,artifact_id:str,request:Request,user:dict=Depends(get_current_user)):
+    from shared import matter_gmail_drafts as drafts
+    drafts.word.require(user['user_id'])
+    # The only selected input is the saved, explicitly recipient-confirmed EML.
+    # No destination, token, identity or draft ID can be supplied by the browser.
+    try:confirmation=await request.json()
+    except ValueError:raise HTTPException(422,'Potrebna je potvrda sačuvane poruke.') from None
+    if confirmation!={}:raise HTTPException(422,'Potvrdite tačno sačuvanu poruku bez dodatnih polja.')
+    try:value=await drafts.prepare(_get_supa(),user['user_id'],predmet_id,artifact_id)
+    except HTTPException:raise
+    except Exception:raise HTTPException(503,'Ishod Gmail pokušaja nije potvrđen; ne ponavljajte naslepo.') from None
+    return JSONResponse(value,headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
+
+@router.post('/api/predmeti/{predmet_id}/poruke/eml/{artifact_id}/test-nacrt')
+async def matter_test_draft_create(predmet_id:str,artifact_id:str,user:dict=Depends(get_current_user)):
+    from shared import matter_draft_adapter as drafts
+    drafts.word.require(user['user_id'])
+    if drafts.get_adapter() is None:raise HTTPException(404,'Testni adapter nije aktivan; pravi Gmail nije pozvan.')
+    value=await drafts.prepare(_get_supa(),user['user_id'],predmet_id,artifact_id)
+    return JSONResponse(value,headers={'Cache-Control':'no-store'})

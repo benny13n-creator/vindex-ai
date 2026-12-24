@@ -1,0 +1,23 @@
+{
+  "version": "1.190.0",
+  "license": "https://semgrep.dev/legal/rules-license/",
+  "distribution": "Rules fetched at runtime for internal analysis only; rule bodies are not vendored or uploaded.",
+  "rules": [
+    {
+      "name": "subprocess",
+      "id": "python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args",
+      "revision": "jQTn54Y",
+      "url": "https://semgrep.dev/c/r/python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args",
+      "yaml_sha256": "5d173e10080300671605d98ba42c45fcfd5d9ed339a1758897b1fef4be0b64b6",
+      "loaded_sha256": "7d8db44c55595a3d7d13fa64b5a5e156507c3f2df900c47cad4c62971aad3bde"
+    },
+    {
+      "name": "system-call",
+      "id": "python.lang.security.audit.dangerous-system-call-tainted-env-args.dangerous-system-call-tainted-env-args",
+      "revision": "9lT4bG4",
+      "url": "https://semgrep.dev/c/r/python.lang.security.audit.dangerous-system-call-tainted-env-args.dangerous-system-call-tainted-env-args",
+      "yaml_sha256": "5c1ae093c4f1fe95eb02b0e460c18a1c34699b322d06cb852112f63d3f082ed2",
+      "loaded_sha256": "002980bce04f27d269b1200959fc60919a417672ddb029ce02b33cce2077c57c"
+    }
+  ]
+}

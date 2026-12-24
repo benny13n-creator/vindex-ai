@@ -39,6 +39,7 @@
   function ispravanId(v) { return /^[A-Za-z0-9_-]{1,64}$/.test(tekst(v)); }
 
   function napravi(o) {
+    var output10=null, outputGeneration=0;
     var d = root.document, $ = function (id) { return d.getElementById(id); };
     var sesija = o.sesija, api = o.api, adresaPredmeta = o.adresaPredmeta;
     var trenutni = null, tarife = null, stavke = null;
@@ -50,6 +51,22 @@
     function prekini(x) { if (x) x.abort(); return null; }
     function istiPredmet(id, korisnik) { return !!trenutni && trenutni.id === id && sesija.stanje().korisnik === korisnik; }
     function prijavljen() { var s = sesija.stanje(); return s.stanje === sesija.STANJA.PRIJAVLJEN && !!trenutni && s.korisnik === trenutni.korisnik; }
+    async function invoiceIntent(who, mid, body) {
+      if (!root.crypto || !root.crypto.subtle || !root.crypto.getRandomValues) throw new Error('INTENT_CRYPTO_UNAVAILABLE');
+      var canonical = JSON.stringify([who, mid, body.entry_ids.slice().sort(), body.klijent_naziv, body.pdv_stopa, body.napomena || null]);
+      var hash = new Uint8Array(await root.crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical)));
+      var slot = 'vx-billing-intent-v1:' + who + ':' + mid + ':' + Array.from(hash).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+      var key = root.localStorage.getItem(slot);
+      if (key !== null && !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(key)) throw new Error('INTENT_INVALID');
+      if (!key) {
+        var bytes = new Uint8Array(16); root.crypto.getRandomValues(bytes); bytes[6] = bytes[6] & 15 | 64; bytes[8] = bytes[8] & 63 | 128;
+        var hex = Array.from(bytes).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+        key = hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20);
+        root.localStorage.setItem(slot, key);
+      }
+      if (root.localStorage.getItem(slot) !== key) throw new Error('INTENT_NOT_SAVED');
+      return key;
+    }
     function greskaUpisa(g, nista) {
       return {
         BAD_REQUEST: "Server nije prihvatio zahtev. " + nista,
@@ -62,7 +79,7 @@
     }
 
     function zakljucajStavku(da) { saljeS = da; $("np-dodaj").disabled = da; $("np-dodaj").textContent = da ? "Upisivanje…" : "Upiši stavku"; }
-    function zakljucajFakturu(da) { saljeF = da; azurirajFakturu(); $("np-faktura-dugme").textContent = da ? "Pravljenje nacrta…" : "Napravi nacrt fakture"; }
+    function zakljucajFakturu(da) { saljeF = da; azurirajFakturu(); $("np-faktura-dugme").textContent = da ? (output10 && output10.enabled ? "Priprema…" : "Pravljenje nacrta…") : output10 && output10.enabled ? "Pregledaj obračun" : "Napravi nacrt fakture"; }
     function izabrane() { return Array.prototype.map.call(d.querySelectorAll("#np-stavke input[data-stavka]:checked"), function (c) { return c.dataset.stavka; }); }
     function azurirajFakturu() {
       var n = stavke ? izabrane().length : 0;
@@ -71,6 +88,13 @@
     }
 
     function ocisti() {
+      outputGeneration++;output10=null;
+      if(izdavanjeController)izdavanjeController.abort();
+      if($('np-output10'))$('np-output10').remove();
+      if($('np-output10-pdv-empty'))$('np-output10-pdv-empty').remove();
+      $('np-klijent').readOnly=false;
+      $('np-faktura-forma').previousElementSibling.textContent='Označite nefakturisane stavke u tabeli. Faktura nastaje kao nacrt: ne izdaje se, ne šalje se klijentu i ne prijavljuje se u SEF.';
+      $('np-faktura-forma').hidden=false;
       genS++; genTf++; genTm++; genF++; kS = prekini(kS); kTf = prekini(kTf); kTm = prekini(kTm); kF = prekini(kF);
       trenutni = null; stavke = null; tajmer = null;
       zakljucajStavku(false); saljeT = false; saljeF = false;
@@ -248,7 +272,7 @@
         li.append(el("span", "review__name", (f.is_proforma ? "Predračun " : "Faktura ") + (tekst(f.broj_fakture) || "bez broja") + (tekst(f.klijent_naziv) ? " — " + tekst(f.klijent_naziv) : "")));
         li.append(el("span", "review__meta", [rsd(f.iznos_sa_pdv), STATUS_FAKTURE[tekst(f.status)] || tekst(f.status), datum(f.datum_dospeca) ? "dospeva " + datum(f.datum_dospeca) : ""].filter(Boolean).join(" · ")));
         var akcije = el("span", "review__actions");
-        (AKCIJE_FAKTURE[tekst(f.status)] || []).forEach(function (a) {
+        (f.output10_key ? [] : AKCIJE_FAKTURE[tekst(f.status)] || []).forEach(function (a) {
           var b = el("button", "text-btn", a[1]); b.type = "button";
           b.setAttribute("aria-label", a[1] + ": faktura " + (tekst(f.broj_fakture) || ""));
           b.addEventListener("click", function () { promeniStatusFakture(f, a[0], akcije); });
@@ -278,6 +302,7 @@
     }
 
     async function napraviFakturu() {
+      if(output10){if(output10.preview)return output10.preview();return;}
       if (saljeF || !trenutni || !stavke) return;
       var ids = izabrane(), klijent = $("np-klijent").value.trim(), pdv = Number($("np-pdv").value), nap = $("np-napomena").value.trim();
       if (!ids.length) { poruka("np-faktura-poruka", "greska", "Označite bar jednu nefakturisanu stavku."); return; }
@@ -288,14 +313,23 @@
       if (nap) telo.napomena = nap.slice(0, 1000);
       var id = trenutni.id, korisnik = trenutni.korisnik;
       zakljucajFakturu(true); poruka("np-faktura-poruka", "ucitavanje", "Pravljenje nacrta fakture…");
+      try { telo.request_key = await invoiceIntent(korisnik, id, telo); }
+      catch (e) {
+        if (istiPredmet(id, korisnik)) { zakljucajFakturu(false); poruka('np-faktura-poruka', 'greska', 'Zahtev nije mogao pouzdano da se sačuva u ovom pregledaču. Faktura nije zatražena.'); }
+        return;
+      }
+      if (!istiPredmet(id, korisnik) || !prijavljen()) return;
       var r = await api.send("/billing/faktura", { telo: telo, token: sesija.token(), oblik: function (x) { return !!x.faktura && typeof x.faktura === "object"; } });
       if (!istiPredmet(id, korisnik)) return;
       zakljucajFakturu(false);
       if (r.ok) {
         var f = r.podaci && r.podaci.faktura;
         $("np-faktura-forma").reset();
-        poruka("np-faktura-poruka", "uspeh", (f ? "Napravljen je nacrt fakture br. " + (tekst(f.broj_fakture) || "—") + " na " + rsd(f.iznos_sa_pdv) + "." : "Nacrt fakture je napravljen, ali odgovor nije mogao da se pročita.")
-          + " Faktura nije izdata, nije poslata klijentu i nije prijavljena u SEF.");
+        var replay = r.podaci.replay === true;
+        poruka("np-faktura-poruka", r.podaci.audit_confirmed === false ? 'nepoznato' : 'uspeh',
+          (replay ? 'Otvoren je već sačuvan zapis fakture br. ' : 'Napravljen je nacrt fakture br. ') + (tekst(f.broj_fakture) || '—') + ' na ' + rsd(f.iznos_sa_pdv) + '.'
+          + (replay ? ' Nema nove fakture.' : ' Faktura nije izdata, nije poslata klijentu i nije prijavljena u SEF.')
+          + (r.podaci.audit_confirmed === false ? ' Faktura je sačuvana; potvrda evidencije još nije dostupna.' : ''));
         ucitajStavke(); ucitajFakture();
         return;
       }
@@ -315,7 +349,72 @@
       if (!trenutni || trenutni.ucitano) return;
       trenutni.ucitano = true;
       ucitajTarife(); ucitajStavke(); ucitajTajmer(); ucitajFakture();
+      ucitajIzdavanje();
     }
+
+    async function ucitajIzdavanje() {
+      var generation=++outputGeneration,id=trenutni.id,who=trenutni.korisnik;
+      output10={loading:true};$('np-faktura-forma').hidden=true;
+      var r=await api.get('/billing/predmet/'+encodeURIComponent(id)+'/izdavanje',{token:sesija.token(),oblik:function(x){return typeof x.enabled==='boolean';}});
+      if(generation!==outputGeneration || !istiPredmet(id,who))return;
+      if(r.ok && r.podaci.enabled===false){output10=null;$('np-faktura-forma').hidden=false;return;}
+      var section=el('section','notice');section.id='np-output10';$('np-faktura-forma').after(section);
+      if(!r.ok || !Array.isArray(r.podaci.clients) || !Array.isArray(r.podaci.invoices)){
+        section.append(el('p',null,'Izdavanje nije dostupno. Sačuvani rad ostaje; osvežite pregled pre pokušaja.'));return;
+      }
+      output10={enabled:true};$('np-faktura-forma').hidden=false;zakljucajFakturu(false);
+      $('np-faktura-forma').previousElementSibling.textContent='Izaberite radnje za pregled. Broj i izdata faktura nastaju tek posle izričitog odobrenja pregledanog obračuna; nema slanja ili SEF-a.';
+      section.append(el('h3',null,'Pregled i izričito odobrenje fakture'),el('p',null,'Pregled ne dodeljuje broj. Odobrenje čuva fakturu; nema slanja, SEF-a ili plaćanja.'));
+      function field(label,type){var l=el('label','field__label',label),input=el('input','field__input');input.type=type;input.setAttribute('aria-label',label);section.append(l,input);return input;}
+      var select=el('select','field__input');select.setAttribute('aria-label','Klijent za izdavanje');
+      var empty=el('option',null,'Izaberite potvrđenog klijenta predmeta');empty.value='';select.append(empty);
+      r.podaci.clients.forEach(function(c){var opt=el('option',null,c.name+(c.eligible?'':' — podaci za izdavanje nisu potvrđeni'));opt.value=c.id;opt.disabled=!c.eligible;select.append(opt);});
+      section.append(select);$('np-klijent').readOnly=true;
+      var invoiceDate=field('Datum fakture','date'),dueDate=field('Datum dospeća','date'),basis=field('Potvrđeni osnov i stopa PDV-a','text');basis.maxLength=500;
+      var noRate=el('option',null,'Izaberite potvrđenu stopu');noRate.value='';noRate.id='np-output10-pdv-empty';$('np-pdv').prepend(noRate);
+      $('np-pdv').value='';
+      var summary=el('p'),approve=el('button','btn','Odobri prikazani obračun i izdaj fakturu');approve.type='button';approve.disabled=true;
+      var status=el('p');status.setAttribute('role','status');section.append(summary,approve,status);
+      var plan=null,requestKey=null,busy=false,edits=0;
+      function current(){return generation===outputGeneration && istiPredmet(id,who);}
+      function invalidate(){edits++;plan=null;requestKey=null;approve.disabled=true;summary.textContent='Pregledajte aktuelne izabrane stavke pre odobrenja.';}
+      select.onchange=function(){var c=r.podaci.clients.find(function(c){return c.id===select.value;});$('np-klijent').value=c?c.name:'';invalidate();};
+      [invoiceDate,dueDate,basis,$('np-pdv'),$('np-napomena')].forEach(function(input){input.addEventListener('input',invalidate,{signal:signalZaPoljaIzdavanja()});});
+      $('np-stavke').addEventListener('change',invalidate,{signal:signalZaIzdavanje()});
+      output10.preview=async function(){
+        if(busy || !current())return;
+        var c=r.podaci.clients.find(function(c){return c.id===select.value;}),ids=izabrane();
+        if(!c || !ids.length || !$('np-pdv').value || !invoiceDate.value || !dueDate.value || !basis.value.trim()){
+          status.textContent='Izaberite stavke i klijenta i unesite oba datuma, stopu i potvrđeni osnov PDV-a.';return;
+        }
+        var body={predmet_id:id,entry_ids:ids,klijent_naziv:c.name,pdv_stopa:Number($('np-pdv').value),datum_dospeca:dueDate.value,
+          napomena:$('np-napomena').value||null,
+          output10:{client_id:c.id,tax_basis:basis.value,invoice_date:invoiceDate.value}};
+        busy=true;invalidate();var editVersion=edits;status.textContent='Čitanje obračuna…';
+        var preview=await api.send('/billing/faktura/pregled',{metod:'POST',telo:body,token:sesija.token(),oblik:function(x){return x.invoice_created===false && x.preview && typeof x.fingerprint==='string';}});
+        busy=false;if(!current())return;
+        if(editVersion!==edits){status.textContent='Unos je promenjen tokom pregleda. Ponovo pregledajte aktuelni obračun.';return;}
+        if(!preview.ok){status.textContent='Obračun nije potvrđen. Ništa nije izdato.';return;}
+        plan={body:body,fingerprint:preview.podaci.fingerprint};requestKey=root.crypto.randomUUID();approve.disabled=false;
+        var p=preview.podaci.preview;summary.textContent='Osnovica: '+rsd(p.base_rsd)+' · PDV: '+rsd(p.vat_rsd)+' · Ukupno: '+rsd(p.total_rsd)+' · '+c.name;
+        status.textContent='Pregled je spreman. Faktura i broj još ne postoje.';
+      };
+      async function file(path,type,params){var f=await api.preuzmi(path,{metod:'GET',parametri:params,token:sesija.token(),tip:type});if(!current())return;if(!f.ok){status.textContent='Fajl nije preuzet. Sačuvana faktura ostaje.';return;}var url=URL.createObjectURL(f.blob),a=el('a');a.href=url;a.download=f.ime||'Faktura';d.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},10000);}
+      function links(f){var line=el('p',null,'Faktura '+(f.number||f.broj_fakture)+' · '+f.status+' ');var pdf=el('button','btn','Preuzmi PDF fakture'),csv=el('button','btn','Preuzmi izveštaj fakture');pdf.type=csv.type='button';pdf.onclick=function(){file('/billing/faktura/'+encodeURIComponent(f.id)+'/pdf','application/pdf');};csv.onclick=function(){file('/billing/report/faktura/'+encodeURIComponent(f.id)+'.csv','text/csv',{predmet_id:id});};line.append(pdf,csv);section.append(line);}
+      r.podaci.invoices.forEach(links);
+      approve.onclick=async function(){
+        if(busy || !plan || !current())return;busy=true;approve.disabled=true;
+        var body=JSON.parse(JSON.stringify(plan.body));body.output10.expected_fingerprint=plan.fingerprint;body.output10.key=requestKey;body.output10.explicit_approval=true;
+        var saved=await api.send('/billing/faktura',{metod:'POST',telo:body,token:sesija.token(),oblik:function(x){return x.success===true && x.faktura && x.faktura.predmet_id===id && x.faktura.status==='izdata';}});
+        busy=false;if(!current())return;
+        if(!saved.ok){status.textContent='Ishod izdavanja nije potvrđen. Osvežite sačuvane fakture pre ponavljanja; ništa nije poslato.';return;}
+        status.textContent=saved.podaci.audit_confirmed===false?'Faktura je sačuvana; potvrda audit evidencije još nije dostupna. Proverite sačuvanu fakturu; ne izdajte novu.':'Faktura je sačuvana. Nije poslata i nije plaćena.';links(saved.podaci.faktura);plan=null;ucitajStavke();ucitajFakture();
+      };
+    }
+
+    var izdavanjeController=null;
+    function signalZaPoljaIzdavanja(){return signalZaIzdavanje();}
+    function signalZaIzdavanje(){if(!izdavanjeController || izdavanjeController.signal.aborted)izdavanjeController=new AbortController();return izdavanjeController.signal;}
 
     /* N6: evidencija naplate (GET /billing/report/csv — sve stavke naloga od 1.1. tekuće godine, sa statusom fakture). */
     var csvZauzet = false;
