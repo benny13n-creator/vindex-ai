@@ -7,6 +7,7 @@ REQUIRED=('test_verify_prihvata_lokalni_test_klaster','test_up_dvaput_zaredom_je
 MODULES={'tests.test_output10_service_access':17,'tests.test_output10_full_secret_scan':10,
  'tests.test_output10_service_diagnostics':52,
  'tests.test_output10_service_startup':1,
+ 'tests.test_output10_confirmed_context':4,
  'tests.test_output10_pg_bootstrap_contract':5,'tests.test_output10_native_proxy':1,
  'tests.test_output10_targeted_semgrep':16}
 def verify(path,production=False):

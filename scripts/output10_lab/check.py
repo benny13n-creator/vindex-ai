@@ -48,6 +48,7 @@ TESTS=(
  'tests/test_output10_service_access.py',
  'tests/test_output10_service_diagnostics.py',
  'tests/test_output10_service_startup.py',
+ 'tests/test_output10_confirmed_context.py',
  'tests/test_output10_pg_bootstrap_contract.py',
  'tests/test_output10_native_proxy.py',
  'tests/test_output10_full_secret_scan.py',

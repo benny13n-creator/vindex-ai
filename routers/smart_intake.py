@@ -1823,9 +1823,14 @@ async def _finalize_intake_job_jezgro(
         raise HTTPException(422, "Automatsko povezivanje te uloge nije podržano za izabrani postupak.")
     supa = _get_supa()
 
+    from shared.intake_provenance import enabled as source_policy_enabled
+    source_policy_on = source_policy_enabled()
+    job_columns = "id, status, storage_path, original_filename, mime_type, predmet_id, completed_at, assimilation_complete"
+    if source_policy_on:
+        job_columns += ",ocr_language"
     job_res = await asyncio.to_thread(
         lambda: supa.table("intake_jobs")
-            .select("id, status, storage_path, original_filename, mime_type, predmet_id, completed_at, assimilation_complete")
+            .select(job_columns)
             .eq("id", job_id)
             .eq("uploaded_by", uid)
             .maybe_single()
@@ -2385,7 +2390,14 @@ async def _finalize_intake_job_jezgro(
             tmp.write(raw_bytes)
             tmp_path = Path(tmp.name)
         try:
-            text, is_scanned, ocr_used, pages, _ocr_conf = await asyncio.to_thread(extract, tmp_path)
+            # Re-read with the same durable source policy as the intake worker.
+            # Host language packs must not silently change a reviewed source.
+            from contextlib import nullcontext
+            from shared.ocr_language import selected
+            language = (selected(job.get('ocr_language'), required=job.get('mime_type') in
+                ('application/pdf', 'image/png', 'image/jpeg')) if source_policy_on else nullcontext())
+            with language:
+                text, is_scanned, ocr_used, pages, _ocr_conf = await asyncio.to_thread(extract, tmp_path)
         finally:
             try:
                 tmp_path.unlink()
