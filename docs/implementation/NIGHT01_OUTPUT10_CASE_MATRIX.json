@@ -142,7 +142,7 @@
       "review_category": "MANDATORY_CASE_CONTENT",
       "review_reason": "Original and extracted representation are different. Preserve document identity, source link, legal classification and the immutable original.",
       "review_reader": "routers/smart_intake.py",
-      "review_reader_sha256": "675bcdc79dc147d80512b78077c474a0acce1b58ce15d210a9e04e102ce43e62",
+      "review_reader_sha256": "069b9f4f2ae441602f6284f09912ac7452cecf60c9bc8f30eea9b74d954c68cc",
       "export_obligation": "REQUIRED_WITH_CANONICAL_AUTHORITY",
       "review_proof": "STATIC_CODE_AND_SCHEMA_ONLY; earlier implementation proofs retain their own source identity",
       "review_scope_path": "predmet_id plus the canonical module authority (not case access alone)",
