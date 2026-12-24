@@ -82,4 +82,3 @@ def test_off_legacy_finalization_keeps_prior_policy_without_new_column(solo,stor
 @pytest.mark.parametrize('language',[None,'unconfirmed-not-allowed'])
 def test_missing_or_invalid_durable_policy_cannot_finalize_a_scan(solo,storage_metadata,monkeypatch,language):
     exercise(solo,monkeypatch,invalid_policy=language)
-

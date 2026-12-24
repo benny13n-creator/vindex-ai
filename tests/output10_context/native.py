@@ -28,4 +28,3 @@ def test_real_ocr_finalizer_uses_the_worker_language(solo,storage_metadata,monke
     assert texts==[baseline,baseline]
     print('REAL_OCR_LANGUAGE_CONTINUITY',{'languages':proof['languages'],'original_hash_same':proof['source_hash_same'],
       'prompt_case':proof['prompt_case'],'prompt_court':proof['prompt_court'],'text_sha256':hashlib.sha256(baseline.encode()).hexdigest()})
-
