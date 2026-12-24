@@ -26,12 +26,15 @@ let testCreates=0,testReads=0,testState='NOT_REQUESTED';
 // UI protocol double only: these counters never call Google or the live adapter.
 const gmailUi=process.env.OUTPUT10_GMAIL_UI==='1';
 let gmailCreates=0,gmailReads=0,gmailState='NOT_REQUESTED';
-const raw=await readFile(process.env.OUTPUT10_WORD_FILE);
+// The native billing probe has no Word step. Do not require a stale sibling
+// artifact or manufacture a replacement DOCX just to boot its HTTP proxy.
+const nativeBilling=Boolean(process.env.OUTPUT10_NATIVE_BILLING_BASE);
+const raw=nativeBilling?null:await readFile(process.env.OUTPUT10_WORD_FILE);
 const eml=process.env.OUTPUT10_EML_FILE?await readFile(process.env.OUTPUT10_EML_FILE):null;
 const archive=process.env.OUTPUT10_ARCHIVE_FILE?await readFile(process.env.OUTPUT10_ARCHIVE_FILE):null;
 let archiveRequests=0;
-const meta={id:'00000000-0010-4000-8000-000000000901',kind:'docx',revision:2,text_sha256:sha(E.text_revision_2),
- sha256:sha(raw),bytes:raw.length,filename:'Nacrt-rev-2.docx',memorandum_sha256:'c'.repeat(64)};
+const meta=raw?{id:'00000000-0010-4000-8000-000000000901',kind:'docx',revision:2,text_sha256:sha(E.text_revision_2),
+ sha256:sha(raw),bytes:raw.length,filename:'Nacrt-rev-2.docx',memorandum_sha256:'c'.repeat(64)}:null;
 const handler=async(req,url,res)=>{
  const p=url.pathname;
  if(process.env.OUTPUT10_NATIVE_BILLING_BASE &&
@@ -104,6 +107,7 @@ const handler=async(req,url,res)=>{
   res.end('Predmet ID;Faktura ID;Ukupno RSD;Valuta;Status\n'+E.matter_a+';'+invoiceRow[0]+';2400.90;RSD;izdata\n');return true;
  }
  if(!p.includes('/izvoz')&&!p.includes('/docx-artefakt')&&!p.includes('/izlazi/')&&!p.includes('/poruke/eml'))return false;
+ if(nativeBilling){json(res,503,{detail:'Word/mail outputs are outside this native billing probe.'});return true;}
  if(req.headers.authorization!=='Bearer '+token){json(res,401,{});return true;}
  if(failed){json(res,503,{});return true;}
  const emlId='00000000-0010-4000-8000-000000000902';

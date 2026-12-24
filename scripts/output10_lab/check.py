@@ -47,6 +47,7 @@ TESTS=(
  'tests/test_output10_bootstrap_guard.py',
  'tests/test_output10_service_access.py',
  'tests/test_output10_pg_bootstrap_contract.py',
+ 'tests/test_output10_native_proxy.py',
  'tests/test_extractor_pdf_empty.py','tests/test_extractor_ocr.py','tests/test_ns3_n06_pdf_neispravan.py',
 )
 

@@ -15,7 +15,13 @@ def main(args):
         env['OUTPUT10_WORD_FILE']=str(ROOT.parent/'output10-evidence/word-rev2.docx')
         for name in ('OUTPUT10_INVOICE_MANIFEST','OUTPUT10_ARCHIVE_FILE'):env.pop(name,None)
         child=subprocess.Popen(['node','frontend-v2-ng/tests/fixtures/output10-server.mjs','--output10-owned-run='+out.parent.name],cwd=ROOT,env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
-        info=json.loads(child.stdout.readline());base='http://127.0.0.1:'+str(info['port'])
+        line=child.stdout.readline()
+        if not line:
+            error=child.stderr.read()
+            result['proxy_start']={'exit':child.wait(timeout=5),'missing_file':'ENOENT' in error,
+                'stderr_sha256':__import__('hashlib').sha256(error.encode()).hexdigest()}
+            raise RuntimeError('OWNED_BILLING_PROXY_START_FAILED')
+        info=json.loads(line);base='http://127.0.0.1:'+str(info['port'])
         with sync_playwright() as p:
             browser=p.chromium.launch();context=browser.new_context(viewport={'width':1440,'height':1000});external=[];errors=[];posts=[]
             try:
