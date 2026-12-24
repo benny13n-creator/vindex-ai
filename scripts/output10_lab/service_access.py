@@ -111,4 +111,3 @@ def readback(client, actors):
         result['actors'].append({'actor':who,**row})
     result['boundary']='REAL_POSTGREST_METADATA_READBACK_NOT_A_STORED_DRAFT_PASS'
     return result
-

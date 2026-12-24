@@ -44,4 +44,3 @@ def test_available_cluster_start_failure_is_failure_with_diagnostic(monkeypatch,
         assert isinstance(exc,pytest.fail.Exception),type(exc).__name__
         assert 'SYNTHETIC START FAILED' in str(exc) and 'SYNTHETIC detail' in str(exc)
     else:pytest.fail('Startup failure was accepted')
-

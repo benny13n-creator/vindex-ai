@@ -61,4 +61,3 @@ def test_zero_findings_alone_never_proves_coverage(fault):
     elif fault=='engine':value['engine_requested']='PRO'
     elif fault=='time':value['time']['targets'][0]['run_time']=0
     assert bool(s.accepted(value,p,100))==(fault is None)
-

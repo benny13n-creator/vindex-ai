@@ -90,4 +90,3 @@ def run(args):
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--base');p.add_argument('--head');p.add_argument('--gitleaks');p.add_argument('--output',required=True)
     raise SystemExit(run(p.parse_args()))
-

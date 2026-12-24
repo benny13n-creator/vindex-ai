@@ -27,4 +27,4 @@ Prvi kombinovani wrapper ostao je FAIL jer izabrani app311venv nema Bandit modul
 
 Tačno jedan stari B105 LOW pogodak u named_ci.py ima nov okolni code context jer je zahtevani broj PG-contract testova1→5. Isti rule/file/severity/confidence/issue ostaje vidljiv; E-QUALIFIED-SAST.json čuva oba konteksta i proverava samo ovu konkretnu zamenu. Nema novog HIGH ili drugog nerazjašnjenog pogodka; ne tvrdi se da se svi raw izveštaji podudaraju bajt-po-bajt.
 
-Core scope readback aktuelnih punih izveštaja: Semgrep ERROR0, Bandit HIGH/HIGH-confidence0. To je lokalni izveštaj, ne nov remote core CI ili nula globalnih nalaza. Završni docs-only commit dobija zasebni supplemental scan svih celih promenjenih Markdown fajlova sa istim paketima; njegov stvarni ishod i source vezuje FINAL.json.
+Core scope readback aktuelnih punih izveštaja: Semgrep ERROR0, Bandit HIGH/HIGH-confidence0. To je lokalni izveštaj, ne nov remote core CI ili nula globalnih nalaza. Završni predajni commit dobija zasebni supplemental scan svih celih promenjenih Markdown i EOF-only Python fajlova sa istim paketima, uz poređenje stvarnih pogodaka sa6be; njegov stvarni ishod i source vezuje FINAL.json.

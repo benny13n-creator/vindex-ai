@@ -45,4 +45,3 @@ def test_dispatch_preserves_manual_full_history_without_pr_claim(repo):
     r=s.admission(root,env,event)
     assert r['base'] is None and r['head']==merge
     assert set(r['commits'])=={base,head,merge} and 'NOT_PR_ACCEPTANCE' in r['scope']
-

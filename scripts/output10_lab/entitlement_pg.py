@@ -86,4 +86,3 @@ def run(output):
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--output',required=True)
     raise SystemExit(0 if run(p.parse_args().output) else 1)
-

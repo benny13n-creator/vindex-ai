@@ -28,4 +28,3 @@ if __name__=='__main__':
       execution_sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
       tree=subprocess.check_output(['git','rev-parse','HEAD^{tree}'],text=True).strip())
     print('OUTPUT10_REQUIRED_EXECUTION '+json.dumps(result))
-

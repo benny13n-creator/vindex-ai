@@ -25,4 +25,3 @@ try{
     result=subprocess.run(['node','--input-type=module','-e',script],cwd=root,env=env,capture_output=True,text=True,timeout=15)
     assert result.returncode==0,result.stderr
     assert json.loads(result.stdout)=={'boot':True,'word_status':503}
-

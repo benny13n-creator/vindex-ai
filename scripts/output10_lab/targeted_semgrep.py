@@ -94,4 +94,3 @@ def run(args):
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--output',required=True);p.add_argument('--rule-dir')
     raise SystemExit(run(p.parse_args()))
-

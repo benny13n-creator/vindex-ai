@@ -75,4 +75,3 @@ async def test_all_denials_run_without_business_effect_and_restore(tmp_path,busi
             await a.negative_browser(page,login,control,cfg,'http://local.invalid',tmp_path)
     else:assert (await a.negative_browser(page,login,control,cfg,'http://local.invalid',tmp_path))['access_token']=='synthetic'
     assert len(calls)==6 and actions[-3:-1]==['access-enable','access-restore']
-
