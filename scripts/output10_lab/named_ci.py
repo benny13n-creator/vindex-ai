@@ -8,6 +8,7 @@ MODULES={'tests.test_output10_service_access':17,'tests.test_output10_full_secre
  'tests.test_output10_service_diagnostics':52,
  'tests.test_output10_service_startup':1,
  'tests.test_output10_confirmed_context':4,
+ 'tests.test_output10_service_preparation':13,
  'tests.test_output10_pg_bootstrap_contract':5,'tests.test_output10_native_proxy':1,
  'tests.test_output10_targeted_semgrep':16}
 def verify(path,production=False):

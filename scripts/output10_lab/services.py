@@ -296,18 +296,22 @@ def main():
     from scripts.night01_b4.runner import load_lab
     r=load_lab(base)
     if a.action=='cleanup':cleanup(r);return 0
-    code=2;cycles=[];old=signal.getsignal(signal.SIGTERM)
+    code=2;cycles=[];phase='TOOLING';old=signal.getsignal(signal.SIGTERM)
     signal.signal(signal.SIGTERM,lambda *_:(_ for _ in ()).throw(SystemExit(143)))
     try:
         r.save('source.json',identity);r.run(['docker','version']);r.run(['docker','compose','version'])
         from scripts.r13_ci_lab.s13_acceptance import build
-        upstream=r.download();build(r)
-        for index in (1,2):cycle(r,upstream,identity,index);cycles.append(index)
+        phase='UPSTREAM_DOWNLOAD';upstream=r.download()
+        phase='APP_BUILD';build(r)
+        for index in (1,2):
+            phase=f'SERVICE_CYCLE_{index}';cycle(r,upstream,identity,index);cycles.append(index)
+        phase='FINAL_SOURCE_CHECK'
         from scripts.output10_lab.service_ingress_contract import pair
         pair(r.RESULTS,identity)
         c.require(c.preflight(a.head,a.base)==identity,'OUTPUT10_SOURCE_DRIFT');code=0
     except Exception as exc:
-        text=str(exc);r.save('output10-failure.json',{'class':type(exc).__name__,'code':text if re.fullmatch('[A-Z0-9_]+',text) else 'OUTPUT10_EXECUTION_FAILED'})
+        from scripts.output10_lab.service_preparation import failure
+        r.save('output10-failure.json',failure(exc,phase,r.LOCK))
     finally:
         try:cleanup(r)
         except Exception as exc:code=4;r.save('output10-cleanup.json',{'ok':False,'class':type(exc).__name__})
