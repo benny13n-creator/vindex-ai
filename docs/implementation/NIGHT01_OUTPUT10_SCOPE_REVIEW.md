@@ -1,3 +1,5 @@
+> Aktuelno: [NIGHT03 predaja](NIGHT03_CI_HANDOFF.md). Matrica reader-a ispod ostaje istorijski obuhvat; nijedan istorijski GATE2/CI/PASS se ne prenosi na novi tree. Poslednji odobreni CI bd7a144b je 10 SUCCESS / 2 FAIL; novi stvarni ciklusi NOT_RUN, SECURITY_BLOCKED, NO_GO_RELEASE.
+
 > Aktuelno: [CI oporavak / revizija 7](NIGHT01_OUTPUT10_CI_RECOVERY.md). Odobreni 10494951 ima 9/12 SUCCESS; novi lokalni program 13dea7e0 ima zasebne dokaze i nije pushovan. Puni novi servisni ciklusi i CI NOT_RUN; NO_GO_RELEASE. Prethodna evidencija ispod je istorijska.
 
 # #10 — izvršni obuhvat i kvalifikacija

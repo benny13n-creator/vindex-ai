@@ -48,6 +48,9 @@ TESTS=(
  'tests/test_output10_service_access.py',
  'tests/test_output10_pg_bootstrap_contract.py',
  'tests/test_output10_native_proxy.py',
+ 'tests/test_output10_full_secret_scan.py',
+ 'tests/test_output10_targeted_semgrep.py',
+ 'tests/test_output10_named_ci.py',
  'tests/test_extractor_pdf_empty.py','tests/test_extractor_ocr.py','tests/test_ns3_n06_pdf_neispravan.py',
 )
 

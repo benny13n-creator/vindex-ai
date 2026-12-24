@@ -1,3 +1,11 @@
+# #10 — aktuelni lokalni paket, NIGHT WAR ROOM 03
+
+Aktuelni tok je [NIGHT03 CI predaja](NIGHT03_CI_HANDOFF.md) i [bezbednosna evidencija](NIGHT03_SECURITY.md). Prethodni odobreni CI bd7a144b / abe0b940 dao je 10 SUCCESS / 2 FAIL; nije novi PASS. Lokalno su korigovani minimalni synthetic entitlement, obavezno izvršavanje PG fixture-a i billing-only browser izolacija. Novi puni Git scan i oba Semgrep pravila imaju eksplicitne execution oracle-e. Konačni identiteti i stvarni rezultati su u VINDEX_WAR_ROOM_03_FINAL.md; dok nisu izvršeni ostaju NOT_RUN.
+
+**NO_GO_RELEASE**: Pillow fix nije objavljen, pypdf ima dodatne otvorene advisories, ROUNDING_POLICY_PENDING, GoTrue/PostgREST ciklusi 2/2 nisu lokalno izvršeni. Pravi Gmail i Bojanov prihvat nisu zamenjeni dvojnicima. Nema push-a, novog CI-ja, merge-a, deploy-a, produkcionog SQL-a ili aktivacije. Sve ranije revizije ispod su istorijske.
+
+---
+
 # #10 — jedini aktuelni review paket, revizija 8
 
 Aktuelna lokalna predaja je [RELEASE_MATRIX_A](RELEASE_MATRIX_A.md), NIGHT WAR

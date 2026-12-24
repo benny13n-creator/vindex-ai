@@ -257,6 +257,10 @@ jobs:
 
       # Logovi poslova nisu javni: zbirna linija i poslednji padovi kao anotacija — dokaz da je
       # pytest prošao sakupljanje i izvršio testove (ne „Interrupted: N errors during collection“).
+      - name: Require named Output10, PostgreSQL and actual OCR Bojan executions
+        if: always()
+        run: python -m scripts.output10_lab.named_ci "$RUNNER_TEMP/s17-full-suite-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GITHUB_JOB}.xml" --production
+
       - name: Full test suite summary
         if: always()
         shell: bash

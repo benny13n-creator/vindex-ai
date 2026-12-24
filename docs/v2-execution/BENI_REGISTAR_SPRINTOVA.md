@@ -1,3 +1,13 @@
+# NIGHT WAR ROOM 03 — lokalni korektivni zapis
+
+Osnovica main139d5e22, prethodni Draft PR135 bd7a144b/abe0b940, istorijski CI10 SUCCESS/2 FAIL. Zasebni night03 worktree čuva raniji rad. [Izvršni paket](../implementation/NIGHT03_CI_HANDOFF.md), [403](../implementation/NIGHT03_ACCESS.md), [četiri PG preskoka](../implementation/NIGHT03_PG.md), [finansije](../implementation/NIGHT03_FINANCE.md), [security](../implementation/NIGHT03_SECURITY.md).
+
+Lokalno dokazani PermissionService uzrok: Basic umesto minimalnog Professional entitlement-a. Prava aplikacije nisu slabljena. Četiri originalna PG node-a po4 PASS na3.11/3.13; istorijski childstderr nije dostupan, Ubuntu revalidacija otvorena. Native finansije40+14 i sintetički restore PASS u deklarisanom obimu. ROUNDING_POLICY_PENDING ostaje. Novi program još nema udaljeni CI niti dva GoTrue/PostgREST ciklusa. SECURITY_BLOCKED; pravi Gmail/stručni prihvat/SQL rollout ostaju zasebne odluke. Konačni SHA/tree i stvarni rezultati: VINDEX_WAR_ROOM_03_FINAL.md. Model migration i VAG-001 ostaju odvojeni od PR135.
+
+Prethodni kanonski i istorijski zapisi se ne prepisuju:
+
+---
+
 # Beni — evidencija 16 sprintova
 
 ## Noćni sprint 01 — lokalni nastavak

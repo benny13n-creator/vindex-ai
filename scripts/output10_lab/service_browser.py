@@ -97,6 +97,7 @@ async def run():
             phase='AGENT_ACCESS_CONTROLS'
             from scripts.output10_lab.service_access import negative_browser
             owner=await negative_browser(page,login,control,cfg,API_BASE,OUT)
+            proof['steps']['agent_access_controls']='PASS'
             phase='REAL_SCAN_TO_SAVED_DRAFT'
             from scripts.output10_lab.service_ingress import run as ingress
             proof['ingress']=await ingress(page,owner,e,cfg,control,BASE,API_BASE,OUT)

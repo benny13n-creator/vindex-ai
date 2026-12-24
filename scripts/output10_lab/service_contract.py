@@ -4,7 +4,7 @@ from pathlib import Path
 from scripts.output10_lab.source import ROOT
 REPO='benny13n-creator/vindex-ai'
 BRANCH='codex/night01-output10-local-20261221'
-STEPS=('login','word','draft_adapter','preview_zero','invoice','pdf_report','restart_replay','foreign','readonly','complete_zip','ordinary_off_atomic','recurring_off_atomic','network')
+STEPS=('login','agent_access_controls','word','draft_adapter','preview_zero','invoice','pdf_report','restart_replay','foreign','readonly','complete_zip','ordinary_off_atomic','recurring_off_atomic','network')
 
 def require(ok,code):
     if not ok:raise ValueError(code)
