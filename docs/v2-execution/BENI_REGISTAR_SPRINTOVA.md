@@ -1,3 +1,16 @@
+# #135 diagnostic CI 331e — current checkpoint, 24.12.2026
+
+[Actual 12-job results and local correction](../implementation/NIGHT01_OUTPUT10_DIAGNOSTIC_CI_331E.md):
+approved331e / actual merge10a31841 / tree9f82a168, 10SUCCESS / 2FAIL,
+all terminal attempt1. Service failed APP_NOT_READY before browser; old agent503
+remains UNKNOWN, c2 NOT_RUN, cleanupPASS. Deterministic FastAPI factory RED is
+corrected locally on programdadc05be/tree173ded97; po212PASS on3.11/3.13,
+noSKIP/XFAIL. New program NOT_PUSHED / CI_NOT_RUN / REAL_SERVICES_NOT_RUN.
+Pillow audit FAIL, NO_GO_RELEASE; main/RenderOFF/budget0 unchanged.
+The following entries are historical, not current candidate qualification.
+
+---
+
 # #135 FINAL SERVICE503 recovery, 24.12.2026
 
 [Aktuelni dokaz](../implementation/NIGHT01_OUTPUT10_503_RECOVERY.md).
