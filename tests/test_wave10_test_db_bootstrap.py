@@ -40,6 +40,7 @@ SKRIPTA = REPO_ROOT / "scripts" / "test_db.py"
 # Port rezervisan za ove testove. Namerno van `MANAGED_PORTS`.
 TEST_PORT = 55434
 DELJENI_PORTOVI = (55432, 55433)
+_OWNED_CLUSTER_ENV = {}
 
 # Izmišljena produkciona meta. Host ne postoji, lozinka je izmišljena.
 # Služi da dokaže da `verify` odbija PRE nego što uopšte pokuša povezivanje.
@@ -69,6 +70,7 @@ def pokreni(*argv, env_dodatak=None, timeout=240):
     srpska slova u izlazu, pa asserti nad porukama postaju nepouzdani.
     """
     env = dict(os.environ)
+    env.update(_OWNED_CLUSTER_ENV)
     # Podrazumevano se uklanja, da nasleđeni DSN iz okruženja ne bi tiho
     # promenio metu testa.
     env.pop("VINDEX_TEST_PG_DSN", None)
@@ -87,18 +89,29 @@ def pokreni(*argv, env_dodatak=None, timeout=240):
 
 
 @pytest.fixture(scope="module")
-def test_klaster():
+def test_klaster(tmp_path_factory):
     """Podiže izolovan klaster na 55434 i gasi ga (sa brisanjem) na kraju.
 
-    Ako `up` ne uspe (npr. nema PostgreSQL alata), testovi koji zavise od
-    stvarnog klastera se preskaču sa jasnim razlogom — preskakanje je činjenica
-    o okruženju, nikad način da se izbegne tvrdnja koja pada.
+    Svaki modul koristi svoj novi temp. Ne usvaja zatečenu bazu. Neuspešan
+    start je FAIL sa redigovanim dijagnostičkim izlazom, nikad tihi SKIP.
     """
-    r = pokreni("up", "--port", str(TEST_PORT))
-    if r.returncode != 0:
-        pytest.skip(f"klaster na {TEST_PORT} nije podignut (kod {r.returncode})")
-    yield TEST_PORT
-    pokreni("down", "--port", str(TEST_PORT), "--purge")
+    if tdb.port_slusa(TEST_PORT):
+        pytest.fail('Port 55434 je zauzet; zatečeni klaster nije usvojen.')
+    owned=tmp_path_factory.mktemp('pg-bootstrap-owned')
+    previous=dict(_OWNED_CLUSTER_ENV)
+    _OWNED_CLUSTER_ENV.update({k:str(owned) for k in ('TMP','TEMP','TMPDIR')})
+    started=False
+    try:
+        r = pokreni("up", "--port", str(TEST_PORT))
+        if r.returncode != 0:
+            pytest.fail('PG bootstrap start FAIL (kod '+str(r.returncode)+'):\n'+tdb._scrub(r.stdout+r.stderr))
+        started=True
+        yield TEST_PORT
+    finally:
+        stopped=pokreni("down", "--port", str(TEST_PORT), "--purge")
+        _OWNED_CLUSTER_ENV.clear();_OWNED_CLUSTER_ENV.update(previous)
+        if started and (stopped.returncode or (owned/('vindex_pg_'+str(TEST_PORT))).exists()):
+            pytest.fail('Sopstveni PG cleanup nije potvrđen: '+tdb._scrub(stopped.stdout+stopped.stderr))
 
 
 # ═══════════════════════════════════════════════════════════════════════════
